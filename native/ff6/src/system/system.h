@@ -9,6 +9,8 @@
  *   3. the main program goes on from where it waited, to its next wait.
  *
  * draw() then shows the picture as the two left it (video/picture.h).
+ *
+ * While the pause screen is up (pause/pause.h) none of the three happens.
  */
 #ifndef FF6_SYSTEM_H
 #define FF6_SYSTEM_H

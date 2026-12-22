@@ -60,6 +60,7 @@ void MenuDoorButtonsSetup(void);        /* repeat times, and the button layout b
 void MenuDoorButtonsRead(void);         /* `buttons` from the first pad, without repeats: field and world */
 void MenuDoorButtonsMember(u8 member);  /* `buttons` from the pad of who steers party member 0 to 3, with repeats:
                                            battle */
+Buttons MenuPadsWork(Buttons button);   /* what a button of the pad does, by the player's own layout if he has one */
 void MenuDoorPlayTime(void);            /* once a frame: the clock of `game` goes on; it stops at 99:59 */
 void MenuDoorReload(void);       /* the game last saved or loaded comes back; menu_request.answer 0, or 0xFF for none */
 void MenuDoorEquipMember(void);     /* the character menu_request.operand, if in the party, puts on the best there is */

@@ -145,7 +145,6 @@ Flow BattleGfxRequestClearScene(void)
         }
         screen_shake = SHAKE_ACROSS;
         battle_held = true;
-        pause_held_off = true;
         running_forbidden = true;
         step->at = CLOSING;
         /* fall through */
@@ -215,7 +214,6 @@ Flow BattleGfxRequestAfterWin(void)
 
     switch (step->at) {
     case START:
-        pause_held_off = true;
         running_forbidden = true;
         step->at = CLOSING;
         /* fall through */

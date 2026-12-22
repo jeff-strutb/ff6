@@ -11,7 +11,7 @@ enum { SET = 8 };
    from. */
 static void grey_if_asked(u16 first, u16 count)
 {
-    if (pause_forbidden) {
+    if (battle_one_tint) {
         BattleGfxColoursToOneTint(first, count);
         memcpy(&battle_colours_kept[first], &battle_colours[first], count * sizeof *battle_colours);
     }

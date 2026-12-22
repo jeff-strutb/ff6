@@ -392,16 +392,15 @@ extern s16 animation_scroll_x, animation_scroll_y;      /* $64B4, $64B6: what ca
  *            the event timer (party)
  *            layers, windows and blend of all lines, battle_plane and scrolls into `picture` (anim_screen:
  *            BattleGfxShowLines, one routine for all that the record sends by line)
- *            brightness: halved while paused
- *   builds   unless Start holds the battle (then nothing of this runs):
- *            menu_close_asked if the open menu's member left the queue; the sprites cleared
+ *            brightness
+ *   builds   menu_close_asked if the open menu's member left the queue; the sprites cleared
  *            BattleGfxRunRoulette (targets), BattleGfxDrawFigures, BattleGfxUpdatePlaces (party),
  *            BattleGfxDrawHands (targets), BattleGfxUpdatePoses, BattleGfxDrawNameAndNumber,
  *            BattleGfxShowStatusColours unless party_figures_off (party)
  *            BattleGfxWindowScrollStep, BattleGfxWindowMoveLines (menus), three times while window_motion_fast
  *            BattleGfxMenuRunStep (menus), the sounds asked for, BattleGfxCountFrame (party): in it
  *            BattleGfxOpenPictureStep (enemies), running away by L and R, battle_frames, the timer
- *   always   shake_across and shake_down, BattleGfxBackgroundFrame (enemies), the pads, display_frame_count
+ *   and      shake_across and shake_down, BattleGfxBackgroundFrame (enemies), the pads, display_frame_count
  *
  * The main program waits with one of these. They differ in what they do after the wait.
  */
@@ -411,13 +410,11 @@ Flow BattleGfxFrameStep(void);          /* and window commands, the next menu, t
                                            battle's clock (BattleDoorTimePasses, unless battle_held) */
 /* BattleGfxFrameStepFull (battle.h) does besides: takes the party's state, its status pictures, lets enemies fall. */
 
-/* ==== pause and clock: defined by party ==== */
+/* ==== clock: defined by party ==== */
 
-/* battle_frames (battle.h) counts the frames in which the battle is not paused: animations go by it. */
+/* battle_frames (battle.h) counts the battle's frames: animations go by it. */
 extern u8 display_frame_count;          /* $98: counts all */
-extern bool battle_paused;              /* $62AB: Start holds the battle */
-extern bool pause_forbidden;            /* $628A: for this animation or scene */
-extern bool pause_held_off;             /* $EC0F: while the scene is set up, cleared or changed */
+extern bool battle_one_tint;            /* $628A: the formation that is shown in one tint */
 extern bool battle_held;                /* $E9EF: a scene has the display and the battle's rules do not run */
 extern bool battle_opening;             /* $628C: the start is being shown */
 extern bool running_forbidden;          /* $629A: nobody runs away: after a win, while the scene is emptied */

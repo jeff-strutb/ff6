@@ -1,0 +1,337 @@
+/*
+ * pause_panel.c: the pause screen's windows over the picture (pause_panel.h). They are laid out as the game's Config
+ * is, on the game's own screen of 256 by 224 dots, and drawn there anew each time (pause_art.h). When that has changed,
+ * or the window has, it is made as large as the picture is shown, a dot as large as the picture's, and laid over it.
+ * The picture itself stays as it is.
+ */
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "cutscene/cutscene.h"
+#include "input/pads.h"
+#include "pause/pause_art.h"
+#include "pause/pause_panel.h"
+#include "system/settings.h"
+
+/* ---- the texts ---- */
+
+/* What each action does in the game, by the pad's usual layout. */
+static const char *const action_names[ACTIONS] = {
+    [ACTION_UP] = VER("Move Up", "うえへ"),
+    [ACTION_DOWN] = VER("Move Down", "したへ"),
+    [ACTION_LEFT] = VER("Move Left", "ひだりへ"),
+    [ACTION_RIGHT] = VER("Move Right", "みぎへ"),
+    [ACTION_CONFIRM] = VER("Confirm/Talk", "けってい/はなす"),
+    [ACTION_CANCEL] = VER("Cancel/Get Off", "とりけし/おりる"),
+    [ACTION_MENU] = VER("Main Menu", "メインメニュー"),
+    [ACTION_PARTY] = VER("Switch Party", "パーティきりかえ"),
+    [ACTION_PREVIOUS] = VER("Prev. Page/Flee", "まえのページ/にげる"),
+    [ACTION_NEXT] = VER("Next Page/Flee", "つぎのページ/にげる"),
+    [ACTION_MAP] = VER("Mini-map/Finish", "ちず/かんりょう"),
+    [ACTION_PAUSE] = VER("Pause", "ポーズ")
+};
+static const char *const item_names[ITEMS] = {
+    [ITEM_RESUME] = VER("Resume", "つづける"),
+    [ITEM_DEFAULTS] = VER("Default Controls", "しょきせってい"),
+    [ITEM_WINDOW] = VER("Full Screen", "ぜんがめん"),
+    [ITEM_TITLE] = VER("Quit to Title", "タイトルにもどる"),
+    [ITEM_QUIT] = VER("Quit Game", "ゲームをやめる"),
+    [ITEM_PLAYER_1] = VER("Player 1", "プレイヤー1"),
+    [ITEM_PLAYER_2] = VER("Player 2", "プレイヤー2")
+};
+static const char text_heading[] = VER("Pause", "ポーズ");
+static const char text_windowed[] = VER("Windowed", "ウィンドウ");
+static const char text_press[] = VER("Press a key/button", "キーかボタンをおしてください");
+static const char text_not_saved[] = VER("Lose unsaved data?", "セーブしていないデータがきえます");
+static const char text_really[] = VER("Really?", "ほんとうに?");
+
+/* ---- where everything is ---- */
+
+/* In tiles. */
+static const MenuBox players_box = { 1, 1, 19, 1 }, heading_box = { 22, 1, 7, 1 };
+static const MenuBox rows_box = { 1, 4, 28, 15 }, buttons_box = { 1, 21, 28, 4 };
+
+/* In dots. Texts begin a letter from the edge, and the hand hangs over the edge, as in the game's own menus. */
+typedef struct Place { int x, y, wide; } Place;
+enum {
+    COLUMN = LETTER_DOTS, TEXT_X = 3 * COLUMN,
+    PLAYERS_Y = 16, PLAYER_2_X = 13 * COLUMN, HEADING_X = 24 * COLUMN,
+    ROWS_Y = 41, ROWS_DOWN = 10, KEYS_X = 20 * COLUMN, ROW_WIDE = 27 * COLUMN,
+    BUTTONS_Y = 177, BUTTONS_DOWN = 11, DEFAULTS_X = 12 * COLUMN, WINDOWED_X = 16 * COLUMN, QUIT_X = 19 * COLUMN,
+    PLAYER_WIDE = 8 * COLUMN, HAND_WIDE = 2 * COLUMN
+};
+enum { LINE_PLAYERS, LINE_ROWS, LINE_BUTTONS = LINE_ROWS + ACTIONS };
+
+bool panel_offers(PauseItem item)
+{
+    if (item == ITEM_WINDOW || item == ITEM_QUIT) {
+        return settings_has_window();
+    }
+    return item != ITEM_TITLE || !cutscene_title_shows;
+}
+
+unsigned panel_line(unsigned line, PauseItem items[PANEL_LINE_ITEMS])
+{
+    static const PauseItem pairs[][PANEL_LINE_ITEMS] = {
+        { ITEM_RESUME, ITEM_DEFAULTS }, { ITEM_WINDOW, ITEM_NONE }, { ITEM_TITLE, ITEM_QUIT }
+    };
+    unsigned count = 0;
+
+    _Static_assert(LINE_BUTTONS + COUNT(pairs) == PANEL_LINES, "every line has its items");
+    if (line == LINE_PLAYERS) {
+        items[0] = ITEM_PLAYER_1;
+        items[1] = ITEM_PLAYER_2;
+        return 2;
+    }
+    if (line < LINE_BUTTONS) {
+        items[0] = (PauseItem)(line - LINE_ROWS);
+        return 1;
+    }
+    for (unsigned i = 0; i < PANEL_LINE_ITEMS; i++) {
+        PauseItem item = pairs[line - LINE_BUTTONS][i];
+
+        if (item != ITEM_NONE && panel_offers(item)) {
+            items[count++] = item;
+        }
+    }
+    return count;
+}
+
+static Place item_place(PauseItem item)
+{
+    switch (item) {
+    case ITEM_PLAYER_1:
+        return (Place){ TEXT_X, PLAYERS_Y, PLAYER_WIDE };
+    case ITEM_PLAYER_2:
+        return (Place){ PLAYER_2_X, PLAYERS_Y, PLAYER_WIDE };
+    case ITEM_RESUME:
+        return (Place){ TEXT_X, BUTTONS_Y, 7 * COLUMN };
+    case ITEM_DEFAULTS:
+        return (Place){ DEFAULTS_X, BUTTONS_Y, 16 * COLUMN };
+    case ITEM_WINDOW:
+        return (Place){ TEXT_X, BUTTONS_Y + BUTTONS_DOWN, ROW_WIDE };
+    case ITEM_TITLE:
+        return (Place){ TEXT_X, BUTTONS_Y + 2 * BUTTONS_DOWN, 13 * COLUMN };
+    case ITEM_QUIT:
+        return (Place){ panel_offers(ITEM_TITLE) ? QUIT_X : TEXT_X, BUTTONS_Y + 2 * BUTTONS_DOWN, 9 * COLUMN };
+    default:
+        return (Place){ TEXT_X, ROWS_Y + (int)item * ROWS_DOWN, ROW_WIDE };
+    }
+}
+
+int panel_left(PauseItem item)
+{
+    return item_place(item).x;
+}
+
+/* Where the game's screen is in the window, and how large its dots are there, as in the picture (view.h): the 256 by
+   224 of them fill a screen of 4 to 3. */
+typedef struct Screen { float left, top, dot_wide, dot_high; } Screen;
+
+static Screen find_screen(void)
+{
+    const float middle = 4.0f / 3.0f, dot_shape = middle * SCREEN_LINES / SCREEN_WIDTH;
+    nshvc_display window = nshvc_display_info();
+    float wide = (float)window.width, high = (float)window.height;
+    Screen screen;
+
+    if (wide >= high * middle) {
+        screen.dot_high = high / SCREEN_LINES;
+        screen.dot_wide = screen.dot_high * dot_shape;
+    } else {
+        screen.dot_wide = wide / SCREEN_WIDTH;
+        screen.dot_high = screen.dot_wide / dot_shape;
+    }
+    screen.left = roundf((wide - screen.dot_wide * SCREEN_WIDTH) / 2);
+    screen.top = roundf((high - screen.dot_high * SCREEN_LINES) / 2);
+    return screen;
+}
+
+PauseItem panel_item_at(float x, float y)
+{
+    Screen screen = find_screen();
+    int across, down;
+
+    if (screen.dot_wide <= 0 || screen.dot_high <= 0) {
+        return ITEM_NONE;
+    }
+    across = (int)floorf((x - screen.left) / screen.dot_wide);
+    down = (int)floorf((y - screen.top) / screen.dot_high);
+    for (unsigned item = 0; item < ITEMS; item++) {
+        Place place = item_place((PauseItem)item);
+
+        if (panel_offers((PauseItem)item) && across >= place.x - HAND_WIDE && across < place.x + place.wide
+            && down >= place.y - 1 && down < place.y - 1 + ROWS_DOWN) {
+            return (PauseItem)item;
+        }
+    }
+    return ITEM_NONE;
+}
+
+/* ---- drawing ---- */
+
+/* What a row says: the job the game's own button layout gives the action's button. */
+static const char *action_name(unsigned action)
+{
+    Buttons works_as = MenuPadsWork(action_button(action));
+
+    for (unsigned other = 0; other < ACTIONS; other++) {
+        if (action_button(other) == works_as) {
+            return action_names[other];
+        }
+    }
+    return action_names[action];
+}
+
+/* A key whose name the game has no letters for goes by its number. */
+static void draw_row(ArtScreen *screen, unsigned action, const PauseShows *shows)
+{
+    Place place = item_place((PauseItem)action);
+    char key[24];
+
+    controls_name(shows->player, (Action)action, key, sizeof key);
+    if (!art_has_letters(key)) {
+        snprintf(key, sizeof key, "Key %u", (unsigned)bindings[shows->player].keys[action]);
+    }
+    if (shows->asks_for_key && (unsigned)shows->chosen == action) {
+        snprintf(key, sizeof key, "...");
+    }
+    art_text(screen, place.x, place.y, action_name(action), LETTERS_1_BLUE);
+    art_text(screen, KEYS_X, place.y, key, LETTERS_WHITE);
+}
+
+/* Of two things to choose from the one in force is white and the other grey, as everywhere in Config. */
+static void draw_choice(ArtScreen *screen, int x, int y, const char *text, bool in_force)
+{
+    art_text(screen, x, y, text, in_force ? LETTERS_WHITE : LETTERS_1_GREY);
+}
+
+/* The upper window: whose controls these are, or what is asked. */
+static void draw_players(ArtScreen *screen, const PauseShows *shows)
+{
+    if (shows->asks_for_key) {
+        art_text(screen, TEXT_X, PLAYERS_Y, text_press, LETTERS_WHITE);
+    } else if (shows->asks_again != ITEM_NONE) {
+        art_text(screen, TEXT_X, PLAYERS_Y, text_not_saved, LETTERS_WHITE);
+    } else {
+        draw_choice(screen, TEXT_X, PLAYERS_Y, item_names[ITEM_PLAYER_1], shows->player == 0);
+        draw_choice(screen, PLAYER_2_X, PLAYERS_Y, item_names[ITEM_PLAYER_2], shows->player == 1);
+    }
+}
+
+static void draw_buttons(ArtScreen *screen, const PauseShows *shows)
+{
+    for (unsigned item = ITEM_RESUME; item <= ITEM_QUIT; item++) {
+        Place place = item_place((PauseItem)item);
+
+        if (!panel_offers((PauseItem)item)) {
+            continue;
+        }
+        if (item == ITEM_WINDOW) {
+            draw_choice(screen, place.x, place.y, item_names[item], settings_full_screen());
+            draw_choice(screen, WINDOWED_X, place.y, text_windowed, !settings_full_screen());
+        } else {
+            art_text(screen, place.x, place.y, (PauseItem)item == shows->asks_again ? text_really : item_names[item],
+                     LETTERS_WHITE);
+        }
+    }
+}
+
+static void draw_screen(ArtScreen *screen, const PauseShows *shows)
+{
+    Place chosen = item_place(shows->chosen);
+
+    art_clear(screen);
+    art_window(screen, &players_box);
+    art_window(screen, &heading_box);
+    art_window(screen, &rows_box);
+    art_window(screen, &buttons_box);
+    art_text(screen, HEADING_X, PLAYERS_Y, text_heading, LETTERS_1_BLUE);
+    draw_players(screen, shows);
+    for (unsigned action = 0; action < ACTIONS; action++) {
+        draw_row(screen, action, shows);
+    }
+    draw_buttons(screen, shows);
+    art_hand(screen, chosen.x, chosen.y);
+}
+
+/* ---- over the picture ---- */
+
+enum { OVERLAY = 0 };
+static nshvc_image image;               /* a pixel to each of the window's; what is not used is see-through */
+static u32 image_wide, image_high;
+static u32 *pixels;
+static ArtScreen shown;                 /* what the image holds, */
+static Screen shown_at;                 /* and how large */
+
+/* An image at least so large. A larger one is made in steps, so that a window drawn larger does not need many. */
+static bool image_fits(u32 wide, u32 high)
+{
+    enum { STEP = 512 };
+
+    if (wide > image_wide || high > image_high) {
+        u32 new_wide = (wide > image_wide ? wide : image_wide) + STEP - 1;
+        u32 new_high = (high > image_high ? high : image_high) + STEP - 1;
+        nshvc_image larger;
+
+        new_wide -= new_wide % STEP;
+        new_high -= new_high % STEP;
+        larger = nshvc_image_create(new_wide, new_high, NSHVC_IMAGE_RGBA);
+        if (larger.id == 0) {
+            return false;
+        }
+        free(pixels);
+        pixels = calloc((size_t)new_wide * new_high, sizeof *pixels);
+        image = larger;
+        image_wide = pixels != NULL ? new_wide : 0;
+        image_high = pixels != NULL ? new_high : 0;
+        shown_at = (Screen){ 0 };       /* it holds nothing yet */
+    }
+    return pixels != NULL;
+}
+
+/* Every pixel is the dot it lies in, with nothing mixed in between. */
+static void enlarge(const ArtScreen *screen, const Screen *at, u32 wide, u32 high)
+{
+    memset(pixels, 0, (size_t)image_wide * image_high * sizeof *pixels);
+    for (u32 y = 0; y < high; y++) {
+        u32 *line = &pixels[(size_t)y * image_wide];
+        unsigned row = (unsigned)(((float)y + 0.5f) / at->dot_high);
+
+        for (u32 x = 0; x < wide; x++) {
+            unsigned column = (unsigned)(((float)x + 0.5f) / at->dot_wide);
+
+            if (row < SCREEN_LINES && column < SCREEN_WIDTH) {
+                line[x] = screen->dots[row][column];
+            }
+        }
+    }
+    nshvc_image_write(image, pixels);
+}
+
+void panel_show(const PauseShows *shows)
+{
+    static ArtScreen drawn;
+    Screen at = find_screen();
+    u32 wide = (u32)ceilf(at.dot_wide * SCREEN_WIDTH), high = (u32)ceilf(at.dot_high * SCREEN_LINES);
+
+    if (wide == 0 || high == 0 || !image_fits(wide, high)) {
+        return;
+    }
+    draw_screen(&drawn, shows);
+    if (memcmp(&drawn, &shown, sizeof drawn) != 0 || memcmp(&at, &shown_at, sizeof at) != 0) {
+        enlarge(&drawn, &at, wide, high);
+        shown = drawn;
+        shown_at = at;
+    }
+    nshvc_overlay_set(OVERLAY, image,
+                      (const float[]){ at.left, at.top, at.left + (float)image_wide, at.top, at.left,
+                                       at.top + (float)image_high }, 1);
+}
+
+void panel_hide(void)
+{
+    nshvc_overlay_set(OVERLAY, (nshvc_image){ 0 }, NULL, 0);
+}

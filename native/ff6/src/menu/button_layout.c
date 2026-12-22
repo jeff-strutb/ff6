@@ -40,6 +40,16 @@ void MenuPadsUsualLayout(void)
     }
 }
 
+Buttons MenuPadsWork(Buttons button)
+{
+    for (unsigned i = 0; i < LAYOUT_BUTTONS; i++) {
+        if (button == layout_buttons[i] && game.settings.own_buttons) {
+            return works[game.settings.button_layout[i]];
+        }
+    }
+    return button;
+}
+
 /*
  * @routine C3:A424 MenuPadsSetup
  * WHAT IT DOES: Sets the waits of held buttons to their beginning, and takes in the button layout.

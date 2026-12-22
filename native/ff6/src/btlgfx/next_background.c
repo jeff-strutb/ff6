@@ -206,7 +206,6 @@ Flow BattleGfxNextBackground(void)
         }
         menu_main_layers = SHOW_1 | SHOW_2 | SHOW_3 | SHOW_SPRITES;
         battle_main_layers = SHOW_1 | SHOW_2 | SHOW_3 | SHOW_SPRITES;
-        pause_held_off = false;
         running_forbidden = false;
         screen_shake = SHAKE_NOT;
         battle_held = false;

@@ -1,0 +1,27 @@
+/*
+ * pause_art.h: drawing the pause screen as the game draws its own menus: windows of the player's design and colours,
+ * light at the top of the screen and dark at its foot, the menus' letters and their hand. All of it is made of the
+ * game's own tiles, dot for dot, on a screen of 256 by 224 that is see-through where nothing is drawn.
+ *
+ * It has a screen of its own, and changes nothing of the picture that stands under it.
+ */
+#ifndef FF6_PAUSE_ART_H
+#define FF6_PAUSE_ART_H
+
+#include "menu/menu.h"
+#include "system/types.h"
+#include "video/picture.h"
+
+typedef struct ArtScreen { u32 dots[SCREEN_LINES][SCREEN_WIDTH]; } ArtScreen;      /* 0xAARRGGBB */
+
+enum { LETTER_DOTS = 8 };
+
+void art_clear(ArtScreen *screen);
+void art_window(ArtScreen *screen, const MenuBox *box); /* in tiles, as MenuWindow has it */
+/* A text by its upper left dot, in a colour of layer 1's letters (LETTERS_WHITE, LETTERS_1_...). It is given in UTF-8:
+   Latin letters, figures, and in the Japanese version kana, whose marks stand above the line. */
+void art_text(ArtScreen *screen, int x, int y, const char *text, u8 colour);
+bool art_has_letters(const char *text);                 /* whether the version's letters can write it */
+void art_hand(ArtScreen *screen, int x, int y);         /* pointing at a text whose upper left dot this is */
+
+#endif

@@ -27,7 +27,6 @@ static void BattleGfxResetFlags(void)
     menu_open_forbidden = false;
     monsters_in_reach = 0xFF;
     enemies_not_hidden = 0xFF;
-    pause_held_off = true;
     BattleGfxSetUpParty();
     BattleGfxLoadFormation();
     enemies_in_battle = formation_enemies;
@@ -97,18 +96,18 @@ static void load_pictures(void)
                        SHARED_TILES_MISS - SHARED_TILES_COMMON);
 }
 
-/* Two formations that begin in a way of their own: one without enemies, and one in one tint that cannot be paused. */
+/* Two formations that begin in a way of their own: one without enemies, and one in one tint. */
 static void set_special_formation(void)
 {
-    enum { FORMATION_WITHOUT_ENEMIES = 0x1D7, FORMATION_WITHOUT_PAUSE = 0x1E5 };
+    enum { FORMATION_WITHOUT_ENEMIES = 0x1D7, FORMATION_IN_ONE_TINT = 0x1E5 };
 
     if (battle_request.formation == FORMATION_WITHOUT_ENEMIES) {
         battle_begins_empty = true;
         enemies_not_vanished = 0;
         enemies_in_battle = 0;
-    } else if (battle_request.formation == FORMATION_WITHOUT_PAUSE) {
+    } else if (battle_request.formation == FORMATION_IN_ONE_TINT) {
         BattleGfxColoursToOneTint(0, COUNT(battle_colours));
-        pause_forbidden = true;
+        battle_one_tint = true;
         for (u8 member = 0; member < MEMBERS; member++) {
             memcpy(member_colours_plain[member], &battle_colours[COLOURS_MEMBERS + 16 * member],
                    sizeof member_colours_plain[member]);
@@ -203,7 +202,6 @@ Flow BattleGfxSetUpBattle(void)
         line_effects_on = true;
         battle_held = false;
         battle_opening = false;
-        pause_held_off = false;
     }
     return flow_done();
 }

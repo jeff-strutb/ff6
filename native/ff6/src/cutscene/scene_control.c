@@ -7,6 +7,8 @@
 
 enum { FADE_FRAMES = 15 };
 
+bool cutscene_title_shows;
+
 typedef void (*SceneStep)(void);
 
 /*
@@ -182,11 +184,10 @@ static Flow notice_and_title(void)
  */
 Flow CutsceneTitleRun(void)
 {
-#if JP
-    return run_scene(CutsceneTitleSetUp, CutsceneTitleLoop, true);
-#else
-    return run_scene(CutsceneTitleSetUp, notice_and_title, true);
-#endif
+    Flow flow = run_scene(CutsceneTitleSetUp, VER(notice_and_title, CutsceneTitleLoop), true);
+
+    cutscene_title_shows = flow == FLOW_WAITS;
+    return flow;
 }
 
 /*

@@ -94,8 +94,12 @@ last is 21:9:
   black sides ([WIDE_VIEW.md](docs/ff6/native/WIDE_VIEW.md)).
 - **No waiting for the console.** Work the original spread over frames only
   because it could not send or unpack it in one is done at once.
-- **Keyboard and controllers.** The keyboard or the first controller plays; the
-  left stick works as the d-pad; a second controller is pad 2.
+- **Keyboard and controllers, for two players.** Each player has keys and a
+  controller of his own, and the left stick works as the d-pad.
+- **A pause screen.** Escape, Return or the controller's menu button stops the
+  game anywhere. There both players' controls can be changed, each named by what
+  it does, and the game switched between full screen and a window, taken back to
+  the title or closed ([PLAN.md](docs/ff6/native/PLAN.md), section 8).
 
 ### Not done
 

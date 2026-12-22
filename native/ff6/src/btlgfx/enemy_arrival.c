@@ -119,7 +119,7 @@ static void show_as_fallen(u8 fallen)
     u8 place = 0;
 
     memcpy(&battle_colours[COLOURS_ANIMATION], fallen_enemy_colours, 16 * sizeof(u16));
-    if (pause_forbidden) {
+    if (battle_one_tint) {
         BattleGfxColoursToOneTint(COLOURS_ANIMATION, 16);
     }
     BattleGfxAddLayer2ToFigures();

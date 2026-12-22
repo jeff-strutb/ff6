@@ -111,5 +111,36 @@ From the repository's root, with both cartridges in `references/` and nativeshvc
     cmake -S native/ff6 -B native/ff6/build/us -DFF6_VERSION=us && cmake --build native/ff6/build/us
     cmake -S native/ff6 -B native/ff6/build/jp -DFF6_VERSION=jp && cmake --build native/ff6/build/jp
 
-On a Mac the games are `native/ff6/build/us/ff6.app` and `native/ff6/build/jp/ff6.app`. The first controller, or the keyboard, is pad 1:
-arrows, X for A, Z for B, S for X, A for Y, Q and W for L and R, Return for Start, Shift for Select.
+On a Mac the games are `native/ff6/build/us/ff6.app` and `native/ff6/build/jp/ff6.app`.
+
+## 8. Controls and the pause screen
+
+Each player has keys and a controller of his own. These are the usual ones; the pause screen changes them.
+
+| What it does | Player 1's key | Player 2's key | Controller |
+| --- | --- | --- | --- |
+| Move | arrows | R, F, D, G | d-pad (the left stick always moves) |
+| Confirm / talk | X | J | bottom button |
+| Cancel / get off | Z | K | right button |
+| Main menu (in a battle the next member) | S | U | top button |
+| Switch party (in a battle the member before) | A | I | left button |
+| Previous page / flee, next page / flee (both held to flee) | Q, W | Y, O | left and right shoulder |
+| Mini-map / finish | Tab | L | View, Create, - |
+| Pause | Return | P | Menu, Options, + |
+
+Escape always pauses too. The first controller connected is player 1's, the second player 2's, and each stays with its
+player until it is disconnected. Player 2 steers members in battles once Config, Controller is set to Multiple in the main
+menu; until then every controller is player 1's.
+
+The pause screen (`src/pause/`) stops the game anywhere: its updates do not run, the sound holds, and the picture stays as it
+is under it, neither dimmed nor blurred. It is one of the game's own menus to look at: laid out as Config is, on the screen of
+256 by 224 dots, of the game's own tiles (`pause_art.c`): windows in the design and colours the player has set, shaded as the
+menus are, the menus' letters in the player's colour, blue for what a line is, grey for what is not chosen, and the hand. The
+Japanese version's is in Japanese. It has
+a page of controls for each player, and Resume, Default Controls (of the player shown), Full Screen or Windowed, Quit to
+Title (not on the title) and Quit Game. The two that quit ask to be chosen twice. On it the arrows, Return and Escape, and a
+controller's d-pad, stick, bottom and right buttons always work, whatever the controls are; so does the mouse. A key belongs
+to one action of one player: given to another, the two change places. The battle's own pause on Start is gone.
+
+The controls and full screen are kept in `settings.sav`, beside the saved games. The game opens in full screen until a
+window is chosen.

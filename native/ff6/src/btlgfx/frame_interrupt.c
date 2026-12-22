@@ -9,10 +9,9 @@
 #include "btlgfx/btlgfx_windows.h"
 #include "field/field.h"
 #include "menu/menu.h"
-#include "sound/sound.h"
 
 u8 display_frame_count;
-bool battle_paused, pause_forbidden, pause_held_off;
+bool battle_one_tint;
 bool battle_held, battle_opening, running_forbidden, after_win_begun;
 bool party_figures_off;
 static bool screen_shook;               /* the shaking has moved the picture */
@@ -52,21 +51,6 @@ static void BattleGfxDrawNameAndNumber(void)
 }
 
 /*
- * @routine C1:0996 BattleGfxPauseByStart
- * WHAT IT DOES: Start holds the battle, and lets it go on when it is pressed again; the sound is told. True while it is
- * held. During some scenes it cannot be held.
- */
-static bool BattleGfxPauseByStart(void)
-{
-    if ((buttons.pressed & BUTTON_START) != 0 && (battle_paused || (!pause_forbidden && !pause_held_off))) {
-        SoundSendDirect(SOUND_PAUSE, !battle_paused, 0, 0);
-        battle_paused = !battle_paused;
-        return true;
-    }
-    return battle_paused;
-}
-
-/*
  * @routine C1:0B73 BattleGfxCountFrame
  * WHAT IT DOES: The small work of every frame: the picture opening, whether the party tries to run (L and R both held),
  * the count of frames, the event timers. The main program, which waits for it, may go on.
@@ -93,7 +77,7 @@ static void show_frame(void)
     BattleGfxSendCrumblePart();
     battle_timer_show();
     BattleGfxShowLines();
-    picture.brightness = battle_paused ? battle_brightness / 2 : battle_brightness;
+    picture.brightness = battle_brightness;
     picture.off = picture.brightness == 0;
 }
 
@@ -148,15 +132,15 @@ static void shake_screen(void)
 
 /*
  * @routine C1:0BA7 BattleGfxFrameInterrupt
- * WHAT IT DOES: The work of each frame: shows the frame that is ready, then builds the next one unless the battle is
- * paused. The shaking, the background's own changes and the pads come last, paused or not.
+ * @routine C1:0996 BattleGfxPauseByStart
+ * WHAT IT DOES: The work of each frame: shows the frame that is ready, then builds the next one. The shaking, the
+ * background's own changes and the pads come last. Start does not hold the battle any more: the pause screen
+ * (pause/pause.h) does, here as everywhere.
  */
 void BattleGfxFrameWork(void)
 {
     show_frame();
-    if (!BattleGfxPauseByStart()) {
-        build_next_frame();
-    }
+    build_next_frame();
     shake_screen();
     BattleGfxBackgroundFrame();
     BattleGfxReadPad();
@@ -166,9 +150,7 @@ void BattleGfxFrameWork(void)
 void frame_interrupt_start(void)
 {
     display_frame_count = 0;
-    battle_paused = false;
-    pause_forbidden = false;
-    pause_held_off = true;
+    battle_one_tint = false;
     battle_held = false;
     battle_opening = false;
     running_forbidden = false;

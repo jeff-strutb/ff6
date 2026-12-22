@@ -1,12 +1,11 @@
 /*
- * pads.h: the two pads, from the keyboard and the controllers. This is what
+ * pads.h: the two pads, a player's each, as his controls have them (input/controls.h). This is what
  * the pads hold, and below it what they mean by the player's own layout, which the
  * menu's button routines work out (menu/button_layout.c).
  */
 #ifndef FF6_PADS_H
 #define FF6_PADS_H
 
-#include "nshvc/nshvc.h"
 #include "system/types.h"
 
 /* A set of buttons. The numbers are also the ones the game's data uses (recorded input, layouts). */
@@ -18,8 +17,9 @@ enum {
     BUTTONS_DIRECTIONS = 0x0F00, BUTTONS_ALL = 0xFFF0
 };
 
-void pads_read(const nshvc_input *input);       /* once an update, by the loop */
+void pads_read(void);                           /* once an update of the game, by the loop */
 Buttons pad_held(unsigned pad);                 /* pad 0 or 1: what is held in this frame */
+Buttons action_button(unsigned action);         /* the pad's button for an Action; 0 for the pause screen's */
 
 /* The buttons as last read by MenuDoorButtonsRead and its like, for the field, the world map, the battle and the menu. */
 typedef struct PadButtons {

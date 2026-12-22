@@ -222,8 +222,8 @@ void BattleGfxClearLayer3Maps(void);
 
 /* ==== its colours ====
  *
- * `number` is a set of 8 of animation_colours (anim_screen's tables). While pause_forbidden they are greyed at once, and
- * their copy in battle_colours_kept too.
+ * `number` is a set of 8 of animation_colours (anim_screen's tables). While battle_one_tint they are greyed at once,
+ * and their copy in battle_colours_kept too.
  */
 void BattleGfxLoadSpriteAnimationColours(u8 number);
 void BattleGfxLoadUpperSpriteColours(u8 number);        /* the sprites' upper 8, from short_colours */

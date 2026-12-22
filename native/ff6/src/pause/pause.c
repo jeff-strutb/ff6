@@ -1,0 +1,254 @@
+/* pause.c: the pause screen: when it opens and closes, moving about on it, and what choosing does (pause.h). */
+#include <stdlib.h>
+
+#include "input/controls.h"
+#include "pause/pause.h"
+#include "pause/pause_panel.h"
+#include "sound/sound.h"
+#include "system/settings.h"
+#include "system/system.h"
+
+static bool open;
+static bool drawn;                      /* it is over the picture */
+static PauseShows shows;
+static u8 held_before;                  /* PAUSE_ bits at the last update */
+static bool mouse_before;
+static u8 moves_wait;                   /* updates until a held direction moves on again */
+
+/* ---- opening and closing ---- */
+
+static bool mouse_held(const nshvc_input *input)
+{
+    return (input->pointer.buttons & 1) != 0;
+}
+
+static void open_screen(const nshvc_input *input)
+{
+    open = true;
+    shows = (PauseShows){ .player = 0, .chosen = ITEM_RESUME, .asks_again = ITEM_NONE };
+    held_before = controls_screen_held();
+    mouse_before = mouse_held(input);
+    SoundSendDirect(SOUND_PAUSE, true, 0, 0);
+}
+
+/* What the players still hold is not for the game. */
+static void close_screen(void)
+{
+    open = false;
+    controls_let_go();
+    SoundSendDirect(SOUND_PAUSE, false, 0, 0);
+}
+
+/* ---- moving ---- */
+
+/* The directions that move the choice in this update: new ones at once, a held one again and again. */
+static u8 moves_of(u8 held, u8 pressed)
+{
+    enum { FIRST_WAIT = 24, NEXT_WAIT = 6 };
+
+    if ((pressed & PAUSE_DIRECTIONS) != 0) {
+        moves_wait = FIRST_WAIT;
+        return pressed & PAUSE_DIRECTIONS;
+    }
+    if ((held & PAUSE_DIRECTIONS) != 0) {
+        moves_wait--;
+        if (moves_wait == 0) {
+            moves_wait = NEXT_WAIT;
+            return held & PAUSE_DIRECTIONS;
+        }
+    }
+    return 0;
+}
+
+static void find_chosen(unsigned *line, unsigned *place)
+{
+    PauseItem items[PANEL_LINE_ITEMS];
+
+    for (*line = 0; *line < PANEL_LINES; (*line)++) {
+        unsigned count = panel_line(*line, items);
+
+        for (*place = 0; *place < count; (*place)++) {
+            if (items[*place] == shows.chosen) {
+                return;
+            }
+        }
+    }
+    *line = 0;
+    *place = 0;
+}
+
+static void move_across(int by)
+{
+    PauseItem items[PANEL_LINE_ITEMS];
+    unsigned line, place, count;
+
+    find_chosen(&line, &place);
+    count = panel_line(line, items);
+    shows.chosen = items[(place + count + (unsigned)by) % count];
+}
+
+/* To the next line that has anything, and there to what is nearest. */
+static void move_down(int by)
+{
+    PauseItem items[PANEL_LINE_ITEMS], nearest;
+    unsigned line, place, count;
+    int left = panel_left(shows.chosen);
+
+    find_chosen(&line, &place);
+    do {
+        line = (line + PANEL_LINES + (unsigned)by) % PANEL_LINES;
+        count = panel_line(line, items);
+    } while (count == 0);
+    nearest = items[0];
+    for (unsigned i = 1; i < count; i++) {
+        if (abs(panel_left(items[i]) - left) < abs(panel_left(nearest) - left)) {
+            nearest = items[i];
+        }
+    }
+    shows.chosen = nearest;
+}
+
+static void move(u8 moves)
+{
+    if (moves == 0) {
+        return;
+    }
+    shows.asks_again = ITEM_NONE;
+    if (moves & PAUSE_UP) {
+        move_down(-1);
+    } else if (moves & PAUSE_DOWN) {
+        move_down(1);
+    } else {
+        move_across(moves & PAUSE_LEFT ? -1 : 1);
+    }
+}
+
+/* ---- choosing ---- */
+
+/* What cannot be undone asks to be chosen twice. */
+static bool chosen_twice(PauseItem item)
+{
+    bool twice = shows.asks_again == item;
+
+    shows.asks_again = item;
+    return twice;
+}
+
+/* The controls have changed: what is held now may mean something else, and is not pressed anew by that. */
+static void controls_changed(void)
+{
+    held_before = controls_screen_held();
+    settings_save();
+}
+
+static void choose(PauseItem item)
+{
+    shows.chosen = item;
+    if (item != ITEM_TITLE && item != ITEM_QUIT) {
+        shows.asks_again = ITEM_NONE;
+    }
+    switch (item) {
+    case ITEM_RESUME:
+        close_screen();
+        break;
+    case ITEM_DEFAULTS:
+        controls_defaults(shows.player);
+        controls_changed();
+        break;
+    case ITEM_WINDOW:
+        settings_switch_full_screen();
+        break;
+    case ITEM_TITLE:
+        if (chosen_twice(item)) {
+            close_screen();
+            system_restart();
+        }
+        break;
+    case ITEM_QUIT:
+        if (chosen_twice(item)) {
+            nshvc_quit();
+        }
+        break;
+    case ITEM_PLAYER_1:
+    case ITEM_PLAYER_2:
+        shows.player = item - ITEM_PLAYER_1;
+        break;
+    default:
+        shows.asks_for_key = true;
+        break;
+    }
+}
+
+/* The chosen row waits: the next key or button is its own from now on. */
+static void wait_for_key(bool clicked)
+{
+    u8 key;
+    u16 control;
+
+    if (clicked || controls_escape_pressed()) {
+        shows.asks_for_key = false;
+    } else if (controls_caught(shows.player, &key, &control)) {
+        if (key != 0) {
+            controls_bind_key(shows.player, (Action)shows.chosen, key);
+        } else {
+            controls_bind_control(shows.player, (Action)shows.chosen, control);
+        }
+        shows.asks_for_key = false;
+        controls_changed();
+    }
+}
+
+/* ---- each update ---- */
+
+static void run_screen(const nshvc_input *input)
+{
+    u8 held = controls_screen_held(), pressed = held & (u8)~held_before;
+    bool clicked = mouse_held(input) && !mouse_before;
+
+    held_before = held;
+    mouse_before = mouse_held(input);
+    if (shows.asks_for_key) {
+        wait_for_key(clicked);
+        return;
+    }
+    if (clicked) {
+        PauseItem item = panel_item_at(input->pointer.x, input->pointer.y);
+
+        if (item != ITEM_NONE) {
+            choose(item);
+        }
+        return;
+    }
+    if (pressed & PAUSE_BACK) {
+        if (shows.asks_again != ITEM_NONE) {
+            shows.asks_again = ITEM_NONE;
+        } else {
+            close_screen();
+        }
+        return;
+    }
+    move(moves_of(held, pressed));
+    if (pressed & PAUSE_CHOOSE) {
+        choose(shows.chosen);
+    }
+}
+
+bool pause_update(const nshvc_input *input)
+{
+    if (open) {
+        run_screen(input);
+    } else if (controls_pause_pressed()) {
+        open_screen(input);
+    }
+    return open;
+}
+
+void pause_draw(void)
+{
+    if (open) {
+        panel_show(&shows);
+    } else if (drawn) {
+        panel_hide();
+    }
+    drawn = open;
+}
