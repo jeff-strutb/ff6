@@ -8,15 +8,21 @@
  * the game's own numbers: the middle's are 0 to 255, those on the left are
  * below 0, those on the right go on from 256.
  *
- * A window narrower than 4:3 shows the picture of a 4:3 one, with black above and below.
+ * A window narrower than 4:3 has room for more rows instead, as many above the
+ * screen as below it. Rows count the same way: the middle's are 0 to 223. No
+ * window has room for both.
  */
 #ifndef FF6_VIEW_H
 #define FF6_VIEW_H
 
 #include "system/types.h"
 
+/* Places are counted in 16 bits: that is a window 86 times as wide as it is high. */
+enum { MARGIN_MOST = 0x2000 };
+
 typedef struct View {
     s16 margin;                         /* columns on each side of the middle, as many as the window has room for */
+    s16 margin_rows;                    /* rows above the middle, and as many below it */
     float shape;                        /* the picture's, width over height; 0: as its dots are */
 } View;
 extern View view;

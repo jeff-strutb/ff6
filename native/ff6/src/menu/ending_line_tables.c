@@ -14,6 +14,17 @@ void EndingSplitTable(void)
     }
 }
 
+/* Over the backdrop's first row, that row goes on. */
+void ending_backdrop_down(int down)
+{
+    s32 *lines = picture_lines_tall(NSHVC_LINE_SCROLL_Y + LAYER_2);
+
+    picture.layer[LAYER_2].scroll_y = (s16)down;
+    for (int line = LINES_FIRST; line <= LINES_LAST; line++) {
+        lines[line] = down + line + 1 > 0 ? down : -line - 1;
+    }
+}
+
 /*
  * @routine C3:D36F EndingHazeLayersTable
  * WHAT IT DOES: Lets the haze lie on the ground but not on the backdrop. Below the split it is added to layer 1, and

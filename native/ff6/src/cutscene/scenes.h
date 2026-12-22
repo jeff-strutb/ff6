@@ -55,6 +55,7 @@ struct SceneTask {
     u16 x, y;                           /* $3300, $3400: place in 256ths of a dot, going round at 256 dots */
     s16 speed_x, speed_y;               /* $3700, $3800: 256ths of a dot a frame */
     u16 wait;                           /* $3600: frames */
+    bool everywhere;                    /* its pictures come again every 256 dots beside, over and under the screen */
     ScenePlay play;
     union {                             /* what only one kind of task has ($3900, or the places above) */
         struct { u16 *colours; const u16 *goal; u8 steps_left, wait_each; } fade;
@@ -120,6 +121,13 @@ extern TileSet shrink_tiles, split_tiles, split_sprite_tiles;
 extern TileMap shrink_map, split_map;
 
 void CutsceneMapCopy(TileMap *map, u32 x, u32 y, u32 width, u32 height, const Cell *cells);
+
+/* A wide picture shows what a map has beside the screen. The skies are there again as in a mirror, so that no edge is
+   seen; the logo stands far from them, with its plain ground at both sides. */
+enum { SKY_COLUMNS = 128, TITLE_COLUMNS = 256, TITLE_LOGO_COLUMN = 128 };
+/* And a tall one what it has over the screen and under it: these rows, of which a picture takes few. */
+enum { TALL_ROWS = 256 };
+void CutsceneSkyCopy(TileMap *map, u32 y, u32 height, const Cell (*cells)[SCENE_MAP_SIDE]);
 void CutsceneTitleGraphics(void);
 void CutsceneMarchGraphics(void);
 void CutsceneGroundLoad(void);

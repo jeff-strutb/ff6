@@ -69,7 +69,8 @@ void MenuScreenRegisters(void)
 
 /*
  * @routine D4:CF22 EndingWindowRegisters
- * WHAT IT DOES: Cuts the ending's layers off in the 8 dots at each side.
+ * WHAT IT DOES: Opens the ending's layers over all of the picture. The original cut them off in the 8 dots at each
+ * side.
  */
 static void EndingWindowRegisters(void)
 {
@@ -77,6 +78,7 @@ static void EndingWindowRegisters(void)
         picture.window_use[layer] = CUT_BY_1;
     }
     set_window_edges();
+    picture.window[0] = (nshvc_window){ PICTURE_LEFT, PICTURE_RIGHT };
 }
 
 /* Outside the edges the main screen is black, and the second screen is taken from the first. */

@@ -35,11 +35,12 @@ void ending_ground_lines(GroundLines *lines)
     enum { AT_FOOT = VER(224, 225) };
     s16 cosine = EndingCosine(ending_camera.angle), sine = EndingSine(ending_camera.angle);
 
-    for (int entry = 0; entry < GROUND_ENTRIES; entry++) {
-        s32 distance = ending_camera.distance - (AT_FOOT - entry) / 2 * ending_camera.step;
+    for (int entry = GROUND_ENTRY_FIRST; entry <= GROUND_ENTRY_LAST; entry++) {
+        s32 distance = ending_camera.distance - ((AT_FOOT - entry) >> 1) * ending_camera.step;
 
-        lines->cosines[entry] = at_distance(cosine, distance);
-        lines->sines[entry] = at_distance(sine, distance);
+        lines->entries[entry - GROUND_ENTRY_FIRST] = (GroundEntry){
+            .cosine = at_distance(cosine, distance), .sine = at_distance(sine, distance)
+        };
     }
 }
 

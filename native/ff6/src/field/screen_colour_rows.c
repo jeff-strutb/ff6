@@ -2,6 +2,7 @@
 #include "data/field_frame_tables.h"
 #include "field/field_events.h"
 #include "field/field_frame.h"
+#include "field/field_map.h"
 
 enum { ALL_LAYERS = SHOW_1 | SHOW_2 | SHOW_3 | SHOW_4 | SHOW_SPRITES };
 
@@ -15,9 +16,9 @@ static ColourParts grey(u8 shade)
 }
 
 /* The window's background grows lighter towards its upper edge and darker towards the lower one. */
-static LineMath shade_window(unsigned step, unsigned line, ColourParts *colour)
+static LineMath shade_window(int step, int line, ColourParts *colour)
 {
-    unsigned middle = (2 * step - 1) * BAND_LINES / 2;
+    int middle = (2 * step - 1) * BAND_LINES / 2;
 
     *colour = grey(window_shades[step - 1][line]);
     return (LineMath){ { .subtract = line >= middle, .layers = SHOW_1 }, .colour_alone = true };
@@ -36,15 +37,16 @@ static ColourParts tint_colour(void)
 }
 
 /* Where the picture ends early its first and last 16 lines are darkened, the more the nearer the edge. */
-static bool on_soft_edge(unsigned map_line, u8 *shade)
+static bool on_soft_edge(int line, u8 *shade)
 {
     enum { EDGE_LINES = 16 };
+    int map_line = line - MAP_FIRST_LINE, from_top = line - field_cut.top;
 
     if (!field_text_below() || map_line >= SHORT_MAP_LINES) {
         return false;
     }
-    if (map_line < EDGE_LINES) {
-        *shade = soft_edge_shades[map_line];
+    if (from_top >= 0 && from_top < EDGE_LINES) {
+        *shade = soft_edge_shades[from_top];
         return true;
     }
     if (map_line >= SHORT_MAP_LINES - EDGE_LINES) {
@@ -55,11 +57,11 @@ static bool on_soft_edge(unsigned map_line, u8 *shade)
 }
 
 /* A line that no window shades: the map's own mathematics with the tint, a soft edge, or nothing under the picture. */
-static LineMath shade_picture(unsigned line, ColourParts *colour)
+static LineMath shade_picture(int line, ColourParts *colour)
 {
     u8 shade;
 
-    if (line >= MAP_FIRST_LINE && on_soft_edge(line - MAP_FIRST_LINE, &shade)) {
+    if (on_soft_edge(line, &shade)) {
         *colour = grey(shade);
         return (LineMath){ { .subtract = true, .layers = ALL_LAYERS }, .colour_alone = true };
     }
@@ -71,7 +73,7 @@ static LineMath shade_picture(unsigned line, ColourParts *colour)
 }
 
 /* What is done with one line, and the colour for it. */
-static LineMath shade_line(LinePart here, unsigned line, ColourParts *colour)
+static LineMath shade_line(LinePart here, int line, ColourParts *colour)
 {
     enum { TITLE_STEP = 3 };            /* a map's name is shaded as a window of five bands, cut off after four */
     LineMath how;
@@ -103,7 +105,7 @@ static MathLines math_lines(s32 *(*lines)(nshvc_line_field field))
     };
 }
 
-static void put_math(const MathLines *to, unsigned line, LinePart here)
+static void put_math(const MathLines *to, int line, LinePart here)
 {
     ColourParts colour = { 0, 0, 0 };
     LineMath how = shade_line(here, line, &colour);
@@ -120,14 +122,14 @@ static void put_math(const MathLines *to, unsigned line, LinePart here)
  * @routine C0:3C50 FieldFixedColourSetsInit
  * @routine C0:3D9F FieldColourMathPointersInit
  * @routine C0:3DBC FieldColourMathSetsInit
- * WHAT IT DOES: Gives every line of the screen its colour and what is done with it: the map's own mathematics with the
+ * WHAT IT DOES: Gives every line of the picture its colour and what is done with it: the map's own mathematics with the
  * tint, the shading of the dialogue window at each of its sizes, and the soft edges of a picture that ends early.
  */
 void FieldColourLines(void)
 {
-    MathLines middle = math_lines(picture_lines), sides = math_lines(picture_lines_beside);
+    MathLines middle = math_lines(picture_lines_tall), sides = math_lines(picture_lines_beside);
 
-    for (unsigned line = 0; line < SCREEN_LINES; line++) {
+    for (int line = picture_first_line(); line <= picture_last_line(); line++) {
         put_math(&middle, line, field_line_part(line));
         put_math(&sides, line, field_line_part_beside(line));
     }

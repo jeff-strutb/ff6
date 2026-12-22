@@ -71,7 +71,7 @@ void CutsceneNoticeStart(void)
     CutsceneFadeStart(1, ROW_TEXT, COLOURS_TITLE_LETTERS);
     CutsceneFadeStart(1, ROW_WAVE, COLOURS_WHITE);
     CutsceneFadeStart(1, ROW_LOGO, COLOURS_NOTICE);
-    picture.layer[LAYER_1].scroll_x = SCREEN_WIDTH;     /* the screen beside the sky */
+    picture.layer[LAYER_1].scroll_x = TITLE_LOGO_COLUMN * 8;    /* off the sky */
     cutscene_countdown = 300;
     cutscene_step++;
     picture.off = false;

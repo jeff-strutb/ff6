@@ -170,4 +170,7 @@ extern PartyWindowShare party_window_share;
 void party_window_start(void);
 void battle_messages_start(void);
 
+/* The windows' ground as it is inside a frame: the cell at a row and a column of its pattern of four by four. */
+Cell window_ground_cell(unsigned row, unsigned column);
+
 #endif

@@ -58,11 +58,12 @@ static void SpriteBuildPerson(const Object *object)
     unsigned layer = object->movement.on_layer_2 ? LAYER_2 : LAYER_1;
     const Pose *pose = &poses[object->pose_drawn];
     u16 tile = tile_slot_tile(object->tile_slot);
-    s16 y = (s16)(object_dots_y(object) - map_scroll_y(layer) - 1 - shake_objects - object->height);
+    s16 y = (s16)(object_dots_y(object) - map_scroll_y(layer) - 1 - shake_objects - object->height
+                  + field_layer_slide_down(layer));
     s16 x = (s16)(object_dots_x(object) - map_scroll_x(layer) + MIDDLE_LEFT + field_layer_slide(layer));
     Sprite *upper, *lower;
 
-    if (!field_view_shows(x, HALF) || y < -HALF || y >= 256 - HALF) {
+    if (!field_view_shows(x, y - HALF, HALF, 2 * HALF)) {
         return;
     }
     if (!take_person_places(object, &upper, &lower)) {

@@ -3,7 +3,19 @@
 #include "menu/ending_scenes.h"
 #include "menu/menu_core.h"
 
-enum { QUARTER_DOT_LEFT = -64, EIGHTH_DOT_UP = -32, RIGHT_EDGE = 0xF8 };
+enum { QUARTER_DOT_LEFT = -64, FRAMES_A_DOT = 4, EIGHTH_DOT_UP = -32, RIGHT_EDGE = 0xF8 };
+
+/* What comes in from the right begins past the picture's right edge, and so many frames before it is to be at the
+   screen's. */
+static int dots_before(void)
+{
+    return picture_last_column() + 1 - RIGHT_EDGE;
+}
+
+static u16 frames_before(void)
+{
+    return (u16)(dots_before() * FRAMES_A_DOT);
+}
 
 /* The producer's scene: what stands still above the horizon, its size in 256ths, and the ground below. */
 static GroundBand upper_band;
@@ -103,7 +115,7 @@ void EndingSceneCredits(void)
 /*
  * @routine C3:C84F EndingCrossingSet
  * WHAT IT DOES: Sets the pictures, the place at the right edge, the speed and the time of a piece that crosses the
- * picture.
+ * picture, two dots across for each one up.
  */
 static void EndingCrossingSet(MenuTask *task, u16 list, s32 down)
 {
@@ -111,8 +123,8 @@ static void EndingCrossingSet(MenuTask *task, u16 list, s32 down)
     task->list = list;
     task->speed_across = QUARTER_DOT_LEFT;
     task->speed_down = EIGHTH_DOT_UP;
-    task->counter = 1024;
-    menu_task_place(task, RIGHT_EDGE, down);
+    task->counter = 1024 + 2 * frames_before();
+    menu_task_place(task, RIGHT_EDGE + dots_before(), down + dots_before() / 2);
 }
 
 /* A sprite that moves for a number of frames: the caller sets all but this. */
@@ -153,12 +165,18 @@ static void EndingCrossingStart(void)
  */
 void EndingStepCreditsPiece(void)
 {
+    static bool started;
+
+    if (!started && menu_wait_frames <= frames_before()) {
+        started = true;
+        EndingCrossingStart();
+    }
     if (menu_wait_frames != 0) {
         return;
     }
+    started = false;
     ending_step = ENDING_STEP_DIRECTOR_LAST;
     menu_wait_frames = 2160;
-    EndingCrossingStart();
 }
 
 /*
@@ -253,7 +271,7 @@ static void set_slow_sprite(MenuTask *task, u16 list)
     task->pictures = &ending_scene_pictures;
     task->list = list;
     task->speed_across = QUARTER_DOT_LEFT;
-    menu_task_place(task, RIGHT_EDGE, 0x50);
+    menu_task_place(task, RIGHT_EDGE + dots_before(), 0x50);
 }
 
 /*
@@ -302,10 +320,16 @@ static void EndingLastSpritesStart(void)
  */
 void EndingStepPiecesLast(void)
 {
+    static bool started;
+
+    if (!started && menu_wait_frames <= frames_before()) {
+        started = true;
+        EndingLastSpritesStart();
+    }
     if (menu_wait_frames != 0) {
         return;
     }
-    EndingLastSpritesStart();
+    started = false;
     ending_step = ENDING_STEP_END;
     menu_wait_frames = 720;
 }

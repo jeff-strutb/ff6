@@ -83,7 +83,7 @@ static void CutsceneStopSound(void)
 static Flow run_scene(void (*set_up)(void), Flow (*play)(void), bool stops_sound)
 {
     enum { SET_UP, PLAYING };
-    struct { FrameWork callers; } *k;
+    struct { const FrameWork *callers; } *k;
     FlowStep *step = FLOW_ENTER(k);
 
     switch (step->at) {

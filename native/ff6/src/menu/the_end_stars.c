@@ -79,7 +79,8 @@ static void move_star(EndingStar *star)
 
     star->x += star->x < MIDDLE_X ? -star->speed_x : star->speed_x;
     star->y += star->y < MIDDLE_Y ? -star->speed_y : star->speed_y;
-    if (star->x < 0 || star->x >= SCREEN_WIDTH || star->y < 0 || star->y >= SCREEN_LINES) {
+    if (star->x < picture_first_column() || star->x > picture_last_column() || star->y < picture_first_line()
+        || star->y > picture_last_line()) {
         star->gone = true;
         return;
     }

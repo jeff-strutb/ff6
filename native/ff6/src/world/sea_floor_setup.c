@@ -79,6 +79,7 @@ void WorldSeaFloorSetUp(void)
  */
 Flow WorldSceneSecondSetUp(void)
 {
+    static const FrameWork work = { .run = WorldPlainVblank, .frames_late = 1 };
     enum { START, PLAYS };
     enum { PALETTE = 16 };
     FlowStep *step = FLOW_ENTER_PLAIN();
@@ -98,7 +99,7 @@ Flow WorldSceneSecondSetUp(void)
         picture.colours[0] = 0;
 
         load_party_sprites(world_party_sprites_2);
-        system_frame_work(WorldPlainVblank);
+        system_frame_work(&work);
         step->at = PLAYS;
     }
     if (WorldSceneFarFlight() == FLOW_WAITS) {

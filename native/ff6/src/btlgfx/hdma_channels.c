@@ -18,10 +18,6 @@ u8 plane_spin_scale;
 bool member_arrow_hidden;
 u8 display_random_next;
 
-/* Layer 1's map while it shows the background: the background's rows, and the layer's own for the windows. */
-enum { MAP_COLUMNS = 64, MAP_ROWS = 64 };
-static TileMap ground_on_layer_1 = MAP(MAP_COLUMNS, MAP_ROWS);
-
 /*
  * @routine C1:03E2 BattleGfxPickBackgroundScroll
  * WHAT IT DOES: Picks by which of its lines the background is drawn: three of them have lower parts that scroll apart.
@@ -94,8 +90,10 @@ void BattleGfxAnimScreenStart(void)
     display_random_next = 0;
 }
 
-/* What a row of the screen belongs to. */
-typedef enum { ROW_OF_PICTURE, ROW_OF_WINDOWS, ROW_OF_REELS } RowKind;
+/* What a row of the picture belongs to. Above the screen the battle's picture goes on, below the windows their ground.
+   */
+typedef enum { ROW_OF_PICTURE, ROW_OF_WINDOWS, ROW_OF_REELS, ROW_BELOW } RowKind;
+enum { WINDOWS_END = BATTLE_PICTURE_LINES + 64 };
 
 static RowKind row_kind(int line)
 {
@@ -104,10 +102,21 @@ static RowKind row_kind(int line)
     if (line < BATTLE_PICTURE_LINES) {
         return ROW_OF_PICTURE;
     }
+    if (line >= WINDOWS_END) {
+        return ROW_BELOW;
+    }
     if (slots_open && line >= REELS_FIRST && line < REELS_FIRST + REELS_ROWS) {
         return ROW_OF_REELS;
     }
     return ROW_OF_WINDOWS;
+}
+
+/* A row less than 0 as in a mirror that stands above row 0, and as in a second one below the last. */
+static int mirrored(int row, int rows)
+{
+    int at = (-1 - row) % (2 * rows);
+
+    return at < rows ? at : 2 * rows - 1 - at;
 }
 
 /* The scroll that shows a layer's scroll on this line within the picture's rows of its map or within the windows' rows,
@@ -124,6 +133,54 @@ static s32 scroll_in_rows(int line, s16 scroll, int first_row, int tile_dots)
     return first_row * tile_dots + row - line - 1;
 }
 
+/* The scroll that shows this row of a layer's map on a line. */
+static s32 scroll_to_row(int line, int row)
+{
+    return row - line - 1;
+}
+
+/* The background: above the screen, and where shaking bares what lies over its first row, it goes on as in a mirror;
+   while the next one comes in from above, that one lies there. */
+static s32 ground_scroll(unsigned layer, int line, const LineScroll *own, const u8 *pattern, s32 *x)
+{
+    enum { TILE = 8, ROWS = 152, NEXT_FIRST = 256 - ROWS, SHAKEN_MOST = 16 };
+    int from = line < 0 && !(layer == LAYER_2 && next_background_above) ? mirrored(line, BATTLE_PICTURE_LINES) : line;
+    LineScroll scroll = own[pattern[from < 0 ? 0 : from]];
+    int row = scroll.y + from + 1, first_row;
+
+    *x = scroll.x;
+    first_row = wide_layer_part(layer, x);
+    if (row >= 0 || (row < -SHAKEN_MOST && from >= 0 && !next_background_above)) {
+        return scroll_in_rows(from, scroll.y, first_row, TILE) + from - line;
+    }
+    if (layer == LAYER_2 && next_background_above) {
+        row = row >= -ROWS ? ROWS + row : mirrored(row + ROWS, ROWS);
+        return scroll_to_row(line, wide_next_ground_part() * TILE + NEXT_FIRST + row);
+    }
+    return scroll_to_row(line, first_row * TILE + mirrored(row, ROWS));
+}
+
+/* An animation above the screen: what its layer has there, and past the layer's first row its mirror image if it
+   reaches up to that one, as a beam from the sky does. Else nothing. */
+static s32 animation_scroll_above(unsigned layer, int line, LineScroll top, int tile_dots, s32 *x)
+{
+    enum { ROWS = 32 };
+    int height = ROWS * tile_dots;
+    int top_row = ((top.y + 1) % height + height) % height, row = top_row + line;
+    int first_row;
+
+    *x = top.x;
+    first_row = wide_layer_part(layer, x) * tile_dots;
+    if (row >= 0) {
+        return scroll_to_row(line, first_row + row);
+    }
+    if (wide_layer_row_blank(layer, *x, first_row, tile_dots)) {
+        return scroll_to_row(line, wide_empty_part() * tile_dots);
+    }
+    row = mirrored(row, top_row + BATTLE_PICTURE_LINES);
+    return scroll_to_row(line, first_row + row % height);
+}
+
 /*
  * @routine C1:03FB BattleGfxPickScrollTables
  * WHAT IT DOES: Gives the three layers' scrolls to the picture, each line that of the layer's own line which its
@@ -135,34 +192,41 @@ static void show_scrolls(void)
     const LineScroll *const lines[] = { layer_1_lines, layer_2_lines, layer_3_lines };
     const bool big[] = { battle_look.big_tiles_1, false, battle_look.big_tiles_3 };
 
-    for (int layer = LAYER_1; layer <= LAYER_3; layer++) {
+    for (unsigned layer = LAYER_1; layer <= LAYER_3; layer++) {
         const u8 *pattern = scroll_patterns[scroll_choice[layer]];
-        s32 *x = picture_lines(NSHVC_LINE_SCROLL_X + layer);
-        s32 *y = picture_lines(NSHVC_LINE_SCROLL_Y + layer);
-        s32 *tile_size = picture_lines(NSHVC_LINE_TILE_SIZE + layer);
+        bool ground = layer == LAYER_2 || (layer == LAYER_1 && layer_1_shows_ground);
+        s32 *x = picture_lines_tall((nshvc_line_field)(NSHVC_LINE_SCROLL_X + layer));
+        s32 *y = picture_lines_tall((nshvc_line_field)(NSHVC_LINE_SCROLL_Y + layer));
+        s32 *tile_size = picture_lines((nshvc_line_field)(NSHVC_LINE_TILE_SIZE + layer));
 
-        for (int line = 0; line < SCREEN_LINES; line++) {
-            LineScroll scroll = lines[layer][pattern[line]];
+        for (int line = picture_first_line(); line <= picture_last_line(); line++) {
             RowKind kind = row_kind(line);
             int tile_dots = kind == ROW_OF_PICTURE && big[layer] ? BIG_TILE : TILE;
+            LineScroll scroll;
 
-            int first_row = kind == ROW_OF_PICTURE ? PICTURE_ROWS : WINDOW_ROWS;
-
-            tile_size[line] = tile_dots;
-            x[line] = scroll.x;
-            if (kind == ROW_OF_PICTURE && view.margin != 0) {
-                first_row = wide_layer_part((unsigned)layer, &x[line]);
+            if (line >= 0 && line < SCREEN_LINES) {
+                tile_size[line] = tile_dots;
             }
-            y[line] = scroll_in_rows(line, scroll.y, first_row, tile_dots);
+            if (kind == ROW_BELOW) {
+                x[line] = 0;
+                y[line] = scroll_in_rows(line, -(BATTLE_PICTURE_LINES + 1), wide_window_ground_part(), TILE);
+                continue;
+            }
+            if (kind == ROW_OF_PICTURE && ground) {
+                y[line] = ground_scroll(layer, line, lines[layer], pattern, &x[line]);
+                continue;
+            }
+            if (line < 0) {
+                y[line] = animation_scroll_above(layer, line, lines[layer][pattern[0]], tile_dots, &x[line]);
+                continue;
+            }
+            scroll = lines[layer][pattern[line]];
+            x[line] = scroll.x;
+            y[line] = scroll_in_rows(line, scroll.y,
+                                     kind == ROW_OF_PICTURE ? wide_layer_part(layer, &x[line]) : WINDOW_ROWS,
+                                     tile_dots);
             if (layer == LAYER_1 && kind == ROW_OF_REELS) {
                 x[line] = REEL_COLUMNS * TILE;
-            }
-            if (layer == LAYER_2 && kind == ROW_OF_PICTURE && next_background_above && scroll.y + line + 1 < 0) {
-                if (view.margin != 0) {
-                    y[line] = scroll_in_rows(line, scroll.y, wide_next_ground_part(), tile_dots);
-                } else {
-                    x[line] = scroll.x + NEXT_GROUND_COLUMN * TILE;
-                }
             }
         }
     }
@@ -190,28 +254,6 @@ static void show_plane(void)
     picture.mode7.flip_y = false;
 }
 
-/* The layers' maps. Layer 1 has its own, or one put together with the background's rows. */
-static void show_maps(void)
-{
-    if (view.margin != 0) {
-        wide_layers_make();
-        return;
-    }
-    picture.layer[LAYER_2].map = &battle_map_2;
-    picture.layer[LAYER_3].map = &battle_map_3;
-    if (!layer_1_shows_ground) {
-        picture.layer[LAYER_1].map = &battle_map_1;
-        return;
-    }
-    for (unsigned row = 0; row < MAP_ROWS; row++) {
-        TileMap *from = row < WINDOW_ROWS ? &battle_map_2 : &battle_map_1;
-
-        memcpy(map_at(&ground_on_layer_1, 0, row), map_at(from, 0, row), MAP_COLUMNS * sizeof(Cell));
-    }
-    map_changed(&ground_on_layer_1, 0, MAP_ROWS);
-    picture.layer[LAYER_1].map = &ground_on_layer_1;
-}
-
 /*
  * @routine C1:02FA BattleGfxLoadHdma3And5
  * @routine C1:0373 BattleGfxLoadHdma6
@@ -226,8 +268,9 @@ static void show_modes_and_layers(void)
 
     for (int line = 0; line < SCREEN_LINES; line++) {
         RowKind kind = row_kind(line);
-        u8 main = kind == ROW_OF_PICTURE ? battle_main_layers : menu_main_layers;
-        u8 sub = kind == ROW_OF_PICTURE ? battle_sub_layers : menu_sub_layers;
+        u8 main = kind == ROW_OF_PICTURE ? battle_main_layers
+                  : kind == ROW_BELOW ? menu_main_layers & SHOW_2 : menu_main_layers;
+        u8 sub = kind == ROW_OF_PICTURE ? battle_sub_layers : kind == ROW_BELOW ? 0 : menu_sub_layers;
 
         mode[line] = MODE_ORDINARY;
         layer_3_front[line] = true;
@@ -236,9 +279,6 @@ static void show_modes_and_layers(void)
         } else if (kind == ROW_OF_PICTURE) {
             mode[line] = battle_look.mode_7 ? MODE_TURNED : MODE_ORDINARY;
             layer_3_front[line] = battle_look.layer_3_front;
-        }
-        if (line < BATTLE_EDGE_TOP || line >= SCREEN_LINES - BATTLE_EDGE_BOTTOM) {
-            main = 0;
         }
         picture_line_set(LINE_SET_MAIN, (unsigned)line, main);
         picture_line_set(LINE_SET_SUB, (unsigned)line, sub);
@@ -255,19 +295,13 @@ static void show_modes_and_layers(void)
 }
 
 /* A window's edges in the picture. Of the original's screen 8 dots at each side are never seen; a window that is open
-   from there to there is open all across a wide picture's rows. */
+   from there to there is open all across. */
 static LineEdges edges_in_picture(LineEdges edges, int line)
 {
-    if (line >= BATTLE_PICTURE_LINES) {
-        return edges;
+    if (line >= WINDOWS_END) {
+        return (LineEdges){ PICTURE_LEFT, PICTURE_RIGHT };
     }
-    if (view.margin == 0) {
-        return (LineEdges){
-            .left = edges.left < WINDOW_LEFTMOST ? WINDOW_LEFTMOST : edges.left,
-            .right = edges.right > WINDOW_RIGHTMOST ? WINDOW_RIGHTMOST : edges.right
-        };
-    }
-    if (edges.left <= WINDOW_LEFTMOST && edges.right >= WINDOW_RIGHTMOST) {
+    if (line < BATTLE_PICTURE_LINES && edges.left <= WINDOW_LEFTMOST && edges.right >= WINDOW_RIGHTMOST) {
         return (LineEdges){ PICTURE_LEFT, PICTURE_RIGHT };
     }
     return edges;
@@ -322,7 +356,7 @@ static void show_blends(void)
     s32 *off = picture_lines(NSHVC_LINE_PREVENT);
 
     for (int line = 0; line < SCREEN_LINES; line++) {
-        LineBlend blend = line_blend[line];
+        LineBlend blend = line_blend[line < WINDOWS_END ? line : WINDOWS_END - 1];      /* shaded on as it ends */
 
         if (!line_effects_on && line < OPENING_LINES) {
             blend = opening_blend(line);
@@ -337,6 +371,35 @@ static void show_blends(void)
     }
 }
 
+/* Beside the menu's windows the picture shows their ground, with their shading. */
+static void show_beside_windows(void)
+{
+    enum { TILE = 8, MODE_ORDINARY = 1 };
+    s32 *mode = picture_lines_beside(NSHVC_LINE_MODE);
+    s32 *x = picture_lines_beside(NSHVC_LINE_SCROLL_X + LAYER_2);
+    s32 *y = picture_lines_beside(NSHVC_LINE_SCROLL_Y + LAYER_2);
+    s32 *left = picture_lines_beside(NSHVC_LINE_WIN1_LEFT);
+    s32 *right = picture_lines_beside(NSHVC_LINE_WIN1_RIGHT);
+
+    for (int line = 0; line < SCREEN_LINES; line++) {
+        bool in_picture = line < BATTLE_PICTURE_LINES;
+
+        picture_line_set_beside(LINE_SET_MAIN, line, in_picture ? battle_main_layers : menu_main_layers & SHOW_2);
+        picture_line_set_beside(LINE_SET_SUB, line, in_picture ? battle_sub_layers : 0);
+        /* the picture's lines are the same from edge to edge */
+        mode[line] = in_picture ? picture_lines(NSHVC_LINE_MODE)[line] : MODE_ORDINARY;
+        left[line] = in_picture ? picture_lines(NSHVC_LINE_WIN1_LEFT)[line] : PICTURE_LEFT;
+        right[line] = in_picture ? picture_lines(NSHVC_LINE_WIN1_RIGHT)[line] : PICTURE_RIGHT;
+    }
+    for (int line = picture_first_line(); line <= picture_last_line(); line++) {
+        bool in_picture = line < BATTLE_PICTURE_LINES;
+
+        x[line] = in_picture ? picture_lines_tall(NSHVC_LINE_SCROLL_X + LAYER_2)[line] : 0;
+        y[line] = in_picture ? picture_lines_tall(NSHVC_LINE_SCROLL_Y + LAYER_2)[line]
+                             : scroll_in_rows(line, -(BATTLE_PICTURE_LINES + 1), wide_window_ground_part(), TILE);
+    }
+}
+
 /*
  * @routine C1:0347 BattleGfxLoadHdma7
  * WHAT IT DOES: Gives the picture all that changes from line to line, once a frame.
@@ -344,10 +407,11 @@ static void show_blends(void)
 void BattleGfxShowLines(void)
 {
     BattleGfxUpdateScrollTables();
-    show_maps();
+    wide_layers_make();
     show_modes_and_layers();
     show_scrolls();
     show_plane();
     show_windows();
     show_blends();
+    show_beside_windows();
 }

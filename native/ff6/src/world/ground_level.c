@@ -2,47 +2,52 @@
 #include "world/world_flight.h"
 #include "world/world_ground.h"
 
-WorldGroundLine world_matrix[SCREEN_LINES];
+static WorldGroundLine matrix_rows[LINES_LAST - LINES_FIRST + 1];
+WorldGroundLine *const world_matrix = &matrix_rows[-LINES_FIRST];
 
-/* The first line of the ground on the screen, how many there are, and what the scale of the first is worked out from. A
-   ground of more lines than the screen has begins above it, and only what is in sight is worked out. One of no lines at
-   all has nothing to work out. */
+/* The first line of the ground, and what the scale of the first is worked out from. A ground that fills the screen, or
+   more lines than that, goes on over it to the picture's top. One of no lines at all has nothing to work out. */
 GroundRun ground_run_start(const WorldGroundView *view)
 {
-    GroundRun run = { .first = 0, .count = view->lines, .scale = view->scale, .distance = view->distance_first };
+    GroundRun run = { .first = LINES_LAST + 1, .scale = view->scale, .distance = view->distance_first };
 
     if (view->lines == 0) {
         return run;
     }
     run.step = (view->distance_last - view->distance_first) / view->lines;
-    if (view->lines > SCREEN_LINES) {
-        run.distance = (u16)(run.distance + (view->lines - SCREEN_LINES) * run.step);
-        run.count = SCREEN_LINES;
-    } else {
-        run.first = (u16)(SCREEN_LINES - view->lines);
+    run.first = SCREEN_LINES - view->lines;
+    if (run.first <= 0) {
+        run.distance += (LINES_FIRST - run.first) * run.step;
+        run.first = LINES_FIRST;
     }
     return run;
 }
 
 /* The scale of the run's present line, 8.8; then it goes on to the next. A line at no distance has the scale 0xFFFF,
-   which the turned layer takes for a very small one, below 0. */
+   which the turned layer takes for a very small one, below 0. Over the screen the ground comes to no horizon: from
+   LEAST on its lines are all as far away. */
 u16 ground_run_scale(GroundRun *run)
 {
-    u16 whole = run->distance >> 8;
-    u16 scale = whole == 0 ? 0xFFFF : run->scale / whole;
+    enum { LEAST = 0x0800 };
+    s32 distance = run->distance;
+    s32 whole;
 
-    run->distance = (u16)(run->distance + run->step);
-    return scale;
+    if (run->first < 0 && distance < LEAST) {
+        distance = LEAST;
+    }
+    whole = distance >> 8;
+    run->distance += run->step;
+    return whole == 0 ? 0xFFFF : (u16)(run->scale / whole);
 }
 
 void ground_level(const WorldGroundView *view, WorldGroundLine *lines)
 {
     GroundRun run = ground_run_start(view);
 
-    for (unsigned i = 0; i < run.count; i++) {
+    for (; run.first <= LINES_LAST; run.first++) {
         s16 scale = (s16)ground_run_scale(&run);
 
-        lines[run.first + i] = (WorldGroundLine){ .a = scale, .b = 0, .c = 0, .d = scale };
+        lines[run.first] = (WorldGroundLine){ .a = scale, .b = 0, .c = 0, .d = scale };
     }
 }
 

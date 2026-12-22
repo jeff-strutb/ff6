@@ -3,17 +3,23 @@
 #include "field/field_frame.h"
 #include "field/field_map.h"
 
-/* A layer's map has the field's own cells in its upper half and the window's in its lower one, 256 lines each. */
-enum { HALF_LINES = PAGE_ROWS * 8 };
-typedef enum { MAP_HALF, WINDOW_HALF } MapHalf;
+/* A layer's map has the field's own cells in its upper part and the window's under them. */
+typedef enum { MAP_PART, WINDOW_PART } MapPart;
 
-/* The scroll that makes a line of the screen show this row of a half, which goes round at its end. The picture shows on
-   a line the row after its scroll (video/picture.h). */
-static s32 scroll_for(unsigned line, s32 row, MapHalf half)
+/* The rest that is never below 0. */
+static s32 rest_of(s32 number, s32 by)
 {
-    s32 in_half = (row % HALF_LINES + HALF_LINES) % HALF_LINES;
+    return (number % by + by) % by;
+}
 
-    return in_half + (s32)half * HALF_LINES - (s32)line - 1;
+/* The scroll that makes a line of the picture show this row of a part, which goes round at its end. The picture shows
+   on a line the row after its scroll (video/picture.h). */
+static s32 scroll_for(int line, s32 row, MapPart part)
+{
+    enum { MAP_ROWS = PAGE_ROWS * 8, WINDOW_ROWS = (PAGE_MAP_ROWS - PAGE_ROWS) * 8 };
+    s32 in_part = part == MAP_PART ? rest_of(row, MAP_ROWS) : MAP_ROWS + rest_of(row, WINDOW_ROWS);
+
+    return in_part - line - 1;
 }
 
 /*
@@ -21,7 +27,7 @@ static s32 scroll_for(unsigned line, s32 row, MapHalf half)
  * moves on with the frames and with the scroll, so that it stays with the map. An earthquake shakes a layer that sways
  * like any other.
  */
-static s32 map_scroll_down(unsigned layer, unsigned map_line)
+static s32 map_scroll_down(unsigned layer, int map_line)
 {
     s32 scroll = map_scroll_y(layer);
     s32 shaken = scroll + field_shake.layer[layer];
@@ -32,10 +38,10 @@ static s32 map_scroll_down(unsigned layer, unsigned map_line)
     }
     if (layer == LAYER_3) {
         phase = (field_frame_count_2 / 8u + (u8)scroll) % LAYER3_WAVE_PHASES;
-        return shaken + layer3_wave_sway[phase + map_line % LAYER3_WAVE_PHASES];
+        return shaken + layer3_wave_sway[phase + (unsigned)rest_of(map_line, LAYER3_WAVE_PHASES)];
     }
     phase = (field_frame_count_2 / 2u + (u8)scroll + (layer == LAYER_2 ? WAVE_PHASES / 2 : 0)) % WAVE_PHASES;
-    return shaken + wave_sway[phase + map_line % WAVE_PHASES];
+    return shaken + wave_sway[phase + (unsigned)rest_of(map_line, WAVE_PHASES)];
 }
 
 /* Whether a layer shows the window's cells on these lines and not the map's, and how far down they are. */
@@ -77,9 +83,8 @@ typedef struct LineScrolls { s32 across[MAP_LAYERS], down[MAP_LAYERS]; } LineScr
 
 /* The scroll of one line that has the map's cells in every layer, but where a window or a text takes some of them. The
    map's place on the screen counts from the first column of the original's that is seen. */
-static LineScrolls scroll_line(unsigned line, LinePart here, unsigned block_first)
+static LineScrolls scroll_line(int line, LinePart here, int block_first)
 {
-    unsigned map_line = line >= MAP_FIRST_LINE ? line - MAP_FIRST_LINE : 0;
     LineScrolls to;
 
     for (unsigned layer = 0; layer < MAP_LAYERS; layer++) {
@@ -87,17 +92,18 @@ static LineScrolls scroll_line(unsigned line, LinePart here, unsigned block_firs
 
         if (window_scroll_down(layer, here, &window_down)) {
             to.across[layer] = 0;
-            to.down[layer] = scroll_for(line, (s32)line + 1 + window_down, WINDOW_HALF);
+            to.down[layer] = scroll_for(line, line + 1 + window_down, WINDOW_PART);
         } else {
             to.across[layer] = map_scroll_x(layer) - MIDDLE_LEFT - field_layer_slide(layer);
-            to.down[layer] = scroll_for(line, (s32)block_first + 1 + map_scroll_down(layer, map_line), MAP_HALF);
+            to.down[layer] = scroll_for(line, block_first + 1 + map_scroll_down(layer, line - MAP_FIRST_LINE)
+                                        - field_layer_slide_down(layer), MAP_PART);
         }
     }
     return to;
 }
 
 /* The line at which the coarse block of a line begins, by that of the line before it. */
-static unsigned block_of(unsigned line, unsigned block_before, bool on_map, bool was_on_map)
+static int block_of(int line, int block_before, bool on_map, bool was_on_map)
 {
     return !on_map || !was_on_map || line - block_before >= map_mosaic ? line : block_before;
 }
@@ -105,18 +111,18 @@ static unsigned block_of(unsigned line, unsigned block_before, bool on_map, bool
 /*
  * @routine C0:42B6 FieldScrollUpdate
  * @routine C0:4032 FieldScrollTablesInit
- * WHAT IT DOES: Gives every line of the screen the three layers' scroll: the map's, with its waves and the earthquake,
+ * WHAT IT DOES: Gives every line of the picture the three layers' scroll: the map's, with its waves and the earthquake,
  * and on the lines of the dialogue window or of a map's name that of the frame and the text.
- * HOW: Rows go round inside the half they belong to, the map's cells or the window's. Under coarse blocks every line of
+ * HOW: Rows go round inside the part they belong to, the map's cells or the window's. Under coarse blocks every line of
  * a block shows the row of its first line; the blocks begin anew where the map does, below a window too. At the sides
  * of a wide picture the map goes on beside a window.
  */
 void FieldScrollUpdate(void)
 {
-    unsigned block = 0, block_beside = 0;
+    int block = 0, block_beside = 0;
     bool was_on_map = false, was_beside = false;
 
-    for (unsigned line = 0; line < SCREEN_LINES; line++) {
+    for (int line = picture_first_line(); line <= picture_last_line(); line++) {
         LinePart here = field_line_part(line), beside = field_line_part_beside(line);
         bool on_map = here.part == PART_MAP, map_beside = beside.part == PART_MAP;
         LineScrolls middle, sides;
@@ -131,8 +137,8 @@ void FieldScrollUpdate(void)
             nshvc_line_field across = (nshvc_line_field)(NSHVC_LINE_SCROLL_X + layer);
             nshvc_line_field down = (nshvc_line_field)(NSHVC_LINE_SCROLL_Y + layer);
 
-            picture_lines(across)[line] = middle.across[layer];
-            picture_lines(down)[line] = middle.down[layer];
+            picture_lines_tall(across)[line] = middle.across[layer];
+            picture_lines_tall(down)[line] = middle.down[layer];
             picture_lines_beside(across)[line] = sides.across[layer];
             picture_lines_beside(down)[line] = sides.down[layer];
         }

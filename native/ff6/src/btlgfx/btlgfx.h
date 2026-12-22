@@ -191,9 +191,10 @@ Sprite *battle_sprites_take(u8 count);  /* $71: the next `count` places, one aft
 
 /* ==== lines of the screen ====
  *
- * The battle's picture is rows 0 to 150, the windows rows 151 to 223. The first 4 rows and the last 5 show nothing.
+ * The battle's picture is rows 0 to 150, the windows rows 151 to 214. Above and below them the picture goes on as far
+ * as it reaches (hdma_channels.c).
  */
-enum { BATTLE_PICTURE_LINES = 151, BATTLE_EDGE_TOP = 4, BATTLE_EDGE_BOTTOM = 5 };
+enum { BATTLE_PICTURE_LINES = 151 };
 
 /* ==== tiles and maps: defined by party ====
  *

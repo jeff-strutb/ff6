@@ -4,8 +4,9 @@
 #include "world/world_ground.h"
 #include "world/world_rides.h"
 
-/* The part of the turned layer that is the picture, a cell for each dot. The screen shows no more of it. */
-enum { FRAME_LEFT = 24, FRAME_TOP = 22, FRAME_ROWS = 78, FRAME_COLUMNS = 80 };
+/* The turned layer, a cell for each dot of the picture, whose dot 0, 0 is in the cell TUNNEL_LEFT, TUNNEL_TOP. The
+   original drew 80 by 78 dots; here the tunnel is drawn as far as its walls reach, for a picture of any shape. */
+static TileMap tunnel_map = MAP(TUNNEL_CELLS, TUNNEL_CELLS);
 
 /*
  * @routine EE:8C48 WorldTunnelRideSetUp
@@ -33,7 +34,7 @@ Flow WorldTunnelRideSetUp(void)
             SoundRequest(SOUND_SONG, tunnel_song[0], SOUND_FULL, 0);
             WorldLoadColours(tunnel_colours);
             WorldMakeSolidTiles();
-            map_fill(&world_ground_map, 0, 0, GROUND_CELLS, GROUND_CELLS, (Cell){ 0 });
+            picture.mode7.map = &tunnel_map;
             half = trench.row / TRENCH_HALF * TRENCH_HALF;
             WorldTrenchLoadStep(half);
             WorldTrenchLoadStep(TRENCH_HALF - half);
@@ -57,22 +58,21 @@ static const DotSize row_sizes[TRENCH_ROWS_DRAWN] = {
 };
 
 /* Puts a picture into the layer, its lowest row at the dot's own row. What is under its see-through dots stays, and
-   what is outside the frame is cut off. */
-static void draw_dot(TunnelDot dot, DotSize size)
+   what is outside the layer is cut off. */
+static void draw_dot(TunnelPlace dot, DotSize size)
 {
     const u8 *from = block(&tunnel_pictures, dot.picture * (u32)TUNNEL_SIZES + size.number).at;
-    int left = dot.x - (size.dots - 1) / 2;
+    int left = TUNNEL_LEFT + dot.x - (size.dots - 1) / 2;
 
     for (int up = 0; up < size.dots; up++) {
-        int y = dot.y - up;
+        int y = TUNNEL_TOP + dot.y - up;
 
         for (int across = 0; across < size.dots; across++) {
             u8 colour = *from++;
             int x = left + across;
 
-            if (colour != 0 && x >= FRAME_LEFT && x < FRAME_LEFT + FRAME_COLUMNS && y >= FRAME_TOP
-                && y < FRAME_TOP + FRAME_ROWS) {
-                map_at(&world_ground_map, (u32)x, (u32)y)->tile = colour;
+            if (colour != 0 && x >= 0 && x < TUNNEL_CELLS && y >= 0 && y < TUNNEL_CELLS) {
+                map_at(&tunnel_map, (u32)x, (u32)y)->tile = colour;
             }
         }
     }
@@ -85,10 +85,10 @@ static void draw_dot(TunnelDot dot, DotSize size)
  */
 void WorldTunnelDraw(void)
 {
-    map_fill(&world_ground_map, FRAME_LEFT, FRAME_TOP, FRAME_COLUMNS, FRAME_ROWS, (Cell){ 0 });
+    map_fill(&tunnel_map, 0, 0, TUNNEL_CELLS, TUNNEL_CELLS, (Cell){ 0 });
     for (unsigned row = 0; row < TRENCH_ROWS_DRAWN; row++) {
         for (unsigned n = 0; n < TRENCH_ROW_DOTS; n++) {
-            TunnelDot dot = trench.dots[row][n];
+            TunnelPlace dot = trench.dots[row][n];
 
             if (dot.x != 0 || dot.y != 0) {
                 draw_dot(dot, row_sizes[row]);

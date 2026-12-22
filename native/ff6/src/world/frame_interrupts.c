@@ -13,15 +13,8 @@ static void show_leader(void)
     FieldDoorLeaderPicture(world_leader_pose, &world_sprite_tiles, WORLD_LEADER_TILE);
 }
 
-/* The sprites; and all of a wide picture is shown, but of the original's screen all but 8 dots at each side. */
 static void show_sprites(void)
 {
-    enum { CUT_OFF = 8 };
-
-    picture.window[0] = (nshvc_window){ CUT_OFF, SCREEN_WIDTH - 1 - CUT_OFF };
-    if (view.margin != 0) {
-        picture.window[0] = (nshvc_window){ PICTURE_LEFT, PICTURE_RIGHT };
-    }
     memcpy(picture.sprites, world_sprites, sizeof picture.sprites);
     picture.side_sprites = world_side_haze;
     picture.side_sprite_count = world_side_haze_count;
@@ -31,14 +24,14 @@ static void show_sprites(void)
    about it by each line's matrix. */
 static void show_ground(s32 x, s32 y)
 {
-    s32 *a = picture_lines(NSHVC_LINE_M7_A), *b = picture_lines(NSHVC_LINE_M7_B);
-    s32 *c = picture_lines(NSHVC_LINE_M7_C), *d = picture_lines(NSHVC_LINE_M7_D);
+    s32 *a = picture_lines_tall(NSHVC_LINE_M7_A), *b = picture_lines_tall(NSHVC_LINE_M7_B);
+    s32 *c = picture_lines_tall(NSHVC_LINE_M7_C), *d = picture_lines_tall(NSHVC_LINE_M7_D);
 
     picture.mode7.centre_x = (s16)x;
     picture.mode7.centre_y = (s16)y;
     picture.mode7.scroll_x = (s16)(x - world_centre_screen_x);
     picture.mode7.scroll_y = (s16)(y - world_view.centre_y);
-    for (unsigned line = 0; line < SCREEN_LINES; line++) {
+    for (int line = picture_first_line(); line <= picture_last_line(); line++) {
         a[line] = world_matrix[line].a;
         b[line] = world_matrix[line].b;
         c[line] = world_matrix[line].c;

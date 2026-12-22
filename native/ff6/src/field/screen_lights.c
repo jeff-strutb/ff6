@@ -30,7 +30,7 @@ void field_lights_forget(void)
 /* Light on a line from one column to another. */
 static void light_line(int line, int left, int right)
 {
-    if (line >= 0 && line < MAP_LINES) {
+    if (line >= LINES_FIRST && line <= LINES_LAST) {
         light_edges[line] = (LightEdge){ .left = (s16)left, .right = (s16)right };
     }
 }
@@ -42,7 +42,7 @@ static void light_line(int line, int left, int right)
  */
 void FieldLightClear(void)
 {
-    for (unsigned line = 0; line < MAP_LINES; line++) {
+    for (int line = LINES_FIRST; line <= LINES_LAST; line++) {
         light_edges[line] = (LightEdge){ .left = 1, .right = 0 };
     }
 }
@@ -311,6 +311,8 @@ void FieldSearchlightFrame(void)
         { .speed = 30, .sweep_from = 64, .at_left = 112, .swing_from = 64 }
     };
     enum { WIDTH_AT_TOP = 12 * 256, HALF_SPREAD = 24 };
+    int first_line = picture_first_line() - MAP_FIRST_LINE - field_slide_down;
+    int last_line = picture_last_line() - MAP_FIRST_LINE - field_slide_down;
     unsigned which = light_angle % 2;
     s32 left, right, slope;
     u8 sweep, swing;
@@ -327,7 +329,14 @@ void FieldSearchlightFrame(void)
     right = left + WIDTH_AT_TOP;
 
     FieldLightClear();
-    for (int line = 0; line < MAP_LINES; line += 2) {
+    /* over the original's screen the light comes to a point */
+    for (int line = -2; line >= first_line; line -= 2) {
+        int steps = -line / 2;
+
+        light_line(line, (left - steps * (slope - HALF_SPREAD)) >> 8, (right - steps * (slope + HALF_SPREAD)) >> 8);
+        light_edges[line + 1] = light_edges[line];
+    }
+    for (int line = 0; line <= last_line; line += 2) {
         left = move_edge(left, slope - HALF_SPREAD);
         right = move_edge(right, slope + HALF_SPREAD);
         light_line(line, left >> 8, right >> 8);

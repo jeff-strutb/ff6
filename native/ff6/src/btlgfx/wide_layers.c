@@ -11,11 +11,12 @@
 
 #include "btlgfx/btlgfx_anim_screen.h"
 #include "btlgfx/btlgfx_enemies.h"
+#include "btlgfx/btlgfx_windows.h"
 
 enum { MAP_COLUMNS = 64, HALF = 32, QUARTER = 16, PART_ROWS = 32, MAP_ROWS = 128 };
 
 /* The four parts of each map, 32 rows each. The windows' is where the battle's own maps have it. */
-enum { AS_IT_IS = 0, WINDOWS = WINDOW_ROWS, FOR_SIDES = 64, EMPTY_PART = 96, NEXT_GROUND = 64 };
+enum { AS_IT_IS = 0, WINDOWS = WINDOW_ROWS, FOR_SIDES = 64, EMPTY_PART = 96, NEXT_GROUND = 64, WINDOW_GROUND = 96 };
 
 static TileMap wide_maps[3] = { MAP(MAP_COLUMNS, MAP_ROWS), MAP(MAP_COLUMNS, MAP_ROWS), MAP(MAP_COLUMNS, MAP_ROWS) };
 
@@ -46,13 +47,18 @@ static void put_windows(TileMap *map, TileMap *from)
 
 /* ---- the background ---- */
 
-/* Whether a background's right end goes on in its left one. The others would show a seam. */
-static bool goes_round(u8 background)
+/* Whether a background's right end goes on in its left one, in this row. The others would show a seam. Of the ride in
+   the cart only the walls do, which move past; the cart, below them, stands still. */
+static bool goes_round(u8 background, u32 row)
 {
+    enum { CART_RIDE = 44, CART_FIRST_ROW = 11 };
     static const u8 numbers[] = {
         2, 7, 11, 12, 14, 15, 16, 21, 22, 23, 24, 26, 27, 28, 29, 31, 33, 35, 36, 37, 40, 44, 45, 46, 47, 53, 54, 55
     };
 
+    if (background == CART_RIDE && row >= CART_FIRST_ROW) {
+        return false;
+    }
     return memchr(numbers, background, sizeof numbers) != NULL;
 }
 
@@ -73,17 +79,24 @@ static void put_ground_row(u32 row, const Cell *from, bool round)
 
 static void make_ground(void)
 {
-    bool round = goes_round(ground_loaded), next_round = goes_round(next_ground_loaded);
-
     for (u32 row = 0; row < PART_ROWS; row++) {
-        put_ground_row(AS_IT_IS + row, map_at(&battle_map_2, 0, PICTURE_ROWS + row), round);
+        put_ground_row(AS_IT_IS + row, map_at(&battle_map_2, 0, PICTURE_ROWS + row),
+                       goes_round(ground_loaded, row));
         if (next_background_above) {
             const Cell *next = map_at(&battle_map_2, NEXT_GROUND_COLUMN, PICTURE_ROWS + row);
 
-            put_ground_row(NEXT_GROUND + row, next, next_round);
+            put_ground_row(NEXT_GROUND + row, next, goes_round(next_ground_loaded, row));
         }
     }
     put_windows(&wide_maps[LAYER_2], &battle_map_2);
+    for (unsigned row = 0; row < PART_ROWS; row++) {
+        Cell cells[MAP_COLUMNS];
+
+        for (unsigned column = 0; column < MAP_COLUMNS; column++) {
+            cells[column] = window_ground_cell(row, column);
+        }
+        put_row(&wide_maps[LAYER_2], WINDOW_GROUND + row, cells);
+    }
 }
 
 /* ---- the layers for animations ---- */
@@ -230,6 +243,34 @@ int wide_layer_part(unsigned layer, s32 *scroll_x)
         return FOR_SIDES;
     }
     return AS_IT_IS;
+}
+
+bool wide_layer_row_blank(unsigned layer, s32 scroll_x, int row, int tile_dots)
+{
+    enum { TILE = 8 };
+    TileSet *tiles = picture.layer[layer].tiles;
+    const Cell *cells = map_at(&wide_maps[layer], 0, (u32)(row / tile_dots));
+    u16 empty = layer == LAYER_3 ? EMPTY_LETTER : TILE_EMPTY;
+    int round = MAP_COLUMNS * tile_dots;
+
+    for (int column = picture_first_column(); column <= picture_last_column(); column += TILE) {
+        Cell cell = cells[((scroll_x + column) % round + round) % round / tile_dots];
+
+        if (tile_dots == TILE ? cell.tile != empty && !tile_blank(tiles, cell.tile) : !cell_blank(tiles, cell)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+int wide_empty_part(void)
+{
+    return EMPTY_PART;
+}
+
+int wide_window_ground_part(void)
+{
+    return WINDOW_GROUND;
 }
 
 int wide_next_ground_part(void)

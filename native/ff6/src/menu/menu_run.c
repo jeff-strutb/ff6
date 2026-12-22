@@ -87,6 +87,7 @@ static void MenuSetup(void)
     MenuClearVariables();
     MenuListParty();
     MenuScreenRegisters();
+    menu_ground_at_sides();
     MenuPadsSetup();
     MenuWindowShading(SHADING_WHOLE);
     MenuWindowMaskStart();
@@ -190,13 +191,14 @@ Flow MenuOpen(void)
 {
     enum { COMES_IN, OPENS, RUNS, RUNS_OTHER };
     enum { ANSWER_OTHER_MENU = 0x80 };  /* another menu is asked for; of loading: a game was loaded */
-    struct { FrameWork before; u8 operand; } *k;
+    static const FrameWork work = { .run = MenuVblankInterrupt, .frames_late = 0 };
+    struct { const FrameWork *before; u8 operand; } *k;
     FlowStep *step = FLOW_ENTER(k);
 
     for (;;) {
         switch (step->at) {
         case COMES_IN:
-            k->before = system_frame_work(MenuVblankInterrupt);
+            k->before = system_frame_work(&work);
             step->at = OPENS;
             // fall through
         case OPENS:

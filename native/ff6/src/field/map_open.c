@@ -74,7 +74,6 @@ static void load_map(void)
     MapOpenEmptiedChests();
     FieldRedrawOpenDoors();
     MapUnpackTileProperties();
-    field_view_forget();
     MapPlaceLayers();
     MapDrawAllLayers();
     DialogReset();

@@ -5,6 +5,12 @@
 #include "menu/ending_scenes.h"
 
 enum { BEGINS, RUNS };                  /* a task's states */
+enum { SPRITE_SIDE = 24 };              /* the largest of those that fly away */
+
+static bool out_at_left(const MenuTask *task)
+{
+    return menu_task_x(task) <= picture_first_column() - SPRITE_SIDE;
+}
 
 /*
  * @routine C3:CC31 EndingWaveSixteenth
@@ -63,6 +69,11 @@ static void start_swayers(unsigned set, bool with_layer)
         MenuTask *task = ending_sprite_start(TASKS_FIGURES, EndingSwayerTask, (u16)(LIST_SWAYERS + set * SWAYERS + i));
 
         task->own.sway.middle_across = swayer->middle;
+        if (with_layer) {               /* where it is on the screen as the scene opens */
+            s16 scroll = picture.layer[LAYER_1].scroll_x;
+
+            task->own.sway.middle_across = (s16)((u8)(swayer->middle - scroll) + scroll);
+        }
         task->own.sway.angle = ending_swayer_angles[i];
         menu_task_place_y(task, swayer->y);
         task->with_layer = with_layer;
@@ -150,11 +161,11 @@ bool EndingBobberTask(MenuTask *task)
  * @routine C3:CC81 EndingArcBegin
  * @routine C3:CCA8 EndingArcMove
  * WHAT IT DOES: The task of a sprite that flies a great arc across the picture, about its upper left corner, until it
- * nears the left edge.
+ * is out of it.
  */
 bool EndingArcTask(MenuTask *task)
 {
-    enum { FIRST_ANGLE = 16, LEFT_EDGE = 8 };
+    enum { FIRST_ANGLE = 16 };
 
     if (task->state == BEGINS) {
         task->state = RUNS;
@@ -164,7 +175,7 @@ bool EndingArcTask(MenuTask *task)
         task->turned = false;
         task->counter = FIRST_ANGLE;
         MenuPicturesBegin(task);
-    } else if ((u8)menu_task_x(task) < LEFT_EDGE) {
+    } else if (out_at_left(task) || menu_task_y(task) < picture_first_line() - SPRITE_SIDE) {
         return false;
     }
     task->across = 2 * EndingCosine((u8)task->counter);
@@ -209,7 +220,7 @@ bool EndingFlyerTask(MenuTask *task)
         break;
     case FLYER_LEAVES:
         EndingDriftStep(task);
-        return (u8)menu_task_x(task) != 0;
+        return !out_at_left(task);
     default:
         if (task->counter == 0) {
             EndingFlyerNextLeg(task);

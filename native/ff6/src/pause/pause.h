@@ -12,6 +12,7 @@
 
 /* Once an update, after controls_read. True while the screen is up, and the game is to stand still. */
 bool pause_update(const nshvc_input *input);
+bool pause_is_up(void);
 void pause_draw(void);                  /* over the picture */
 
 #endif

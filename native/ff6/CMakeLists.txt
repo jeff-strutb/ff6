@@ -38,3 +38,18 @@ nshvc_game(ff6 SOURCES ${game_sources} ASSETS assets/${FF6_VERSION} TITLE "${gam
 target_include_directories(ff6 PRIVATE src)
 target_compile_definitions(ff6 PRIVATE JP=${game_jp})
 target_compile_options(ff6 PRIVATE -std=gnu11 -Wall -Wextra)
+
+# Run-ahead (src/system/state.h): the variables of every file lie together, but for those of the files that hold nothing of
+# the game's state. Clang can lay them so for Apple's systems, Linux and Android; elsewhere the game never runs ahead.
+if(CMAKE_C_COMPILER_ID MATCHES "Clang" AND NOT WIN32)
+  target_compile_definitions(ff6 PRIVATE STATE_IS_KEPT=1)
+  set(NOT_STATE "/src/(sound/driver/.*|sound/synth|pause/.*|video/picture_draw|data/.*)[.]c$")
+  set(state_sources ${game_sources})
+  list(FILTER state_sources EXCLUDE REGEX "${NOT_STATE}")
+  set_source_files_properties(${state_sources} PROPERTIES
+    COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/src/system/state_section.h"
+    OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/system/state_section.h)
+else()
+  message(STATUS "ff6: this compiler cannot keep the game's state together, so there is no run-ahead")
+  target_compile_definitions(ff6 PRIVATE STATE_IS_KEPT=0)
+endif()

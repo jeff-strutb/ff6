@@ -4,7 +4,7 @@
 #include "system/game.h"
 
 TileSet split_tiles = TILES(16, SPLIT_TILES);
-TileMap split_map = MAP(SCENE_MAP_SIDE, SCENE_MAP_SIDE);
+TileMap split_map = MAP(SKY_COLUMNS, TALL_ROWS);       /* empty beside the picture and over it */
 TileSet split_sprite_tiles = TILES(16, 512);
 
 /* rows of colours */
@@ -24,6 +24,7 @@ static void CutsceneSplitScreenSettings(void)
     picture.math_layers = SHOW_SPRITES;
     picture.main = SHOW_1 | SHOW_2 | SHOW_3 | SHOW_SPRITES;
     picture.sub = SHOW_1;
+    picture.at_foot = true;
 }
 
 /*

@@ -1,25 +1,36 @@
 # The wide view
 
-The window's shape sets how much of the game is seen. The height is always the original's 224 lines; the width follows the
-window, with no upper limit of the game's own. At 4:3 the picture is the original's 256 columns. A 16:9 window shows about 341,
-a 21:9 one about 450. Dots keep their size and shape: nothing is stretched, and no art was made for it. A window narrower
-than 4:3 shows the 4:3 picture with black above and below.
+The window's shape sets how much of the game is seen, and every screen fills it. At 4:3 the picture is the original's 256
+columns by 224 lines. A wider window keeps the 224 lines and shows more columns: about 341 at 16:9, about 450 at 21:9. One
+narrower than 4:3 keeps the 256 columns and shows more rows above and below. Dots keep their size and shape: nothing is
+stretched, and no art was made for it.
 
-The game's own screen stays columns 0 to 255, in the middle of the picture. Rules, scripts and the places of figures count
-as they always did; columns left of the screen are below 0, those right of it go on from 256 (`src/video/view.h`,
-`src/video/picture.h`). A screen shows something beside the middle only if it says so (`picture.wide`); else the sides are black.
+The original kept its outermost columns and lines black on most screens. They are filled too, at every shape.
 
-| Where | What a wide window shows |
+The game's own screen stays columns 0 to 255 and lines 0 to 223, in the middle of the picture. Rules, scripts and the
+places of figures count as they always did; columns left of the screen and lines above it are below 0, the others go on
+from 256 and 224 (`src/video/view.h`, `src/video/picture.h`). A screen says that it has something there (`picture.wide`,
+`picture.tall`, or `picture.side_ground` for the menus); else it is black.
+
+| Where | What a window of another shape shows |
 |---|---|
-| Towns and dungeons | More of the map, up to where the original's screen could have shown it with the party somewhere it can walk to from here. Other rooms on the same map stay black, and so does what lies past a map's edge. Near an edge the picture stops there (`src/field/field_view.c`). Dialogue windows stay in the middle |
-| World map, flying and on foot | More of the real map. The ground layer grows to 128 or all 256 squares when the far ground needs it (`src/world/ground_tiles.c`). The sky, the leaning horizon and its haze go on to the sides; the small map stands in the picture's right corner |
-| Battles | The background goes on at both sides: 28 of the 56 repeat without a seam, the other 28 are mirrored at the edges (`src/btlgfx/wide_layers.c`). An effect that fills the screen goes on too, and round windows are no longer cut at the old edges. The menu windows stay in the middle, with black beside them |
-| Menus, title, story scenes on a screen of their own, ending, Serpent Trench, the scene of the swinging beams | The original's picture in the middle, with black sides |
+| Towns and dungeons | More of the map, to the sides or above and below. Black only past the edge of a map that has edges and is smaller than the picture, or where a map without edges would show a second time. Near an edge, and near the two ends of a map without edges, the picture stops there; a backdrop with a speed of its own stops at its own ends (`src/field/field_view.c`). Dialogue windows stay in the middle |
+| World map, flying and on foot | More of the real map. The ground layer grows to 128 or all 256 squares when the far ground needs it (`src/world/ground_tiles.c`). The sky, the leaning horizon and its haze go on to the sides, the sky upwards and the ground downwards; the small map stands in the picture's right corner |
+| Battles | The background goes on at both sides: 28 of the 56 repeat without a seam, the other 28 are mirrored at the edges (`src/btlgfx/wide_layers.c`). An effect that fills the screen goes on too, and round windows are no longer cut at the old edges. The menu windows stay in the middle, and the ground of the player's window pattern goes on beside and below them. In a tall window the background goes on upwards as in a mirror |
+| Menus | The original's screen in the middle, and the ground of the player's window pattern all round it (`picture.side_ground`) |
+| Title, the march with the credits, the two scenes of the breaking world | All of it: sky, clouds, mountains, ground and snow go on to the edges, the logo and the credits stay in the middle |
+| Rides and scenes of the world map | The mine cart's tunnel fills the picture; the original had black bands above and below it. The beams, rays and blasts reach the edges |
+| Ending | The ground, sky and backdrops go on to the edges; the credits and names stay in the middle. What comes in from the side begins past the picture's edge, early enough to be on the old screen when it always was. The airship that hangs in from above stays at the top. The stars of THE END fly to the edges |
 
 Known limits:
 
+- Rooms that lie side by side on one map can be seen from each other.
+- In a window wider than about 16:9 a map or backdrop may be narrower than the picture: the ends of a backdrop then show as a
+  seam, and a small map has black beside it.
 - Somebody a script puts beside the old screen waits unseen until they move. On a wide picture they may then appear at the
   side at once, and one who walks out may vanish there.
+- In a tall window a map with fewer rows than the picture has black above and below. The cliff at the start of the game is
+  one, in a window about twice as high as wide.
 - In a very wide window (seen at 21:9) the leaning horizon goes level far out on its lower side, with a faint line in the sky
   above it.
 - An effect in battle that scatters sprites over the old screen's width does so in the middle only.

@@ -243,6 +243,11 @@ bool pause_update(const nshvc_input *input)
     return open;
 }
 
+bool pause_is_up(void)
+{
+    return open;
+}
+
 void pause_draw(void)
 {
     if (open) {

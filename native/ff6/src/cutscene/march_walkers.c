@@ -150,6 +150,7 @@ bool CutsceneSnowTask(SceneTask *task)
     }
     cutscene_pictures_over = false;
     flake = CutscenePictureStart((CutsceneList)(LIST_SNOWFLAKE + cutscene_frame_count % SNOWFLAKE_KINDS));
+    flake->everywhere = true;
     first = CutsceneRandom();
     second = CutsceneRandom();
     task_place(flake, first, second);

@@ -20,7 +20,7 @@ static s16 wave_offset(u8 angle, u8 height)
  */
 bool CutsceneMapRevealTask(SceneTask *task)
 {
-    enum { LEFT = 32, ROW = 13 };
+    enum { LEFT = TITLE_LOGO_COLUMN, ROW = 13 };
     u8 cell = task->own.reveal.cells;
 
     if (cell == SCENE_MAP_SIDE) {
@@ -139,12 +139,12 @@ bool CutsceneLogoGrowTask(SceneTask *task)
  * @routine F0:5541 CutsceneCloudStart
  * @routine F0:5559 CutsceneCloudStep
  * WHAT IT DOES: The task that rolls the clouds by, a line every fourth frame, until the scroll stands at line 287.
- * HOW: Every eight lines the row that has just left the screen at the top is written over with the sky that will be
- * there when the scroll goes round to it, late in the scene.
+ * HOW: The original wrote the sky that comes late in the scene over the rows that had left the screen, and the scroll
+ * went round to them. Here the map has room for all of it (lay_title_sky).
  */
 bool CutsceneCloudTask(SceneTask *task)
 {
-    enum { LAST_LINE = 287, FIRST_SCREEN_LINES = 256 };
+    enum { LAST_LINE = 287 };
     Layer *layer = &picture.layer[LAYER_1];
 
     if (task->state == 0) {
@@ -156,11 +156,6 @@ bool CutsceneCloudTask(SceneTask *task)
     }
     if (layer->scroll_y == LAST_LINE) {
         return false;
-    }
-    if (layer->scroll_y < FIRST_SCREEN_LINES && layer->scroll_y % 8 == 0) {
-        u32 row = (u32)layer->scroll_y / 8 - 1;
-
-        CutsceneMapCopy(&title_scene_map, 0, row, SCENE_MAP_SIDE, 1, title_next_rows[row]);
     }
     layer->scroll_y++;
     return true;

@@ -2,6 +2,7 @@
 #include "data/field_frame_tables.h"
 #include "field/field_events.h"
 #include "field/field_frame.h"
+#include "field/field_map.h"
 
 MessageWindow message_window;
 bool map_title_shown;
@@ -36,51 +37,44 @@ bool field_text_below(void)
 }
 
 /* The map's line at which the window's drawing begins when it is so many steps open. The map's bands count from 1. */
-static unsigned window_begins(unsigned step)
+static int window_begins(int step)
 {
     return (message_window.first_row - 1 + WINDOW_STEPS - step) * BAND_LINES;
 }
 
-LinePart field_line_part_beside(unsigned line)
+/* The map, the text under a picture that ends early, or black: past the map, and under that text. */
+LinePart field_line_part_beside(int line)
 {
-    unsigned map_line;
+    int map_line = line - MAP_FIRST_LINE;
 
-    if (line < MAP_FIRST_LINE || line >= MAP_FIRST_LINE + MAP_LINES) {
+    if (text_below && map_line >= SHORT_MAP_LINES) {
+        return map_line < MAP_LINES ? (LinePart){ PART_TEXT_BELOW, (s16)(map_line - SHORT_MAP_LINES) }
+                                    : (LinePart){ PART_BLACK, 0 };
+    }
+    if (line < field_cut.top || line > field_cut.foot) {
         return (LinePart){ PART_BLACK, 0 };
     }
-    map_line = line - MAP_FIRST_LINE;
-    if (text_below && map_line >= SHORT_MAP_LINES) {
-        return (LinePart){ PART_TEXT_BELOW, (u8)(map_line - SHORT_MAP_LINES) };
-    }
-    return (LinePart){ PART_MAP, (u8)map_line };
+    return (LinePart){ PART_MAP, (s16)map_line };
 }
 
-/* What a line of the screen shows. The dialogue lies over a map's name, and both over the rest. */
-LinePart field_line_part(unsigned line)
+/* What a line of the picture shows. The dialogue lies over a map's name, and both over the rest. */
+LinePart field_line_part(int line)
 {
-    unsigned map_line;
-
-    if (line < MAP_FIRST_LINE || line >= MAP_FIRST_LINE + MAP_LINES) {
-        return (LinePart){ PART_BLACK, 0 };
-    }
-    map_line = line - MAP_FIRST_LINE;
+    int map_line = line - MAP_FIRST_LINE;
 
     if (message_window.step != 0) {
-        unsigned first = window_begins(message_window.step);
-        unsigned lines = (2u * message_window.step - 1) * BAND_LINES;
+        int first = window_begins(message_window.step);
+        int lines = (2 * message_window.step - 1) * BAND_LINES;
 
         if (map_line >= first && map_line < first + lines) {
             return (LinePart){
                 .part = message_window.text_only ? PART_TEXT_ONLY : PART_WINDOW,
-                .line = (u8)(map_line - window_begins(message_window.drawn_step))
+                .line = (s16)(map_line - window_begins(message_window.drawn_step))
             };
         }
     }
-    if (map_title_shown && map_line < TITLE_LINES) {
-        return (LinePart){ PART_TITLE, (u8)map_line };
+    if (map_title_shown && map_line >= 0 && map_line < TITLE_LINES) {
+        return (LinePart){ PART_TITLE, (s16)map_line };
     }
-    if (text_below && map_line >= SHORT_MAP_LINES) {
-        return (LinePart){ PART_TEXT_BELOW, (u8)(map_line - SHORT_MAP_LINES) };
-    }
-    return (LinePart){ PART_MAP, (u8)map_line };
+    return field_line_part_beside(line);
 }

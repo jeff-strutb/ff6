@@ -9,14 +9,17 @@ TileMap map_layer_maps[MAP_LAYERS][MAP_PAGES] = {
     { MAP(PAGE_COLUMNS, PAGE_MAP_ROWS), MAP(PAGE_COLUMNS, PAGE_MAP_ROWS) }
 };
 
-/* Puts a built row of tiles, two lines of cells, into one of a layer's pages. `row` is its row on the map. */
+/* Puts a built row of tiles, two lines of cells, into one of a layer's pages. `row` is its row on the map; a layer
+   lower than the page is there several times. */
 void MapPutTileRow(unsigned layer, unsigned page, u8 row, const TileRow *built)
 {
     TileMap *map = &map_layer_maps[layer][page];
-    unsigned line = row * 2u % PAGE_ROWS;
+    unsigned layer_lines = (map_last_row(layer) + 1u) * 2;
 
-    memcpy(map_at(map, 0, line), built->lines, sizeof built->lines);
-    map_changed(map, line, 2);
+    for (unsigned line = row * 2u; line < PAGE_ROWS; line += layer_lines) {
+        memcpy(map_at(map, 0, line), built->lines, sizeof built->lines);
+        map_changed(map, line, 2);
+    }
 }
 
 static void put_row(unsigned layer)

@@ -2,12 +2,21 @@
 #include "field/field_frame.h"
 #include "field/field_map.h"
 
-LightEdge light_edges[MAP_LINES];
+static LightEdge edge_rows[LINES_LAST - LINES_FIRST + 1];
+LightEdge *const light_edges = &edge_rows[-LINES_FIRST];
 
 static const LightEdge ALL_LIGHT = { .left = PICTURE_LEFT, .right = PICTURE_RIGHT };
 
+/* The line of the light that a line of the picture shows. */
+static int light_line_at(int line)
+{
+    int at = line - MAP_FIRST_LINE - field_slide_down;
+
+    return at < LINES_FIRST ? LINES_FIRST : at > LINES_LAST ? LINES_LAST : at;
+}
+
 /* The light on a line, in the picture's columns. */
-static LightEdge light_on(LinePart here, unsigned line)
+static LightEdge light_on(LinePart here, int line)
 {
     LightEdge edge = ALL_LIGHT;
 
@@ -17,7 +26,7 @@ static LightEdge light_on(LinePart here, unsigned line)
         break;
     case PART_MAP:
     case PART_TEXT_BELOW:
-        edge = light_edges[line - MAP_FIRST_LINE];
+        edge = light_edges[light_line_at(line)];
         if (edge.left != ALL_LIGHT.left || edge.right != ALL_LIGHT.right) {
             edge = (LightEdge){ (s16)(edge.left + field_slide), (s16)(edge.right + field_slide) };
         }
@@ -37,14 +46,14 @@ static LightEdge light_on(LinePart here, unsigned line)
  */
 void FieldShapeShowCopy(void)
 {
-    s32 *cut_left = picture_lines(NSHVC_LINE_WIN1_LEFT);
-    s32 *cut_right = picture_lines(NSHVC_LINE_WIN1_RIGHT);
-    s32 *left = picture_lines(NSHVC_LINE_WIN2_LEFT);
-    s32 *right = picture_lines(NSHVC_LINE_WIN2_RIGHT);
+    s32 *cut_left = picture_lines_tall(NSHVC_LINE_WIN1_LEFT);
+    s32 *cut_right = picture_lines_tall(NSHVC_LINE_WIN1_RIGHT);
+    s32 *left = picture_lines_tall(NSHVC_LINE_WIN2_LEFT);
+    s32 *right = picture_lines_tall(NSHVC_LINE_WIN2_RIGHT);
     s32 *left_beside = picture_lines_beside(NSHVC_LINE_WIN2_LEFT);
     s32 *right_beside = picture_lines_beside(NSHVC_LINE_WIN2_RIGHT);
 
-    for (unsigned line = 0; line < SCREEN_LINES; line++) {
+    for (int line = picture_first_line(); line <= picture_last_line(); line++) {
         LinePart here = field_line_part(line);
         LightEdge edge = light_on(here, line);
         LightEdge beside = light_on(field_line_part_beside(line), line);
@@ -55,8 +64,8 @@ void FieldShapeShowCopy(void)
         right[line] = edge.right;
         left_beside[line] = beside.left;
         right_beside[line] = beside.right;
-        cut_left[line] = window && field_cuts[line].left > MIDDLE_LEFT ? MIDDLE_LEFT : field_cuts[line].left;
-        cut_right[line] = window && field_cuts[line].right < MIDDLE_RIGHT ? MIDDLE_RIGHT : field_cuts[line].right;
+        cut_left[line] = window && field_cut.left > MIDDLE_LEFT ? MIDDLE_LEFT : field_cut.left;
+        cut_right[line] = window && field_cut.right < MIDDLE_RIGHT ? MIDDLE_RIGHT : field_cut.right;
     }
 }
 
@@ -66,7 +75,7 @@ void FieldShapeShowCopy(void)
  */
 void FieldShapeSetsInit(void)
 {
-    for (unsigned line = 0; line < MAP_LINES; line++) {
+    for (int line = LINES_FIRST; line <= LINES_LAST; line++) {
         light_edges[line] = ALL_LIGHT;
     }
 }

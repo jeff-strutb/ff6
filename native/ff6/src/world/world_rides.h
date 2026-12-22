@@ -137,24 +137,26 @@ Flow WorldSceneRayAndBlasts(void);
 Flow WorldSceneTwoBlasts(void);
 Flow WorldSceneSwingingBeams(void);
 
-/* The windows on each line of the screen: first and last column of each of the two, left past right for nothing. */
+/* The windows on each row of the picture: first and last column of each of the two, left past right for nothing. */
 typedef struct WindowEdges { s16 left, right; } WindowEdges;
-typedef struct WindowTable { WindowEdges line[SCREEN_LINES][2]; } WindowTable;
+typedef struct WindowTable { WindowEdges rows[LINES_LAST - LINES_FIRST + 1][2]; } WindowTable;
+static inline WindowEdges *window_line(WindowTable *table, int line) { return table->rows[line - LINES_FIRST]; }
 typedef enum { EDGE_LEFT, EDGE_RIGHT } EdgeSide;
 typedef struct WindowPoint { int x, y; } WindowPoint;
 
 void WorldWindowsFill(WindowTable *table, WindowEdges edges);   /* both windows of every line */
 /* One slanting edge of a window, from an upper point to a lower one, both drawn. Above and below it the window is
-   shut. */
+   shut, but an edge that reaches the screen's first or last line goes on from there. */
 void WorldWindowLineDraw(WindowTable *table, unsigned window, EdgeSide side, WindowPoint top, WindowPoint foot);
 /* How wide a circle is at each distance from its middle; the radius in 256ths of a dot. */
 void WorldCircleWidths(u16 radius);
 /* A circle of those widths as a window; the radius in dots. Its lower half is half as high. */
 void WorldCircleWindow(WindowTable *table, unsigned window, u8 middle_x, u8 middle_y, u16 radius);
-void WorldWindowsShow(const WindowTable *table);        /* in the picture, until another is shown */
+void WorldWindowsShow(WindowTable *table);              /* in the picture, until another is shown */
 
 /* The Serpent Trench. The rows ahead stand in rings: row n of the way is at n modulo TRENCH_RING. */
 enum { TRENCH_RING = 2 * TRENCH_HALF, TRENCH_ROWS_DRAWN = 22 };
+typedef struct TunnelPlace { s16 x, y; u8 picture; } TunnelPlace;       /* picture and place as TunnelDot's */
 typedef struct TrenchRide {
     u8 step;                            /* $34: the next step of the course, a number in trench_course */
     u8 row;                             /* $36: the row the party is in */
@@ -165,8 +167,8 @@ typedef struct TrenchRide {
     s8 bend_across[TRENCH_RING];        /* 7F:0BB8 */
     u8 shapes[TRENCH_RING];             /* 7F:0C18: numbers in trench_shapes */
     s8 bend_parts[TRENCH_HALF];         /* 7F:0BF8 */
-    u8 middle_x[TRENCH_RING];           /* 7F:0AB8: where the middle of each row stands in the picture */
-    u8 middle_y[TRENCH_RING];           /* 7F:0AF8 */
+    s16 middle_x[TRENCH_RING];          /* 7F:0AB8: where the middle of each row stands in the picture */
+    s16 middle_y[TRENCH_RING];          /* 7F:0AF8 */
 
     s32 angle;                          /* $3A: the picture is turned by, in 256ths of a degree, 0 up to a whole turn */
     s32 turn_speed;                     /* $29: the same, a turn */
@@ -174,9 +176,11 @@ typedef struct TrenchRide {
     u8 sway_left;                       /* $73: turns until the sway may change its way */
     u8 sway_random;                     /* $74: place in random_table */
 
-    TunnelDot dots[TRENCH_ROWS_DRAWN][TRENCH_ROW_DOTS];     /* 7F:01E0: what is drawn, the farthest row first */
+    TunnelPlace dots[TRENCH_ROWS_DRAWN][TRENCH_ROW_DOTS];   /* 7F:01E0: what is drawn, the farthest row first */
 } TrenchRide;
 extern TrenchRide trench;
+
+enum { TUNNEL_CELLS = 256, TUNNEL_LEFT = 64, TUNNEL_TOP = 68 };  /* the layer its picture is drawn in */
 
 void WorldTrenchStep(void);             /* a turn of the ride: the rows that come in, the order, the dots, the angle */
 void WorldTrenchLoadStep(unsigned first_row);   /* the next step's rows into the rings from 0 or TRENCH_HALF on */

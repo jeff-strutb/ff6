@@ -115,6 +115,24 @@ static void put_frame_tile(unsigned x, unsigned y, unsigned use)
         .tile = (u16)(looks[frame_look].tiles + menu_frame_tiles[use]), .palette = looks[frame_look].palette });
 }
 
+/* The pattern stands as inside a window that begins at the menu's first column and row. */
+void menu_ground_at_sides(void)
+{
+    enum { INSIDE_FROM = 2 };
+
+    for (unsigned y = 0; y < SIDE_GROUND_CELLS; y++) {
+        for (unsigned x = 0; x < SIDE_GROUND_CELLS; x++) {
+            unsigned row = (y + INSIDE_FROM) % SIDE_GROUND_CELLS, column = (x + INSIDE_FROM) % SIDE_GROUND_CELLS;
+
+            picture.side_ground[y][x] = (Cell){
+                .tile = (u16)(WINDOWS_OWN + menu_frame_tiles[FRAME_INSIDE + row * SIDE_GROUND_CELLS + column]),
+                .palette = 7
+            };
+        }
+    }
+    picture.side_ground_on = true;
+}
+
 /*
  * @routine C3:0428 MenuWindowLine
  * @routine C3:0402 MenuWindowRepeatFour

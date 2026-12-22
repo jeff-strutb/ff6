@@ -25,10 +25,12 @@ void FieldScreenOff(void)
  */
 void FieldScreenOn(void)
 {
+    static const FrameWork work = { .run = FieldVblank, .frames_late = 1 };
+
     picture.off = false;
     picture.brightness = 0;
     field_frame_shown = false;
-    (void)system_frame_work(FieldVblank);
+    (void)system_frame_work(&work);
 }
 
 /*
@@ -40,6 +42,7 @@ void FieldSetScreen(void)
 {
     picture_reset();
     picture.wide = true;
+    picture.tall = true;
     picture.mode = 1;
     picture.layer_3_front = true;
     picture.layer[LAYER_1].tiles = &field_map_tiles;
@@ -52,7 +55,7 @@ void FieldSetScreen(void)
     picture.sprite_small = 16;
     picture.sprite_large = 32;
 
-    picture.window[0] = (nshvc_window){ .left = MIDDLE_LEFT, .right = MIDDLE_RIGHT };   /* by line: field_cuts */
+    picture.window[0] = (nshvc_window){ .left = MIDDLE_LEFT, .right = MIDDLE_RIGHT };   /* by line: field_cut */
     picture.window[1] = (nshvc_window){ .left = PICTURE_LEFT, .right = PICTURE_RIGHT };
     FieldLightWindows();
     picture.window_main = SHOW_1 | SHOW_2 | SHOW_3 | SHOW_SPRITES;

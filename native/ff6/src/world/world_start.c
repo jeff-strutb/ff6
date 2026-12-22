@@ -25,7 +25,7 @@ static void clear_ground_variables(void)
  * @routine EE:8FAF WorldClearRegisters
  * WHAT IT DOES: Puts the picture in the state every view of the world map starts from, without pictures of the party
  * and its like, and clears the world map's variables unless the party only comes back from a battle.
- * HOW: The turned layer, the sky as layer 2, and the sprites, all cut off at the sides by the first window; the sprites
+ * HOW: The turned layer, the sky as layer 2, and the sprites, all inside the first window; the sprites
  * are on the other screen too, which is added to the ground, the sky and the backdrop.
  */
 void WorldClearRegisters(bool goes_on)
@@ -35,6 +35,7 @@ void WorldClearRegisters(bool goes_on)
     system_frame_work(NULL);
     picture_reset();
     picture.wide = true;
+    picture.tall = true;
     picture.mode = 7;
     picture.mode7.tiles = &world_ground_tiles;
     picture.mode7.map = &world_ground_map;
@@ -47,6 +48,7 @@ void WorldClearRegisters(bool goes_on)
     for (unsigned i = 0; i < COUNT(cut_by_window); i++) {
         picture.window_use[cut_by_window[i]] = NSHVC_WIN1 | NSHVC_WIN1_INVERT;
     }
+    picture.window[0] = (nshvc_window){ PICTURE_LEFT, PICTURE_RIGHT };  /* the original cut off 8 dots at each side */
     picture.window_main = SHOW_1 | SHOW_2 | SHOW_SPRITES;
     picture.window_sub = SHOW_SPRITES;
 
@@ -69,11 +71,12 @@ void WorldClearRegisters(bool goes_on)
 Flow WorldStartRide(void)
 {
     enum { STARTS, RUNS };
+    static const FrameWork work = { .run = WorldVehicleVblank, .frames_late = 1 };
     FlowStep *step = FLOW_ENTER_PLAIN();
 
     if (step->at == STARTS) {
         world_lines = world_view_mode == VIEW_CHOCOBO ? LINES_CHOCOBO : LINES_RIDE;
-        system_frame_work(WorldVehicleVblank);
+        system_frame_work(&work);
         step->at = RUNS;
     }
     return WorldRideLoop() == FLOW_WAITS ? FLOW_WAITS : flow_done();
@@ -86,10 +89,11 @@ Flow WorldStartRide(void)
 Flow WorldStartWalk(void)
 {
     enum { STARTS, RUNS };
+    static const FrameWork work = { .run = WorldWalkVblank, .frames_late = 1 };
     FlowStep *step = FLOW_ENTER_PLAIN();
 
     if (step->at == STARTS) {
-        system_frame_work(WorldWalkVblank);
+        system_frame_work(&work);
         step->at = RUNS;
     }
     return WorldWalkLoop() == FLOW_WAITS ? FLOW_WAITS : flow_done();
@@ -102,10 +106,11 @@ Flow WorldStartWalk(void)
 Flow WorldStartTunnelRide(void)
 {
     enum { STARTS, RUNS };
+    static const FrameWork work = { .run = WorldPictureVblank, .frames_late = 0 };
     FlowStep *step = FLOW_ENTER_PLAIN();
 
     if (step->at == STARTS) {
-        system_frame_work(WorldPictureVblank);
+        system_frame_work(&work);
         step->at = RUNS;
     }
     return WorldTunnelRideLoop() == FLOW_WAITS ? FLOW_WAITS : flow_done();

@@ -47,16 +47,16 @@ typedef struct MatrixLines { s32 *a, *b, *c, *d; } MatrixLines;
 
 static MatrixLines matrix_lines(void)
 {
-    return (MatrixLines){ picture_lines(NSHVC_LINE_M7_A), picture_lines(NSHVC_LINE_M7_B),
-                          picture_lines(NSHVC_LINE_M7_C), picture_lines(NSHVC_LINE_M7_D) };
+    return (MatrixLines){ picture_lines_tall(NSHVC_LINE_M7_A), picture_lines_tall(NSHVC_LINE_M7_B),
+                          picture_lines_tall(NSHVC_LINE_M7_C), picture_lines_tall(NSHVC_LINE_M7_D) };
 }
 
-static void set_matrix(const MatrixLines *matrix, unsigned line, s16 cosine, s16 sine)
+static void set_matrix(const MatrixLines *matrix, int line, GroundEntry turn)
 {
-    matrix->a[line] = cosine;
-    matrix->b[line] = sine;
-    matrix->c[line] = -sine;
-    matrix->d[line] = cosine;
+    matrix->a[line] = turn.cosine;
+    matrix->b[line] = turn.sine;
+    matrix->c[line] = -turn.sine;
+    matrix->d[line] = turn.cosine;
 }
 
 /*
@@ -67,18 +67,18 @@ void EndingGroundWholeChannels(const GroundLines *lines)
 {
     MatrixLines matrix = matrix_lines();
 
-    for (unsigned line = 0; line < SCREEN_LINES; line++) {
-        set_matrix(&matrix, line, lines->cosines[line + 1], lines->sines[line + 1]);
+    for (int line = LINES_FIRST; line <= LINES_LAST; line++) {
+        set_matrix(&matrix, line, ground_entry(lines, line + 1));
     }
 }
 
 /* Where a band of the map lies on its lines. */
-static void set_band(const GroundBand *band, unsigned from, unsigned to)
+static void set_band(const GroundBand *band, int from, int to)
 {
-    s32 *scroll_x = picture_lines(NSHVC_LINE_M7_SCROLL_X), *scroll_y = picture_lines(NSHVC_LINE_M7_SCROLL_Y);
-    s32 *centre_x = picture_lines(NSHVC_LINE_M7_CENTRE_X), *centre_y = picture_lines(NSHVC_LINE_M7_CENTRE_Y);
+    s32 *scroll_x = picture_lines_tall(NSHVC_LINE_M7_SCROLL_X), *scroll_y = picture_lines_tall(NSHVC_LINE_M7_SCROLL_Y);
+    s32 *centre_x = picture_lines_tall(NSHVC_LINE_M7_CENTRE_X), *centre_y = picture_lines_tall(NSHVC_LINE_M7_CENTRE_Y);
 
-    for (unsigned line = from; line < to; line++) {
+    for (int line = from; line <= to; line++) {
         scroll_x[line] = band->scroll_x;
         scroll_y[line] = band->scroll_y;
         centre_x[line] = band->centre_x;
@@ -116,14 +116,14 @@ void EndingGroundHorizonChannels(const GroundBand *above, s16 cosine, s16 sine, 
 {
     MatrixLines matrix = matrix_lines();
 
-    for (unsigned line = 0; line < GROUND_HORIZON_LINE; line++) {
-        set_matrix(&matrix, line, cosine, sine);
+    for (int line = LINES_FIRST; line < GROUND_HORIZON_LINE; line++) {
+        set_matrix(&matrix, line, (GroundEntry){ cosine, sine });
     }
-    for (unsigned line = GROUND_HORIZON_LINE; line < SCREEN_LINES; line++) {
-        set_matrix(&matrix, line, lines->cosines[line - 1], lines->sines[line - 1]);
+    for (int line = GROUND_HORIZON_LINE; line <= LINES_LAST; line++) {
+        set_matrix(&matrix, line, ground_entry(lines, line - 1));
     }
-    set_band(above, 0, GROUND_HORIZON_LINE);
-    set_band(below, GROUND_HORIZON_LINE, SCREEN_LINES);
+    set_band(above, LINES_FIRST, GROUND_HORIZON_LINE - 1);
+    set_band(below, GROUND_HORIZON_LINE, LINES_LAST);
     haze_lines();
 }
 

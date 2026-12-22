@@ -40,8 +40,9 @@ extern u8 world_map[WORLD_SIDE][WORLD_SIDE];    /* $7F:0000 */
 extern const u8 (*world_squares)[4];    /* [256] */
 extern s16 world_centre_screen_x;       /* $7B: where on the screen the view's centre lies; down is world_flight's */
 
-/* The turned layer's matrix for each line of the screen, for the frame work to show ($0300 to $09FF). */
-extern WorldGroundLine world_matrix[SCREEN_LINES];
+/* The turned layer's matrix for each row of the picture, LINES_FIRST to LINES_LAST, for the frame work to show ($0300
+   to $09FF). */
+extern WorldGroundLine *const world_matrix;
 
 /* What the line where the ground begins changes beside showing the ground; chosen when a ride starts, and by the scene
    of the swinging beams, whose choice stays until the next ride starts. */
@@ -207,11 +208,11 @@ void WorldLoadAirship(void);
 void WorldLoadChocobo(void);
 void WorldLoadWalking(void);
 
-/* The lines of a tilted ground, one after the other from its first on the screen: the scale of each. */
+/* The lines of a tilted ground, one after the other from its first to LINES_LAST: the scale of each. */
 typedef struct GroundRun {
-    u16 first, count;                   /* lines of the screen */
+    int first;                          /* row of the picture */
     u16 scale;                          /* what a line's distance divides */
-    u16 distance;                       /* of the present line, in 256ths */
+    s32 distance;                       /* of the present line, in 256ths */
     s32 step;                           /* from one line to the next */
 } GroundRun;
 GroundRun ground_run_start(const WorldGroundView *view);

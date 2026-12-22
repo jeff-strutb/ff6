@@ -149,7 +149,8 @@ void FieldShakeFrame(void);
 
 /* ---- the dialogue window, and how the screen is divided ----
  *
- * The map is seen on 208 lines, under 7 black ones and over 9. Over it lie, in bands of 8 lines: the dialogue window or
+ * The original showed the map on 208 lines, under 7 black ones and over 9; here it goes on over them and as far as the
+ * picture and the map do (field_view.c). Over those 208 lie, in bands of 8 lines: the dialogue window or
  * its text alone, the band with a map's name, and on some scenes a strip under the picture where only text is seen.
  *
  * What a line shows is worked out anew each frame from dialog_window_state, dialog_text_only (field_events.h),
@@ -176,15 +177,15 @@ void FieldWindowOpenClose(void);        /* a step a frame */
 void FieldWindowLoad(void);             /* art, colours, frame and cells of the window, when a map opens */
 void FieldLoadWindowGraphics(void);
 
-/* What a line of the screen shows. */
+/* What a line of the picture shows. */
 typedef enum { PART_BLACK, PART_MAP, PART_WINDOW, PART_TEXT_ONLY, PART_TITLE, PART_TEXT_BELOW } ScreenPart;
 typedef struct LinePart {
     ScreenPart part;
-    u8 line;                            /* line inside the part, 0 its first; the map's from 0 to 207 */
+    s16 line;                           /* line inside the part, 0 its first; the map's from 0 to 207, and beyond */
 } LinePart;
-LinePart field_line_part(unsigned line);
+LinePart field_line_part(int line);
 /* The same at the sides of a wide picture, past the window or the text: the map goes on there. */
-LinePart field_line_part_beside(unsigned line);
+LinePart field_line_part_beside(int line);
 
 void FieldScreenTablesInit(void);       /* the whole screen is the map's again */
 void FieldScreenSplitForText(void);     /* FLAG_TEXT_BELOW */
@@ -203,11 +204,11 @@ typedef struct Lamp {
 } Lamp;
 extern Lamp field_lamp;
 
-/* The light's first and last column on each line of the map, on the game's own screen (field_slide), which it may leave
-   on either side; first past last for none. The main program draws it, the
-   frame work shows it. */
+/* The light's first and last column on each line of the map, 0 the original's first, from LINES_FIRST to LINES_LAST,
+   and on the game's own screen (field_slide), which it may leave on any side; first past last for none. The main
+   program draws it, the frame work shows it. */
 typedef struct LightEdge { s16 left, right; } LightEdge;
-extern LightEdge light_edges[MAP_LINES];
+extern LightEdge *const light_edges;
 
 void field_lights_forget(void);         /* at power on */
 void FieldLightClear(void);             /* no light on any line */

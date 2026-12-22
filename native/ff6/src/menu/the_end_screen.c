@@ -119,6 +119,8 @@ static void put_picture(void)
     picture_reset();                    /* all windows are empty, and the screen is off */
     tiles_write(&the_end_tiles, 0, the_end_art, THE_END_TILES);
     put_maps();
+    picture.wide = true;
+    picture.tall = true;
     picture.mode = 1;
     picture.main = SHOW_1 | SHOW_2 | SHOW_SPRITES;
     picture.layer[LAYER_1] = (Layer){
@@ -153,6 +155,7 @@ static Flow go_on(FlowStep *step, u16 at)
  */
 Flow EndingTheEnd(void)
 {
+    static const FrameWork work = { .run = the_end_frame, .frames_late = 0 };
     enum {
         START, SHOW, FIRST_MARK, LETTERS_RISE, SECOND_MARK, PICTURE_COMES, SONG_ENDS, SILENCE, STARS_COME, FOR_EVER
     };
@@ -164,7 +167,7 @@ Flow EndingTheEnd(void)
     case START:
         put_picture();
         ending_stars_begin();
-        system_frame_work(the_end_frame);
+        system_frame_work(&work);
         return go_on(step, SHOW);
     case SHOW:
         picture.off = false;

@@ -8,21 +8,19 @@ enum { PIECE = 16, PIECES = 3 };        /* dots of a piece; places a vehicle tak
 /* The rows of a vehicle's pieces on the screen. */
 typedef struct VehicleRows { s16 rider, upper, lower; } VehicleRows;
 
-/* Works out the rows; the rider's upper half is `rise` dots above the upper pieces. False if none of the `height` dots
-   from there on is on the screen. */
-static bool place_rows(const Object *object, int rise, int height, VehicleRows *rows)
+/* Works out the rows; the rider's upper half is `rise` dots above the upper pieces. */
+static VehicleRows place_rows(const Object *object, int rise)
 {
-    s16 lower = (s16)(object_dots_y(object) - map_scroll_y(LAYER_1) - 1 - shake_objects - 8);
+    s16 lower = (s16)(object_dots_y(object) - map_scroll_y(LAYER_1) - 1 - shake_objects - 8 + field_slide_down);
     s16 upper = (s16)(lower - PIECE);
-    s16 rider = (s16)(upper - rise);
 
-    *rows = (VehicleRows){ rider, upper, lower };
-    return rider >= -height && rider < 256 - height;
+    return (VehicleRows){ .rider = (s16)(upper - rise), .upper = upper, .lower = lower };
 }
 
-static bool beside_screen(s16 column)
+/* Whether the vehicle is on the picture at all. */
+static bool seen(int column, const VehicleRows *rows)
 {
-    return !field_view_shows(column, 2 * PIECE);
+    return field_view_shows(column, rows->rider, 2 * PIECE, rows->lower + PIECE - rows->rider);
 }
 
 static s16 screen_column(const Object *object)
@@ -30,17 +28,10 @@ static s16 screen_column(const Object *object)
     return (s16)(object_dots_x(object) - map_scroll_x(LAYER_1) + field_slide);
 }
 
-/* A row goes round at 256: the end of a piece that stands low enough comes in again at the top. */
-static s16 round_row(int row)
-{
-    row &= 0xFF;
-    return (s16)(row > 256 - PIECE ? row - 256 : row);
-}
-
 static Sprite vehicle_sprite(const VehiclePiece *piece, int column, int row)
 {
     return (Sprite){
-        .x = (s16)column, .y = round_row(row), .tile = piece->tile, .palette = piece->palette,
+        .x = (s16)column, .y = (s16)row, .tile = piece->tile, .palette = piece->palette,
         .priority = piece->priority, .hflip = piece->hflip, .vflip = piece->vflip, .shown = true
     };
 }
@@ -49,7 +40,7 @@ static Sprite vehicle_sprite(const VehiclePiece *piece, int column, int row)
 static Sprite rider_sprite(const Object *object, unsigned half, bool mirrored, int column, int row)
 {
     return (Sprite){
-        .x = (s16)column, .y = round_row(row), .tile = (u16)(tile_slot_tile(object->tile_slot) + 2 * half),
+        .x = (s16)column, .y = (s16)row, .tile = (u16)(tile_slot_tile(object->tile_slot) + 2 * half),
         .palette = object->palette, .priority = PRIORITY_BEHIND, .hflip = mirrored, .shown = object->look.rider_shown
     };
 }
@@ -72,10 +63,10 @@ void ObjectDrawWalkingArmor(const Object *object)
     s16 left = screen_column(object);
     unsigned step = travelled_steps(object);
     const VehicleQuarters *picture = &armor_pictures[object->facing][step];
-    VehicleRows rows;
+    VehicleRows rows = place_rows(object, 6);
     Sprite *upper, *lower;
 
-    if (!place_rows(object, 6, 30, &rows) || beside_screen(left)
+    if (!seen(left, &rows)
         || !SpriteTakePlaces(GROUP_USUAL, PIECES, &upper, &lower)) {
         return;
     }
@@ -95,10 +86,10 @@ void ObjectDrawRaft(const Object *object)
     s16 left = screen_column(object);
     bool mirrored = object->facing == FACING_RIGHT;
     const VehicleQuarters *picture = &raft_pictures[object->facing];
-    VehicleRows rows;
+    VehicleRows rows = place_rows(object, 8);
     Sprite *upper, *lower;
 
-    if (!place_rows(object, 8, 30, &rows) || beside_screen(left)
+    if (!seen(left, &rows)
         || !SpriteTakePlaces(GROUP_USUAL, PIECES, &upper, &lower)) {
         return;
     }
@@ -146,10 +137,10 @@ void ObjectDrawChocobo(const Object *object)
 {
     s16 left = screen_column(object);
     unsigned step = travelled_steps(object);
-    VehicleRows rows;
+    VehicleRows rows = place_rows(object, 4);
     Sprite *upper, *lower;
 
-    if (!place_rows(object, 4, 28, &rows) || beside_screen((s16)(left + 8))
+    if (!seen(left + 8, &rows)
         || !SpriteTakePlaces(GROUP_USUAL, PIECES, &upper, &lower)) {
         return;
     }

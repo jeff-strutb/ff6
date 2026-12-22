@@ -76,7 +76,7 @@ bool EndingCreepForward(MenuTask *task)
 {
     (void)task;
     if (menu_blank_count % 128 == 0) {
-        picture.layer[LAYER_2].scroll_y++;
+        ending_backdrop_down(picture.layer[LAYER_2].scroll_y + 1);
     }
     if (menu_blank_count % 2 == 0) {
         go(0, -1);

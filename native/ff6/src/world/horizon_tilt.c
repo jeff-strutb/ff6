@@ -1,9 +1,11 @@
 /* The sky and the horizon, which lean with the picture of the world map. */
-#include <stdlib.h>
-
 #include "world/world_flight.h"
 
-Sprite *world_side_haze;
+/* The haze's columns are counted from the first on the screen; there are more before it and after the last. */
+enum { HAZE_LEFT = 8, HAZE_APART = 16 };
+#define COLUMNS_BEFORE(margin) (((margin) + HAZE_LEFT + HAZE_APART - 1) / HAZE_APART)
+
+Sprite world_side_haze[2 * COLUMNS_BEFORE(MARGIN_MOST) * WORLD_HAZE_ROWS];
 u32 world_side_haze_count;
 
 enum { SLOPE_PLACES = 32 };             /* across the screen */
@@ -38,11 +40,12 @@ static int slope_down(int lean, int place)
 void WorldSkyLeanLines(void)
 {
     enum { LINES_A_PLACE = 8 };
-    s32 *scroll = picture_lines(NSHVC_LINE_SCROLL_X + LAYER_2);
+    s32 *scroll = picture_lines_tall(NSHVC_LINE_SCROLL_X + LAYER_2);
     int sky_lines = SCREEN_LINES - world_view.ground.lines;
 
-    for (int line = 0; line < sky_lines; line++) {
-        int down = slope_down(world_view.lean, line / LINES_A_PLACE);
+    for (int line = picture_first_line(); line < sky_lines; line++) {
+        int place = line < 0 ? (line + 1) / LINES_A_PLACE - 1 : line / LINES_A_PLACE;
+        int down = slope_down(world_view.lean, place);
 
         scroll[line] = world_view.backdrop_x + (world_view.lean > 0 ? -down : down);
     }
@@ -51,28 +54,15 @@ void WorldSkyLeanLines(void)
 /* What a piece of the haze lies on. */
 typedef enum { PIECE_LEVEL, PIECE_RISES, PIECE_FALLS } PieceKind;
 
-/* The haze's columns are counted from the first on the screen; a wide picture has more before it and after the last. */
-enum { HAZE_LEFT = 8, HAZE_APART = 16 };
-
 static int columns_before(void)
 {
-    return view.margin == 0 ? 0 : (view.margin + HAZE_LEFT + HAZE_APART - 1) / HAZE_APART;
+    return COLUMNS_BEFORE(view.margin);
 }
 
 /* As many at each side. */
 static void make_side_haze(void)
 {
-    static u32 room;
-    u32 count = 2u * (u32)columns_before() * WORLD_HAZE_ROWS;
-
-    if (count > room) {
-        room = count;
-        world_side_haze = realloc(world_side_haze, room * sizeof *world_side_haze);
-        if (world_side_haze == NULL) {
-            abort();
-        }
-    }
-    world_side_haze_count = count;
+    world_side_haze_count = 2u * (u32)columns_before() * WORLD_HAZE_ROWS;
 }
 
 static Sprite *haze(unsigned row, int column)

@@ -13,17 +13,14 @@ void MapForgetRedrawing(void)
     }
 }
 
-/* Draws one of a layer's pages whole, for where the screen stands now. */
+/* Draws one of a layer's pages whole. */
 static void draw_page(unsigned layer, unsigned page)
 {
-    enum { ROWS = 16, ROWS_ABOVE = 7 };
-
-    for (int n = 0; n < ROWS; n++) {
-        u8 row = (u8)(map_layers[layer].middle.y - ROWS_ABOVE + n) & map_last_row(layer);
+    for (unsigned row = 0; row <= map_last_row(layer); row++) {
         TileRow cells;
 
-        MapBuildTileRow(layer, row, &cells);
-        MapPutTileRow(layer, page, row, &cells);
+        MapBuildTileRow(layer, (u8)row, &cells);
+        MapPutTileRow(layer, page, (u8)row, &cells);
     }
 }
 
@@ -105,8 +102,7 @@ static void count_last_steps(void)
  * WHAT IT DOES: Takes the redrawing of the layers one step on, and shows them anew once every layer is done.
  * HOW: The steps only keep the time that a change of tiles takes, for scripts and the party's steps wait for its end.
  * When no layer has anything left to do, not even one that is held back, the redrawn ones are drawn on their other
- * page and turn to it all at once. They are drawn no sooner, so that a layer that scrolls meanwhile is right to its
- * edges.
+ * page and turn to it all at once. They are drawn no sooner, so that tiles that change meanwhile are right too.
  */
 void MapSendRedrawnLayers(void)
 {
@@ -133,7 +129,6 @@ void MapSendRedrawnLayers(void)
  */
 void MapPutTileBlock(unsigned layer, MapPlace at, u8 width, u8 height, const u8 *tiles)
 {
-    field_view_forget();
     for (unsigned down = 0; down < height; down++) {
         u8 row = (u8)(at.y + down);         /* a door in the map's first row begins one above it, at 255 */
 

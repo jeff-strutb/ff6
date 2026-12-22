@@ -23,24 +23,42 @@ void MenuSpriteStepFrames(MenuTask *task)
     task->frames_left = present_frame(task)->frames;
 }
 
+/* A place in a picture that shows more than the game's own screen: it goes round so far out that nothing is seen to. */
+static s16 go_round(s32 place, int first, int last)
+{
+    enum { ROUND = 256, OUTSIDE = 32 };         /* outside: as far as a sprite can be from the edge it comes in at */
+    int round = last - first + 1 + OUTSIDE > ROUND ? last - first + 1 + OUTSIDE : ROUND;
+    int from_first = (place - (first - OUTSIDE)) % round;
+
+    return (s16)(first - OUTSIDE + (from_first < 0 ? from_first + round : from_first));
+}
+
 /*
  * @routine C3:12FC MenuSpritePiece
  * WHAT IT DOES: Works out one sprite of a picture: its place on the screen, its tile and its look.
  * HOW: Places go round at 256 both ways, so nothing comes in halfway from the left; from row 240 on it hangs in from
- * above. A mirrored task mirrors each sprite in its own place.
+ * above. A mirrored task mirrors each sprite in its own place. In a picture that shows more than the screen, places go
+ * round beyond its edges.
  */
 static void MenuSpritePiece(const MenuTask *task, const MenuPiece *piece)
 {
     enum { ROUND = 256, FROM_ABOVE = 240 };
     s32 x = piece->x + menu_task_x(task);
-    u8 y = (u8)(piece->y + menu_task_y(task));
+    s32 y = piece->y + menu_task_y(task);
 
     if (task->with_layer) {
         x -= picture.layer[LAYER_1].scroll_x;
     }
+    if (picture.wide) {
+        x = go_round(x, picture_first_column(), picture_last_column());
+        y = go_round(y, picture_first_line(), picture_last_line());
+    } else {
+        x = (u8)x;
+        y = (u8)y >= FROM_ABOVE ? (u8)y - ROUND : (u8)y;
+    }
     picture.sprites[sprites_used++] = (Sprite){
-        .x = (u8)x,
-        .y = (s16)(y >= FROM_ABOVE ? y - ROUND : y),
+        .x = (s16)x,
+        .y = (s16)y,
         .tile = piece->tile,
         .palette = task->own_palette ? task->palette : piece->palette,
         .priority = piece->priority,

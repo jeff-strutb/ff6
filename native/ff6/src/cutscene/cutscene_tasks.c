@@ -50,6 +50,7 @@ SceneTask *CutsceneTaskStart(u8 group, SceneTaskRoutine run)
 void CutsceneTasksRun(void)
 {
     cutscene_sprites_used = 0;
+    picture.side_sprite_count = 0;
     for (unsigned i = 0; i < SCENE_TASKS; i++) {
         if (tasks[i].run != NULL && !tasks[i].run(&tasks[i])) {
             tasks[i].run = NULL;

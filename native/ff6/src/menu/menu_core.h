@@ -130,6 +130,7 @@ typedef enum { SHADING_WHOLE, SHADING_SAVED_GAMES, SHADING_COLOSSEUM } WindowSha
 void MenuWindowShading(WindowShading arrangement);      /* layer 2 light at a window's top and dark at its bottom */
 void MenuWindowMaskStart(void);         /* cuts off what runs over a list's edges */
 void MenuWindowMaskStop(void);
+void menu_ground_at_sides(void);        /* the player's window pattern beside the menu, in a wide picture */
 void MenuStatusLineEffect(void);        /* the status screen's lines of text, closer together than tiles are */
 
 void MenuScreenRegisters(void);         /* `picture` for the menus: mode, layers, sets, maps, windows */
@@ -142,10 +143,16 @@ typedef struct GroundScene { TileSet *ground, *backdrop, *sprites; TileMap *grou
 void EndingGroundSceneRegisters(const GroundScene *scene);
 
 /* The turned ground's matrix: cosine, sine, minus sine, cosine. An entry is for about one line, from the picture's top
-   down; EndingGroundTables (ending_scenes) works two of them out at a time, and these routines see to which line shows
-   which. The scene gives it again whenever its numbers change: the original's tables are read anew in every frame. */
-enum { GROUND_ENTRIES = 226 };
-typedef struct GroundLines { s16 cosines[GROUND_ENTRIES], sines[GROUND_ENTRIES]; } GroundLines;
+   down, the first ones above the screen; EndingGroundTables (ending_scenes) works two of them out at a time, and these
+   routines see to which line shows which. The scene gives it again whenever its numbers change: the original's tables
+   are read anew in every frame. */
+enum { GROUND_ENTRY_FIRST = LINES_FIRST - 1, GROUND_ENTRY_LAST = LINES_LAST + 1 };
+typedef struct GroundEntry { s16 cosine, sine; } GroundEntry;
+typedef struct GroundLines { GroundEntry entries[GROUND_ENTRY_LAST - GROUND_ENTRY_FIRST + 1]; } GroundLines;
+static inline GroundEntry ground_entry(const GroundLines *lines, int n)
+{
+    return lines->entries[n - GROUND_ENTRY_FIRST];
+}
 void EndingGroundWholeChannels(const GroundLines *lines);
 /* Above, a part of the map that is not slanted, with one cosine and sine for all of it; from line GROUND_HORIZON_LINE
    on the ground. Each has scrolls and a centre of its own. The haze that thins out over the ground comes with it. */

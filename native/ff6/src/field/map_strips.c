@@ -4,9 +4,8 @@
 u8 layer_layouts[MAP_LAYERS][LAYOUT_ROWS][LAYOUT_COLUMNS];
 LayerDrawing layer_drawings[MAP_LAYERS];
 
-/* A page holds 16 rows of 128 tiles and goes round. The original's screen stands with 7 tiles before its middle and 8
-   after it. */
-enum { PAGE_TILES = PAGE_ROWS / 2, IN_PAGE = PAGE_TILES - 1, TILES_BEFORE = 7, TILES_AFTER = 8 };
+/* A page holds 64 rows of 128 tiles. The original's screen stands with 7 tiles before its middle and 8 after it. */
+enum { PAGE_TILES = PAGE_ROWS / 2, TILES_BEFORE = 7, TILES_AFTER = 8 };
 
 /* The four cells of the tile at a place of a layer: upper left, upper right, lower left, lower right. */
 void MapTileCells(unsigned layer, u8 column, u8 row, Cell cells[CORNERS])
@@ -108,12 +107,11 @@ void MapBuildColumn(unsigned layer)
     int ahead = goes_left ? -TILES_BEFORE : TILES_AFTER;
     u8 column = (u8)(map_layers[layer].middle.x + ahead) & map_last_column(layer);
 
-    for (int n = 0; n < PAGE_TILES; n++) {
-        u8 row = (u8)(map_layers[layer].middle.y - TILES_BEFORE + n) & map_last_row(layer);
-        unsigned to = (row & IN_PAGE) * 2u;
+    for (unsigned n = 0; n < PAGE_TILES; n++) {
+        unsigned to = n * 2;
         Cell cells[CORNERS];
 
-        MapTileCells(layer, column, row, cells);
+        MapTileCells(layer, column, (u8)n & map_last_row(layer), cells);
         drawing->column[to][0] = cells[0];
         drawing->column[to][1] = cells[1];
         drawing->column[to + 1][0] = cells[2];

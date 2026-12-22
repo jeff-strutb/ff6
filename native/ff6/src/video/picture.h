@@ -2,21 +2,27 @@
  * picture.h: the picture. The part of the game that has the screen says what is
  * on it: which tile sets and maps the layers show, their scrolls, the sprites,
  * the colours, the windows, the colour mathematics, and what changes from line to line.
- * picture_draw() gives all of it to the engine once a picture.
+ * picture_send() gives the tiles and maps to the engine at the end of each update, picture_draw() the rest once a
+ * picture.
  *
  * It all stays as it was set until it is changed or picture_reset().
  *
  * Columns: 0 to 255 are the game's own screen, in the middle of the picture. A wide window has columns on both sides of
- * it (view.h), black unless `picture.wide` says that this screen has something to show there. Layers, sprites and
+ * it (view.h), black unless `picture.wide` says that this screen has something to show there, or `picture.side_ground`
+ * gives them a ground. Layers, sprites and
  * windows all count from the same column 0, so whoever shows a wide picture sees to it that they hold what belongs
  * there.
+ *
+ * Above and below the screen a narrow window has rows (view.h), black unless `picture.tall` or `picture.side_ground`
+ * says otherwise. They go on from the screen's first and last line: what changes from line to line is there as on that
+ * line, unless picture_lines_tall gives them values of their own.
  *
  * Rows: scrolls and the sprites' places are given just as the game has them. Row 0 of the screen shows a layer's row
  * scroll_y + 1, which the engine sees to for every layer and for Mode 7's plane; a sprite's y is the row its top is in.
  * Nobody adds or takes away a row for it.
  *
  * Tile sets and maps are the game's own arrays. A routine writes to them and
- * says what it changed; the engine's copy follows when the picture is drawn. Each
+ * says what it changed; the engine's copy follows at the end of the update. Each
  * part of the game has its own, named for what they hold (<area>/<area>_video.h):
  * there is no shared video memory and no address in it.
  */
@@ -34,7 +40,7 @@ enum { SCREEN_WIDTH = 256, SCREEN_LINES = 224, SCREEN_COLUMNS = 32 };
 /* A tile: 8 rows of 8 dots, each dot the number of a colour in its palette, 0 see-through. */
 typedef struct Tile { u8 dots[8][8]; } Tile;
 
-/* A set of tiles of 4, 16 or 256 colours. Declare with TILES; the arrays are made at the first use. */
+/* A set of tiles of 4, 16 or 256 colours. Declare with TILES; the arrays are made at the first use, in an update. */
 typedef struct TileSet {
     u16 colours;
     u16 count;
@@ -113,11 +119,21 @@ typedef struct Mode7 {
 
 typedef enum { REGION_NEVER, REGION_OUTSIDE, REGION_INSIDE, REGION_ALWAYS } ColourRegion;
 
+enum { SIDE_GROUND_CELLS = 4, SIDE_GROUND_FIRST = 7, SIDE_GROUND_END = 215 };
+
 typedef struct Picture {
     u8 brightness;                      /* 0 to 15 */
     bool off;                           /* the screen is black */
 
     bool wide;                          /* the columns beside the game's own screen are shown too */
+    bool tall;                          /* and the rows above and below it */
+    bool at_foot;                       /* all those rows are above it: for a picture that is cut off at its foot */
+    bool at_head;                       /* or below it: something hangs in from above, and there is no more of it */
+
+    /* A screen that is not wide can have a pattern at its sides in place of black: cells of layer 2's tiles, over and
+       over, on the lines from SIDE_GROUND_FIRST up to SIDE_GROUND_END, with those lines' own mathematics. */
+    bool side_ground_on;
+    Cell side_ground[SIDE_GROUND_CELLS][SIDE_GROUND_CELLS];     /* rows of columns; the first at line and column 0 */
 
     u8 mode;                            /* 0 to 7 */
     bool layer_3_front;                 /* mode 1: layer 3's cells of priority 1 lie over everything */
@@ -151,12 +167,20 @@ extern Picture picture;
 /* Columns past any picture's edges. */
 enum { PICTURE_LEFT = -0x4000, PICTURE_RIGHT = 0x4000 };
 
-/* The first and the last column that are seen. */
+/* The first and the last column that are seen, and the first and the last row. */
 static inline int picture_first_column(void) { return picture.wide ? -view.margin : 0; }
 static inline int picture_last_column(void) { return SCREEN_WIDTH - 1 + (picture.wide ? view.margin : 0); }
+static inline int picture_rows_above(void)
+{
+    return picture.at_foot ? 2 * view.margin_rows : picture.at_head ? 0 : view.margin_rows;
+}
+static inline int picture_rows_below(void) { return 2 * view.margin_rows - picture_rows_above(); }
+static inline int picture_first_line(void) { return picture.tall ? -picture_rows_above() : 0; }
+static inline int picture_last_line(void) { return SCREEN_LINES - 1 + (picture.tall ? picture_rows_below() : 0); }
 
 void picture_reset(void);               /* everything as at power on: off, no layers, no lines */
-void picture_draw(void);                /* once a picture, by the loop */
+void picture_send(void);                /* at the end of an update: what has changed of the shown tiles and maps */
+void picture_draw(void);                /* once a picture, by the loop; changes nothing of it */
 
 /* ---- what changes from line to line ----
  *
@@ -172,17 +196,25 @@ void picture_draw(void);                /* once a picture, by the loop */
  */
 s32 *picture_lines(nshvc_line_field field);     /* SCREEN_LINES values; begins with the picture's present one */
 void picture_lines_off(nshvc_line_field field);
+
+/* The same with values for the rows above and below the screen, from LINES_FIRST to LINES_LAST: whoever calls it gives
+   them, at the least from picture_first_line to picture_last_line. Until then they are those of the first and the last
+   line. */
+enum { MARGIN_ROWS_MOST = 2048, LINES_FIRST = -MARGIN_ROWS_MOST, LINES_LAST = SCREEN_LINES - 1 + MARGIN_ROWS_MOST };
+s32 *picture_lines_tall(nshvc_line_field field);
 void picture_lines_off_all(void);
 
-/* In a wide picture a line can be one thing in the middle and another at its sides, as where a window of text lies over
-   a map. The middle goes from MIDDLE_LEFT to MIDDLE_RIGHT, and the field's
-   values at its sides are these. Without them a line is the same from edge to edge. */
+/* In a picture with `wide` a line can be one thing in the middle and another at its sides, as where a window of text
+   lies over a map. The middle goes from MIDDLE_LEFT to MIDDLE_RIGHT, which is what the original showed, so there are
+   sides in a picture of any shape. The field's values there are these. Without them a line is the same from edge to
+   edge. */
 enum { MIDDLE_LEFT = 8, MIDDLE_RIGHT = SCREEN_WIDTH - 9 };
-s32 *picture_lines_beside(nshvc_line_field field);  /* SCREEN_LINES values; begins with those of picture_lines */
+s32 *picture_lines_beside(nshvc_line_field field);  /* from LINES_FIRST to LINES_LAST; begins with picture_lines's */
 
 typedef enum { LINE_SET_MAIN, LINE_SET_SUB, LINE_SET_WINDOW_MAIN, LINE_SET_WINDOW_SUB } LineSet;
 void picture_line_set(LineSet set, unsigned line, u8 layers);
-void picture_line_set_beside(LineSet set, unsigned line, u8 layers);
+void picture_line_set_tall(LineSet set, int line, u8 layers);   /* the same for a row of a tall picture, any of them */
+void picture_line_set_beside(LineSet set, int line, u8 layers);
 void picture_line_sets_off(LineSet set);
 
 #endif

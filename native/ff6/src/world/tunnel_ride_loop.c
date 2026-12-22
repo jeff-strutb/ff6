@@ -9,14 +9,15 @@
 /* The picture is the turned layer alone, about a middle of its own. */
 static void show_tunnel(void)
 {
-    picture.wide = false;               /* it has black sides of its own */
+    enum { CELL = 8, MIDDLE_X = 64, MIDDLE_Y = 60 };    /* the dot in the middle of the screen */
+
     picture.mode = 7;
     picture.main = SHOW_1;
     picture.sub = 0;
-    picture.mode7.centre_x = 0x200;
-    picture.mode7.centre_y = 0x1E0;
-    picture.mode7.scroll_x = 0x180;
-    picture.mode7.scroll_y = 0x170;
+    picture.mode7.centre_x = (MIDDLE_X + TUNNEL_LEFT) * CELL;
+    picture.mode7.centre_y = (MIDDLE_Y + TUNNEL_TOP) * CELL;
+    picture.mode7.scroll_x = (s16)(picture.mode7.centre_x - SCREEN_WIDTH / 2);
+    picture.mode7.scroll_y = (s16)(picture.mode7.centre_y - SCREEN_LINES / 2);
 }
 
 /*

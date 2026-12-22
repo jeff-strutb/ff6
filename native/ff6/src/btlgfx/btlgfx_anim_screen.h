@@ -48,11 +48,15 @@ extern u8 plane_spin_scale;             /* $E9F0: of the spinning picture: 255 t
 
 extern bool member_arrow_hidden;        /* $62BE: no arrow over the member at the menu (targets draws it) */
 
-/* ==== a wide picture's sides (wide_layers.c) ==== */
+/* ==== the picture round the original's (wide_layers.c) ==== */
 
 void wide_layers_make(void);            /* the three layers' maps for this frame, in place of the battle's own */
 /* In which row of them a line of the picture finds its layer, and its scroll across there. */
 int wide_layer_part(unsigned layer, s32 *scroll_x);
+int wide_window_ground_part(void);      /* the windows' ground, for beside them */
+/* Whether a layer shows nothing in a row of its map, from the scroll on across the picture; the row in dots. */
+bool wide_layer_row_blank(unsigned layer, s32 scroll_x, int row, int tile_dots);
+int wide_empty_part(void);              /* of the two layers for animations */
 int wide_next_ground_part(void);        /* and the next background, while it comes in from above */
 
 /* ==== chance ==== */

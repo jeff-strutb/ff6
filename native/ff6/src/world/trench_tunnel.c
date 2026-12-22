@@ -32,7 +32,7 @@ static void bend_down(void)
     for (unsigned left = ROWS_BENT; left != 0; left--) {
         int bend = trench.bend_down[row] - bent_before;
 
-        trench.middle_y[row] = (u8)(part_of(HORIZON_DOWN - middle, trench_bend_scales[left]) - bend + middle);
+        trench.middle_y[row] = (s16)(part_of(HORIZON_DOWN - middle, trench_bend_scales[left]) - bend + middle);
         row = (row + 1) % TRENCH_RING;
         if (row % TRENCH_HALF == 0) {
             /* A new step of the course begins: its bends are counted from here on. */
@@ -50,14 +50,14 @@ static void bend_across(void)
     for (unsigned i = 0; i < ROWS_BENT; i++) {
         unsigned row = (trench.row + i) % TRENCH_RING;
 
-        trench.middle_x[row] = (u8)(MIDDLE_ACROSS - bend * trench.bend_parts[i] / 256);
+        trench.middle_x[row] = (s16)(MIDDLE_ACROSS - bend * trench.bend_parts[i] / 256);
     }
 }
 
 /* One coordinate of a dot, drawn in towards the middle of its row. */
-static u8 drawn_in(u8 coordinate, u8 middle, u8 scale)
+static s16 drawn_in(u8 coordinate, s16 middle, u8 scale)
 {
-    return (u8)(part_of((s8)(coordinate - middle), scale) + middle);
+    return (s16)(part_of((s8)(coordinate - middle), scale) + middle);
 }
 
 /* The dots of the rows in view, from the farthest to the nearest. */
@@ -71,12 +71,13 @@ static void list_dots(void)
 
         for (unsigned n = 0; n < TRENCH_ROW_DOTS; n++) {
             TunnelDot dot = shape[n];
+            TunnelPlace place = { .picture = dot.picture };
 
             if (dot.x != 0 || dot.y != 0) {
-                dot.x = drawn_in(dot.x, trench.middle_x[row], scale);
-                dot.y = drawn_in(dot.y, trench.middle_y[row], scale);
+                place.x = drawn_in(dot.x, trench.middle_x[row], scale);
+                place.y = drawn_in(dot.y, trench.middle_y[row], scale);
             }
-            trench.dots[i][n] = dot;
+            trench.dots[i][n] = place;
         }
     }
 }
@@ -105,10 +106,12 @@ static void sway(void)
     }
 }
 
-/* The turned picture, three times as large. */
+/* The turned picture. The original showed 192 lines of it, each dot 8/3 lines high, and the tunnel ends below them;
+   here those fill the picture from top to foot. */
 static void turn_picture(void)
 {
-    enum { TIMES = 3, QUARTER = 90, HALF = 180 };
+    enum { TIMES = 3 * 192, QUARTER = 90, HALF = 180 };
+    int lines = SCREEN_LINES + 2 * view.margin_rows;
     int angle = trench.angle >> 8;
     int sine = world_sine_table[angle % HALF];
     int cosine = world_cosine_table[angle % HALF];
@@ -119,10 +122,10 @@ static void turn_picture(void)
     if (angle >= QUARTER && angle < HALF + QUARTER) {
         cosine = -cosine;
     }
-    picture.mode7.a = (s16)(TIMES * cosine);
-    picture.mode7.b = (s16)(TIMES * sine);
-    picture.mode7.c = (s16)(-TIMES * sine);
-    picture.mode7.d = (s16)(TIMES * cosine);
+    picture.mode7.a = (s16)(TIMES * cosine / lines);
+    picture.mode7.b = (s16)(TIMES * sine / lines);
+    picture.mode7.c = (s16)(-TIMES * sine / lines);
+    picture.mode7.d = (s16)(TIMES * cosine / lines);
 }
 
 /*

@@ -125,7 +125,7 @@ static void place_screen(TileMap *map, u32 x, const Cell cells[][SCREEN])
  * @routine C3:EE90 EndingSceneSharedPictures
  * @routine C3:EF10 EndingSceneMapCopy
  * WHAT IT DOES: Puts up the tiles and maps that all cast scenes share: layer 1 has its picture twice side by side, and
- * layer 2 what lies behind it.
+ * layer 2 what lies behind it, whose outer columns go on at both sides.
  */
 void EndingSceneSharedPictures(void)
 {
@@ -134,6 +134,10 @@ void EndingSceneSharedPictures(void)
     place_screen(&menu_maps[LAYER_1], 0, ending_flat_cells);
     place_screen(&menu_maps[LAYER_1], SCREEN, ending_flat_cells);
     place_screen(&menu_maps[LAYER_2], 0, ending_behind_cells);
+    for (u32 row = 0; row < ENDING_FLAT_ROWS; row++) {
+        map_fill(&menu_maps[LAYER_2], SCREEN, row, SCREEN / 2, 1, ending_behind_cells[row][SCREEN - 1]);
+        map_fill(&menu_maps[LAYER_2], SCREEN + SCREEN / 2, row, SCREEN / 2, 1, ending_behind_cells[row][0]);
+    }
 
     tiles_clear(&ending_scene_tiles, 0, ending_scene_tiles.count);
     tiles_write(&ending_scene_tiles, 0, ending_flat_art, ENDING_FLAT_FIRST);

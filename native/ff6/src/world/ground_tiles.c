@@ -70,9 +70,10 @@ typedef struct GroundSeen { int left, right, top, foot; } GroundSeen;
 static GroundSeen ground_seen(void)
 {
     GroundSeen seen = { 0 };
-    int first_line = world_view.ground.lines < SCREEN_LINES ? SCREEN_LINES - world_view.ground.lines : 0;
+    int first_line = world_view.ground.lines < SCREEN_LINES ? SCREEN_LINES - world_view.ground.lines
+                                                            : picture_first_line();
 
-    for (int line = first_line; line < SCREEN_LINES; line++) {
+    for (int line = first_line; line <= picture_last_line(); line++) {
         const WorldGroundLine *matrix = &world_matrix[line];
         int below = line - world_view.centre_y;
 

@@ -162,6 +162,8 @@ static void set_up_in_the_dark(void)
  */
 Flow BattleGfxSetUpBattle(void)
 {
+    /* a frame reads the pad last, the next moves the hand after it was drawn, one more draws it, and one shows that */
+    static const FrameWork work = { .run = BattleGfxFrameWork, .frames_late = 3 };
     enum { START, DARK, OPENING, LIGHT };
     struct { u16 frames_left; u8 enemies_shown; } *k;
     FlowStep *step = FLOW_ENTER(k);
@@ -176,7 +178,7 @@ Flow BattleGfxSetUpBattle(void)
         if (flow_wait_frames(&k->frames_left) == FLOW_WAITS) {
             return FLOW_WAITS;
         }
-        (void)system_frame_work(BattleGfxFrameWork);
+        (void)system_frame_work(&work);
         battle_opening = true;
         battle_held = true;
         set_opening_orders(enemies_in_battle);

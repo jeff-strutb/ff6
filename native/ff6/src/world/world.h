@@ -47,8 +47,8 @@ typedef struct WorldGroundView {
     u16 distance_first, distance_last;  /* of the first and the last line of ground, in 256ths */
 } WorldGroundView;
 
-/* The matrix of each of the screen's 224 lines for ground that is not turned; those above the horizon stay as they
-   are. */
+/* The matrix of each row of the picture for ground that is not turned, `lines` pointing at that of line 0 and having
+   all from LINES_FIRST to LINES_LAST; those above the horizon stay as they are. */
 void WorldDoorGroundStraight(const WorldGroundView *view, WorldGroundLine *lines);
 
 /* ---- what the numbers mean ---- */

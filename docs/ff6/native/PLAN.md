@@ -43,6 +43,30 @@ Interrupt work that belongs to the game (counters, fades, scrolls, timers, movin
 as such, register shadows and transfer queues are gone: a change to a tile set, a map, the colours or the sprites is made where the
 record queues it, or where it is sent if the game depends on the frame it appears in.
 
+**Run-ahead.** As in the record, most programs show in one frame what they worked out in the frame before, so a button's answer is
+seen late. The engine (6.28) makes that good: after each update the game is run on with the same buttons held, that world is
+drawn, and all of it is put back before the next real update. How far is each program's own number, given with its frame work
+(`FrameWork.frames_late`, `system/system.h`):
+
+| Program | Updates ahead |
+|---|---|
+| Battle | 3 |
+| Field, world map | 1 |
+| Menus, cutscenes, the ending, the ride through the Serpent Trench | 0: they answer in the frame that reads the button |
+
+It is never more than the program is late, so that the picture does not guess at what no button has decided yet. The game itself,
+its sound and its saves are the same with it and without.
+
+For this the engine keeps the whole state of the game (`system/state.h`). Every variable is in it by itself, by the file it is
+declared in; `NOT_STATE` in `CMakeLists.txt` names the files whose variables are not: the sound program, the pause screen, the
+drawing of the picture, the data. So:
+
+- memory that an update makes comes from `state_room`, never from `malloc`, and is not given back;
+- `draw` changes nothing of the game or of its tiles and maps, which are sent at the end of the update (`picture_send`);
+- an update goes by nothing but the state and the pads (what the sound program answers is the one exception, as it was).
+
+It needs Clang, for Apple's systems, Linux or Android. Built otherwise the game is the same without run-ahead.
+
 ## 3. The picture
 
 `video/picture.h` is all of it. An area says what is shown by setting `picture`, writing its own named `TileSet`s and `TileMap`s, and
@@ -56,8 +80,8 @@ Registers map to fields: INIDISP `brightness`, `off`; TM, TS `main`, `sub`; BGnS
 `window_use` with `NSHVC_WIN` bits; CGWSEL `math_black`, `math_off`, `math_with_sub`; CGADSUB `math_subtract`, `math_half`,
 `math_layers`; COLDATA `fixed_colour`; M7SEL `mode7.outside`, flips.
 
-**Width.** The game's screen is columns 0 to 255 in the middle of the picture; a wide window has more beside it. What each part shows
-there is in [WIDE_VIEW.md](WIDE_VIEW.md).
+**Width and height.** The game's screen is columns 0 to 255 and lines 0 to 223 in the middle of the picture; a wide window has more
+beside it, a tall one more above and below. What each part shows there is in [WIDE_VIEW.md](WIDE_VIEW.md).
 
 **Sound.** The rules of the sound program (tracks, notes, slides, fades, effects taking voices) are native C on the audio thread
 that drive the game's own synthesizer: 16-bit samples, envelopes, noise, echo, mixed by `nshvc_music.mix`. The engine's console

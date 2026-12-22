@@ -150,6 +150,7 @@ MenuTaskRoutine EndingFlickerTask, EndingFlickerPairTask;
 /* The scenes with a backdrop: it is above line GROUND_SPLIT_LINE, the ground below. */
 enum { GROUND_SPLIT_LINE = 71 };
 void EndingSplitTable(void);
+void ending_backdrop_down(int down);    /* how far the backdrop is scrolled down */
 void EndingHazeTable(void);
 void EndingHazeLayersTable(void);
 

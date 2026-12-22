@@ -41,7 +41,7 @@ void CutsceneMarchSetUp(void)
  */
 static void CutsceneMarchClearText(void)
 {
-    map_fill(&credits_map, 0, 0, SCENE_MAP_SIDE, SCENE_MAP_SIDE, (Cell){ 0 });
+    map_fill(&credits_map, 0, 0, credits_map.width, credits_map.height, (Cell){ 0 });
 }
 
 /*
@@ -61,8 +61,9 @@ static void CutsceneMarchVariables(void)
 
 /*
  * @routine F0:5C45 CutsceneMarchSlantTables
- * WHAT IT DOES: Gives every line the ground's scale at its distance: flat ground that is seen from above it, straight
- * on. The ground is moved down a little on the screen; the lines above it are the sky's and show none of it.
+ * WHAT IT DOES: Gives every line, below the screen too, the ground's scale at its distance: flat ground that is seen
+ * from above it, straight on. The ground is moved down a little on the screen; the lines above it are the sky's and
+ * show none of it.
  */
 static void CutsceneMarchSlantTables(void)
 {
@@ -70,12 +71,13 @@ static void CutsceneMarchSlantTables(void)
     static const WorldGroundView view = {
         .lines = SCREEN_LINES, .scale = 0x4000, .distance_first = 0, .distance_last = 0xFFFF
     };
-    static WorldGroundLine ground[SCREEN_LINES];
-    s32 *a = picture_lines(NSHVC_LINE_M7_A), *b = picture_lines(NSHVC_LINE_M7_B);
-    s32 *c = picture_lines(NSHVC_LINE_M7_C), *d = picture_lines(NSHVC_LINE_M7_D);
+    static WorldGroundLine rows[LINES_LAST - LINES_FIRST + 1];
+    WorldGroundLine *ground = &rows[-LINES_FIRST];
+    s32 *a = picture_lines_tall(NSHVC_LINE_M7_A), *b = picture_lines_tall(NSHVC_LINE_M7_B);
+    s32 *c = picture_lines_tall(NSHVC_LINE_M7_C), *d = picture_lines_tall(NSHVC_LINE_M7_D);
 
     WorldDoorGroundStraight(&view, ground);
-    for (unsigned line = 0; line < SCREEN_LINES; line++) {
+    for (int line = 0; line <= LINES_LAST; line++) {
         const WorldGroundLine *from = &ground[line < GROUND_DOWN ? 0 : line - GROUND_DOWN];
 
         a[line] = from->a;

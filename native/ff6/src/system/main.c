@@ -8,16 +8,17 @@
 #include "sound/sound.h"
 #include "system/flow.h"
 #include "system/settings.h"
+#include "system/state.h"
 #include "system/system.h"
 #include "video/picture.h"
 #include "video/view.h"
 
-static FrameWork frame_work;
+static const FrameWork *frame_work;
 static bool restart;
 
-FrameWork system_frame_work(FrameWork work)
+const FrameWork *system_frame_work(const FrameWork *work)
 {
-    FrameWork before = frame_work;
+    const FrameWork *before = frame_work;
 
     frame_work = work;
     return before;
@@ -30,20 +31,15 @@ void system_restart(void)
 
 static void init(void)
 {
+    state_start();
     settings_start();
     data_load();
     picture_reset();
 }
 
-static void update(const nshvc_input *input)
+/* One frame of the game. */
+static void run_frame(void)
 {
-    controls_read(input);
-    settings_update();
-    if (pause_update(input)) {
-        return;
-    }
-    pads_read();
-    view_follow_window();
     if (restart) {
         restart = false;
         frame_work = NULL;
@@ -51,9 +47,34 @@ static void update(const nshvc_input *input)
         picture_reset();
     }
     if (frame_work != NULL) {
-        frame_work();
+        frame_work->run();
     }
     flow_run(FieldPowerOn);
+    picture_send();
+}
+
+static void update(const nshvc_input *input)
+{
+    controls_read(input);
+    settings_update();
+    if (!pause_update(input)) {
+        pads_read();
+        view_follow_window();
+        run_frame();
+        nshvc_ahead_set(STATE_IS_KEPT && frame_work != NULL ? frame_work->frames_late : 0);
+    }
+    state_update_ends();
+}
+
+/* An update run ahead for the picture (system.h). Under the pause screen it is the same one each time: what is held
+   there is not for the game. */
+static void run_ahead(const nshvc_input *input)
+{
+    if (!pause_is_up()) {
+        controls_read(input);
+        pads_read();
+    }
+    run_frame();
 }
 
 static void draw(float between)
@@ -72,6 +93,8 @@ int main(int argc, char **argv)
         .init = init,
         .update = update,
         .draw = draw,
+        .run_ahead = STATE_IS_KEPT ? FRAMES_LATE_MOST : 0,
+        .ahead = run_ahead,
         .music = { .hz = SOUND_TICK_HZ, .tick = sound_tick, .queue_bytes = SOUND_QUEUE_BYTES,
                    .mix = sound_mix }
     };

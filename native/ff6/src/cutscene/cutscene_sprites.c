@@ -3,6 +3,10 @@
 
 u8 cutscene_sprites_used;
 
+/* What comes again round the screen: so many screens each way. A picture is wide or tall, and has never all of them. */
+enum { SCREENS_AROUND = 4, SCREEN_ROUND = 256 };
+static Sprite side_sprites[SPRITES * SCREENS_AROUND * 4];
+
 /*
  * @routine F0:74B7 CutsceneSpritesClear
  * WHAT IT DOES: Hides all sprites.
@@ -10,6 +14,8 @@ u8 cutscene_sprites_used;
 void CutsceneSpritesClear(void)
 {
     cutscene_sprites_used = 0;
+    picture.side_sprites = side_sprites;
+    picture.side_sprite_count = 0;
     CutsceneSpritesHideRest();
 }
 
@@ -57,6 +63,28 @@ u16 CutscenePicturesStep(SceneTask *task)
     return play->list[play->at].shown;
 }
 
+static bool in_picture(const Sprite *sprite)
+{
+    return sprite->x + picture.sprite_large > picture_first_column() && sprite->x <= picture_last_column()
+           && sprite->y + picture.sprite_large > picture_first_line() && sprite->y <= picture_last_line();
+}
+
+/* Shows a sprite again at the same place of every screen round the game's own, those that are seen. */
+static void show_around(const Sprite *shown)
+{
+    for (int down = -SCREENS_AROUND; down <= SCREENS_AROUND; down++) {
+        for (int across = -SCREENS_AROUND; across <= SCREENS_AROUND; across++) {
+            Sprite sprite = *shown;
+
+            sprite.x = (s16)(sprite.x + across * SCREEN_ROUND);
+            sprite.y = (s16)(sprite.y + down * SCREEN_ROUND);
+            if ((across != 0 || down != 0) && in_picture(&sprite) && picture.side_sprite_count < COUNT(side_sprites)) {
+                side_sprites[picture.side_sprite_count++] = sprite;
+            }
+        }
+    }
+}
+
 /*
  * @routine F0:75DA CutscenePictureDraw
  * @routine F0:765D CutscenePiecePlace
@@ -64,7 +92,7 @@ u16 CutscenePicturesStep(SceneTask *task)
  * HOW: Places go round at 256 dots both ways, so what leaves on one side comes in on the other: the snow falls for
  * ever that way. A sprite that begins below the screen's lines reaches in from above.
  */
-static void CutscenePictureDraw(const ScenePicture *shown, u8 x, u8 y)
+static void CutscenePictureDraw(const ScenePicture *shown, u8 x, u8 y, bool everywhere)
 {
     for (u16 i = 0; i < shown->count && cutscene_sprites_used < SPRITES; i++) {
         const ScenePiece *piece = &picture_pieces[shown->first + i];
@@ -76,6 +104,9 @@ static void CutscenePictureDraw(const ScenePicture *shown, u8 x, u8 y)
             .palette = piece->palette, .priority = piece->priority, .hflip = piece->hflip, .vflip = piece->vflip,
             .large = piece->large, .shown = true
         };
+        if (everywhere) {
+            show_around(&picture.sprites[cutscene_sprites_used - 1]);
+        }
     }
 }
 
@@ -87,7 +118,7 @@ void CutsceneTaskDraw(SceneTask *task)
 {
     u16 shown = CutscenePicturesStep(task);
 
-    CutscenePictureDraw(&sprite_pictures[shown], (u8)(task->x >> 8), (u8)(task->y >> 8));
+    CutscenePictureDraw(&sprite_pictures[shown], (u8)(task->x >> 8), (u8)(task->y >> 8), task->everywhere);
 }
 
 /*

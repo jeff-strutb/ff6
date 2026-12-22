@@ -3,11 +3,11 @@
  * scroll and are drawn, its ways out, chests and doors, its name, and what moves
  * in it by itself: tiles, colours, and the pieces that cover the leader.
  *
- * A page of a layer holds 16 rows of the map's tiles, those round the screen, and goes round. Across it holds the whole
- * layer, which a wide picture shows more of than the original's 16 tiles. As the layer scrolls, the row or the column
- * that comes in is built by the main program and put into the shown map by the frame work after it. A layer that an
- * event changed is redrawn whole on its other page, and then the pages change places. That takes a few frames, which
- * scripts wait for.
+ * A page of a layer holds the whole layer, of which a wide or a tall picture shows more than the original's 16 tiles
+ * each way. As the layer scrolls, the row or the column that came in on the original's screen is built anew by the main
+ * program and put into the shown map by the frame work after it: so tiles that changed out of sight are seen then. A
+ * layer that an event changed is redrawn whole on its other page, and then the pages change places. That takes a few
+ * frames, which scripts wait for.
  */
 #ifndef FF6_FIELD_MAP_H
 #define FF6_FIELD_MAP_H
@@ -107,10 +107,10 @@ extern TileSet field_map_tiles;
 /* The tiles of layer 3: the map's own 256, then the dialogue's from DIALOG_FIRST_TILE on (field_events). */
 enum { FIELD_LAYER3_TILES = 512 };
 extern TileSet field_layer3_tiles;
-/* The cells: two pages for each layer. A page's map of 256 by 32 cells is in rows 0 to 31 of a TileMap of 64 rows; the
+/* The cells: two pages for each layer. A page's map of 256 by 128 cells is in the upper rows of a TileMap; the 32
    rows below are field_frame's, for the dialogue window (field.h). Whoever writes the map's cells keeps the row below
    PAGE_ROWS; it goes round there, which FieldScrollUpdate sees to in the scroll of each line. */
-enum { MAP_PAGES = 2, PAGE_ROWS = 32, PAGE_COLUMNS = 256, PAGE_MAP_ROWS = 64 };
+enum { MAP_PAGES = 2, PAGE_ROWS = 2 * LAYOUT_ROWS, PAGE_COLUMNS = 256, PAGE_MAP_ROWS = PAGE_ROWS + 32 };
 extern TileMap map_layer_maps[MAP_LAYERS][MAP_PAGES];
 
 /* The field's colours as the main program makes them, 0 to 127 the backgrounds', 128 up the objects'. Like
@@ -183,20 +183,21 @@ void ObjectPriorityFromTile(Object *object);
 void ObjectResetCharacterFlags(void);
 void ObjectResetShownFlags(void);
 
-/* ==== the wide picture (field_view.c) ==== */
+/* ==== the picture round the original's (field_view.c) ==== */
 
-/* The game's own screen of 256 columns stands in the middle of the picture, or so many columns right of it, below 0
-   left. All that has its place on the map is drawn so much further: the layers, the objects, the light. */
-extern s16 field_slide;
+/* The game's own screen stands in the middle of the picture, or so many columns right of it, below 0 left, and so many
+   lines down, below 0 up. All that has its place on the map is drawn so much further: the layers, the objects, the
+   light. */
+extern s16 field_slide, field_slide_down;
 
-/* The first and the last column that each line shows; the rest is cut off. */
-typedef struct PictureCut { s16 left, right; } PictureCut;
-extern PictureCut field_cuts[SCREEN_LINES];
+/* The first and the last column and line that are shown of the map; the rest is cut off. */
+typedef struct PictureCut { s16 left, right, top, foot; } PictureCut;
+extern PictureCut field_cut;
 
-void field_view_forget(void);           /* the map or some of its tiles are others */
 void field_view_frame(void);
 s16 field_layer_slide(unsigned layer);
-bool field_view_shows(int column, int width);
+s16 field_layer_slide_down(unsigned layer);
+bool field_view_shows(int column, int line, int width, int height);
 bool field_view_waits_outside(const Object *object);
 
 /* ==== between this part's own files ==== */

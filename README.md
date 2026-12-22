@@ -88,10 +88,15 @@ last is 21:9:
   decompilation keeps every one of them, because it is exact.
 - **The world map at the window's resolution.** The ground under the airship
   is drawn at the window's own pixels, not at 256 x 224.
-- **A picture as wide as the window.** At 4:3 it is the original's; a wider
-  window shows more of the maps, the world and the battlefield, not stretched
-  and with no new art. Menus, the title and the ending stay in the middle with
-  black sides ([WIDE_VIEW.md](docs/ff6/native/WIDE_VIEW.md)).
+- **A picture of the window's shape.** At 4:3 it is the original's; a wider
+  or a taller window shows more of the maps, the world and the battlefield, not
+  stretched and with no new art. The title, the opening, the menus, the rides
+  and the ending fill it too
+  ([WIDE_VIEW.md](docs/ff6/native/WIDE_VIEW.md)).
+- **Buttons answered sooner.** The original shows an answer one to three frames
+  after it has worked it out. The picture here is of the game run ahead by
+  just that much, 3 frames in a battle and 1 on the maps, and the game itself
+  is unchanged by it ([PLAN.md](docs/ff6/native/PLAN.md), section 2).
 - **No waiting for the console.** Work the original spread over frames only
   because it could not send or unpack it in one is done at once.
 - **Keyboard and controllers, for two players.** Each player has keys and a
@@ -107,11 +112,17 @@ last is 21:9:
   and the first battle, won, and the airship and the main menu have been seen
   running. The rest of the game has not been played through, and most of
   the bug fixes have not been seen in play.
-- **The wide view** has been looked at only in still pictures of the scenes
-  above, not in play. Large spells, story scenes and menus have not been seen
-  in a wide window, nor has the Japanese version.
-- **Sound** is written, its driver's rules as C over the game's own
-  synthesizer, but has not been tested in play.
+- **Wide and tall windows** have been looked at only in still pictures: the
+  title, the opening, a first battle, two menus, the world map, its rides and
+  scenes, and the ending. Large spells, most dungeons and later story scenes
+  have not been seen in them, nor has the Japanese version.
+- **Sound**, its driver's rules as C over the game's own synthesizer, has been
+  compared by measurement with the original's program for every song and effect
+  ([sound.md](docs/ff6/native/areas/sound.md)), but not tested in play.
+- **Run-ahead** has passed the engine's own check of it in the US version, from
+  power on through the opening and into the first battle's menus: 18,115 updates
+  compared, none different. The world map, the main menu and the Japanese
+  version have not been checked, and it has not been seen in play.
 - **Platforms:** built and run on macOS (Metal). The engine has hosts for
   Windows, Linux, iOS and Android; the game has not been built for them, and
   there is no builder or package yet.
@@ -119,7 +130,7 @@ last is 21:9:
 
 ### Building it from source
 
-The build expects nativeshvc's checkout, 6.26 or later, beside this one
+The build expects nativeshvc's checkout, 6.28 or later, beside this one
 (`../nativeshvc`) and both ROMs in `references/` ([below](#reference-roms-you-supply-not-tracked-in-git)):
 
 ```bash
@@ -278,7 +289,7 @@ Query the tree; do not trust a number in this file.
 - [docs/ff6/native/PLAN.md](docs/ff6/native/PLAN.md): the native game: its
   design, the standard for its code and how to build it.
 - [docs/ff6/native/WIDE_VIEW.md](docs/ff6/native/WIDE_VIEW.md): what a window
-  wider than 4:3 shows in each part of the game.
+  of another shape than 4:3 shows in each part of the game.
 - [docs/ff6/native/ORIGINAL_BUGS.md](docs/ff6/native/ORIGINAL_BUGS.md): the
   original's bugs, and what the native game does instead.
 

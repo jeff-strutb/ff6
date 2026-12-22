@@ -6,7 +6,7 @@
 #include "world/world_ground.h"
 
 /* The screen goes black, and the frame work rests for the frame in which it stays so. */
-static FrameWork screen_off(void)
+static const FrameWork *screen_off(void)
 {
     picture.off = true;
     return system_frame_work(NULL);
@@ -19,6 +19,28 @@ static void view_from_high(void)
     world_view.ground = (WorldGroundView){
         .lines = SCREEN_LINES, .scale = 0x5370, .distance_first = 0x22CD, .distance_last = 0xFEFF
     };
+}
+
+/* Far over the screen, where the ground of that view would come to its horizon, there is a pale sky. */
+static void show_sky_above(void)
+{
+    enum { HORIZON = -26, PALE = 23 | 27 << 5 | 31 << 10 };
+    s32 *ground = picture_lines_tall(NSHVC_LINE_MAIN + LAYER_1);
+    s32 *layers = picture_lines_tall(NSHVC_LINE_BLEND_LAYERS);
+    s32 *colour = picture_lines_tall(NSHVC_LINE_FIXED);
+
+    for (int line = LINES_FIRST; line < HORIZON; line++) {
+        ground[line] = 0;
+        layers[line] = SHOW_BACKDROP;
+        colour[line] = PALE;
+    }
+}
+
+static void hide_sky_above(void)
+{
+    picture_lines_off(NSHVC_LINE_MAIN + LAYER_1);
+    picture_lines_off(NSHVC_LINE_BLEND_LAYERS);
+    picture_lines_off(NSHVC_LINE_FIXED);
 }
 
 /* The ground on every line, whatever stood above the horizon before, and nothing of the other screen added to it. What
@@ -56,7 +78,7 @@ Flow WorldSceneShakenFlight(void)
     enum { SPEED = 0x380, SCALE_FIRST = 0x8000, SCALE_STEP = 0x42, SCALE_LEAST = 0x300 };
     enum { LIGHT = 256, LIGHT_STEP = LIGHT / 4 };
     struct {
-        FrameWork frame_work;
+        const FrameWork *frame_work;
         u16 scale;
         u16 frame;
         u16 heading;                    /* that the shaking goes from */
@@ -163,7 +185,7 @@ Flow WorldSceneFlightCrosses(void)
 {
     enum { START, BLACK, FLIES };
     enum { PALETTE = 16, DARKENS_AT = 0x60 * 256 };
-    struct { FrameWork frame_work; } *k;
+    struct { const FrameWork *frame_work; } *k;
     FlowStep *step = FLOW_ENTER(k);
 
     switch (step->at) {
@@ -178,6 +200,7 @@ Flow WorldSceneFlightCrosses(void)
         WorldGroundPerspective();
         world_flight.speed = 0x400;
         show_plain_ground(WORLD_PICTURE_SPRAY_START);
+        show_sky_above();
         step->at = BLACK;
         return flow_wait();
     }
@@ -189,6 +212,7 @@ Flow WorldSceneFlightCrosses(void)
     if (fly_across(DARKENS_AT, true) == FLOW_WAITS) {
         return FLOW_WAITS;
     }
+    hide_sky_above();
     return flow_done();
 }
 
@@ -203,7 +227,7 @@ Flow WorldSceneFarFlight(void)
 {
     enum { START, BLACK, FLIES };
     enum { GROUND_HEADING = 100, DARKENS_AT = 0x38 * 256 };
-    struct { FrameWork frame_work; } *k;
+    struct { const FrameWork *frame_work; } *k;
     FlowStep *step = FLOW_ENTER(k);
 
     switch (step->at) {
@@ -223,6 +247,7 @@ Flow WorldSceneFarFlight(void)
         picture.window_use[LAYER_1] = 0;
         picture.window_use[LAYER_2] = 0;
         show_plain_ground(WORLD_PICTURE_AIRSHIP_AWAY_START);
+        show_sky_above();
         step->at = BLACK;
         return flow_wait();
     case BLACK:
@@ -233,6 +258,7 @@ Flow WorldSceneFarFlight(void)
     if (fly_across(DARKENS_AT, false) == FLOW_WAITS) {
         return FLOW_WAITS;
     }
+    hide_sky_above();
     WorldScreenOff();
     return flow_done();
 }

@@ -29,32 +29,40 @@ void WorldBrightnessStepNow(void)
 
 void WorldWindowsFill(WindowTable *table, WindowEdges edges)
 {
-    for (unsigned line = 0; line < SCREEN_LINES; line++) {
-        table->line[line][0] = edges;
-        table->line[line][1] = edges;
+    for (int line = LINES_FIRST; line <= LINES_LAST; line++) {
+        window_line(table, line)[0] = edges;
+        window_line(table, line)[1] = edges;
     }
 }
 
-void WorldWindowsShow(const WindowTable *table)
+void WorldWindowsShow(WindowTable *table)
 {
-    s32 *left_1 = picture_lines(NSHVC_LINE_WIN1_LEFT), *right_1 = picture_lines(NSHVC_LINE_WIN1_RIGHT);
-    s32 *left_2 = picture_lines(NSHVC_LINE_WIN2_LEFT), *right_2 = picture_lines(NSHVC_LINE_WIN2_RIGHT);
+    s32 *left_1 = picture_lines_tall(NSHVC_LINE_WIN1_LEFT), *right_1 = picture_lines_tall(NSHVC_LINE_WIN1_RIGHT);
+    s32 *left_2 = picture_lines_tall(NSHVC_LINE_WIN2_LEFT), *right_2 = picture_lines_tall(NSHVC_LINE_WIN2_RIGHT);
 
-    for (unsigned line = 0; line < SCREEN_LINES; line++) {
-        left_1[line] = table->line[line][0].left;
-        right_1[line] = table->line[line][0].right;
-        left_2[line] = table->line[line][1].left;
-        right_2[line] = table->line[line][1].right;
+    for (int line = picture_first_line(); line <= picture_last_line(); line++) {
+        const WindowEdges *edges = window_line(table, line);
+
+        left_1[line] = edges[0].left;
+        right_1[line] = edges[0].right;
+        left_2[line] = edges[1].left;
+        right_2[line] = edges[1].right;
     }
 }
 
-static void set_edge(WindowTable *table, unsigned window, EdgeSide side, unsigned line, int column)
+static void set_edge(WindowTable *table, unsigned window, EdgeSide side, int line, int column)
 {
-    if (line < SCREEN_LINES) {
-        WindowEdges *edges = &table->line[line][window];
+    if (line >= LINES_FIRST && line <= LINES_LAST) {
+        WindowEdges *edges = &window_line(table, line)[window];
 
         *(side == EDGE_LEFT ? &edges->left : &edges->right) = (s16)column;
     }
+}
+
+/* Where an edge is that goes on past one of its points. */
+static int along_edge(WindowPoint top, WindowPoint foot, int line)
+{
+    return top.x + (foot.x - top.x) * (line - top.y) / (foot.y - top.y);
 }
 
 /*
@@ -71,7 +79,7 @@ void WorldWindowLineDraw(WindowTable *table, unsigned window, EdgeSide side, Win
     int down = foot.y - top.y;
     int shut = side == EDGE_LEFT ? PICTURE_RIGHT : PICTURE_LEFT;
     int column = top.x;
-    unsigned line = top.y;
+    int line = top.y;
 
     if (down < across) {
         int rest = across / 2;
@@ -100,11 +108,12 @@ void WorldWindowLineDraw(WindowTable *table, unsigned window, EdgeSide side, Win
     }
 
     set_edge(table, window, side, foot.y, foot.x);
-    for (line = 0; (int)line < top.y; line++) {
-        set_edge(table, window, side, line, shut);
+    for (line = picture_first_line(); line < top.y; line++) {
+        set_edge(table, window, side, line, top.y > 0 || down == 0 ? shut : along_edge(top, foot, line));
     }
-    for (line = (unsigned)foot.y + 1; line < SCREEN_LINES; line++) {
-        set_edge(table, window, side, line, shut);
+    for (line = foot.y + 1; line <= picture_last_line(); line++) {
+        set_edge(table, window, side, line,
+                 foot.y < SCREEN_LINES - 1 || down == 0 ? shut : along_edge(top, foot, line));
     }
 }
 

@@ -121,6 +121,8 @@ static void open_program(void)
 
     picture_reset();
     MenuScreenRegisters();
+    picture.wide = true;
+    picture.tall = true;
     picture.off = true;
     MenuPadsSetup();
     MenuTasksClear();
@@ -140,12 +142,13 @@ static void open_program(void)
 Flow EndingSceneRun(void)
 {
     enum { START, STEP, SHOWN };
-    struct { FrameWork callers; } *k;
+    static const FrameWork work = { .run = MenuVblankInterrupt, .frames_late = 0 };
+    struct { const FrameWork *callers; } *k;
     FlowStep *step = FLOW_ENTER(k);
 
     switch (step->at) {
     case START:
-        k->callers = system_frame_work(MenuVblankInterrupt);
+        k->callers = system_frame_work(&work);
         open_program();
         ending_step = (EndingStep)menu_request.operand;
         step->at = STEP;

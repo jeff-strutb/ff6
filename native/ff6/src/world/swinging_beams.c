@@ -62,17 +62,19 @@ static void scene_begins(SwingingScene *scene)
     enum { FRAMES = 0x0980, SCENE_COLOURS_AT = 112 };
 
     picture.off = true;
-    picture.wide = false;               /* its sky is as wide as the original's screen */
     for (unsigned i = 0; i < BEAM_SCENE_COLOURS; i++) {
         picture.colours[SCENE_COLOURS_AT + i] = beam_scene_colours[i];
     }
     WorldSendLayerGraphics(&(WorldArt){ beam_scene_tiles, BEAM_SCENE_TILES });
     for (unsigned y = 0; y < BEAM_SCENE_MAP; y++) {
         for (unsigned x = 0; x < BEAM_SCENE_MAP; x++) {
-            map_put(&world_sky_map, x, y, beam_scene_map[y][x]);
+            Cell cell = beam_scene_map[y][x];
+
+            map_put(&world_sky_map, x, y, cell);
+            cell.hflip = !cell.hflip;           /* beside the original's screen it goes on as in a mirror */
+            map_put(&world_sky_map, 2 * BEAM_SCENE_MAP - 1 - x, y, cell);
         }
     }
-    map_fill(&world_sky_map, BEAM_SCENE_MAP, 0, BEAM_SCENE_MAP, BEAM_SCENE_MAP, (Cell){ 0 });
     WorldSpriteRowsHide();
     build_glow();
     WorldWindowsFill(&swinging_windows, (WindowEdges){ 255, 0 });
@@ -101,10 +103,12 @@ static void scene_begins(SwingingScene *scene)
     world_lines = LINES_BEAMS;
 }
 
-/* Above the horizon the sky, brighter inside the beams; from there on the turned ground. */
+/* Above the horizon the sky, brighter inside the beams; from there on the turned ground. Over the sky's first row that
+   row goes on. */
 static void show_sky_and_ground(SwingingScene *scene)
 {
     enum { SKY_RISES = 7, SKY_TOP = 0x3000 };
+    s32 *down = picture_lines_tall(NSHVC_LINE_SCROLL_Y + LAYER_2);
 
     picture.mode = 1;
     picture.math_black = REGION_NEVER;
@@ -113,7 +117,11 @@ static void show_sky_and_ground(SwingingScene *scene)
     picture.math_subtract = false;
     picture.math_half = false;
     picture.math_layers = SHOW_1 | SHOW_2;
-    picture.layer[LAYER_2].scroll_y = scene->sky >> 8;
+    for (int line = LINES_FIRST; line <= LINES_LAST; line++) {
+        s32 scroll = scene->sky >> 8;
+
+        down[line] = scroll + line + 1 > 0 ? scroll : -line - 1;
+    }
     if (scene->sky + SKY_RISES < SKY_TOP) {
         scene->sky += SKY_RISES;
     }
@@ -177,7 +185,7 @@ Flow WorldSceneSwingingBeams(void)
         scene->frames_left--;
         if (scene->frames_left == 0) {
             picture.off = true;
-            picture.wide = true;
+            picture_lines_off(NSHVC_LINE_SCROLL_Y + LAYER_2);
             return flow_done();
         }
         if (scene->frames_left < LAST_FRAMES) {

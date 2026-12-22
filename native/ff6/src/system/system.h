@@ -10,18 +10,30 @@
  *
  * draw() then shows the picture as the two left it (video/picture.h).
  *
- * While the pause screen is up (pause/pause.h) none of the three happens.
+ * Run-ahead: most programs draw in 3 what 2 shows a frame later, so that a button's answer is seen that much late. The
+ * picture is therefore of the game run ahead by just so many updates, with the same buttons held, all of which is put
+ * back before the next real one (state.h). As it is no more than that, what is seen is what would have been seen
+ * anyway, only sooner. Only where a program shows some answers earlier than others, as a battle does its windows before
+ * its hands, has the picture to be put right when a button changes, by a frame or two of the earlier ones.
+ *
+ * While the pause screen is up (pause/pause.h) none of the three happens, and the picture stays as far ahead as it was.
  */
 #ifndef FF6_SYSTEM_H
 #define FF6_SYSTEM_H
 
 #include "system/types.h"
 
-typedef void (*FrameWork)(void);
+enum { FRAMES_LATE_MOST = 3 };
+
+typedef struct FrameWork {
+    void (*run)(void);
+    u8 frames_late;                     /* from the frame that reads a button to the first that shows its answer: 0 when
+                                           the main program draws into the picture itself */
+} FrameWork;
 
 /* The frame work from the next frame on; NULL for none. Hands back the one before, for a program that lends the
    screen to another and takes it back. */
-FrameWork system_frame_work(FrameWork work);
+const FrameWork *system_frame_work(const FrameWork *work);
 
 /* Starts the game again from power on, at the next frame. The calling routine returns flow_wait(). */
 void system_restart(void);

@@ -24,11 +24,11 @@ void WorldGroundPerspective(void)
     if (heading >= QUARTER_TURN && heading < HALF_TURN + QUARTER_TURN) {
         cosine = -cosine;
     }
-    for (unsigned i = 0; i < run.count; i++) {
+    for (; run.first <= LINES_LAST; run.first++) {
         s32 scale = ground_run_scale(&run);
         s16 along = (s16)(scale * cosine / 256);    /* the fraction is dropped, whatever the sign */
         s16 aside = (s16)(scale * sine / 256);
 
-        world_matrix[run.first + i] = (WorldGroundLine){ .a = along, .b = aside, .c = (s16)-aside, .d = along };
+        world_matrix[run.first] = (WorldGroundLine){ .a = along, .b = aside, .c = (s16)-aside, .d = along };
     }
 }

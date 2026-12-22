@@ -34,7 +34,7 @@ void WorldCircleWidths(u16 radius)
 }
 
 /* One line of a window: from the middle as far to the left as to the right, on beside the screen too. */
-static WindowEdges line_edges(u8 middle, unsigned distance)
+static WindowEdges line_edges(u8 middle, int distance)
 {
     u8 half = half_widths[distance];
 
@@ -44,19 +44,19 @@ static WindowEdges line_edges(u8 middle, unsigned distance)
 /*
  * @routine EE:ACA1 WorldCircleWindow
  * WHAT IT DOES: Writes a circle of the widths worked out before into a table of windows.
- * HOW: From the middle up, one line for each dot of distance, as far as the radius or the screen's top line. Then
+ * HOW: From the middle up, one line for each dot of distance, as far as the radius or the picture's top line. Then
  * from the middle down, two dots of distance to a line, so that the lower half is only half as high.
  */
 void WorldCircleWindow(WindowTable *table, unsigned window, u8 middle_x, u8 middle_y, u16 radius)
 {
-    unsigned up = radius < middle_y + 1u ? radius : middle_y + 1u;
-    unsigned lines_below = SCREEN_LINES - middle_y;
-    unsigned down = radius / 2 < lines_below ? radius : lines_below * 2;
+    int lines_up = middle_y - picture_first_line() + 1, lines_down = picture_last_line() - middle_y + 1;
+    int up = radius < lines_up ? radius : lines_up;
+    int down = radius / 2 < lines_down ? radius : lines_down * 2;
 
-    for (unsigned distance = 0; distance < up; distance++) {
-        table->line[middle_y - distance][window] = line_edges(middle_x, distance);
+    for (int distance = 0; distance < up; distance++) {
+        window_line(table, middle_y - distance)[window] = line_edges(middle_x, distance);
     }
-    for (unsigned distance = 0; distance < down; distance += 2) {
-        table->line[middle_y + distance / 2][window] = line_edges(middle_x, distance);
+    for (int distance = 0; distance < down; distance += 2) {
+        window_line(table, middle_y + distance / 2)[window] = line_edges(middle_x, distance);
     }
 }

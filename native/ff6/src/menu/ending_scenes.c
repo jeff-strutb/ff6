@@ -41,7 +41,7 @@ static void EndingBackdropOpen(s16 backdrop_down)
     ending_palette(&picture.colours[0], ENDING_SET_BACKDROP);
     EndingHazeTable();
     EndingHazeLayersTable();
-    picture.layer[LAYER_2].scroll_y = backdrop_down;
+    ending_backdrop_down(backdrop_down);
 }
 
 /*
@@ -171,7 +171,7 @@ void EndingSceneThanksOpen(void)
  */
 void EndingSceneLastNamesOpen(void)
 {
-    static const struct { u8 left, right, middle_down; } pairs[2] = { { 0x44, 0xAC, 0x14 }, { 0x60, 0x90, 0xE8 } };
+    static const struct { u8 left, right; s8 middle_down; } pairs[2] = { { 0x44, 0xAC, 20 }, { 0x60, 0x90, -24 } };
     MenuTask *task;
 
     ending_ground_picture();
@@ -195,7 +195,8 @@ void EndingSceneLastNamesOpen(void)
     task = EndingFloaterStart();
     set_pictures(task, SCENE_AT_LEFT);
     menu_task_place_x(task, 0x48);
-    task->own.sway.middle_down = 0xF8;
+    task->own.sway.middle_down = -8;
+    picture.at_head = true;             /* they hang in from above */
 
     ending_step = ENDING_STEP_WAIT;
     menu_wait_frames = 2220;
