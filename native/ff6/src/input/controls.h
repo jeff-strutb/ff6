@@ -8,6 +8,8 @@
  * Controller), all of them are player 1's. The left stick always moves, whatever the buttons do.
  *
  * What is held on a controller as it appears, or as the pause screen closes, does not count until it is let go.
+ *
+ * Where there is a touch screen, player 1 has the controls on it too (input/touch.h).
  */
 #ifndef FF6_CONTROLS_H
 #define FF6_CONTROLS_H
@@ -67,8 +69,9 @@ enum {
 u8 controls_screen_held(void);
 bool controls_escape_pressed(void);
 
-enum { NO_CONTROLLER = -1 };
-int controls_controller(unsigned player);               /* the one he played with last; NO_CONTROLLER: his keys */
+enum { NO_CONTROLLER = -1, TOUCH_SCREEN = -2 };
+/* The controller he played with last; NO_CONTROLLER: his keys; TOUCH_SCREEN. */
+int controls_controller(unsigned player);
 /* The name of what does an action, on the device he played with last. */
 void controls_name(unsigned player, Action action, char *text, size_t size);
 

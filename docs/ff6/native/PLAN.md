@@ -137,6 +137,11 @@ From the repository's root, with both cartridges in `references/` and nativeshvc
 
 On a Mac the games are `native/ff6/build/us/ff6.app` and `native/ff6/build/jp/ff6.app`.
 
+`-DFF6_DATA=OFF` builds the game without its data. The builder ([builder/](../../../builder/README.md)) carries it so, for all five
+systems and in both versions, and adds the data on the player's own computer from their ROM, with `convert.py` written again in C
+(`builder/src/core/convert/`). A change to what `convert.py` makes is made there too, and the new MD5 goes into
+`builder/src/core/build.c`: `builder/build.sh` stops when the two differ.
+
 ## 8. Controls and the pause screen
 
 Each player has keys and a controller of his own. These are the usual ones; the pause screen changes them.
@@ -165,6 +170,14 @@ a page of controls for each player, and Resume, Default Controls (of the player 
 Title (not on the title) and Quit Game. The two that quit ask to be chosen twice. On it the arrows, Return and Escape, and a
 controller's d-pad, stick, bottom and right buttons always work, whatever the controls are; so does the mouse. A key belongs
 to one action of one player: given to another, the two change places. The battle's own pause on Start is gone.
+
+On a touch screen player 1 has controls over the picture (`src/input/touch.c`, `touch_draw.c`): a cross at the lower left, A, B, X
+and Y at the lower right where the pad has them, and above them L, R, Pause and Start. Each is a small window of the game's own, in the
+player's design and colours, with the menus' letters, and lets the picture through while it is not held. They keep to what the
+screen's corners and camera leave free, and a dot of them is as large as fits, up to a fingertip's size. A finger that came down on
+the cross stays on it wherever it goes; on the buttons it slides from one to the next. A phone or a tablet has them from the start, any
+other screen from the first touch; a key or a controller's button puts them away until the next touch. On the pause screen a touch
+chooses what it is on.
 
 The controls and full screen are kept in `settings.sav`, beside the saved games. The game opens in full screen until a
 window is chosen.

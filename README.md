@@ -105,6 +105,11 @@ last is 21:9:
   game anywhere. There both players' controls can be changed, each named by what
   it does, and the game switched between full screen and a window, taken back to
   the title or closed ([PLAN.md](docs/ff6/native/PLAN.md), section 8).
+- **Touch controls.** On phones and tablets a cross and buttons lie over the
+  picture, made of the game's own windows and letters.
+- **A builder.** An app for macOS, Windows and Linux that makes the game from
+  your own ROM, with no developer tools
+  ([below](#final-fantasy-vi-builder)).
 
 ### Not done
 
@@ -123,10 +128,30 @@ last is 21:9:
   power on through the opening and into the first battle's menus: 18,115 updates
   compared, none different. The world map, the main menu and the Japanese
   version have not been checked, and it has not been seen in play.
-- **Platforms:** built and run on macOS (Metal). The engine has hosts for
-  Windows, Linux, iOS and Android; the game has not been built for them, and
-  there is no builder or package yet.
+- **Platforms:** built for macOS, Windows, Linux, iOS and Android, but run only
+  on macOS (Metal). The touch controls have been tried only with replayed
+  touches on a pretended phone's screen, not by hand on a real one.
+- **The builder** has been run on macOS, where it made the Mac, iPhone and
+  Android builds of both versions. Its Windows and Linux apps have been built
+  but not run, and none of its phone builds has been installed.
+- **Run-ahead on Windows:** the compiler used for Windows cannot lay the game's
+  state together, so the game there answers buttons as late as the original.
 - **Enhancements:** no frame rate above 60, no saved moments.
+
+### Final Fantasy VI Builder
+
+[`builder/`](builder/README.md) is an app that builds the native game from your
+own copy of the cartridge, with nothing else to install. It checks your ROM by
+its MD5, converts the data in it and puts that into the game it carries, which
+has none of it. The ROM says which version you get.
+
+| The builder on | builds for |
+|---|---|
+| macOS | the Mac, iPhone and iPad, Android |
+| Windows | Windows, Android |
+| Linux | Linux (the Steam Deck too), Android |
+
+`builder/build.sh` makes the three downloads on a Mac.
 
 ### Building it from source
 
@@ -288,6 +313,8 @@ Query the tree; do not trust a number in this file.
   driver: its memory, its commands and how its C is proven.
 - [docs/ff6/native/PLAN.md](docs/ff6/native/PLAN.md): the native game: its
   design, the standard for its code and how to build it.
+- [builder/README.md](builder/README.md): the builder: how it makes a game from
+  a ROM, and how it is built itself.
 - [docs/ff6/native/WIDE_VIEW.md](docs/ff6/native/WIDE_VIEW.md): what a window
   of another shape than 4:3 shows in each part of the game.
 - [docs/ff6/native/ORIGINAL_BUGS.md](docs/ff6/native/ORIGINAL_BUGS.md): the

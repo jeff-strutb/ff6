@@ -2,6 +2,7 @@
 #include <stdlib.h>
 
 #include "input/controls.h"
+#include "input/touch.h"
 #include "pause/pause.h"
 #include "pause/pause_panel.h"
 #include "sound/sound.h"
@@ -204,15 +205,19 @@ static void run_screen(const nshvc_input *input)
 {
     u8 held = controls_screen_held(), pressed = held & (u8)~held_before;
     bool clicked = mouse_held(input) && !mouse_before;
+    float x = input->pointer.x, y = input->pointer.y;
 
     held_before = held;
     mouse_before = mouse_held(input);
+    if (!clicked) {
+        clicked = touch_tapped(&x, &y);
+    }
     if (shows.asks_for_key) {
         wait_for_key(clicked);
         return;
     }
     if (clicked) {
-        PauseItem item = panel_item_at(input->pointer.x, input->pointer.y);
+        PauseItem item = panel_item_at(x, y);
 
         if (item != ITEM_NONE) {
             choose(item);

@@ -235,3 +235,32 @@ void art_hand(ArtScreen *screen, int x, int y)
                  &menu_sprite_tiles[part % 2 + part / 2 * TILES_IN_ROW], colours, NULL);
     }
 }
+
+/* ---- arrows ---- */
+
+/* Whether a dot of an arrow that points up is lit. It is as many dots high from the front as from the back. */
+static bool arrow_lit(int across, int down)
+{
+    enum { TOP = 2, BOTTOM = 5 };
+    int beside = across < TILE / 2 ? TILE / 2 - 1 - across : across - TILE / 2;
+
+    return down >= TOP && down <= BOTTOM && beside <= down - TOP;
+}
+
+void art_arrow(ArtScreen *screen, int x, int y, ArtWay way)
+{
+    enum { LIT = 3 };
+    u16 colours[4] = { 0 };
+    Tile tile = { 0 };
+
+    for (int row = 0; row < TILE; row++) {
+        for (int column = 0; column < TILE; column++) {
+            int down = way == WAY_UP ? row : way == WAY_DOWN ? TILE - 1 - row : way == WAY_LEFT ? column
+                : TILE - 1 - column;
+
+            tile.dots[row][column] = arrow_lit(way == WAY_UP || way == WAY_DOWN ? column : row, down) ? LIT : 0;
+        }
+    }
+    colours[LIT] = game.settings.text_colour;
+    put_tile(screen, x, y, &tile, colours, NULL);
+}

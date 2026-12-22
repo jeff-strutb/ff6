@@ -6,7 +6,10 @@
 #include "data/data.h"
 #include "nshvc/nshvc.h"
 
-enum { NAME_BYTES = 40, FORMAT = 1, ALIGNMENT = 16 };
+enum { NAME_BYTES = 40, FORMAT = 1 };
+
+/* The sections begin at multiples of 16 bytes, and so does malloc's memory on every 64-bit system. */
+_Static_assert(sizeof(void *) == 8, "a 64-bit system");
 
 typedef struct FileHeader { char magic[8]; u32 format, version, sections, bytes; } FileHeader;
 typedef struct SectionHeader { char name[NAME_BYTES]; u32 element, count, at, bytes; } SectionHeader;
@@ -34,7 +37,7 @@ static void read_file(void)
     if (first.format != FORMAT || first.version != JP) {
         give_up("made for another version of the game", "");
     }
-    file = aligned_alloc(ALIGNMENT, (first.bytes + ALIGNMENT - 1) / ALIGNMENT * ALIGNMENT);
+    file = malloc(first.bytes);
     if (file == NULL) {
         give_up("no memory", "");
     }

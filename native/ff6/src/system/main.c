@@ -3,6 +3,7 @@
 #include "field/field.h"
 #include "input/controls.h"
 #include "input/pads.h"
+#include "input/touch.h"
 #include "nshvc/nshvc.h"
 #include "pause/pause.h"
 #include "sound/sound.h"
@@ -81,6 +82,7 @@ static void draw(float between)
 {
     (void)between;
     picture_draw();
+    touch_draw(touch_shows() && !pause_is_up());
     pause_draw();
 }
 

@@ -23,5 +23,8 @@ void art_window(ArtScreen *screen, const MenuBox *box); /* in tiles, as MenuWind
 void art_text(ArtScreen *screen, int x, int y, const char *text, u8 colour);
 bool art_has_letters(const char *text);                 /* whether the version's letters can write it */
 void art_hand(ArtScreen *screen, int x, int y);         /* pointing at a text whose upper left dot this is */
+/* An arrow as large as a letter, in the letters' white, for a direction of the touch controls. */
+typedef enum ArtWay { WAY_UP, WAY_DOWN, WAY_LEFT, WAY_RIGHT } ArtWay;
+void art_arrow(ArtScreen *screen, int x, int y, ArtWay way);
 
 #endif

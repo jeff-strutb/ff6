@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "input/controls.h"
+#include "input/touch.h"
 #include "system/game.h"
 
 enum { CONTROLLERS = 8, KEY_WORDS = 8, KEYS = 256, CONTROLS = 16, NOBODY_PLAYS = -1 };
@@ -122,7 +123,7 @@ static void give_controllers(void)
         if (own[player] != NO_CONTROLLER && (!controllers[own[player]].on || controllers[own[player]].is_new)) {
             own[player] = NO_CONTROLLER;
         }
-        if (last_used[player] != NO_CONTROLLER
+        if (last_used[player] >= 0
             && (!controllers[last_used[player]].on || controllers[last_used[player]].is_new)) {
             last_used[player] = NO_CONTROLLER;
         }
@@ -187,21 +188,33 @@ static u16 player_actions(unsigned player)
             on |= controller_actions(&bindings[player], controllers[c].down);
         }
     }
+    if (player == 0) {
+        on |= touch_held();
+    }
     return on;
+}
+
+/* A key or a button of a controller puts the touch controls away. */
+static void note_device(unsigned player, int device)
+{
+    last_used[player] = device;
+    touch_put_away();
 }
 
 /* Which device each player has just used. The pause screen's fixed keys count as player 1's. */
 static void note_devices(void)
 {
+    float x, y;
+
     for (unsigned i = 0; i < COUNT(screen_controls); i++) {
         if (key_pressed(screen_controls[i].key)) {
-            last_used[0] = NO_CONTROLLER;
+            note_device(0, NO_CONTROLLER);
         }
     }
     for (unsigned player = 0; player < PLAYERS; player++) {
         for (unsigned action = 0; action < ACTIONS; action++) {
             if (key_pressed(bindings[player].keys[action])) {
-                last_used[player] = NO_CONTROLLER;
+                note_device(player, NO_CONTROLLER);
             }
         }
     }
@@ -209,8 +222,11 @@ static void note_devices(void)
         int player = player_of(c);
 
         if (player != NOBODY_PLAYS && (controllers[c].down & ~controllers[c].before) != 0) {
-            last_used[player] = c;
+            note_device((unsigned)player, c);
         }
+    }
+    if (touch_tapped(&x, &y)) {
+        last_used[0] = TOUCH_SCREEN;
     }
 }
 
@@ -221,6 +237,7 @@ void controls_read(const nshvc_input *input)
         follow_controller(input, c);
     }
     give_controllers();
+    touch_read(input);
     note_devices();
     for (unsigned player = 0; player < PLAYERS; player++) {
         held_before[player] = held[player];
@@ -238,6 +255,7 @@ void controls_let_go(void)
         controllers[c].rest |= controllers[c].down;
         controllers[c].down = 0;
     }
+    touch_let_go();
     memset(held, 0, sizeof held);
 }
 
@@ -432,9 +450,14 @@ static void control_name(int c, u16 control, char *text, size_t size)
 
 void controls_name(unsigned player, Action action, char *text, size_t size)
 {
+    static const char *const on_screen[ACTIONS] = {
+        "Up", "Down", "Left", "Right", "A", "B", "X", "Y", "L", "R", "Start", "Pause"
+    };
     u8 key = bindings[player].keys[action];
 
-    if (last_used[player] != NO_CONTROLLER) {
+    if (last_used[player] == TOUCH_SCREEN) {
+        snprintf(text, size, "%s", on_screen[action]);
+    } else if (last_used[player] != NO_CONTROLLER) {
         control_name(last_used[player], bindings[player].controls[action], text, size);
     } else if (nshvc_key_name(key)[0] != '\0') {
         snprintf(text, size, "%s", nshvc_key_name(key));
