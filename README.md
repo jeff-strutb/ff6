@@ -3,8 +3,7 @@
 **Started and completed December 21, 2026:** every routine the code map finds
 in *Final Fantasy III* (US, Rev 1), in *Final Fantasy VI* (Japan) and in the
 sound driver they share is filed as assembly and typed C. M1 and M2 stand at
-99.9%: two bytes of the sound driver that no state of the game can reach are
-not counted as certified. One C and one assembly tree build both versions.
+100%. One C and one assembly tree build both versions.
 The game is decompiled twice, to one standard:
 
 | | Decompilation | Exact when |
@@ -138,15 +137,15 @@ of December 21, 2026; regenerate them in one step with
 `python3 tools/ff6/progress.py`: do not hand-edit them.
 
 <!-- progress:start -->
-**M1 99.9%, M2 99.9%** of 498,310 B of code: both versions, the sound driver they share counted once, and code nothing reaches included.
+**M1 100.0%, M2 100.0%** of 498,310 B of code: both versions, the sound driver they share counted once, and code nothing reaches included.
 
 ```
 M1  C written and certified by the equivalence check
-    US  ███████████████████████████████████████░   99.9%   250,628 / 250,630 B
-    JP  ███████████████████████████████████████░   99.9%   253,181 / 253,183 B
+    US  ████████████████████████████████████████  100.0%   250,630 / 250,630 B
+    JP  ████████████████████████████████████████  100.0%   253,183 / 253,183 B
 M2  assembly byte exact and symbolic as well
-    US  ███████████████████████████████████████░   99.9%   250,628 / 250,630 B
-    JP  ███████████████████████████████████████░   99.9%   253,181 / 253,183 B
+    US  ████████████████████████████████████████  100.0%   250,630 / 250,630 B
+    JP  ████████████████████████████████████████  100.0%   253,183 / 253,183 B
 ```
 
 ![Progress of each version by part of the game](docs/ff6/progress.svg)
@@ -195,8 +194,8 @@ those whose assembly is byte exact and symbolic too, for M2.
 | World map | 33,143 B | 0.0%: 0 B | `████████████` 100.0%: 33,143 B | `████████████` 100.0%: 33,143 B |
 | Cutscene program | 7,526 B | 0.0%: 0 B | `████████████` 100.0%: 7,526 B | `████████████` 100.0%: 7,526 B |
 | Sound, S-CPU side | 1,675 B | 0.0%: 0 B | `████████████` 100.0%: 1,675 B | `████████████` 100.0%: 1,675 B |
-| Sound driver (SPC700) | 5,503 B | 0.0%: 2 B | `███████████░` 99.9%: 5,501 B | `███████████░` 99.9%: 5,501 B |
-| **All** | 250,630 B | 0.0%: 2 B | `███████████░` 99.9%: 250,628 B | `███████████░` 99.9%: 250,628 B |
+| Sound driver (SPC700) | 5,503 B | 0.0%: 0 B | `████████████` 100.0%: 5,503 B | `████████████` 100.0%: 5,503 B |
+| **All** | 250,630 B | 0.0%: 0 B | `████████████` 100.0%: 250,630 B | `████████████` 100.0%: 250,630 B |
 
 **Final Fantasy VI (Japan)**
 
@@ -209,8 +208,8 @@ those whose assembly is byte exact and symbolic too, for M2.
 | World map | 33,134 B | 0.0%: 0 B | `████████████` 100.0%: 33,134 B | `████████████` 100.0%: 33,134 B |
 | Cutscene program | 7,496 B | 0.0%: 0 B | `████████████` 100.0%: 7,496 B | `████████████` 100.0%: 7,496 B |
 | Sound, S-CPU side | 1,675 B | 0.0%: 0 B | `████████████` 100.0%: 1,675 B | `████████████` 100.0%: 1,675 B |
-| Sound driver (SPC700) | 5,503 B | 0.0%: 2 B | `███████████░` 99.9%: 5,501 B | `███████████░` 99.9%: 5,501 B |
-| **All** | 253,183 B | 0.0%: 2 B | `███████████░` 99.9%: 253,181 B | `███████████░` 99.9%: 253,181 B |
+| Sound driver (SPC700) | 5,503 B | 0.0%: 0 B | `████████████` 100.0%: 5,503 B | `████████████` 100.0%: 5,503 B |
+| **All** | 253,183 B | 0.0%: 0 B | `████████████` 100.0%: 253,183 B | `████████████` 100.0%: 253,183 B |
 <!-- progress-detail:end -->
 
 ```bash
@@ -237,7 +236,8 @@ states each, and compares:
 
 Any difference fails the routine. It does so twice: with each routine
 **alone**, calling the original's code, and **linked**, C calling C. The
-sound driver has a check of its own on the same plan (`spcequiv.py`).
+sound driver has a check of its own on the same plan (`spcequiv.py`), in
+which every instruction runs.
 
 It is a test over many states, not a proof over all of them. Reads are not
 compared one by one, some instructions are never reached by any state (the

@@ -10,6 +10,11 @@ rd8 and wr8 must be the log's next entry with the same address and the same
 value. At the end the two memories, the DSP, the registers a caller may
 rely on and the way the routine ended must agree as well.
 
+In some states of PlaySystemSound a byte of the zero page changes between two
+reads, the same for both sides. Nothing in the game does that. It is there
+because the search for a free voice reads its own count back from memory, and
+only so does it run out after a free voice was seen to be there.
+
 Not compared: opcode and operand fetches, the processor's idle reads (the
 one a store makes of its own target included), and the stack, $01B0 to
 $01FF, which C keeps elsewhere.
@@ -54,6 +59,9 @@ typedef struct {
     int pending;                /* reads until the S-CPU acts on an answer */
     int glitches;               /* reads that catch the port half changed */
     u32 noise;                  /* the timers' and the glitches' own random numbers */
+    u16 changed;                /* a byte that changes by itself, */
+    int change_on;              /* at this read of it from now on; 0 for never, */
+    u8 change_to;               /* to this */
 } Machine;
 
 static Machine start, original, compiled;
@@ -108,7 +116,12 @@ static void device_write(Machine *m, u16 a, u8 v)
         m->pending = 1 + (int)(device_random(m) % 3);
 }
 
-static u8 machine_read(Machine *m, u16 a) { return a >= 0xF0 && a < 0x100 ? device_read(m, a) : m->ram[a]; }
+static u8 machine_read(Machine *m, u16 a)
+{
+    if (a >= 0xF0 && a < 0x100) return device_read(m, a);
+    if (m->change_on > 0 && a == m->changed && --m->change_on == 0) m->ram[a] = m->change_to;
+    return m->ram[a];
+}
 static void machine_write(Machine *m, u16 a, u8 v)
 {
     if (a >= 0xF0 && a < 0x100) device_write(m, a, v); else m->ram[a] = v;
@@ -614,6 +627,13 @@ static void make_state(const Routine *r, int k)
         ram[zEffectVoices] = (u8)(k << 4);
         ram[zSystemVoices] = (u8)k & 0xF0;
         put16(ram, zPausedMusic, 0);
+    }
+    start.change_on = 0;
+    if (r->address == PlaySystemSoundAt && k >= 256 && k < 512) {   /* the count changes under the search */
+        put16(ram, zPausedMusic, 0);
+        start.changed = zVoiceBit;
+        start.change_on = 1 + (int)below(8);
+        start.change_to = (u8)rnd();
     }
     if (chance(70)) put16(ram, zPausedMusic, 0);
     ram[zCommand] = pick("808182F0F1F2");

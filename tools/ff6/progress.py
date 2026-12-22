@@ -251,18 +251,12 @@ def boxes(m):
                 found[r['id']] = (names.get(r['module'], r['module']), r['name'], place(r['id']), r['bytes'], st)
     out = list(found.values())
     if m.spc:
-        import spcequiv, spcmap
+        import spcmap
         d = spcmap.Map()
-        never = {}
-        for a, n in spcequiv.DEAD.items():
-            never[d.owner(a)['name']] = n
         best = pictures.M2 if m.spc['asm_diff'] == 0 else pictures.M1
         for r in d.routines:
-            dead, at = never.get(r['name'], 0), 'SPC700 $%04X' % r['address']
             done = r['name'] not in m.spc['failed']
-            out.append((DRIVER, r['name'], at, r['size'] - dead, best if done else pictures.WRITTEN))
-            if dead:
-                out.append((DRIVER, r['name'] + ', which no state can run', at, dead, pictures.WRITTEN))
+            out.append((DRIVER, r['name'], 'SPC700 $%04X' % r['address'], r['size'], best if done else pictures.WRITTEN))
     return out
 
 

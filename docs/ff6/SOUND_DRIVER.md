@@ -261,5 +261,8 @@ for as long as the old and the new delay last, so that no old echo is heard at t
 
 `spcequiv.py` compares every access to memory and to the hardware, in order, with the
 values read and written, the memory and DSP registers at the end, the way the routine ends,
-and its results. `spcmap.py` works out which registers any caller reads after a routine and
+and its results. Every instruction runs. One of them, the end of the search for a free
+voice in `PlaySystemSound`, the game itself never gets to: the search only starts when a
+voice is free. The check gets there by changing `zVoiceBit` under the search, for the C and
+the original alike. `spcmap.py` works out which registers any caller reads after a routine and
 fails if `routines.csv` does not declare one of them.

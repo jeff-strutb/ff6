@@ -22,9 +22,6 @@ import rom, spccore, spcmap
 SOURCES = os.path.join(rom.ROOT, 'src', 'ff6', 'sound', 'driver')
 WORK = os.path.join(spcmap.BUILD, 'equiv')
 PLANT = ('voices.c', 'return sum > 0xFF ? (u8)sum : 0;', 'return sum > 0xFF ? (u8)sum : 1;')
-# Code that no state can reach, and why.
-DEAD = {0x0C13: 2}      # PlaySystemSound: a free voice was seen to be there, so the search never runs out;
-                        # its states go through every set of taken voices
 ENDS = {'': 0, 'main': 'END_MAIN', '0E40': 'END_BLOCK', 'never': 0}
 
 
@@ -137,10 +134,6 @@ def main(argv):
     inner = m.table['TransferModes']
     unrun = [a for a in unrun if not inner['address'] <= a < inner['address'] + inner['size']]
     code = sum(r['size'] for r in m.routines)
-    dead = [a for a in unrun if any(d <= a < d + n for d, n in DEAD.items())]
-    unrun = [a for a in unrun if a not in dead]
-    if dead:
-        print('code bytes no state can run: ' + ' '.join('$%04X' % a for a in dead))
     if unrun:
         print('code bytes never run in a passing state: ' + ' '.join('$%04X' % a for a in unrun))
     for l in lines:
@@ -155,7 +148,7 @@ def main(argv):
     if os.path.exists(path):
         asm = json.load(open(path))
     json.dump({'routines': len(m.routines), 'routines_ok': ok, 'code_bytes': code, 'code_bytes_ok': code_ok,
-               'code_bytes_dead': len(dead),               'failed': failed, 'asm_bytes': asm['asm_bytes'], 'asm_diff': asm['asm_diff']},
+               'failed': failed, 'asm_bytes': asm['asm_bytes'], 'asm_diff': asm['asm_diff']},
               open(os.path.join(spcmap.BUILD, 'equiv.json'), 'w'), indent=1)
     return 1 if failed or bad_map or unrun else 0
 
