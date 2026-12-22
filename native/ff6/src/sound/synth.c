@@ -1,9 +1,11 @@
 /*
  * synth.c: the voices and their mix (synth.h). A voice reads its sample at a
  * place between two values, smoothed over four of them by a bell curve, the
- * soft top the samples were made for. It goes into the mix and, if it is
- * routed there, into the echo: a delay line whose end passes a filter of eight
- * taps, is heard at a volume of its own and goes back into the line.
+ * soft top the samples were made for. It starts at a sample's second value: a
+ * high note that skips every other one sounds of those it meets. It goes into
+ * the mix and, if it is routed there, into the echo: a delay line whose end
+ * passes a filter of eight taps, is heard at a volume of its own and goes back
+ * into the line.
  */
 #include "sound/synth.h"
 
@@ -107,7 +109,7 @@ void synth_key_on(unsigned v, SynthSample sample)
     SynthVoice *voice = &voices[v];
 
     voice->sample = sample;
-    voice->at = 0;
+    voice->at = sample.length > 1 ? 1 : 0;
     voice->between = 0.0f;
     voice->level = 0.0f;
     voice->stage = sample.values == NULL ? SILENT : RISING;
@@ -254,6 +256,18 @@ static void step_place(SynthVoice *voice, float rate)
     }
 }
 
+/* The rate of a voice bent by what the one below gives: as far down as to stand still, and up to twice as fast, but
+   never more than four values a frame. The bend goes in steps, each rounded down. That is a little flat on the whole, and
+   two voices at the same pitch drift apart by it, which is the sound of some effects. */
+static float bent_rate(float rate, float below)
+{
+    const float bend_steps = 1024.0f, rate_steps = 4096.0f, fastest = 4.0f;
+    float bend = floorf(below * bend_steps) / bend_steps;
+    float bent = rate + floorf(rate * bend * rate_steps) / rate_steps;
+
+    return bent > fastest ? fastest : bent;
+}
+
 /* One frame of a voice before its volumes. `below` is what the voice below gave in this frame. */
 static float step_voice(SynthVoice *voice, float noise, float below)
 {
@@ -270,7 +284,7 @@ static float step_voice(SynthVoice *voice, float noise, float below)
                 / 32768.0f;
     }
     value *= voice->level;
-    step_place(voice, voice->bent ? voice->rate * (1.0f + below) : voice->rate);
+    step_place(voice, voice->bent ? bent_rate(voice->rate, below) : voice->rate);
     return value;
 }
 

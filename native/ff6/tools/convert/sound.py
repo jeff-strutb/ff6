@@ -71,8 +71,7 @@ SONG_HEADER = 36                # where it was written for, the end, two sets of
 CORRECTED = {72: {SONG_HEADER + 7: ('ECHO_FEEDBACK', {'t': 0, 'v': 0x3C}, 2)}}
 
 BLOCK_BYTES, BLOCK_VALUES = 9, 16
-LOOP_PASSES = 64
-CLOSE = 4                       # of 32768: a pass of a loop this near the one before is the same sound
+MOST_PASSES = 1000              # of a loop, until it comes round to where it was
 
 
 def block_with_length(rom, place):
@@ -239,9 +238,11 @@ def sample(data, at, loop):
     """An instrument's sound from its packed blocks at `at`: 16-bit values and where the loop starts in them, their
     number for none. `loop` counts bytes.
 
-    A block is made from the values before it, so a loop comes out a little different on each pass until it settles:
-    as many passes are written out as that takes, and the last one goes round. A sound without a loop stops as its last
-    block begins."""
+    A block is made from the two values before it, so a loop comes out differently on each pass until it has the same
+    two before it again. Most do after a pass or a few. Two of the short waves never settle: they wander for some eighty
+    passes before they come round, and what is heard is not a tone but the wind, or a rush of noise. So all of the
+    passes are written out, and the loop goes round where the sound itself does. A sound without a loop stops as its
+    last block begins."""
     size = BLOCK_BYTES
     while not data[at + size - BLOCK_BYTES] & 1:
         size += BLOCK_BYTES
@@ -251,14 +252,14 @@ def sample(data, at, loop):
     if not looped:
         values = values[:-BLOCK_VALUES]
         return [v * 2 for v in values], len(values)
-    start = loop // BLOCK_BYTES * BLOCK_VALUES
-    for _ in range(LOOP_PASSES):
+    passes = {(before, before_that): len(values)}       # where a pass began, by the two values before it
+    for _ in range(MOST_PASSES):
         again, before, before_that = decode(blocks[loop:], before, before_that)
-        if max(abs(a - b) for a, b in zip(values[start:], again)) * 2 <= CLOSE:
-            break
-        start = len(values)
         values += again
-    return [v * 2 for v in values], start
+        if (before, before_that) in passes:
+            return [v * 2 for v in values], passes[before, before_that]
+        passes[before, before_that] = len(values)
+    raise ValueError('a loop that does not come round')
 
 
 class Instruments:

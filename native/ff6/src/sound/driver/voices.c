@@ -65,8 +65,8 @@ void StepTrackFades(Track *track)
  * @routine SPC:0961 TurnLfo
  * WHAT IT DOES: Turns a vibrato or tremolo round at the end of a swing, and lets one that still grows get deeper.
  * HOW: The first two shapes swing up from the note and back, or down and back, and grow by a quarter on the turns that
- * leave the note. The third swings to both sides: every swing but the first goes twice as far, and it grows to that on
- * every turn.
+ * leave the note. The third grows on every turn, to twice its step, which takes it from one side of the note to the
+ * other. Without a delay it has nothing to grow by, and swings like the first: the songs and effects are written for that.
  */
 static void TurnLfo(Lfo *lfo)
 {
@@ -78,22 +78,21 @@ static void TurnLfo(Lfo *lfo)
         if (lfo->shape == LFO_BOTH || (next < 0) == (lfo->shape == LFO_DOWN)) {
             next += quarter;
         }
-    } else if (lfo->shape == LFO_BOTH) {
-        next = quarter * 8;
     }
     lfo->step_now = next;
 }
 
-/* One step of the vibrato and what it adds to the pitch: up to 15 256ths of it at full depth. */
+/* One step of the vibrato and what it adds to the pitch: up to 15 256ths of it. At the very top of the full depth it
+   turns over to as much below the note, a snap that many effects have in their sound. */
 static void step_vibrato(Track *track)
 {
-    enum { FULL_SWING = 15, FULL_DEPTH = 0x7FFF };
+    enum { FULL_SWING = 15 };
     Lfo *vibrato = &track->vibrato;
     int before = vibrato->level >> 8;
 
     vibrato->level = (s16)(vibrato->level + vibrato->step_now);
     if (vibrato->level >> 8 != before) {
-        int level = vibrato->level * 2 > FULL_DEPTH ? FULL_DEPTH : vibrato->level * 2;
+        int level = (s16)(vibrato->level * 2);
         int swing = (int)(track->pitch >> 8 & 0xFFFF) * FULL_SWING >> 8;
         int bend = ((level >> 8) * swing >> 8) + ((level & 0xFF) * (swing >> 8) >> 8);
 

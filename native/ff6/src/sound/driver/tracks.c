@@ -33,15 +33,16 @@ static void hold_note(Track *track, SoundEventKind next)
 }
 
 /* A new note: its pitch, its vibrato and tremolo from the start, and the voice struck, unless a slur carries it or an
-   effect has the voice. A slide under way is over. */
+   effect has the voice. Of a slide under way only what its step has below a whole pitch goes on until its time is over:
+   the new note creeps up by a trace, and in a few effects by more. */
 static void start_note(Track *track, u8 semitone)
 {
-    enum { NOTE_OF_OCTAVE_0 = -10 };
+    enum { NOTE_OF_OCTAVE_0 = -10, BELOW_WHOLE = 0xFF };
     Voice *voice = &voices[track->voice];
 
     /* Beyond the highest notes the count starts again from the lowest, which some effects make use of. */
     track->note = (u8)(track->octave * SEMITONES + semitone + track->transpose + NOTE_OF_OCTAVE_0);
-    track->pitch = (u32)WorkOutPitch(track) << 8;
+    track->pitch = (u32)WorkOutPitch(track) << 8 | (track->pitch & BELOW_WHOLE);
     if (track->vibrato.depth != 0) {
         RestartVibrato(track);
     }
@@ -50,7 +51,7 @@ static void start_note(Track *track, u8 semitone)
     }
     track->vibrato_pitch = 0;
     track->tremolo.level = 0;
-    track->slide_step = 0;
+    track->slide_step &= BELOW_WHOLE;
 
     if (!track->of_effects) {
         track->sounds = true;

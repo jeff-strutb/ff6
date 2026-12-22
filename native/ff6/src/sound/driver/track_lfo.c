@@ -26,14 +26,14 @@ static void WorkOutLfoStep(Lfo *lfo, const SoundEvent *event)
 /*
  * @routine SPC:1366 StartLfo
  * WHAT IT DOES: Starts a vibrato or tremolo from the note, once its delay is over, downwards if that is its shape. One
- * with a delay sets in with a quarter of its step and grows over its first turns.
+ * with a delay sets in with a quarter of its step, and grows over its first `growth` turns.
  */
-static void StartLfo(Lfo *lfo)
+static void StartLfo(Lfo *lfo, u8 growth)
 {
     lfo->level = 0;
     lfo->timer = lfo->rate;
     lfo->delay_left = lfo->delay;
-    lfo->growth = lfo->delay == 0 ? 0 : GROWTH;
+    lfo->growth = lfo->delay == 0 ? 0 : growth;
     lfo->step_now = lfo->delay == 0 ? lfo->step : lfo->step / 4;
     if (lfo->shape == LFO_DOWN) {
         lfo->step_now = -lfo->step_now;
@@ -47,7 +47,7 @@ static void StartLfo(Lfo *lfo)
 void RestartVibrato(Track *track)
 {
     track->vibrato_pitch = 0;
-    StartLfo(&track->vibrato);
+    StartLfo(&track->vibrato, GROWTH);
 }
 
 /*
@@ -73,10 +73,11 @@ void StopVibrato(Track *track)
 /*
  * @routine SPC:13B6 RestartTremolo
  * WHAT IT DOES: Starts a track's tremolo from the full volume, as every new note does.
+ * HOW: One with a delay stays at a quarter of its depth: unlike a vibrato it does not grow.
  */
 void RestartTremolo(Track *track)
 {
-    StartLfo(&track->tremolo);
+    StartLfo(&track->tremolo, 0);
 }
 
 /*
@@ -102,10 +103,12 @@ void StopTremolo(Track *track)
 /*
  * @routine SPC:13F4 SetPanLoop
  * WHAT IT DOES: Makes a track wander from side to side: a swing takes about one tick more than `ticks`, an even number.
- * HOW: The first swing sets out from the middle and is half as long. A negative depth starts it to the left.
+ * HOW: The first swing sets out from the middle and is half as long. A negative depth starts it to the left. The longest
+ * swing, of 256 ticks, goes half as far as the others.
  */
 void SetPanLoop(Track *track, u8 ticks, s8 depth)
 {
+    enum { LONGEST = 256 };
     PanLoop *loop = &track->pan_loop;
     int swing = (ticks + 1) & ~1;
     int far = depth < 0 ? -depth - 1 : depth;
@@ -113,7 +116,7 @@ void SetPanLoop(Track *track, u8 ticks, s8 depth)
     if (swing == 0) {
         swing = 2;
     }
-    loop->step = (s16)(far * 256 / (swing / 2));
+    loop->step = (s16)(swing == LONGEST ? far : far * 256 / (swing / 2));
     if (loop->step == 0) {
         loop->step = 1;
     }

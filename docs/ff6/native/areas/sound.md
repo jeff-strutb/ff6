@@ -93,7 +93,16 @@ Record: `src/ff6/sound/` and its `driver/`. Native: `native/ff6/src/sound/`. The
 - A song starts at once: the wait for its samples and its data is gone, and so is the silence it made.
 - The echo is always 80 ms long and is always written.
 - Samples are smoothed by a bell curve over four values, and envelopes fall evenly, not in steps. The rates, the rules for
-  noise, bending and the end of a sample, and the echo's filter are the original's.
-- Loops that come out differently from pass to pass are written out until they settle.
+  noise, bending, and the start and end of a sample, and the echo's filter are the original's.
+- A packed loop is made from the values before it, so it can come out differently on each pass. The converter writes out
+  the passes until the loop comes round to where it was: mostly one to four, but 91 for the short wave of the wind and 79 for
+  the one many effects use. Their long wandering is the sound; a single pass of either is a buzz.
 - After a request the game is answered as if the sound had carried it out already, until it has.
-- The original's bugs are fixed: `docs/ff6/native/ORIGINAL_BUGS.md`. For one of them the converter corrects the data of song 72.
+- The original's bugs are fixed, but for five that are part of how the sounds were written: `docs/ff6/native/ORIGINAL_BUGS.md`. For one of them the converter corrects the data of song 72.
+
+## Compared with the original
+
+All 85 songs (12 seconds each) and all 256 effects (3 seconds each) were rendered twice: by the original program's own
+bytes on an exact model of the sound chip, and by this code. Their loudness by pitch differs by less than 1 dB on average in
+327 of the 341. The largest differences are where a listed bug is fixed (effects 215 and 226, songs 32 and 72) and effect 200,
+which has no instrument while no song plays; in most of the others two voices or a noise fall together differently.
