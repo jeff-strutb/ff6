@@ -1,0 +1,123 @@
+/* map_strips.c: new columns and rows of tiles for the map's layers. */
+#include "field/field_map.h"
+
+u8 layer_layouts[MAP_LAYERS][LAYOUT_ROWS][LAYOUT_COLUMNS];
+LayerDrawing layer_drawings[MAP_LAYERS];
+
+/* A page holds 16 by 16 tiles and goes round. The view stands with 7 tiles before its middle and 8 after it. */
+enum { PAGE_TILES = 16, IN_PAGE = PAGE_TILES - 1, TILES_BEFORE = 7, TILES_AFTER = 8 };
+
+/* The four cells of the tile at a place of a layer: upper left, upper right, lower left, lower right. */
+void MapTileCells(unsigned layer, u8 column, u8 row, Cell cells[CORNERS])
+{
+    u8 tile = layer_layouts[layer][row][column];
+
+    if (layer == LAYER_3) {
+        MapLayer3TileCells(tile, cells);
+        return;
+    }
+    for (unsigned corner = 0; corner < CORNERS; corner++) {
+        cells[corner] = map_tile_sets[map_properties.tile_sets[layer]].tiles[tile][corner];
+    }
+}
+
+/*
+ * @routine C0:249A MapLayer3BuildLine
+ * WHAT IT DOES: Builds the 16 tiles in view of one row of a layer, as two lines of cells.
+ * HOW: Each column of the map has its fixed place across the page.
+ */
+void MapBuildTileRow(unsigned layer, u8 row, TileRow *built)
+{
+    for (int n = 0; n < PAGE_TILES; n++) {
+        u8 column = (u8)(map_layers[layer].middle.x - TILES_BEFORE + n) & map_last_column(layer);
+        unsigned to = (column & IN_PAGE) * 2u;
+        Cell cells[CORNERS];
+
+        MapTileCells(layer, column, row, cells);
+        built->lines[0][to] = cells[0];
+        built->lines[0][to + 1] = cells[1];
+        built->lines[1][to] = cells[2];
+        built->lines[1][to + 1] = cells[3];
+    }
+}
+
+/*
+ * @routine C0:2171 MapLayer1BuildRowAt
+ * @routine C0:22EC MapLayer2BuildRowAt
+ * @routine C0:2473 MapLayer3BuildRowAt
+ * WHAT IT DOES: Builds one row of a layer and notes the page and the row where it goes.
+ */
+static void build_row_at(unsigned layer, int row)
+{
+    LayerDrawing *drawing = &layer_drawings[layer];
+
+    drawing->row_page = map_layers[layer].page;
+    drawing->row_to = (u8)row & map_last_row(layer);
+    MapBuildTileRow(layer, drawing->row_to, &drawing->row);
+}
+
+/*
+ * @routine C0:215D MapLayer1BuildBottomRow
+ * @routine C0:22D8 MapLayer2BuildBottomRow
+ * @routine C0:2457 MapLayer3BuildBottomRow
+ * WHAT IT DOES: Builds a layer's row of tiles below the view.
+ */
+static void build_bottom_row(unsigned layer)
+{
+    build_row_at(layer, map_layers[layer].middle.y + TILES_AFTER);
+}
+
+/*
+ * @routine C0:2168 MapLayer1BuildTopRow
+ * @routine C0:22E3 MapLayer2BuildTopRow
+ * @routine C0:2466 MapLayer3BuildTopRow
+ * WHAT IT DOES: Builds a layer's row of tiles above the view.
+ */
+static void build_top_row(unsigned layer)
+{
+    build_row_at(layer, map_layers[layer].middle.y - TILES_BEFORE);
+}
+
+/*
+ * @routine C0:2154 MapLayer1BuildRow
+ * @routine C0:22CF MapLayer2BuildRow
+ * @routine C0:244E MapLayer3BuildRow
+ * WHAT IT DOES: Builds the row of tiles that comes into view when a layer scrolls up or down, by the way it goes now.
+ */
+void MapBuildRow(unsigned layer)
+{
+    if ((s16)(scroll_speed[layer].y + pan_speed[layer].y) < 0) {
+        build_top_row(layer);
+    } else {
+        build_bottom_row(layer);
+    }
+}
+
+/*
+ * @routine C0:2210 MapLayer1BuildColumn
+ * @routine C0:238B MapLayer2BuildColumn
+ * @routine C0:2559 MapLayer3BuildColumn
+ * WHAT IT DOES: Builds the column of tiles that comes into view when a layer scrolls left or right, by the way it goes
+ * now, and notes the page and the place where it goes.
+ */
+void MapBuildColumn(unsigned layer)
+{
+    LayerDrawing *drawing = &layer_drawings[layer];
+    bool goes_left = (s16)(scroll_speed[layer].x + pan_speed[layer].x) < 0;
+    int ahead = goes_left ? -TILES_BEFORE : TILES_AFTER;
+    u8 column = (u8)(map_layers[layer].middle.x + ahead) & map_last_column(layer);
+
+    for (int n = 0; n < PAGE_TILES; n++) {
+        u8 row = (u8)(map_layers[layer].middle.y - TILES_BEFORE + n) & map_last_row(layer);
+        unsigned to = (row & IN_PAGE) * 2u;
+        Cell cells[CORNERS];
+
+        MapTileCells(layer, column, row, cells);
+        drawing->column[to][0] = cells[0];
+        drawing->column[to][1] = cells[1];
+        drawing->column[to + 1][0] = cells[2];
+        drawing->column[to + 1][1] = cells[3];
+    }
+    drawing->column_page = map_layers[layer].page;
+    drawing->column_to = (u8)((column & IN_PAGE) * 2);
+}

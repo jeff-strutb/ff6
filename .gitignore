@@ -9,3 +9,6 @@ references/
 *.smc
 *.SFC
 *.SMC
+
+# made from the cartridge by native/ff6/tools/convert.py
+native/ff6/assets/*/game.dat

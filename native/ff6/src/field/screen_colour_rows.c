@@ -1,0 +1,120 @@
+/* The colour added to the picture or taken from it, line by line: a tint, the window's shading, soft edges. */
+#include "data/field_frame_tables.h"
+#include "field/field_events.h"
+#include "field/field_frame.h"
+
+enum { ALL_LAYERS = SHOW_1 | SHOW_2 | SHOW_3 | SHOW_4 | SHOW_SPRITES };
+
+/* A line's mathematics: for which layers and which way, and whether with the line's colour alone or with the second
+   screen, where that shows anything. */
+typedef struct LineMath { LayerMath math; bool colour_alone; } LineMath;
+
+static ColourParts grey(u8 shade)
+{
+    return (ColourParts){ shade, shade, shade };
+}
+
+/* The window's background grows lighter towards its upper edge and darker towards the lower one. */
+static LineMath shade_window(unsigned step, unsigned line, ColourParts *colour)
+{
+    unsigned middle = (2 * step - 1) * BAND_LINES / 2;
+
+    *colour = grey(window_shades[step - 1][line]);
+    return (LineMath){ { .subtract = line >= middle, .layers = SHOW_1 }, .colour_alone = true };
+}
+
+/* The tint's strength in its own parts of the light, and nothing in the others. */
+static ColourParts tint_colour(void)
+{
+    u8 shade = screen_tint.strength / 8;
+
+    return (ColourParts){
+        .red = screen_tint.parts & TINT_RED ? shade : 0,
+        .green = screen_tint.parts & TINT_GREEN ? shade : 0,
+        .blue = screen_tint.parts & TINT_BLUE ? shade : 0
+    };
+}
+
+/* Where the picture ends early its first and last 16 lines are darkened, the more the nearer the edge. */
+static bool on_soft_edge(unsigned map_line, u8 *shade)
+{
+    enum { EDGE_LINES = 16 };
+
+    if (!field_text_below() || map_line >= SHORT_MAP_LINES) {
+        return false;
+    }
+    if (map_line < EDGE_LINES) {
+        *shade = soft_edge_shades[map_line];
+        return true;
+    }
+    if (map_line >= SHORT_MAP_LINES - EDGE_LINES) {
+        *shade = soft_edge_shades[SHORT_MAP_LINES - 1 - map_line];
+        return true;
+    }
+    return false;
+}
+
+/* A line that no window shades: the map's own mathematics with the tint, a soft edge, or nothing under the picture. */
+static LineMath shade_picture(unsigned line, ColourParts *colour)
+{
+    u8 shade;
+
+    if (line >= MAP_FIRST_LINE && on_soft_edge(line - MAP_FIRST_LINE, &shade)) {
+        *colour = grey(shade);
+        return (LineMath){ { .subtract = true, .layers = ALL_LAYERS }, .colour_alone = true };
+    }
+    *colour = tint_colour();
+    if (field_text_below() && line >= MAP_FIRST_LINE + SHORT_MAP_LINES) {
+        return (LineMath){ 0 };
+    }
+    return (LineMath){ layer_math, .colour_alone = false };
+}
+
+/*
+ * @routine C0:3C33 FieldFixedColourPointersInit
+ * @routine C0:3C50 FieldFixedColourSetsInit
+ * @routine C0:3D9F FieldColourMathPointersInit
+ * @routine C0:3DBC FieldColourMathSetsInit
+ * WHAT IT DOES: Gives every line of the screen its colour and what is done with it: the map's own mathematics with the
+ * tint, the shading of the dialogue window at each of its sizes, and the soft edges of a picture that ends early.
+ */
+void FieldColourLines(void)
+{
+    enum { TITLE_STEP = 3 };            /* a map's name is shaded as a window of five bands, cut off after four */
+    s32 *fixed = picture_lines(NSHVC_LINE_FIXED);
+    s32 *alone = picture_lines(NSHVC_LINE_USE_FIXED);
+    s32 *subtract = picture_lines(NSHVC_LINE_SUBTRACT);
+    s32 *half = picture_lines(NSHVC_LINE_HALF);
+    s32 *layers = picture_lines(NSHVC_LINE_BLEND_LAYERS);
+    ColourParts colour = { 0, 0, 0 };
+
+    for (unsigned line = 0; line < SCREEN_LINES; line++) {
+        LinePart here = field_line_part(line);
+        LineMath how = { 0 };
+
+        switch (here.part) {
+        case PART_WINDOW:
+            how = shade_window(message_window.drawn_step, here.line, &colour);
+            break;
+        case PART_TITLE:
+            how = shade_window(TITLE_STEP, here.line, &colour);
+            break;
+        case PART_TEXT_ONLY:
+            how = shade_picture(line, &colour);
+            if (!field_text_below()) {
+                how = (LineMath){ 0 };
+            }
+            break;
+        case PART_TEXT_BELOW:
+        case PART_BLACK:
+        case PART_MAP:
+            how = shade_picture(line, &colour);
+            break;
+        }
+        fixed[line] = colour.red | colour.green << 5 | colour.blue << 10;
+        alone[line] = how.colour_alone;
+        subtract[line] = how.math.subtract;
+        half[line] = how.math.half;
+        layers[line] = how.math.layers;
+    }
+}

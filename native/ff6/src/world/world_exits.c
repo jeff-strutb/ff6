@@ -1,0 +1,139 @@
+/* The ways out of the world map, and what is handed to the field with them. */
+#include "system/game.h"
+#include "world/world_flight.h"
+#include "world/world_ground.h"
+
+/* What comes next is given to the field: the new map, the place on it, how it opens, and the script to go on with. One
+   that the world map began itself goes on only on another world map. */
+static void hand_over(void)
+{
+    bool to_a_world = world_next_map < FIRST_FIELD_MAP;
+
+    if (to_a_world || !world_party_state.script_stays_here) {
+        map_change.script = world_script;
+    } else {
+        map_change.script = NO_SCRIPT;
+    }
+    map_change.script_is_worlds = to_a_world && world_party_state.script_stays_here;
+    map_change.how = world_next_map_how;
+
+    game.map = world_next_map;
+    game.map_flags = world_next_map_flags;
+    if (world_next_map < WORLD_SEA_FLOOR) {
+        game.world_place = world_next_map_place;
+    } else {
+        game.camera_place = world_next_map_place;
+    }
+    world_next = WORLD_NEXT_LEAVE;
+}
+
+/*
+ * @routine EE:91D2 WorldRideLeave
+ * WHAT IT DOES: Ends a flight or a ride: the party gets off and the world map starts anew on foot, or it goes to the
+ * map a script has named.
+ * HOW: If the change is to be shown, a chocobo first runs away.
+ */
+Flow WorldRideLeave(void)
+{
+    enum { GETS_OFF, CHOCOBO_LEAVES, LEAVES };
+    FlowStep *step = FLOW_ENTER_PLAIN();
+
+    if (step->at == GETS_OFF) {
+        bool shown = (map_change.world_flags & WORLD_CHANGE_SHOWN) && world_view_mode == VIEW_CHOCOBO;
+
+        step->at = shown ? CHOCOBO_LEAVES : LEAVES;
+    }
+    if (step->at == CHOCOBO_LEAVES) {
+        if (WorldChocoboLeaves() == FLOW_WAITS) {
+            return FLOW_WAITS;
+        }
+        step->at = LEAVES;
+    }
+    WorldScreenOff();
+    if (world_leave == WORLD_LEAVES_BY_SCRIPT) {
+        hand_over();
+    } else {
+        map_change.how = TRAVEL_ON_FOOT;
+        map_change.script = NO_SCRIPT;
+        map_change.script_is_worlds = false;
+        WorldEnterAgain();
+    }
+    return flow_done();
+}
+
+/*
+ * @routine EE:9284 WorldWalkLeave
+ * WHAT IT DOES: The way from walking on the world map to another map.
+ */
+void WorldWalkLeave(void)
+{
+    WorldScreenOff();
+    hand_over();
+}
+
+/*
+ * @routine EE:931A WorldTunnelRideLeave
+ * WHAT IT DOES: Ends the ride through the trench. Where the party goes is the event's to say.
+ */
+void WorldTunnelRideLeave(void)
+{
+    WorldScreenOff();
+    world_next = WORLD_NEXT_LEAVE;
+}
+
+/*
+ * @routine EE:9335 WorldLeaveAfterDefeat
+ * WHAT IT DOES: Leaves the world map after a lost battle, for the map and the script that end the game.
+ */
+void WorldLeaveAfterDefeat(void)
+{
+    enum { SCRIPT_GAME_OVER = 0x2E };
+
+    WorldScreenOff();
+    game.map = FIRST_FIELD_MAP;
+    game.map_flags = 0;
+    map_change.script = SCRIPT_GAME_OVER;
+    map_change.script_is_worlds = false;
+    map_change.world_flags &= (u8)~WORLD_BATTLE;
+    world_next = WORLD_NEXT_LEAVE;
+}
+
+/*
+ * @routine EE:936E WorldLand
+ * WHAT IT DOES: Lands the airship, or lets the party get off its mount, where that is allowed.
+ * HOW: Some ground bars the airship's landing. In the World of Ruin two places start a script instead. Marked ground
+ * sets an event flag. Then all movement stops, the pad no longer steers, and the party is on the square below; the
+ * airship too if that is what it came with.
+ */
+void WorldLand(void)
+{
+    if (world_view_mode != VIEW_CHOCOBO) {
+        if (world_tile_properties & GROUND_BARS_LANDING) {
+            return;
+        }
+        if (game.map == WORLD_OF_RUIN) {
+            if (world_tile_properties & GROUND_SCRIPT_FIRST) {
+                ground_script_start(world_ground_scripts->landing_first);
+                return;
+            }
+            if (world_tile_properties & GROUND_SCRIPT_SECOND) {
+                ground_script_start(world_ground_scripts->landing_second);
+                return;
+            }
+        }
+    }
+
+    if (world_tile_properties & GROUND_MARKED) {
+        event_flag_set(FLAG_ON_MARKED_GROUND, true);
+    }
+    world_leave = WORLD_LANDS;
+    world_flight.off |= FLIGHT_OFF_PAD;
+    world_flight.turn_speed = 0;
+    world_flight.speed = 0;
+    world_flight.climb_speed = 0;
+
+    game.world_place = (MapPlace){ (u8)(world_place_x / WORLD_SQUARE), (u8)(world_place_y / WORLD_SQUARE) };
+    if (world_view_mode == VIEW_AIRSHIP) {
+        game.airship_place = game.world_place;
+    }
+}

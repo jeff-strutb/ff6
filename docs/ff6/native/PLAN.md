@@ -1,0 +1,112 @@
+# Final Fantasy VI on the native engine: the design and the standard
+
+The record is `src/ff6` (certified C) and `asm/ff6`; they are never edited. The native game is `native/ff6`: ordinary typed
+C on the nativeshvc engine, whose contract is `../nativeshvc/docs/api.md`. Both versions build from one source (`JP` 0 or 1).
+
+**Native end to end.** The game is a nativeshvc game: its picture is the engine's layers, sprites, windows and blends, its sound its own
+synthesizer through the engine's `mix`, its input, saves and frame the engine's. Nothing of the console is imitated anywhere: no
+processor, no video or sound registers, no transfers, no console format read by the running game. Art is a byte a dot, maps are
+cells, samples are 16-bit sound, and scripts are read as commands; the converter makes them so.
+
+**In one line:** the game's behaviour is the record's, but for the original's bugs, which are fixed (section 5, item 9); its form is a native C game's, with no processor, no address, no
+register, no imitated hardware, and no byte that stands for part of a value.
+
+## 1. How it is laid out
+
+| Where | What | Owner |
+|---|---|---|
+| `src/system` | types, the frame, `flow.h` (routines that wait), `game.h` (the saved game and what the parts hand each other) | shared |
+| `src/input`, `src/video`, `src/data` (`data.h`) | pads; the picture; the game's data | shared |
+| `src/<area>` | `field`, `world`, `battle`, `btlgfx`, `menu`, `cutscene`, `sound`, as in the record | the area's writers |
+| `src/data/<part>_tables.{h,c}` | a part's tables, typed | its writer |
+| `tools/convert/<part>.py` | how each of them is made from the cartridge | its writer |
+
+File names and routine names are the record's. A record file becomes one native file of the same name; a file left with nothing (an
+unpacker, a transfer) has none, and its routines are listed (section 6).
+
+**Headers of an area.** Each part of an area (a writer's files) has one header `src/<area>/<part>.h` with its typed state
+(`extern`, defined in one of its files) and the prototype of every routine other files call. `src/<area>/<area>.h` holds only what
+other areas call and see.
+
+## 2. The frame and waits
+
+Each update: pads, the frame work of the program that has the screen, then the main program to its next wait
+(`system/system.h`). A routine that waits is a `Flow` routine by the rules in `system/flow.h`; read them whole. A wait is an explicit,
+named step. No coroutines, threads, `goto`, or macros that hide a step.
+
+Not waits, and gone: waiting for a part of a line, for the multiplier, for the sound program's answer, for a transfer to finish. A
+wait for the vertical blank, or for a number of frames, is a wait. Work the record spreads over frames only because the console could
+not send or unpack it in one is done at once, unless something is seen or timed by it (a fade that runs meanwhile, a window that
+opens in steps): then the frames stay.
+
+Interrupt work that belongs to the game (counters, fades, scrolls, timers, moving tiles) is in the area's frame work routine. Handlers
+as such, register shadows and transfer queues are gone: a change to a tile set, a map, the colours or the sprites is made where the
+record queues it, or where it is sent if the game depends on the frame it appears in.
+
+## 3. The picture
+
+`video/picture.h` is all of it. An area says what is shown by setting `picture`, writing its own named `TileSet`s and `TileMap`s, and
+filling `picture_lines` for what changes by line. Each block of video memory the record uses becomes a named set or map; there
+is no table from video addresses to them. A place in a map is a column and a row, never an offset. Sprites are `Sprite`s, not
+bytes. Per-line tables are values a line, not runs with counts. A cell is a `Cell`; a colour is one 15-bit number.
+A tile is a `Tile`, 64 dots; a routine that makes or changes art (letters, water, a picture that melts) works on dots, never on bit
+planes. No packed map word is taken apart or put together in the game: the converter gives cells (`tools/convert/pictures.py`).
+
+Registers map to fields: INIDISP `brightness`, `off`; TM, TS `main`, `sub`; BGnSC, BGnNBA `layer[n]`; W12SEL and the rest
+`window_use` with `NSHVC_WIN` bits; CGWSEL `math_black`, `math_off`, `math_with_sub`; CGADSUB `math_subtract`, `math_half`,
+`math_layers`; COLDATA `fixed_colour`; M7SEL `mode7.outside`, flips.
+
+**Sound.** The rules of the sound program (tracks, notes, slides, fades, effects taking voices) are native C on the audio thread
+that drive the game's own synthesizer: 16-bit samples, envelopes, noise, echo, mixed by `nshvc_music.mix`. The engine's console
+voices (`nshvc_voice_*`, `nshvc_echo`) and packed samples are not used, and there are no ports, registers or sound memory.
+
+## 4. The game's data
+
+Tables are structs with named fields, read as `table[n].field`, from `data/<part>_tables.h`; the converter makes each from the
+cartridge (`tools/convert/pack.py`, `cartridge.py`). A record of 14 bytes with four meanings is a struct of named fields. A
+packed block is unpacked by the converter. A pointer in the data becomes an index or an offset into its section, made by
+the converter. A short table that is the program's own (a few masks, steps, places) is a `static const` array in the file that
+uses it, written out with its values' meaning only when it is program logic and not the game's art, text or balance: when in doubt
+it comes from the cartridge. No game data is committed.
+
+## 5. The standard (a closed list)
+
+1. No `rd8`, `wr8`, `rd16`, `AT`, `DP`, `W(`, `HI(`, `LO(`, `PTR`, `BANK` or anything like them under another name; no byte array
+   that stands for work RAM; no address, bank or register anywhere but the `@routine` tag and the comments beside state fields.
+2. No register habits: no `acc` or `left` passed through because an accumulator held it, no `struct r_...` results, no carry or
+   zero flag as a parameter or a result, no high byte of nothing. A routine takes what it needs, named, and gives back what it
+   finds, as a value, a `bool`, or through a pointer.
+3. One value, one variable of its true type. No `_low` and `_high`, no halves joined by hand, a signed value is signed, a yes or no is
+   `bool`, a choice is an `enum`. Fractions are fixed point held whole, with the form in the comment.
+4. Records are structs in arrays. An index is a number of a thing, never a byte offset (no `* 37`, no `* 41`). "None" is a named value.
+5. A flag set the game really tests bit by bit may stay a bit set, with named bits.
+6. Scratch places are locals. A variable one file uses is `static` there. A place the record uses for two things is two variables.
+7. Wrapping is written only where the original can really reach it and it shows; then a comment says so in game terms.
+8. Jump tables are arrays of functions or a `switch` on a named number.
+9. A bug of the original is fixed, not kept: the game does what was meant. Every one is listed in
+   `docs/ff6/native/ORIGINAL_BUGS.md` with what the original did, what happens now, where, and that it is resolved. An odd rule
+   that was meant (balance, an item's drawback, a difference between the versions) stays. What comes from the machine alone and
+   changes nothing is dropped.
+10. Every routine keeps its header: `@routine BB:AAAA Name` (every one it stands for when several are merged) and
+    `WHAT IT DOES:`, with `HOW:` where the code does not say it. No `Entry`, `Exit` or `WAITS` lines, no opcodes, registers or
+    addresses in the text. `#if JP` where the versions differ, both readings kept.
+11. Warnings clean at `-Wall -Wextra`. C11. Four spaces, braces on every body, lines up to 120 columns. No em or en dashes.
+12. No console format at run time: no bit planes, packed map words, packed samples, unpackers, port or register values.
+13. No stub, no "later", no silent default. A routine that is missing is an error at link, never a stand-in.
+
+## 6. What is not converted
+
+Each part lists, in `docs/ff6/native/areas/<part>.md`, every `@routine` of its files that has no native form or is merged into another,
+one line each: the tag, the name, and why (hardware only, merged into X, nothing reaches it, the converter does it). A routine
+nothing reaches (the record's header says so) is left out and listed.
+
+## 7. Building
+
+From the repository's root, with both cartridges in `references/` and nativeshvc beside this repository:
+
+    python3 native/ff6/tools/convert.py
+    cmake -S native/ff6 -B native/ff6/build/us -DFF6_VERSION=us && cmake --build native/ff6/build/us
+    cmake -S native/ff6 -B native/ff6/build/jp -DFF6_VERSION=jp && cmake --build native/ff6/build/jp
+
+On a Mac the games are `native/ff6/build/us/ff6.app` and `native/ff6/build/jp/ff6.app`. The first controller, or the keyboard, is pad 1:
+arrows, X for A, Z for B, S for X, A for Y, Q and W for L and R, Return for Start, Shift for Select.

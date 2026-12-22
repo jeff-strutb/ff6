@@ -1,0 +1,138 @@
+/* line_table_channels.c: shaded windows, and the ending's ground: values that change from line to line. */
+#include "data/menu_core_tables.h"
+#include "menu/menu_core.h"
+
+enum { GREY_STEP = 1 | 1 << 5 | 1 << 10 };      /* a grey of 0 to 31 times this is its colour */
+
+/* What a line has of a table of ShadingRun; the last value goes on to the screen's end. */
+static void shading_lines(nshvc_line_field field, Bytes table, unsigned times)
+{
+    const ShadingRun *run = (const ShadingRun *)table.at;
+    s32 *values = picture_lines(field);
+    unsigned until = run->lines;
+
+    for (unsigned line = 0; line < SCREEN_LINES; line++) {
+        while (line >= until && run[1].lines != 0) {
+            run++;
+            until += run->lines;
+        }
+        values[line] = (s32)(run->value * times);
+    }
+}
+
+/*
+ * @routine D4:CA1D MenuWindowShading
+ * WHAT IT DOES: Gives the menu's windows their shading, light at the top and dark at the bottom: a grey is added to
+ * layer 2 or taken from it.
+ */
+void MenuWindowShading(WindowShading arrangement)
+{
+    enum { SHOWN = SHOW_1 | SHOW_2 | SHOW_3 | SHOW_SPRITES };
+
+    picture.math_black = REGION_INSIDE;
+    picture.math_off = REGION_NEVER;
+    picture.math_with_sub = false;
+    picture.math_subtract = true;
+    picture.math_half = false;
+    picture.math_layers = SHOW_2;
+    picture.main = SHOWN;
+    picture.sub = SHOWN;
+    picture.fixed_colour = 0;
+    shading_lines(NSHVC_LINE_SUBTRACT, block(&menu_shading_sums, arrangement), 1);
+    shading_lines(NSHVC_LINE_FIXED, block(&menu_shading_greys, arrangement), GREY_STEP);
+}
+
+/* One line's matrix: a turn by an angle, and a size. */
+typedef struct MatrixLines { s32 *a, *b, *c, *d; } MatrixLines;
+
+static MatrixLines matrix_lines(void)
+{
+    return (MatrixLines){ picture_lines(NSHVC_LINE_M7_A), picture_lines(NSHVC_LINE_M7_B),
+                          picture_lines(NSHVC_LINE_M7_C), picture_lines(NSHVC_LINE_M7_D) };
+}
+
+static void set_matrix(const MatrixLines *matrix, unsigned line, s16 cosine, s16 sine)
+{
+    matrix->a[line] = cosine;
+    matrix->b[line] = sine;
+    matrix->c[line] = -sine;
+    matrix->d[line] = cosine;
+}
+
+/*
+ * @routine D4:CB8F EndingGroundWholeChannels
+ * WHAT IT DOES: Has the ending's turning ground fill the whole picture.
+ */
+void EndingGroundWholeChannels(const GroundLines *lines)
+{
+    MatrixLines matrix = matrix_lines();
+
+    for (unsigned line = 0; line < SCREEN_LINES; line++) {
+        set_matrix(&matrix, line, lines->cosines[line + 1], lines->sines[line + 1]);
+    }
+}
+
+/* Where a band of the map lies on its lines. */
+static void set_band(const GroundBand *band, unsigned from, unsigned to)
+{
+    s32 *scroll_x = picture_lines(NSHVC_LINE_M7_SCROLL_X), *scroll_y = picture_lines(NSHVC_LINE_M7_SCROLL_Y);
+    s32 *centre_x = picture_lines(NSHVC_LINE_M7_CENTRE_X), *centre_y = picture_lines(NSHVC_LINE_M7_CENTRE_Y);
+
+    for (unsigned line = from; line < to; line++) {
+        scroll_x[line] = band->scroll_x;
+        scroll_y[line] = band->scroll_y;
+        centre_x[line] = band->centre_x;
+        centre_y[line] = band->centre_y;
+    }
+}
+
+/* The haze: so much grey is added to the ground, and below it the ground scenes' own setting, which takes the sprites'
+   colours away. */
+static void haze_lines(void)
+{
+    const HazeRun *run = ending_haze_lines;
+    s32 *fixed = picture_lines(NSHVC_LINE_USE_FIXED), *subtract = picture_lines(NSHVC_LINE_SUBTRACT);
+    s32 *colour = picture_lines(NSHVC_LINE_FIXED);
+    unsigned until = run->lines;
+
+    for (unsigned line = 0; line < SCREEN_LINES; line++) {
+        while (line >= until && run[1].lines != 0) {
+            run++;
+            until += run->lines;
+        }
+        fixed[line] = !run->usual;
+        subtract[line] = run->usual;
+        colour[line] = run->grey * GREY_STEP;
+    }
+}
+
+/*
+ * @routine D4:CBFC EndingGroundHorizonChannels
+ * WHAT IT DOES: Has the ending show one part of the map upright in the upper 124 lines and the ground, turned and
+ * slanting away, in the 100 below, with a haze that is brightest just above the line between them.
+ */
+void EndingGroundHorizonChannels(const GroundBand *above, s16 cosine, s16 sine, const GroundBand *below,
+                                 const GroundLines *lines)
+{
+    MatrixLines matrix = matrix_lines();
+
+    for (unsigned line = 0; line < GROUND_HORIZON_LINE; line++) {
+        set_matrix(&matrix, line, cosine, sine);
+    }
+    for (unsigned line = GROUND_HORIZON_LINE; line < SCREEN_LINES; line++) {
+        set_matrix(&matrix, line, lines->cosines[line - 1], lines->sines[line - 1]);
+    }
+    set_band(above, 0, GROUND_HORIZON_LINE);
+    set_band(below, GROUND_HORIZON_LINE, SCREEN_LINES);
+    haze_lines();
+}
+
+/*
+ * @routine D4:CE55 EndingGroundAndSpritesOnly
+ * WHAT IT DOES: Has the ending scene in which the ground draws away show layer 1 and the sprites, no more.
+ */
+void EndingGroundAndSpritesOnly(void)
+{
+    picture_line_sets_off(LINE_SET_MAIN);
+    picture.main = SHOW_1 | SHOW_SPRITES;
+}

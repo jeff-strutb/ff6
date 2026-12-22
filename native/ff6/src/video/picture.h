@@ -1,0 +1,161 @@
+/*
+ * picture.h: the picture. The part of the game that has the screen says what is
+ * on it: which tile sets and maps the layers show, their scrolls, the sprites,
+ * the colours, the windows, the colour mathematics, and what changes from line to line.
+ * picture_draw() gives all of it to the engine once a picture.
+ *
+ * It all stays as it was set until it is changed or picture_reset().
+ *
+ * Rows: scrolls and the sprites' places are given just as the game has them. Row 0 of the screen shows a layer's row
+ * scroll_y + 1, which the engine sees to for every layer and for Mode 7's plane; a sprite's y is the row its top is in. Nobody
+ * adds or takes away a row for it.
+ *
+ * Tile sets and maps are the game's own arrays. A routine writes to them and
+ * says what it changed; the engine's copy follows when the picture is drawn. Each
+ * part of the game has its own, named for what they hold (<area>/<area>_video.h):
+ * there is no shared video memory and no address in it.
+ */
+#ifndef FF6_PICTURE_H
+#define FF6_PICTURE_H
+
+#include "nshvc/nshvc.h"
+#include "system/types.h"
+
+enum { SCREEN_WIDTH = 256, SCREEN_LINES = 224, SCREEN_COLUMNS = 32 };
+
+/* ---- tiles ---- */
+
+/* A tile: 8 rows of 8 dots, each dot the number of a colour in its palette, 0 see-through. */
+typedef struct Tile { u8 dots[8][8]; } Tile;
+
+/* A set of tiles of 4, 16 or 256 colours. Declare with TILES; the arrays are made at the first use. */
+typedef struct TileSet {
+    u16 colours;
+    u16 count;
+    Tile *tiles;
+    nshvc_tiles handle;
+    u32 changed_from, changed_to;       /* tiles to send; none when equal */
+} TileSet;
+#define TILES(colours_, count_) { .colours = (colours_), .count = (count_) }
+
+Tile *tile_at(TileSet *set, u32 tile);  /* a tile, to read or to change; then tiles_changed */
+void tiles_changed(TileSet *set, u32 first, u32 count);
+void tiles_write(TileSet *set, u32 first, const Tile *tiles, u32 count);    /* count tiles copied in */
+void tiles_clear(TileSet *set, u32 first, u32 count);
+
+/* ---- maps ---- */
+
+/* One cell: tile, palette, priority, hflip, vflip. */
+typedef nshvc_map_entry Cell;
+
+typedef struct TileMap {
+    u16 width, height;                  /* in tiles */
+    Cell *cells;                        /* row by row */
+    nshvc_map handle;
+    u16 changed_from, changed_to;       /* rows to send; none when equal */
+} TileMap;
+#define MAP(width_, height_) { .width = (width_), .height = (height_) }
+
+Cell *map_at(TileMap *map, u32 x, u32 y);       /* x and y go round at the map's size; then map_changed */
+void map_changed(TileMap *map, u32 y, u32 rows);
+void map_put(TileMap *map, u32 x, u32 y, Cell cell);
+void map_fill(TileMap *map, u32 x, u32 y, u32 width, u32 height, Cell cell);
+
+/* ---- sprites ---- */
+
+typedef struct Sprite {
+    s16 x, y;                           /* top left on the screen; out of it is not shown */
+    u16 tile;                           /* in picture.sprite_tiles; a large one goes on by 16 tiles a row, inside its block of 256 */
+    u8 palette;                         /* 0 to 7 */
+    u8 priority;                        /* 0 to 3 */
+    bool hflip, vflip;
+    bool large;                         /* picture.sprite_large dots square, else sprite_small */
+    bool shown;
+} Sprite;
+
+enum { SPRITES = 128 };
+
+/* ---- the whole ---- */
+
+enum { LAYER_1, LAYER_2, LAYER_3, LAYER_4, LAYER_SPRITES, LAYER_BACKDROP, LAYERS = 4 };
+/* sets of layers, as the screen's settings in the game's tables have them */
+enum { SHOW_1 = 1, SHOW_2 = 2, SHOW_3 = 4, SHOW_4 = 8, SHOW_SPRITES = 16, SHOW_BACKDROP = 32 };
+
+typedef struct Layer {
+    TileSet *tiles;                     /* NULL: the layer is empty */
+    TileMap *map;
+    u16 first_tile;                     /* added to every cell's tile: where in the set this layer's tiles start */
+    bool big_tiles;                     /* 16 by 16 */
+    s16 scroll_x, scroll_y;
+    u8 mosaic;                          /* blocks of so many dots, 0 or 1 for none */
+    bool by_column;                     /* mode 2, layers 1 and 2: each column of 8 dots has its own scroll down, below */
+    s16 column_scroll_y[SCREEN_COLUMNS];    /* in place of scroll_y, from the screen's second column on; the first keeps
+                                               scroll_y */
+} Layer;
+
+/* The turned layer. It is layer 1 on every line in mode 7, be that the picture's mode or the line's own (NSHVC_LINE_MODE);
+   on the others layer 1 is what layer[LAYER_1] says, nothing when that has no tiles. */
+typedef struct Mode7 {
+    TileSet *tiles;                     /* 256 tiles of 256 colours */
+    TileMap *map;                       /* 128 by 128 */
+    s16 a, b, c, d;                     /* the matrix, 8.8 */
+    s16 centre_x, centre_y, scroll_x, scroll_y;
+    u8 outside;                         /* 0 repeats, 1 see-through, 2 tile 0 */
+    bool flip_x, flip_y;
+} Mode7;
+
+typedef enum { REGION_NEVER, REGION_OUTSIDE, REGION_INSIDE, REGION_ALWAYS } ColourRegion;
+
+typedef struct Picture {
+    u8 brightness;                      /* 0 to 15 */
+    bool off;                           /* the screen is black */
+
+    u8 mode;                            /* 0 to 7 */
+    bool layer_3_front;                 /* mode 1: layer 3's cells of priority 1 lie over everything */
+    Layer layer[LAYERS];
+    Mode7 mode7;
+    u8 main, sub;                       /* SHOW_ bits */
+
+    u16 colours[256];                   /* 15-bit, red lowest; 0 the backdrop, 128 up the sprites' */
+
+    TileSet *sprite_tiles;              /* 512 tiles of 16 colours */
+    u8 sprite_small, sprite_large;      /* dots */
+    Sprite sprites[SPRITES];            /* the first in front */
+
+    nshvc_window window[2];             /* first and last column inside; left past right: empty */
+    u8 window_use[6];                   /* by LAYER_: NSHVC_WIN bits; [LAYER_BACKDROP] is the colour window's */
+    u8 window_main, window_sub;         /* SHOW_ bits: layers the windows cut out of each screen */
+
+    bool math_subtract, math_half;
+    bool math_with_sub;                 /* with the other screen's dot; else with the fixed colour */
+    u8 math_layers;                     /* SHOW_ bits */
+    ColourRegion math_black, math_off;  /* where the main screen is black, and where no mathematics is done */
+    u16 fixed_colour;                   /* 15-bit */
+} Picture;
+
+extern Picture picture;
+
+void picture_reset(void);               /* everything as at power on: off, no layers, no lines */
+void picture_draw(void);                /* once a picture, by the loop */
+
+/* ---- what changes from line to line ----
+ *
+ * The values of one field for each of the screen's lines; while a field has
+ * lines they stand in place of the field above. The game's own per-line tables
+ * are written straight into them, a value a line.
+ *
+ *     s32 *scroll = picture_lines(NSHVC_LINE_SCROLL_Y + LAYER_2);
+ *     for (unsigned line = 0; line < SCREEN_LINES; line++) scroll[line] = ...;
+ *
+ * Fields that are sets in the picture (main, sub, the windows' use, the mathematics) are one field a layer in the engine:
+ * picture_line_set gives such a set for one line.
+ */
+s32 *picture_lines(nshvc_line_field field);     /* SCREEN_LINES values; begins with the picture's present one */
+void picture_lines_off(nshvc_line_field field);
+void picture_lines_off_all(void);
+
+typedef enum { LINE_SET_MAIN, LINE_SET_SUB, LINE_SET_WINDOW_MAIN, LINE_SET_WINDOW_SUB } LineSet;
+void picture_line_set(LineSet set, unsigned line, u8 layers);
+void picture_line_sets_off(LineSet set);
+
+#endif

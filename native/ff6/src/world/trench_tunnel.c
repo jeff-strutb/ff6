@@ -1,0 +1,166 @@
+/* The Serpent Trench: the tunnel of rock that bends round the party as the current carries it. */
+#include "system/game.h"
+#include "world/world_flight.h"
+#include "world/world_ground.h"
+#include "world/world_rides.h"
+
+#include <string.h>
+
+enum {
+    ROWS_BENT = 24,                     /* rows whose middle is worked out each turn */
+    MIDDLE_ACROSS = 0x40,               /* the middle of the picture, in its own dots */
+    MIDDLE_DOWN = 0x28,
+    HORIZON_DOWN = 0x32,
+    WHOLE_TURN = WORLD_WHOLE_TURN * 256 /* in 256ths of a degree */
+};
+
+TrenchRide trench;
+
+/* So many 256ths of a number, cut off towards 0. */
+static int part_of(int number, u8 part)
+{
+    return number < 0 ? -(-number * part >> 8) : number * part >> 8;
+}
+
+/* Where the middle of each row stands down the screen. */
+static void bend_down(void)
+{
+    unsigned row = trench.row;
+    int middle = trench.depth[row] + MIDDLE_DOWN;
+    int bent_before = trench.bend_down[row];
+
+    for (unsigned left = ROWS_BENT; left != 0; left--) {
+        int bend = trench.bend_down[row] - bent_before;
+
+        trench.middle_y[row] = (u8)(part_of(HORIZON_DOWN - middle, trench_bend_scales[left]) - bend + middle);
+        row = (row + 1) % TRENCH_RING;
+        if (row % TRENCH_HALF == 0) {
+            /* A new step of the course begins: its bends are counted from here on. */
+            bent_before = trench.bend_down[row] - bend;
+        }
+    }
+}
+
+/* Where the middle of each row stands across the screen. Each row takes its own part of the bend where the party is. A
+   bend above zero goes to the left. */
+static void bend_across(void)
+{
+    int bend = trench.bend_across[trench.row];
+
+    for (unsigned i = 0; i < ROWS_BENT; i++) {
+        unsigned row = (trench.row + i) % TRENCH_RING;
+
+        trench.middle_x[row] = (u8)(MIDDLE_ACROSS - bend * trench.bend_parts[i] / 256);
+    }
+}
+
+/* One coordinate of a dot, drawn in towards the middle of its row. */
+static u8 drawn_in(u8 coordinate, u8 middle, u8 scale)
+{
+    return (u8)(part_of((s8)(coordinate - middle), scale) + middle);
+}
+
+/* The dots of the rows in view, from the farthest to the nearest. */
+static void list_dots(void)
+{
+    for (unsigned i = 0; i < TRENCH_ROWS_DRAWN; i++) {
+        unsigned ahead = TRENCH_ROWS_DRAWN - i;
+        unsigned row = (trench.row + ahead + 1) % TRENCH_RING;
+        const TunnelDot *shape = trench_shapes[trench.shapes[row]];
+        u8 scale = trench_row_scales[ahead];
+
+        for (unsigned n = 0; n < TRENCH_ROW_DOTS; n++) {
+            TunnelDot dot = shape[n];
+
+            if (dot.x != 0 || dot.y != 0) {
+                dot.x = drawn_in(dot.x, trench.middle_x[row], scale);
+                dot.y = drawn_in(dot.y, trench.middle_y[row], scale);
+            }
+            trench.dots[i][n] = dot;
+        }
+    }
+}
+
+/* The picture sways: its speed of turning grows one way or the other for a random time. The party goes twice as
+   fast. */
+static void sway(void)
+{
+    enum { WAY = 0x80, TIME = 0x3F, GROWS = 2 };
+
+    trench.row = (trench.row + 1) % TRENCH_RING;
+    if (trench.sway_left == 0) {
+        u8 random = random_table[trench.sway_random++];
+
+        trench.sways_back = (random & WAY) != 0;
+        trench.sway_left = (u8)((random & TIME) + 1);
+    }
+    trench.sway_left--;
+    trench.turn_speed += trench.sways_back ? -GROWS : GROWS;
+
+    trench.angle += trench.turn_speed;
+    if (trench.angle < 0) {
+        trench.angle += WHOLE_TURN;
+    } else if (trench.angle >= WHOLE_TURN) {
+        trench.angle -= WHOLE_TURN;
+    }
+}
+
+/* The turned picture, three times as large. */
+static void turn_picture(void)
+{
+    enum { TIMES = 3, QUARTER = 90, HALF = 180 };
+    int angle = trench.angle >> 8;
+    int sine = world_sine_table[angle % HALF];
+    int cosine = world_cosine_table[angle % HALF];
+
+    if (angle >= HALF) {
+        sine = -sine;
+    }
+    if (angle >= QUARTER && angle < HALF + QUARTER) {
+        cosine = -cosine;
+    }
+    picture.mode7.a = (s16)(TIMES * cosine);
+    picture.mode7.b = (s16)(TIMES * sine);
+    picture.mode7.c = (s16)(-TIMES * sine);
+    picture.mode7.d = (s16)(TIMES * cosine);
+}
+
+/*
+ * @routine EE:235B WorldTrenchDrawTunnel
+ * WHAT IT DOES: A turn of the Serpent Trench: works out how the tunnel ahead bends, lists the dots its walls are made
+ * of, turns the picture and moves one row on.
+ * HOW: First the middle of 24 rows is worked out, down and across, each row taking a part of the bend by its
+ * distance. Then 22 rows, the farthest first, each give the twelve dots of the shape the step names, drawn in towards
+ * the middle of the row by its distance. If the story has the picture sway, it turns, and the party moves on by two
+ * rows.
+ */
+void WorldTrenchDrawTunnel(void)
+{
+    bend_down();
+    bend_across();
+    list_dots();
+    if (map_change.world_flags & WORLD_TRENCH_SWAYS) {
+        sway();
+    }
+    turn_picture();
+    trench.row = (trench.row + 1) % TRENCH_RING;
+}
+
+/*
+ * @routine EE:25F5 WorldTrenchLoadStep
+ * WHAT IT DOES: Reads the next step of the course: how 32 rows bend, how they look, and the order that is carried out
+ * next.
+ */
+void WorldTrenchLoadStep(unsigned first_row)
+{
+    const TrenchStep *step = &trench_course[trench.step];
+    const TrenchBendDown *down = &trench_bends_down[step->bend_down];
+
+    memcpy(&trench.bend_down[first_row], down->bend, TRENCH_HALF);
+    memcpy(&trench.depth[first_row], down->depth, TRENCH_HALF);
+    memcpy(&trench.bend_across[first_row], trench_bends_across[step->bend_across], TRENCH_HALF);
+    memcpy(&trench.shapes[first_row], trench_shape_lines[step->shapes], TRENCH_HALF);
+    memcpy(trench.bend_parts, trench_bend_parts[step->bend_parts], TRENCH_HALF);
+    trench.order = step->order;
+    trench.step++;
+}
