@@ -1,14 +1,32 @@
 /* The sky and the horizon, which lean with the picture of the world map. */
+#include <stdlib.h>
+
 #include "world/world_flight.h"
 
-u8 world_slopes[WORLD_LEANS][WORLD_SLOPE_PLACES];
+Sprite *world_side_haze;
+u32 world_side_haze_count;
 
-/* The slope of the present lean, whichever way it goes. For a level horizon, which has none, the first. */
-static const u8 *present_slope(void)
+enum { SLOPE_PLACES = 32 };             /* across the screen */
+
+/*
+ * @routine EE:073D WorldBuildSlopeTable
+ * WHAT IT DOES: The slanting line with which the horizon leans when the airship turns: how far the line has gone down
+ * at a place across, whichever way it leans. Places are 8 dots, from 0 to 31 on the screen; the line goes on beside it.
+ * HOW: The original drew the 31 slopes into a table, by adding up an error. Here a line's place is worked out: it goes
+ * down by the lean over the screen's width. On its lower side it goes level where it would be further down than the
+ * steepest slope goes, as the haze that covers the edge of the ground reaches no further.
+ */
+static int slope_down(int lean, int place)
 {
-    int size = world_view.lean < 0 ? -world_view.lean : world_view.lean;
+    enum { LOWEST = 31 };
+    int size = lean < 0 ? -lean : lean;
+    int gone = size * (place + 1);
+    int down = gone >= 0 ? gone / SLOPE_PLACES : -((SLOPE_PLACES - 1 - gone) / SLOPE_PLACES);
 
-    return world_slopes[size == 0 ? 0 : size - 1];
+    if (lean > 0) {
+        return down < size - LOWEST ? size - LOWEST : down;
+    }
+    return down > LOWEST ? LOWEST : down;
 }
 
 /*
@@ -21,89 +39,108 @@ void WorldSkyLeanLines(void)
 {
     enum { LINES_A_PLACE = 8 };
     s32 *scroll = picture_lines(NSHVC_LINE_SCROLL_X + LAYER_2);
-    const u8 *slope = present_slope();
     int sky_lines = SCREEN_LINES - world_view.ground.lines;
 
     for (int line = 0; line < sky_lines; line++) {
-        int shift = 0;
+        int down = slope_down(world_view.lean, line / LINES_A_PLACE);
 
-        if (world_view.lean > 0) {
-            shift = -slope[line / LINES_A_PLACE];
-        } else if (world_view.lean < 0) {
-            shift = slope[line / LINES_A_PLACE];
-        }
-        scroll[line] = world_view.backdrop_x + shift;
+        scroll[line] = world_view.backdrop_x + (world_view.lean > 0 ? -down : down);
     }
 }
 
 /* What a piece of the haze lies on. */
 typedef enum { PIECE_LEVEL, PIECE_RISES, PIECE_FALLS } PieceKind;
 
-static Sprite *haze(unsigned row, unsigned column)
+/* The haze's columns are counted from the first on the screen; a wide picture has more before it and after the last. */
+enum { HAZE_LEFT = 8, HAZE_APART = 16 };
+
+static int columns_before(void)
 {
-    return &world_sprites[WORLD_SPRITE_HAZE + row * WORLD_HAZE_COLUMNS + column];
+    return view.margin == 0 ? 0 : (view.margin + HAZE_LEFT + HAZE_APART - 1) / HAZE_APART;
 }
 
-/* The column's five sprites, 16 lines apart from `y` down. Rows go round from below the screen to above it. */
-static void set_heights(unsigned column, u8 y)
+/* As many at each side. */
+static void make_side_haze(void)
 {
-    enum { APART = 16 };
+    static u32 room;
+    u32 count = 2u * (u32)columns_before() * WORLD_HAZE_ROWS;
 
-    for (unsigned row = 0; row < WORLD_HAZE_ROWS; row++) {
-        haze(row, column)->y = world_sprite_row((u8)(y + row * APART));
-        haze(row, column)->shown = true;
+    if (count > room) {
+        room = count;
+        world_side_haze = realloc(world_side_haze, room * sizeof *world_side_haze);
+        if (world_side_haze == NULL) {
+            abort();
+        }
     }
+    world_side_haze_count = count;
 }
 
-static void set_tiles(unsigned column, PieceKind kind)
+static Sprite *haze(unsigned row, int column)
 {
+    int beside = column < 0 ? column + columns_before() : column - WORLD_HAZE_COLUMNS + columns_before();
+
+    if (column >= 0 && column < WORLD_HAZE_COLUMNS) {
+        return &world_sprites[WORLD_SPRITE_HAZE + (int)row * WORLD_HAZE_COLUMNS + column];
+    }
+    return &world_side_haze[beside * WORLD_HAZE_ROWS + (int)row];
+}
+
+/* A sprite of the screen keeps the size its place was given: scenes use some of them for pictures.
+
+   The five sprites of a column, 16 dots apart from line `y` down. Rows go round from below the screen to above it. The
+   two upper rows have a palette and a priority of their own. */
+static void place_column(int column, u8 y, PieceKind kind)
+{
+    enum { UPPER_ROWS = 2, UPPER_COLOURS = 3, LOWER_COLOURS = 4 };
     static const u8 level_tiles[WORLD_HAZE_ROWS] = { 0x00, 0x04, 0x08, 0x0C, 0x20 };
 
     for (unsigned row = 0; row < WORLD_HAZE_ROWS; row++) {
-        haze(row, column)->tile = (u16)(level_tiles[row] + kind);
+        Sprite *sprite = haze(row, column);
+        bool on_screen = column >= 0 && column < WORLD_HAZE_COLUMNS;
+
+        *sprite = (Sprite){
+            .x = (s16)(HAZE_LEFT + column * HAZE_APART), .y = world_sprite_row((u8)(y + row * HAZE_APART)),
+            .tile = (u16)(level_tiles[row] + kind), .palette = row < UPPER_ROWS ? UPPER_COLOURS : LOWER_COLOURS,
+            .priority = row < UPPER_ROWS ? 1 : 0, .large = !on_screen || sprite->large,
+            .shown = true
+        };
     }
 }
 
 /*
  * @routine EE:3888 WorldHorizonLeanSprites
  * WHAT IT DOES: Sets the heights and the tiles of the haze along the horizon, so that it follows it when it leans.
- * HOW: The slope is followed two places for each sprite. A change of its height at the first of them takes the
- * sloping tile, and a change at either moves the sprites after it one line, up when the lean is above 0 and down when
- * it is below. Going up, the sprite's own height is set before its first change, going down after it.
+ * HOW: The slope is followed two places for each sprite. A change of its height at the first of them takes the sloping
+ * tile. Going up, when the lean is above 0, a sprite stands where the line is before that change; going down, after it.
  */
 void WorldHorizonLeanSprites(void)
 {
     enum { TOP_FROM_FOOT = 192 };
-    const u8 *slope = present_slope();
-    int line = TOP_FROM_FOOT - world_view.ground.lines;
-    int step = world_view.lean > 0 ? -1 : 1;
+    int lean = world_view.lean;
+    int top = TOP_FROM_FOOT - world_view.ground.lines;
 
-    if (world_view.lean > 0) {
-        line += world_view.lean;
-    }
-    for (unsigned column = 0; column < WORLD_HAZE_COLUMNS; column++) {
-        bool first_changes = world_view.lean != 0 && slope[column * 2 + 1] != slope[column * 2];
-        bool second_changes = world_view.lean != 0 && slope[column * 2 + 2] != slope[column * 2 + 1];
+    make_side_haze();
+    for (int column = -columns_before(); column < WORLD_HAZE_COLUMNS + columns_before(); column++) {
+        int before = slope_down(lean, column * 2), after = slope_down(lean, column * 2 + 1);
 
-        if (step < 0) {
-            set_heights(column, (u8)line);
-        }
-        if (first_changes) {
-            line += step;
-        }
-        if (step > 0) {
-            set_heights(column, (u8)line);
-        }
-        set_tiles(column, !first_changes ? PIECE_LEVEL : step < 0 ? PIECE_RISES : PIECE_FALLS);
-        if (second_changes) {
-            line += step;
-        }
+        place_column(column, (u8)(lean > 0 ? top + lean - before : top + after),
+                     before == after ? PIECE_LEVEL : lean > 0 ? PIECE_RISES : PIECE_FALLS);
     }
+}
+
+/* The lean and the scroll down that the sky was given last. */
+static struct { int lean, scroll; } sky_shown;
+
+static s16 sky_column_scroll(int column)
+{
+    int down = slope_down(sky_shown.lean, column);
+
+    return (s16)(sky_shown.scroll + (sky_shown.lean > 0 ? down : -down));
 }
 
 /*
  * @routine EE:39FF WorldSkyLeanColumns
- * WHAT IT DOES: Gives the sky its scroll down, for each of its 32 columns, so that it leans with the picture.
+ * WHAT IT DOES: Gives the sky its scroll down, for each of its columns, so that it leans with the picture.
  * HOW: The sky is scrolled to the horizon, which lies HORIZON_IN_SKY lines from its picture's foot, and each column
  * further by the slope's height there.
  */
@@ -111,22 +148,13 @@ void WorldSkyLeanColumns(void)
 {
     enum { HORIZON_IN_SKY = 100 };
     Layer *sky = &picture.layer[LAYER_2];
-    const u8 *slope = present_slope();
-    int scroll = world_view.ground.lines - HORIZON_IN_SKY;
 
-    if (world_view.lean > 0) {
-        scroll -= world_view.lean;
-    }
-    sky->scroll_y = (s16)scroll;
+    sky_shown.lean = world_view.lean;
+    sky_shown.scroll = world_view.ground.lines - HORIZON_IN_SKY - (world_view.lean > 0 ? world_view.lean : 0);
+    sky->scroll_y = (s16)sky_shown.scroll;
     sky->by_column = true;
-    for (unsigned column = 0; column < SCREEN_COLUMNS; column++) {
-        int shift = 0;
-
-        if (world_view.lean > 0) {
-            shift = slope[column];
-        } else if (world_view.lean < 0) {
-            shift = -slope[column];
-        }
-        sky->column_scroll_y[column] = (s16)(scroll + shift);
+    sky->side_scroll_y = sky_column_scroll;
+    for (int column = 0; column < SCREEN_COLUMNS; column++) {
+        sky->column_scroll_y[column] = sky_column_scroll(column);
     }
 }

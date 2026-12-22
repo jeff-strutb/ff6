@@ -138,14 +138,15 @@ Flow WorldSceneTwoBlasts(void);
 Flow WorldSceneSwingingBeams(void);
 
 /* The windows on each line of the screen: first and last column of each of the two, left past right for nothing. */
-typedef struct WindowEdges { u8 left, right; } WindowEdges;
+typedef struct WindowEdges { s16 left, right; } WindowEdges;
 typedef struct WindowTable { WindowEdges line[SCREEN_LINES][2]; } WindowTable;
 typedef enum { EDGE_LEFT, EDGE_RIGHT } EdgeSide;
+typedef struct WindowPoint { int x, y; } WindowPoint;
 
 void WorldWindowsFill(WindowTable *table, WindowEdges edges);   /* both windows of every line */
 /* One slanting edge of a window, from an upper point to a lower one, both drawn. Above and below it the window is
    shut. */
-void WorldWindowLineDraw(WindowTable *table, unsigned window, EdgeSide side, MapPlace top, MapPlace foot);
+void WorldWindowLineDraw(WindowTable *table, unsigned window, EdgeSide side, WindowPoint top, WindowPoint foot);
 /* How wide a circle is at each distance from its middle; the radius in 256ths of a dot. */
 void WorldCircleWidths(u16 radius);
 /* A circle of those widths as a window; the radius in dots. Its lower half is half as high. */

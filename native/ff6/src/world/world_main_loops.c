@@ -63,7 +63,6 @@ static void start_ride(void)
 /* After a battle the flight goes on where it was, unless the view is asked for anew. */
 static void set_up_ride(void)
 {
-    WorldBuildSlopeTable();
     WorldSpritesInit();
     WorldSpriteSizesMap();
     WorldClearSkyLayer();

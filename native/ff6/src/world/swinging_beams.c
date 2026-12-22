@@ -62,6 +62,7 @@ static void scene_begins(SwingingScene *scene)
     enum { FRAMES = 0x0980, SCENE_COLOURS_AT = 112 };
 
     picture.off = true;
+    picture.wide = false;               /* its sky is as wide as the original's screen */
     for (unsigned i = 0; i < BEAM_SCENE_COLOURS; i++) {
         picture.colours[SCENE_COLOURS_AT + i] = beam_scene_colours[i];
     }
@@ -126,7 +127,6 @@ static void move_view(void)
 
     world_view.ground.lines = world_view.ground_lines_level;
     world_place_y = (world_place_y + PACE) % WORLD_ROUND;
-    world_gone_y += PACE;
 }
 
 static void draw_beam(const SwingingScene *scene)
@@ -135,10 +135,10 @@ static void draw_beam(const SwingingScene *scene)
     WindowEdges top = scene->top[scene->beam];
     unsigned window = scene->beam % 2;
 
-    WorldWindowLineDraw(&swinging_windows, window, EDGE_LEFT, (MapPlace){ top.left, 0 },
-                        (MapPlace){ beam->foot_left, HORIZON });
-    WorldWindowLineDraw(&swinging_windows, window, EDGE_RIGHT, (MapPlace){ top.right, 0 },
-                        (MapPlace){ beam->foot_right, HORIZON });
+    WorldWindowLineDraw(&swinging_windows, window, EDGE_LEFT, (WindowPoint){ top.left, 0 },
+                        (WindowPoint){ beam->foot_left, HORIZON });
+    WorldWindowLineDraw(&swinging_windows, window, EDGE_RIGHT, (WindowPoint){ top.right, 0 },
+                        (WindowPoint){ beam->foot_right, HORIZON });
     WorldWindowsShow(&swinging_windows);
 }
 
@@ -177,6 +177,7 @@ Flow WorldSceneSwingingBeams(void)
         scene->frames_left--;
         if (scene->frames_left == 0) {
             picture.off = true;
+            picture.wide = true;
             return flow_done();
         }
         if (scene->frames_left < LAST_FRAMES) {

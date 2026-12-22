@@ -183,6 +183,7 @@ EventTurn EventObjectShow(const u8 *operand)
 
     if (object->state.present && !object->state.shown) {
         object->state.shown = true;
+        object->placed_by_script = true;
         object->upper_priority = BEHIND_FRONT_TILES;
         object->lower_priority = BEHIND_FRONT_TILES;
         if (number < CHARACTERS) {

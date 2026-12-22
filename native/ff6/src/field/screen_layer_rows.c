@@ -2,6 +2,30 @@
 #include "field/field_frame.h"
 #include "field/field_map.h"
 
+/* The layers of a line on both screens. */
+typedef struct LineLayers { u8 main, sub; } LineLayers;
+
+static LineLayers layers_of(ScreenPart part)
+{
+    enum { FRAME_AND_TEXT = SHOW_1 | SHOW_3, TEXT = SHOW_3 };
+    enum { EVERYTHING = SHOW_1 | SHOW_2 | SHOW_3 | SHOW_4 | SHOW_SPRITES };
+
+    switch (part) {
+    case PART_BLACK:
+        break;
+    case PART_MAP:
+        return (LineLayers){ main_layers, sub_layers };
+    case PART_WINDOW:
+    case PART_TITLE:
+        return (LineLayers){ .main = FRAME_AND_TEXT };
+    case PART_TEXT_ONLY:
+        return (LineLayers){ .main = field_text_below() ? TEXT : EVERYTHING };
+    case PART_TEXT_BELOW:
+        return (LineLayers){ .main = TEXT };
+    }
+    return (LineLayers){ 0 };
+}
+
 /*
  * @routine C0:3A05 FieldLayersPointersInit
  * @routine C0:3A28 FieldLayersSetsInit
@@ -12,36 +36,21 @@
  */
 void FieldLayerLines(void)
 {
-    enum { NO_LAYERS = 0, FRAME_AND_TEXT = SHOW_1 | SHOW_3, TEXT = SHOW_3 };
-    enum { EVERYTHING = SHOW_1 | SHOW_2 | SHOW_3 | SHOW_4 | SHOW_SPRITES };
     s32 *black = picture_lines(NSHVC_LINE_BLANK);
 
     for (unsigned line = 0; line < SCREEN_LINES; line++) {
-        ScreenPart part = field_line_part(line).part;
-        u8 main = NO_LAYERS, sub = NO_LAYERS;
+        ScreenPart part = field_line_part(line).part, beside = field_line_part_beside(line).part;
+        LineLayers middle = layers_of(part), sides = layers_of(beside);
 
-        switch (part) {
-        case PART_BLACK:
-            break;
-        case PART_MAP:
-            main = main_layers;
-            sub = sub_layers;
-            break;
-        case PART_WINDOW:
-        case PART_TITLE:
-            main = FRAME_AND_TEXT;
-            break;
-        case PART_TEXT_ONLY:
-            main = field_text_below() ? TEXT : EVERYTHING;
-            break;
-        case PART_TEXT_BELOW:
-            main = TEXT;
-            break;
-        }
-        picture_line_set(LINE_SET_MAIN, line, main);
-        picture_line_set(LINE_SET_SUB, line, sub);
+        picture_line_set(LINE_SET_MAIN, line, middle.main);
+        picture_line_set(LINE_SET_SUB, line, middle.sub);
+        picture_line_set_beside(LINE_SET_MAIN, line, sides.main);
+        picture_line_set_beside(LINE_SET_SUB, line, sides.sub);
         for (unsigned layer = 0; layer < MAP_LAYERS; layer++) {
-            picture_lines((nshvc_line_field)(NSHVC_LINE_MOSAIC + layer))[line] = part == PART_MAP ? map_mosaic : 1;
+            nshvc_line_field mosaic = (nshvc_line_field)(NSHVC_LINE_MOSAIC + layer);
+
+            picture_lines(mosaic)[line] = part == PART_MAP ? map_mosaic : 1;
+            picture_lines_beside(mosaic)[line] = beside == PART_MAP ? map_mosaic : 1;
         }
         black[line] = line >= MAP_FIRST_LINE + MAP_LINES;
     }

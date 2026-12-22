@@ -87,6 +87,7 @@ Object *ObjectCmdShow(Object *object)
 {
     if (!object->state.shown) {
         object->state.shown = true;
+        object->placed_by_script = true;
         object->look.depth = DEPTH_BY_GROUND;
         ObjectMiddleLayer(object);
         if (object_number(object) < CHARACTERS) {

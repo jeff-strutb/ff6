@@ -104,13 +104,9 @@ static void walk_by_pad(void)
 /* The party goes on by its speed, and the view follows. The places go round at the map's edge. */
 static void move_party(void)
 {
-    enum { DOTS_A_SQUARE = 16 };
-
     world_party_place_x = (u16)(world_party_place_x + world_party_speed_x);
     world_party_place_y = (u16)(world_party_place_y + world_party_speed_y);
     world_party_state.moves = world_party_speed_x != 0 || world_party_speed_y != 0;
-    world_gone_x = (s16)(world_gone_x + world_party_speed_x * DOTS_A_SQUARE);
-    world_gone_y = (s16)(world_gone_y + world_party_speed_y * DOTS_A_SQUARE);
     ground_view_follow_party();
 }
 

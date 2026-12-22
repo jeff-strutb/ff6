@@ -74,6 +74,7 @@ static void load_map(void)
     MapOpenEmptiedChests();
     FieldRedrawOpenDoors();
     MapUnpackTileProperties();
+    field_view_forget();
     MapPlaceLayers();
     MapDrawAllLayers();
     DialogReset();
@@ -151,6 +152,7 @@ static void show_map(void)
     map_change.how = 0;
     field_same_map = false;
     MapShowTitle();
+    field_view_frame();
 
     for (unsigned n = 0; n < object_order_length; n++) {
         Object *object = &objects[object_order[n]];

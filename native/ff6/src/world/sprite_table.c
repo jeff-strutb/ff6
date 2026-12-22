@@ -26,25 +26,11 @@ static void set_sizes(bool rest_large)
 
 /*
  * @routine EE:3FC4 WorldSpritesInit
- * WHAT IT DOES: Sets up the haze along the horizon, five rows of 15 sprites 16 dots apart, and hides every sprite.
- * HOW: The two upper rows have a palette and a priority of their own.
+ * WHAT IT DOES: Hides every sprite. The haze along the horizon is set up whenever it is placed.
  */
 void WorldSpritesInit(void)
 {
-    enum { LEFT = 8, APART = 16, UPPER_ROWS = 2, UPPER_COLOURS = 3, LOWER_COLOURS = 4 };
-
-    for (unsigned row = 0; row < WORLD_HAZE_ROWS; row++) {
-        for (unsigned column = 0; column < WORLD_HAZE_COLUMNS; column++) {
-            Sprite *sprite = &world_sprites[WORLD_SPRITE_HAZE + row * WORLD_HAZE_COLUMNS + column];
-
-            sprite->x = (s16)(LEFT + column * APART);
-            sprite->palette = row < UPPER_ROWS ? UPPER_COLOURS : LOWER_COLOURS;
-            sprite->priority = row < UPPER_ROWS ? 1 : 0;
-            sprite->hflip = false;
-            sprite->vflip = false;
-        }
-    }
-    hide(0, SPRITES);
+    WorldSpritesHide();
 }
 
 /*
@@ -54,6 +40,7 @@ void WorldSpritesInit(void)
 void WorldSpritesHide(void)
 {
     hide(0, SPRITES);
+    world_side_haze_count = 0;
 }
 
 /*
@@ -83,6 +70,7 @@ void WorldSpriteSizesFlight(void)
 void WorldSpriteRowsHide(void)
 {
     hide(WORLD_SPRITE_HAZE, HAZE);
+    world_side_haze_count = 0;
 }
 
 void world_shadow_hide(void)

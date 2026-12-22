@@ -8,7 +8,7 @@
 
 /* The window's cells lie in the lower half of the maps of layers 1 and 3, on both pages, twice over: for the window at
    the top of the screen and for the one at the bottom. */
-enum { TOP_ROW = PAGE_SIDE + 1, BOTTOM_ROW = PAGE_SIDE + 18, LINE_ROWS = 2 };
+enum { TOP_ROW = PAGE_ROWS + 1, BOTTOM_ROW = PAGE_ROWS + 18, LINE_ROWS = 2 };
 
 static void put_frame(TileMap *map, u32 first_row)
 {
@@ -35,7 +35,7 @@ static void FieldWindowTextCells(TileMap *map, u32 first_row, Cell cell)
 
             if (tile != DIALOG_NO_TILE) {
                 cell.tile = (u16)(DIALOG_FIRST_TILE + text_line * TILES_A_LINE + tile);
-                map_put(map, place % PAGE_SIDE, first_row + text_line * LINE_ROWS + place / PAGE_SIDE, cell);
+                map_put(map, place % SCREEN_COLUMNS, first_row + text_line * LINE_ROWS + place / SCREEN_COLUMNS, cell);
             }
         }
     }
@@ -63,7 +63,7 @@ void FieldWindowLoad(void)
 
         put_frame(frame, TOP_ROW);
         put_frame(frame, BOTTOM_ROW);
-        map_fill(text, 0, PAGE_SIDE, PAGE_SIDE, PAGE_SIDE, blank);
+        map_fill(text, 0, PAGE_ROWS, PAGE_COLUMNS, PAGE_MAP_ROWS - PAGE_ROWS, blank);
         FieldWindowTextCells(text, TOP_ROW, blank);
         FieldWindowTextCells(text, BOTTOM_ROW, blank);
     }

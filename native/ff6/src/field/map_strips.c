@@ -4,8 +4,9 @@
 u8 layer_layouts[MAP_LAYERS][LAYOUT_ROWS][LAYOUT_COLUMNS];
 LayerDrawing layer_drawings[MAP_LAYERS];
 
-/* A page holds 16 by 16 tiles and goes round. The view stands with 7 tiles before its middle and 8 after it. */
-enum { PAGE_TILES = 16, IN_PAGE = PAGE_TILES - 1, TILES_BEFORE = 7, TILES_AFTER = 8 };
+/* A page holds 16 rows of 128 tiles and goes round. The original's screen stands with 7 tiles before its middle and 8
+   after it. */
+enum { PAGE_TILES = PAGE_ROWS / 2, IN_PAGE = PAGE_TILES - 1, TILES_BEFORE = 7, TILES_AFTER = 8 };
 
 /* The four cells of the tile at a place of a layer: upper left, upper right, lower left, lower right. */
 void MapTileCells(unsigned layer, u8 column, u8 row, Cell cells[CORNERS])
@@ -23,17 +24,17 @@ void MapTileCells(unsigned layer, u8 column, u8 row, Cell cells[CORNERS])
 
 /*
  * @routine C0:249A MapLayer3BuildLine
- * WHAT IT DOES: Builds the 16 tiles in view of one row of a layer, as two lines of cells.
- * HOW: Each column of the map has its fixed place across the page.
+ * WHAT IT DOES: Builds one row of a layer's tiles, as two lines of cells.
+ * HOW: Each column of the map has its fixed place across the page. A layer narrower than the page is there several
+ * times, side by side, as it goes round.
  */
 void MapBuildTileRow(unsigned layer, u8 row, TileRow *built)
 {
-    for (int n = 0; n < PAGE_TILES; n++) {
-        u8 column = (u8)(map_layers[layer].middle.x - TILES_BEFORE + n) & map_last_column(layer);
-        unsigned to = (column & IN_PAGE) * 2u;
+    for (unsigned column = 0; column < PAGE_COLUMNS / 2; column++) {
+        unsigned to = column * 2;
         Cell cells[CORNERS];
 
-        MapTileCells(layer, column, row, cells);
+        MapTileCells(layer, (u8)column & map_last_column(layer), row, cells);
         built->lines[0][to] = cells[0];
         built->lines[0][to + 1] = cells[1];
         built->lines[1][to] = cells[2];
@@ -119,5 +120,5 @@ void MapBuildColumn(unsigned layer)
         drawing->column[to + 1][1] = cells[3];
     }
     drawing->column_page = map_layers[layer].page;
-    drawing->column_to = (u8)((column & IN_PAGE) * 2);
+    drawing->column_to = column;
 }

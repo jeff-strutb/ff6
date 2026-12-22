@@ -16,11 +16,12 @@ void ObjectDrawSpecial(const Object *object)
     unsigned tiles_across = special->large ? 4 : 2;
     s16 y = (s16)(object_dots_y(carrier) + special->shift_y - carrier->height - map_scroll_y(layer) - 1
                   - shake_objects - 8);
-    s16 x = (s16)(object_dots_x(carrier) + special->shift_x - map_scroll_x(layer) + 8);
+    s16 x = (s16)(object_dots_x(carrier) + special->shift_x - map_scroll_x(layer) + MIDDLE_LEFT
+                  + field_layer_slide(layer));
     unsigned picture = field_frame_count >> 2 >> object->clock.slowness & picture_masks[object->clock.way];
     Sprite *sprite, *unused;
 
-    if (x < -32 || x >= SCREEN_WIDTH || y < -32 || y >= 256 - 32) {
+    if (!field_view_shows(x, 32) || y < -32 || y >= 256 - 32) {
         return;
     }
     if (!SpriteTakePlaces(object->group, 1, &sprite, &unused)) {

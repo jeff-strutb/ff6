@@ -48,12 +48,12 @@ void WorldWindowsShow(const WindowTable *table)
     }
 }
 
-static void set_edge(WindowTable *table, unsigned window, EdgeSide side, unsigned line, u8 column)
+static void set_edge(WindowTable *table, unsigned window, EdgeSide side, unsigned line, int column)
 {
     if (line < SCREEN_LINES) {
         WindowEdges *edges = &table->line[line][window];
 
-        *(side == EDGE_LEFT ? &edges->left : &edges->right) = column;
+        *(side == EDGE_LEFT ? &edges->left : &edges->right) = (s16)column;
     }
 }
 
@@ -64,13 +64,13 @@ static void set_edge(WindowTable *table, unsigned window, EdgeSide side, unsigne
  * HOW: The line goes a dot at a time along its longer side and carries the shorter one over. Where it is wider than
  * high, a line of the screen gets the column at which the edge leaves it. The lower point's own line comes last.
  */
-void WorldWindowLineDraw(WindowTable *table, unsigned window, EdgeSide side, MapPlace top, MapPlace foot)
+void WorldWindowLineDraw(WindowTable *table, unsigned window, EdgeSide side, WindowPoint top, WindowPoint foot)
 {
     int step = top.x < foot.x ? 1 : -1;
     int across = top.x < foot.x ? foot.x - top.x : top.x - foot.x;
     int down = foot.y - top.y;
-    u8 shut = side == EDGE_LEFT ? 255 : 0;
-    u8 column = top.x;
+    int shut = side == EDGE_LEFT ? PICTURE_RIGHT : PICTURE_LEFT;
+    int column = top.x;
     unsigned line = top.y;
 
     if (down < across) {
@@ -83,7 +83,7 @@ void WorldWindowLineDraw(WindowTable *table, unsigned window, EdgeSide side, Map
                 set_edge(table, window, side, line, column);
                 line++;
             }
-            column = (u8)(column + step);
+            column += step;
         }
     } else {
         int rest = down / 2;
@@ -92,7 +92,7 @@ void WorldWindowLineDraw(WindowTable *table, unsigned window, EdgeSide side, Map
             rest -= across;
             if (rest < 0) {
                 rest += down;
-                column = (u8)(column + step);
+                column += step;
             }
             set_edge(table, window, side, line, column);
             line++;
@@ -100,10 +100,10 @@ void WorldWindowLineDraw(WindowTable *table, unsigned window, EdgeSide side, Map
     }
 
     set_edge(table, window, side, foot.y, foot.x);
-    for (line = 0; line < top.y; line++) {
+    for (line = 0; (int)line < top.y; line++) {
         set_edge(table, window, side, line, shut);
     }
-    for (line = foot.y + 1u; line < SCREEN_LINES; line++) {
+    for (line = (unsigned)foot.y + 1; line < SCREEN_LINES; line++) {
         set_edge(table, window, side, line, shut);
     }
 }
@@ -191,19 +191,19 @@ static void beam_moves(Beam *beam)
 static void beam_draws(Beam *beam)
 {
     enum { GROUND = SCREEN_LINES };
-    MapPlace top = { world_beam_end.x, world_beam_end.y };
-    u8 foot_x = (u8)(beam->foot_x >> 8);
-    u8 width;
+    WindowPoint top = { world_beam_end.x, world_beam_end.y };
+    int foot_x = beam->foot_x >> 8;
+    int width;
 
     beam->chance++;
     width = random_table[beam->chance] & 3;
     if (width == 3) {
         width = 0;
     }
-    WorldWindowLineDraw(&beam_windows, 0, EDGE_LEFT, (MapPlace){ (u8)(top.x - width), top.y },
-                        (MapPlace){ (u8)(foot_x - width - 1), GROUND });
-    WorldWindowLineDraw(&beam_windows, 0, EDGE_RIGHT, (MapPlace){ (u8)(top.x + width), top.y },
-                        (MapPlace){ (u8)(foot_x + width + 1), GROUND });
+    WorldWindowLineDraw(&beam_windows, 0, EDGE_LEFT, (WindowPoint){ top.x - width, top.y },
+                        (WindowPoint){ foot_x - width - 1, GROUND });
+    WorldWindowLineDraw(&beam_windows, 0, EDGE_RIGHT, (WindowPoint){ top.x + width, top.y },
+                        (WindowPoint){ foot_x + width + 1, GROUND });
     WorldWindowsShow(&beam_windows);
 }
 

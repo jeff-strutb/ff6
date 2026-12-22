@@ -34,11 +34,12 @@ void FieldScreenOn(void)
 /*
  * @routine C0:0592 FieldSetScreen
  * WHAT IT DOES: Sets the picture up for a map, with the screen off: three layers, the third in front, sprites of 16 and
- * of 32 dots, 8 dots cut off at each side, and no colour mathematics there nor out of the light.
+ * of 32 dots, what is not to be seen cut off at each side, and no colour mathematics there nor out of the light.
  */
 void FieldSetScreen(void)
 {
     picture_reset();
+    picture.wide = true;
     picture.mode = 1;
     picture.layer_3_front = true;
     picture.layer[LAYER_1].tiles = &field_map_tiles;
@@ -51,8 +52,8 @@ void FieldSetScreen(void)
     picture.sprite_small = 16;
     picture.sprite_large = 32;
 
-    picture.window[0] = (nshvc_window){ .left = 8, .right = SCREEN_WIDTH - 9 };
-    picture.window[1] = (nshvc_window){ .left = 0, .right = SCREEN_WIDTH - 1 };
+    picture.window[0] = (nshvc_window){ .left = MIDDLE_LEFT, .right = MIDDLE_RIGHT };   /* by line: field_cuts */
+    picture.window[1] = (nshvc_window){ .left = PICTURE_LEFT, .right = PICTURE_RIGHT };
     FieldLightWindows();
     picture.window_main = SHOW_1 | SHOW_2 | SHOW_3 | SHOW_SPRITES;
     picture.math_with_sub = true;

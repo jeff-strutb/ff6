@@ -9,7 +9,7 @@ typedef enum { LEFT_EDGES, RIGHT_EDGES } Side;
  * @routine C2:DC19 BattleGfxTriangleRightEdges
  * WHAT IT DOES: Follows one side of the triangle downwards and writes its columns as left or right edges.
  * HOW: The way across is added to a rest for each line; as often as the way down goes into the rest the column moves
- * by one. What is off the screen is cut off at its edge. A side that is level has no lines.
+ * by one. What is off the picture is cut off when the lines are shown. A side that is level has no lines.
  */
 static void follow_side(TriangleCorner from, TriangleCorner to, Side side)
 {
@@ -19,19 +19,15 @@ static void follow_side(TriangleCorner from, TriangleCorner to, Side side)
     int rest = way.length_x;
 
     for (int n = 0; n < way.length_y; n++) {
-        int edge;
-
         while (rest >= way.length_y) {
             rest -= way.length_y;
             column += way.way_x;
         }
         rest += way.length_x;
-        edge = column < WINDOW_LEFTMOST ? WINDOW_LEFTMOST : column;
-        edge = edge > WINDOW_RIGHTMOST ? WINDOW_RIGHTMOST : edge;
         if (side == LEFT_EDGES) {
-            window_shape[line + n].left = (u8)edge;
+            window_shape[line + n].left = (s16)column;
         } else {
-            window_shape[line + n].right = (u8)edge;
+            window_shape[line + n].right = (s16)column;
         }
     }
 }

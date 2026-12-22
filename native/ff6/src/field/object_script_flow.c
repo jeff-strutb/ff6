@@ -85,6 +85,7 @@ Object *ObjectCmdPutAt(Object *object)
 
     object_leave_tile(object);
     object_put(object, tile);
+    object->placed_by_script = true;
     settle(object);
     object->script += 3;
     return NULL;

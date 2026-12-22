@@ -146,14 +146,23 @@ static void show_scrolls(void)
             RowKind kind = row_kind(line);
             int tile_dots = kind == ROW_OF_PICTURE && big[layer] ? BIG_TILE : TILE;
 
+            int first_row = kind == ROW_OF_PICTURE ? PICTURE_ROWS : WINDOW_ROWS;
+
             tile_size[line] = tile_dots;
             x[line] = scroll.x;
-            y[line] = scroll_in_rows(line, scroll.y, kind == ROW_OF_PICTURE ? PICTURE_ROWS : WINDOW_ROWS, tile_dots);
+            if (kind == ROW_OF_PICTURE && view.margin != 0) {
+                first_row = wide_layer_part((unsigned)layer, &x[line]);
+            }
+            y[line] = scroll_in_rows(line, scroll.y, first_row, tile_dots);
             if (layer == LAYER_1 && kind == ROW_OF_REELS) {
                 x[line] = REEL_COLUMNS * TILE;
             }
             if (layer == LAYER_2 && kind == ROW_OF_PICTURE && next_background_above && scroll.y + line + 1 < 0) {
-                x[line] = scroll.x + NEXT_GROUND_COLUMN * TILE;
+                if (view.margin != 0) {
+                    y[line] = scroll_in_rows(line, scroll.y, wide_next_ground_part(), tile_dots);
+                } else {
+                    x[line] = scroll.x + NEXT_GROUND_COLUMN * TILE;
+                }
             }
         }
     }
@@ -181,9 +190,15 @@ static void show_plane(void)
     picture.mode7.flip_y = false;
 }
 
-/* Layer 1's map: its own, or one put together with the background's rows. */
-static void show_layer_1_map(void)
+/* The layers' maps. Layer 1 has its own, or one put together with the background's rows. */
+static void show_maps(void)
 {
+    if (view.margin != 0) {
+        wide_layers_make();
+        return;
+    }
+    picture.layer[LAYER_2].map = &battle_map_2;
+    picture.layer[LAYER_3].map = &battle_map_3;
     if (!layer_1_shows_ground) {
         picture.layer[LAYER_1].map = &battle_map_1;
         return;
@@ -239,6 +254,25 @@ static void show_modes_and_layers(void)
     }
 }
 
+/* A window's edges in the picture. Of the original's screen 8 dots at each side are never seen; a window that is open
+   from there to there is open all across a wide picture's rows. */
+static LineEdges edges_in_picture(LineEdges edges, int line)
+{
+    if (line >= BATTLE_PICTURE_LINES) {
+        return edges;
+    }
+    if (view.margin == 0) {
+        return (LineEdges){
+            .left = edges.left < WINDOW_LEFTMOST ? WINDOW_LEFTMOST : edges.left,
+            .right = edges.right > WINDOW_RIGHTMOST ? WINDOW_RIGHTMOST : edges.right
+        };
+    }
+    if (edges.left <= WINDOW_LEFTMOST && edges.right >= WINDOW_RIGHTMOST) {
+        return (LineEdges){ PICTURE_LEFT, PICTURE_RIGHT };
+    }
+    return edges;
+}
+
 /* The windows. All layers are seen inside the menu's window only, those in windowed_layers inside the effect's
    instead. */
 static void show_windows(void)
@@ -250,8 +284,8 @@ static void show_windows(void)
     s32 *effect_right = picture_lines(NSHVC_LINE_WIN2_RIGHT);
 
     for (int line = 0; line < SCREEN_LINES; line++) {
-        LineEdges menu = line_effects_on ? window_lines[line].menu : EDGES_OPEN;
-        LineEdges effect = line_effects_on ? window_lines[line].effect : EDGES_SHUT;
+        LineEdges menu = edges_in_picture(line_effects_on ? window_lines[line].menu : EDGES_OPEN, line);
+        LineEdges effect = edges_in_picture(line_effects_on ? window_lines[line].effect : EDGES_SHUT, line);
 
         menu_left[line] = menu.left;
         menu_right[line] = menu.right;
@@ -310,7 +344,7 @@ static void show_blends(void)
 void BattleGfxShowLines(void)
 {
     BattleGfxUpdateScrollTables();
-    show_layer_1_map();
+    show_maps();
     show_modes_and_layers();
     show_scrolls();
     show_plane();

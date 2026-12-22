@@ -183,6 +183,8 @@ typedef struct LinePart {
     u8 line;                            /* line inside the part, 0 its first; the map's from 0 to 207 */
 } LinePart;
 LinePart field_line_part(unsigned line);
+/* The same at the sides of a wide picture, past the window or the text: the map goes on there. */
+LinePart field_line_part_beside(unsigned line);
 
 void FieldScreenTablesInit(void);       /* the whole screen is the map's again */
 void FieldScreenSplitForText(void);     /* FLAG_TEXT_BELOW */
@@ -201,9 +203,10 @@ typedef struct Lamp {
 } Lamp;
 extern Lamp field_lamp;
 
-/* The light's first and last column on each line of the map; first past last for none. The main program draws it, the
+/* The light's first and last column on each line of the map, on the game's own screen (field_slide), which it may leave
+   on either side; first past last for none. The main program draws it, the
    frame work shows it. */
-typedef struct LightEdge { u8 left, right; } LightEdge;
+typedef struct LightEdge { s16 left, right; } LightEdge;
 extern LightEdge light_edges[MAP_LINES];
 
 void field_lights_forget(void);         /* at power on */

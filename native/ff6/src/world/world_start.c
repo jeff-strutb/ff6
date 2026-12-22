@@ -9,8 +9,6 @@ WorldLines world_lines;
 static void clear_ground_variables(void)
 {
     world_view_mode = VIEW_NONE;
-    world_gone_x = 0;
-    world_gone_y = 0;
     world_centre_screen_x = 0;
     world_party_place_x = 0;
     world_party_place_y = 0;
@@ -27,16 +25,16 @@ static void clear_ground_variables(void)
  * @routine EE:8FAF WorldClearRegisters
  * WHAT IT DOES: Puts the picture in the state every view of the world map starts from, without pictures of the party
  * and its like, and clears the world map's variables unless the party only comes back from a battle.
- * HOW: The turned layer, the sky as layer 2, and the sprites, all cut off 8 dots from each side; the sprites are on the
- * other screen too, which is added to the ground, the sky and the backdrop.
+ * HOW: The turned layer, the sky as layer 2, and the sprites, all cut off at the sides by the first window; the sprites
+ * are on the other screen too, which is added to the ground, the sky and the backdrop.
  */
 void WorldClearRegisters(bool goes_on)
 {
-    enum { CUT_OFF = 8 };
     static const u8 cut_by_window[] = { LAYER_1, LAYER_2, LAYER_SPRITES, LAYER_BACKDROP };
 
     system_frame_work(NULL);
     picture_reset();
+    picture.wide = true;
     picture.mode = 7;
     picture.mode7.tiles = &world_ground_tiles;
     picture.mode7.map = &world_ground_map;
@@ -46,7 +44,6 @@ void WorldClearRegisters(bool goes_on)
     picture.main = SHOW_1 | SHOW_2 | SHOW_SPRITES;
     picture.sub = SHOW_SPRITES;
 
-    picture.window[0] = (nshvc_window){ CUT_OFF, SCREEN_WIDTH - 1 - CUT_OFF };
     for (unsigned i = 0; i < COUNT(cut_by_window); i++) {
         picture.window_use[cut_by_window[i]] = NSHVC_WIN1 | NSHVC_WIN1_INVERT;
     }

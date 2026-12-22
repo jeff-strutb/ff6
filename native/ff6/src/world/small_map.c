@@ -1,8 +1,19 @@
-/* The small map in the lower right corner: 16 large sprites and the marks on it. */
+/* The small map in the lower right corner of the picture: 16 large sprites and the marks on it. */
 #include "world/world_flight.h"
 #include "world/world_ground.h"
 
-enum { LEFT = 0xB0, TOP = 0x9C, SIDE = 4, PIECES = SIDE * SIDE, PIECE_DOTS = 16, COLOURS = 5, FIRST_TILE = 0x100 };
+enum { FROM_RIGHT = 0x4F, TOP = 0x9C, SIDE = 4, PIECES = SIDE * SIDE, PIECE_DOTS = 16 };
+enum { COLOURS = 5, FIRST_TILE = 0x100 };
+
+static int left_side(void)
+{
+    return picture_last_column() - FROM_RIGHT;
+}
+
+static s16 piece_x(unsigned piece)
+{
+    return (s16)(left_side() + (int)(piece % SIDE) * PIECE_DOTS);
+}
 
 /*
  * @routine EE:412D WorldSmallMapShow
@@ -16,7 +27,7 @@ void WorldSmallMapShow(void)
     for (unsigned i = 0; i < PIECES; i++) {
         Sprite *piece = &world_sprites[WORLD_SPRITE_SMALL_MAP + i];
 
-        piece->x = (s16)(LEFT + i % SIDE * PIECE_DOTS);
+        piece->x = piece_x(i);
         piece->y = (s16)(TOP + i / SIDE * PIECE_DOTS);
         piece->tile = (u16)(FIRST_TILE + i % PIECES_A_TILE_ROW * TILES_ACROSS + i / PIECES_A_TILE_ROW * TWO_TILE_ROWS);
         piece->palette = COLOURS;
@@ -62,10 +73,13 @@ static void put_mark(unsigned mark, int x, int y, u16 tile)
 void WorldSmallMapMarks(void)
 {
     enum { WORLD_DOTS_A_DOT = 64, PLACE_TILE = 0x180, WAY_TILE = 0x182, STEPS_OFF = 64 };
-    int x = LEFT - 1 + world_place_dot_x() / WORLD_DOTS_A_DOT;
+    int x = left_side() - 1 + world_place_dot_x() / WORLD_DOTS_A_DOT;
     int y = TOP - 1 + world_place_dot_y() / WORLD_DOTS_A_DOT;
     WorldWay way;
 
+    for (unsigned i = 0; i < PIECES; i++) {     /* the window may have changed */
+        world_sprites[WORLD_SPRITE_SMALL_MAP + i].x = piece_x(i);
+    }
     put_mark(0, x, y, PLACE_TILE);
     if (world_view_mode == VIEW_ON_FOOT) {
         return;

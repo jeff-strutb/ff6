@@ -13,9 +13,18 @@ static void show_leader(void)
     FieldDoorLeaderPicture(world_leader_pose, &world_sprite_tiles, WORLD_LEADER_TILE);
 }
 
+/* The sprites; and all of a wide picture is shown, but of the original's screen all but 8 dots at each side. */
 static void show_sprites(void)
 {
+    enum { CUT_OFF = 8 };
+
+    picture.window[0] = (nshvc_window){ CUT_OFF, SCREEN_WIDTH - 1 - CUT_OFF };
+    if (view.margin != 0) {
+        picture.window[0] = (nshvc_window){ PICTURE_LEFT, PICTURE_RIGHT };
+    }
     memcpy(picture.sprites, world_sprites, sizeof picture.sprites);
+    picture.side_sprites = world_side_haze;
+    picture.side_sprite_count = world_side_haze_count;
 }
 
 /* The turned layer with the dot (x, y) of the map at the place of the screen where the view's centre lies, and turned
@@ -63,7 +72,7 @@ void WorldVehicleVblank(void)
 {
     MenuDoorPlayTime();
     show_leader();
-    ground_strip_lay();
+    ground_lay_seen();
     show_vehicle_view();
     show_sprites();
     show_brightness();
@@ -79,7 +88,7 @@ void WorldWalkVblank(void)
     show_walking_view();
     if (!world_requests.battle_met) {
         show_leader();
-        ground_strip_lay();
+        ground_lay_seen();
         show_sprites();
         show_brightness();
     }

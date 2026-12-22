@@ -110,6 +110,7 @@ typedef struct Object {
     ObjectClock clock;
     u16 map;                            /* $088D: map it is on */
     u8 tile_slot;                       /* $088F: number of its place among the sprites' tiles */
+    bool placed_by_script;              /* a script showed it or put it where it is, and it has not moved since */
 } Object;
 
 extern Object objects[OBJECTS];         /* $0867 on */

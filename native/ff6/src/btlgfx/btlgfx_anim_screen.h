@@ -48,6 +48,13 @@ extern u8 plane_spin_scale;             /* $E9F0: of the spinning picture: 255 t
 
 extern bool member_arrow_hidden;        /* $62BE: no arrow over the member at the menu (targets draws it) */
 
+/* ==== a wide picture's sides (wide_layers.c) ==== */
+
+void wide_layers_make(void);            /* the three layers' maps for this frame, in place of the battle's own */
+/* In which row of them a line of the picture finds its layer, and its scroll across there. */
+int wide_layer_part(unsigned layer, s32 *scroll_x);
+int wide_next_ground_part(void);        /* and the next background, while it comes in from above */
+
 /* ==== chance ==== */
 
 extern u8 display_random_next;          /* $72: place in random_table for BattleGfxRandom (party) */
@@ -281,7 +288,7 @@ extern s16 swirl_wave[SWIRL_LINES];     /* $44F5 */
    the screen can from any middle. */
 enum { SHAPE_LINES = 512, SHAPE_MIDDLE = 256, WINDOW_LEFTMOST = 8, WINDOW_RIGHTMOST = 247 };
 extern LineEdges window_shape[SHAPE_LINES];     /* $961F */
-static const LineEdges EDGES_SHUT = { 0xFF, 0 };
+static const LineEdges EDGES_SHUT = { PICTURE_RIGHT, PICTURE_LEFT };
 static const LineEdges EDGES_OPEN = { WINDOW_LEFTMOST, WINDOW_RIGHTMOST };
 void BattleGfxShutWindowLines(void);    /* the shape empty */
 void BattleGfxPlaceWindowShape(void);   /* into window_lines_clean, its middle on line round_window.middle_y */

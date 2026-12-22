@@ -1,0 +1,238 @@
+/* wide_layers.c: what the battle's layers show beside the original's screen, in the picture's rows.
+ *
+ * The background goes on at both sides: over again where its two ends fit together, and else as in a mirror, so that no
+ * edge is seen. The layers for animations are 512 dots round in large tiles and 256 in small ones. What lies there
+ * beside the screen was never seen; here a picture in small tiles is shown once, one that fills the screen goes on at
+ * the sides, and a layer that was moved out of sight stays out of sight.
+ *
+ * The layers get maps of their own for it, made from the battle's in each frame. They are 64 cells wide as those are.
+ */
+#include <string.h>
+
+#include "btlgfx/btlgfx_anim_screen.h"
+#include "btlgfx/btlgfx_enemies.h"
+
+enum { MAP_COLUMNS = 64, HALF = 32, QUARTER = 16, PART_ROWS = 32, MAP_ROWS = 128 };
+
+/* The four parts of each map, 32 rows each. The windows' is where the battle's own maps have it. */
+enum { AS_IT_IS = 0, WINDOWS = WINDOW_ROWS, FOR_SIDES = 64, EMPTY_PART = 96, NEXT_GROUND = 64 };
+
+static TileMap wide_maps[3] = { MAP(MAP_COLUMNS, MAP_ROWS), MAP(MAP_COLUMNS, MAP_ROWS), MAP(MAP_COLUMNS, MAP_ROWS) };
+
+/* How each of the two animation layers is shown in this frame. */
+typedef struct WideLayer {
+    bool big_tiles;
+    bool empty[2];                      /* of the halves of a layer in large tiles, each as wide as the screen */
+    int fills;                          /* the half that fills the screen while the other is empty; -1 for none */
+} WideLayer;
+static WideLayer wide_layers[3];
+
+static void put_row(TileMap *map, u32 row, const Cell *cells)
+{
+    Cell *to = map_at(map, 0, row);
+
+    if (memcmp(to, cells, MAP_COLUMNS * sizeof *cells) != 0) {
+        memcpy(to, cells, MAP_COLUMNS * sizeof *cells);
+        map_changed(map, row, 1);
+    }
+}
+
+static void put_windows(TileMap *map, TileMap *from)
+{
+    for (u32 row = 0; row < PART_ROWS; row++) {
+        put_row(map, WINDOWS + row, map_at(from, 0, WINDOW_ROWS + row));
+    }
+}
+
+/* ---- the background ---- */
+
+/* Whether a background's right end goes on in its left one. The others would show a seam. */
+static bool goes_round(u8 background)
+{
+    static const u8 numbers[] = {
+        2, 7, 11, 12, 14, 15, 16, 21, 22, 23, 24, 26, 27, 28, 29, 31, 33, 35, 36, 37, 40, 44, 45, 46, 47, 53, 54, 55
+    };
+
+    return memchr(numbers, background, sizeof numbers) != NULL;
+}
+
+/* A row of a background, and beside it the same once more or its mirror image. */
+static void put_ground_row(u32 row, const Cell *from, bool round)
+{
+    Cell cells[MAP_COLUMNS];
+
+    memcpy(cells, from, HALF * sizeof *cells);
+    for (unsigned column = 0; column < HALF; column++) {
+        cells[HALF + column] = from[round ? column : HALF - 1 - column];
+        if (!round) {
+            cells[HALF + column].hflip = !cells[HALF + column].hflip;
+        }
+    }
+    put_row(&wide_maps[LAYER_2], row, cells);
+}
+
+static void make_ground(void)
+{
+    bool round = goes_round(ground_loaded), next_round = goes_round(next_ground_loaded);
+
+    for (u32 row = 0; row < PART_ROWS; row++) {
+        put_ground_row(AS_IT_IS + row, map_at(&battle_map_2, 0, PICTURE_ROWS + row), round);
+        if (next_background_above) {
+            const Cell *next = map_at(&battle_map_2, NEXT_GROUND_COLUMN, PICTURE_ROWS + row);
+
+            put_ground_row(NEXT_GROUND + row, next, next_round);
+        }
+    }
+    put_windows(&wide_maps[LAYER_2], &battle_map_2);
+}
+
+/* ---- the layers for animations ---- */
+
+static bool tile_blank(TileSet *tiles, u32 number)
+{
+    static const Tile blank;
+
+    return number >= tiles->count || memcmp(tile_at(tiles, number), &blank, sizeof blank) == 0;
+}
+
+/* Whether a cell in large tiles shows nothing: it has the next tile too, and the two a row further down. */
+static bool cell_blank(TileSet *tiles, Cell cell)
+{
+    enum { TILES_IN_ROW = 16 };
+    u32 tile = cell.tile;
+
+    return tile == (tiles == picture.layer[LAYER_3].tiles ? EMPTY_LETTER : TILE_EMPTY)
+           || (tile_blank(tiles, tile) && tile_blank(tiles, tile + 1) && tile_blank(tiles, tile + TILES_IN_ROW)
+               && tile_blank(tiles, tile + TILES_IN_ROW + 1));
+}
+
+/* Looks through one half of a layer in large tiles. It fills the screen if there is something in many rows of its
+   first column and of its last. */
+static void look_at_half(TileMap *map, TileSet *tiles, unsigned half, bool *empty, bool *fills)
+{
+    enum { MANY = 5 };
+    unsigned in_first = 0, in_last = 0;
+
+    *empty = true;
+    for (u32 row = 0; row < PART_ROWS; row++) {
+        const Cell *cells = map_at(map, half * QUARTER, PICTURE_ROWS + row);
+
+        for (unsigned column = 0; column < QUARTER; column++) {
+            if (!cell_blank(tiles, cells[column])) {
+                *empty = false;
+                in_first += column == 0;
+                in_last += column == QUARTER - 1;
+            }
+        }
+    }
+    *fills = in_first >= MANY && in_last >= MANY;
+}
+
+static void make_animation_layer(unsigned layer, TileMap *from, bool big_tiles, u16 empty_tile)
+{
+    WideLayer *wide = &wide_layers[layer];
+    TileMap *map = &wide_maps[layer];
+    Cell nothing[MAP_COLUMNS];
+    bool fills[2] = { false, false };
+
+    for (unsigned column = 0; column < MAP_COLUMNS; column++) {
+        nothing[column] = (Cell){ .tile = empty_tile };
+    }
+    *wide = (WideLayer){ .big_tiles = big_tiles, .fills = -1 };
+    if (big_tiles) {
+        for (unsigned half = 0; half < 2; half++) {
+            look_at_half(from, picture.layer[layer].tiles, half, &wide->empty[half], &fills[half]);
+        }
+        for (int half = 0; half < 2; half++) {
+            if (fills[half] && wide->empty[1 - half]) {
+                wide->fills = half;
+            }
+        }
+    }
+    for (u32 row = 0; row < PART_ROWS; row++) {
+        const Cell *own = map_at(from, 0, PICTURE_ROWS + row);
+        Cell cells[MAP_COLUMNS];
+
+        put_row(map, AS_IT_IS + row, own);
+        memcpy(cells, nothing, sizeof cells);
+        if (!big_tiles) {               /* the picture once, and an empty half */
+            memcpy(cells, own, HALF * sizeof *cells);
+        } else if (wide->fills >= 0) {  /* the half that fills the screen, over and over */
+            for (unsigned at = 0; at < MAP_COLUMNS; at += QUARTER) {
+                memcpy(&cells[at], &own[wide->fills * QUARTER], QUARTER * sizeof *cells);
+            }
+        }
+        put_row(map, FOR_SIDES + row, cells);
+        put_row(map, EMPTY_PART + row, nothing);
+    }
+    put_windows(map, from);
+}
+
+/* The background once more on layer 1, for ripples over it. */
+static void make_ground_on_layer_1(void)
+{
+    wide_layers[LAYER_1] = (WideLayer){ .fills = -1 };
+    for (u32 row = 0; row < PART_ROWS; row++) {
+        const Cell *ground = map_at(&wide_maps[LAYER_2], 0, AS_IT_IS + row);
+
+        put_row(&wide_maps[LAYER_1], AS_IT_IS + row, ground);
+        put_row(&wide_maps[LAYER_1], FOR_SIDES + row, ground);
+    }
+    put_windows(&wide_maps[LAYER_1], &battle_map_1);
+}
+
+void wide_layers_make(void)
+{
+    make_ground();
+    if (layer_1_shows_ground) {
+        make_ground_on_layer_1();
+    } else {
+        make_animation_layer(LAYER_1, &battle_map_1, battle_look.big_tiles_1, TILE_EMPTY);
+    }
+    make_animation_layer(LAYER_3, &battle_map_3, battle_look.big_tiles_3, EMPTY_LETTER);
+    for (unsigned layer = LAYER_1; layer <= LAYER_3; layer++) {
+        picture.layer[layer].map = &wide_maps[layer];
+    }
+}
+
+/* A scroll as the distance from the nearest place where the layer begins anew. */
+static int from_beginning(int scroll, int round)
+{
+    int past = ((scroll + round / 2) % round + round) % round;
+
+    return past - round / 2;
+}
+
+int wide_layer_part(unsigned layer, s32 *scroll_x)
+{
+    enum { NEAR = 24, SCREEN = 256 };   /* waves and shaking move a layer no further than that */
+    const WideLayer *wide = &wide_layers[layer];
+    int past = from_beginning(*scroll_x, SCREEN);
+    unsigned half = (unsigned)((*scroll_x - past) / SCREEN) & 1;
+
+    if (layer == LAYER_2) {
+        return AS_IT_IS;
+    }
+    if (past < -NEAR || past > NEAR) {
+        return AS_IT_IS;
+    }
+    if (!wide->big_tiles) {
+        if (layer != LAYER_1 || !layer_1_shows_ground) {
+            *scroll_x = past;
+        }
+        return FOR_SIDES;
+    }
+    if (past == 0 && wide->empty[half]) {
+        return EMPTY_PART;
+    }
+    if (wide->fills == (int)half) {
+        *scroll_x = past;
+        return FOR_SIDES;
+    }
+    return AS_IT_IS;
+}
+
+int wide_next_ground_part(void)
+{
+    return NEXT_GROUND;
+}

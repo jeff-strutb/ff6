@@ -89,6 +89,7 @@ extern u8 battle_background_shown;      /* $ECB8: a number of battle_backgrounds
    show what lies 256 dots to the right and 256 further down in battle_map_2: anim_screen sees to it as it gives the
    lines to the picture. Else the picture's 32 rows go round. */
 extern bool next_background_above;      /* $8972 */
+extern u8 ground_loaded, next_ground_loaded;    /* the backgrounds whose cells are in the map's left half and right */
 
 void BattleGfxLoadBackground(void);     /* battle_background_shown, at once, while the screen is off */
 Flow BattleGfxChangeBackground(u8 background);  /* fades it out and another in */

@@ -34,23 +34,26 @@ typedef struct Ray {
     u16 top_x, top_y, foot_x;
     u16 foot_width;
     u16 top_height;                     /* how far below the left edge's upper end the right one's is */
+    s32 beside;                         /* how far right of its place it still is, coming in at a wide picture's side */
 } Ray;
 
 static void ray_draws(Ray *ray)
 {
     enum { GROUND = 0xDF, SWEEP = 0x0FF0, SWEEP_END = 0x2000 };
-    MapPlace top, foot;
+    WindowPoint top, foot;
 
-    if (ray->top_x - SWEEP >= SWEEP_END) {
+    if (ray->beside > 0) {
+        ray->beside = ray->beside > SWEEP ? ray->beside - SWEEP : 0;
+    } else if (ray->top_x - SWEEP >= SWEEP_END) {
         ray->top_x -= SWEEP;
         ray->top_y -= 0x0A00;
         ray->foot_x -= 0x0C80;
     }
-    top = (MapPlace){ (u8)(ray->top_x >> 8), (u8)(ray->top_y >> 8) };
-    foot = (MapPlace){ (u8)(ray->foot_x >> 8), GROUND };
+    top = (WindowPoint){ (ray->top_x + ray->beside) >> 8, ray->top_y >> 8 };
+    foot = (WindowPoint){ (ray->foot_x + ray->beside) >> 8, GROUND };
     WorldWindowLineDraw(&light_windows, 0, EDGE_LEFT, top, foot);
-    top.y = (u8)(top.y + (ray->top_height >> 8));
-    foot.x = (u8)(foot.x + (ray->foot_width >> 8));
+    top.y += ray->top_height >> 8;
+    foot.x += ray->foot_width >> 8;
     WorldWindowLineDraw(&light_windows, 0, EDGE_RIGHT, top, foot);
     WorldWindowsShow(&light_windows);
 }
@@ -120,7 +123,8 @@ Flow WorldSceneRayAndBlasts(void)
             WorldWindowsFill(&light_windows, NO_WINDOW);
             WorldWindowsShow(&light_windows);
             show_ground_with_windows(world_light(16, 16, 16));
-            k->ray = (Ray){ .top_x = 0xFF00, .top_y = 0xC000, .foot_x = 0xF800, .foot_width = 0x0400 };
+            k->ray = (Ray){ .top_x = 0xFF00, .top_y = 0xC000, .foot_x = 0xF800, .foot_width = 0x0400,
+                            .beside = view.margin * 256 };
             step->at = RAY;
             return flow_wait();
         case RAY:

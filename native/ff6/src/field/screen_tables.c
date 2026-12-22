@@ -41,6 +41,20 @@ static unsigned window_begins(unsigned step)
     return (message_window.first_row - 1 + WINDOW_STEPS - step) * BAND_LINES;
 }
 
+LinePart field_line_part_beside(unsigned line)
+{
+    unsigned map_line;
+
+    if (line < MAP_FIRST_LINE || line >= MAP_FIRST_LINE + MAP_LINES) {
+        return (LinePart){ PART_BLACK, 0 };
+    }
+    map_line = line - MAP_FIRST_LINE;
+    if (text_below && map_line >= SHORT_MAP_LINES) {
+        return (LinePart){ PART_TEXT_BELOW, (u8)(map_line - SHORT_MAP_LINES) };
+    }
+    return (LinePart){ PART_MAP, (u8)map_line };
+}
+
 /* What a line of the screen shows. The dialogue lies over a map's name, and both over the rest. */
 LinePart field_line_part(unsigned line)
 {

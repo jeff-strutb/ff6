@@ -5,19 +5,13 @@
 LineEdges window_shape[SHAPE_LINES];
 RoundWindow round_window;
 
-/* A line of the shape, `half` wide to both sides of the column `middle`. What is off the screen is cut off, and a
-   line that is off it altogether is shut. */
+/* A line of the shape, `half` wide to both sides of the column `middle`. What is off the picture is cut off when the
+   lines are shown. */
 void window_shape_line(int line, int middle, int half)
 {
-    int left = middle - half;
-    int right = middle + half;
-
-    if (line < 0 || line >= SHAPE_LINES) {
-        return;
+    if (line >= 0 && line < SHAPE_LINES) {
+        window_shape[line] = (LineEdges){ (s16)(middle - half), (s16)(middle + half) };
     }
-    left = left < WINDOW_LEFTMOST ? WINDOW_LEFTMOST : left;
-    right = right > WINDOW_RIGHTMOST ? WINDOW_RIGHTMOST : right;
-    window_shape[line] = left > right ? EDGES_SHUT : (LineEdges){ (u8)left, (u8)right };
 }
 
 /* The same line above and below the middle, `out` lines from it. */

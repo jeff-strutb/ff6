@@ -58,4 +58,5 @@ void WorldPicturesDrawMap(void)
 void WorldPicturesDrawCut(void)
 {
     draw_list(WORLD_PICTURES, SPRITES);
+    world_side_haze_count = 0;
 }

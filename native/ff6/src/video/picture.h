@@ -6,9 +6,14 @@
  *
  * It all stays as it was set until it is changed or picture_reset().
  *
+ * Columns: 0 to 255 are the game's own screen, in the middle of the picture. A wide window has columns on both sides of
+ * it (view.h), black unless `picture.wide` says that this screen has something to show there. Layers, sprites and
+ * windows all count from the same column 0, so whoever shows a wide picture sees to it that they hold what belongs
+ * there.
+ *
  * Rows: scrolls and the sprites' places are given just as the game has them. Row 0 of the screen shows a layer's row
- * scroll_y + 1, which the engine sees to for every layer and for Mode 7's plane; a sprite's y is the row its top is in. Nobody
- * adds or takes away a row for it.
+ * scroll_y + 1, which the engine sees to for every layer and for Mode 7's plane; a sprite's y is the row its top is in.
+ * Nobody adds or takes away a row for it.
  *
  * Tile sets and maps are the game's own arrays. A routine writes to them and
  * says what it changed; the engine's copy follows when the picture is drawn. Each
@@ -20,6 +25,7 @@
 
 #include "nshvc/nshvc.h"
 #include "system/types.h"
+#include "video/view.h"
 
 enum { SCREEN_WIDTH = 256, SCREEN_LINES = 224, SCREEN_COLUMNS = 32 };
 
@@ -65,7 +71,7 @@ void map_fill(TileMap *map, u32 x, u32 y, u32 width, u32 height, Cell cell);
 
 typedef struct Sprite {
     s16 x, y;                           /* top left on the screen; out of it is not shown */
-    u16 tile;                           /* in picture.sprite_tiles; a large one goes on by 16 tiles a row, inside its block of 256 */
+    u16 tile;                           /* in picture.sprite_tiles; a large one: 16 tiles a row, in its block of 256 */
     u8 palette;                         /* 0 to 7 */
     u8 priority;                        /* 0 to 3 */
     bool hflip, vflip;
@@ -88,16 +94,17 @@ typedef struct Layer {
     bool big_tiles;                     /* 16 by 16 */
     s16 scroll_x, scroll_y;
     u8 mosaic;                          /* blocks of so many dots, 0 or 1 for none */
-    bool by_column;                     /* mode 2, layers 1 and 2: each column of 8 dots has its own scroll down, below */
-    s16 column_scroll_y[SCREEN_COLUMNS];    /* in place of scroll_y, from the screen's second column on; the first keeps
-                                               scroll_y */
+    bool by_column;                     /* mode 2, layers 1 and 2: each column of 8 dots has its own scroll down */
+    s16 column_scroll_y[SCREEN_COLUMNS];    /* in place of scroll_y, from the screen's second column on */
+    s16 (*side_scroll_y)(int column);   /* the same for the columns before those, -1 the screen's first, and for those
+                                           after them; NULL: scroll_y */
 } Layer;
 
-/* The turned layer. It is layer 1 on every line in mode 7, be that the picture's mode or the line's own (NSHVC_LINE_MODE);
-   on the others layer 1 is what layer[LAYER_1] says, nothing when that has no tiles. */
+/* The turned layer. It is layer 1 on every line in mode 7, be that the picture's mode or the line's own
+   (NSHVC_LINE_MODE); on the others layer 1 is what layer[LAYER_1] says, nothing when that has no tiles. */
 typedef struct Mode7 {
     TileSet *tiles;                     /* 256 tiles of 256 colours */
-    TileMap *map;                       /* 128 by 128 */
+    TileMap *map;                       /* 128 by 128, or a larger square whose side is a power of two */
     s16 a, b, c, d;                     /* the matrix, 8.8 */
     s16 centre_x, centre_y, scroll_x, scroll_y;
     u8 outside;                         /* 0 repeats, 1 see-through, 2 tile 0 */
@@ -110,6 +117,8 @@ typedef struct Picture {
     u8 brightness;                      /* 0 to 15 */
     bool off;                           /* the screen is black */
 
+    bool wide;                          /* the columns beside the game's own screen are shown too */
+
     u8 mode;                            /* 0 to 7 */
     bool layer_3_front;                 /* mode 1: layer 3's cells of priority 1 lie over everything */
     Layer layer[LAYERS];
@@ -121,8 +130,12 @@ typedef struct Picture {
     TileSet *sprite_tiles;              /* 512 tiles of 16 colours */
     u8 sprite_small, sprite_large;      /* dots */
     Sprite sprites[SPRITES];            /* the first in front */
+    const Sprite *side_sprites;         /* more of them for the sides of a wide picture, behind those: an array of
+                                           whoever shows them */
+    u32 side_sprite_count;
 
-    nshvc_window window[2];             /* first and last column inside; left past right: empty */
+    nshvc_window window[2];             /* first and last column inside; left past right: empty. In a wide picture a
+                                           window over all of it goes from PICTURE_LEFT to PICTURE_RIGHT */
     u8 window_use[6];                   /* by LAYER_: NSHVC_WIN bits; [LAYER_BACKDROP] is the colour window's */
     u8 window_main, window_sub;         /* SHOW_ bits: layers the windows cut out of each screen */
 
@@ -134,6 +147,13 @@ typedef struct Picture {
 } Picture;
 
 extern Picture picture;
+
+/* Columns past any picture's edges. */
+enum { PICTURE_LEFT = -0x4000, PICTURE_RIGHT = 0x4000 };
+
+/* The first and the last column that are seen. */
+static inline int picture_first_column(void) { return picture.wide ? -view.margin : 0; }
+static inline int picture_last_column(void) { return SCREEN_WIDTH - 1 + (picture.wide ? view.margin : 0); }
 
 void picture_reset(void);               /* everything as at power on: off, no layers, no lines */
 void picture_draw(void);                /* once a picture, by the loop */
@@ -147,15 +167,22 @@ void picture_draw(void);                /* once a picture, by the loop */
  *     s32 *scroll = picture_lines(NSHVC_LINE_SCROLL_Y + LAYER_2);
  *     for (unsigned line = 0; line < SCREEN_LINES; line++) scroll[line] = ...;
  *
- * Fields that are sets in the picture (main, sub, the windows' use, the mathematics) are one field a layer in the engine:
- * picture_line_set gives such a set for one line.
+ * Fields that are sets in the picture (main, sub, the windows' use, the mathematics) are one field a layer in the
+ * engine: picture_line_set gives such a set for one line.
  */
 s32 *picture_lines(nshvc_line_field field);     /* SCREEN_LINES values; begins with the picture's present one */
 void picture_lines_off(nshvc_line_field field);
 void picture_lines_off_all(void);
 
+/* In a wide picture a line can be one thing in the middle and another at its sides, as where a window of text lies over
+   a map. The middle goes from MIDDLE_LEFT to MIDDLE_RIGHT, and the field's
+   values at its sides are these. Without them a line is the same from edge to edge. */
+enum { MIDDLE_LEFT = 8, MIDDLE_RIGHT = SCREEN_WIDTH - 9 };
+s32 *picture_lines_beside(nshvc_line_field field);  /* SCREEN_LINES values; begins with those of picture_lines */
+
 typedef enum { LINE_SET_MAIN, LINE_SET_SUB, LINE_SET_WINDOW_MAIN, LINE_SET_WINDOW_SUB } LineSet;
 void picture_line_set(LineSet set, unsigned line, u8 layers);
+void picture_line_set_beside(LineSet set, unsigned line, u8 layers);
 void picture_line_sets_off(LineSet set);
 
 #endif

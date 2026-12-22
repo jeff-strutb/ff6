@@ -9,6 +9,7 @@
 /* The picture is the turned layer alone, about a middle of its own. */
 static void show_tunnel(void)
 {
+    picture.wide = false;               /* it has black sides of its own */
     picture.mode = 7;
     picture.main = SHOW_1;
     picture.sub = 0;

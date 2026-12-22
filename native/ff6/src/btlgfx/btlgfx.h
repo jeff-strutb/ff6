@@ -330,8 +330,9 @@ extern LineScroll layer_3_lines[SCREEN_LINES];  /* $4AF5. Defined by anim_screen
 extern u8 scroll_choice[3];             /* $800C: for layers 1 to 3, a row of scroll_patterns (anim_screen's tables) */
 
 /* The windows' edges line by line for the picture's rows; left past right is empty. Window 1 is that of the menu's
-   opening windows and lists, window 2 an effect's. Defined by anim_screen. */
-typedef struct LineEdges { u8 left, right; } LineEdges;
+   opening windows and lists, window 2 an effect's. An effect's goes on beside the screen where it is cut there; one
+   that covers the screen covers all of a wide picture. Defined by anim_screen. */
+typedef struct LineEdges { s16 left, right; } LineEdges;
 typedef struct LineWindows { LineEdges menu, effect; } LineWindows;
 extern LineWindows window_lines[SCREEN_LINES];          /* $9F1F: as shown */
 extern LineWindows window_lines_clean[SCREEN_LINES];    /* $9A1F: what they are put back to; .effect is $9A21, which

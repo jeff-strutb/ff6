@@ -67,6 +67,17 @@ The design is in [docs/ff6/native/PLAN.md](docs/ff6/native/PLAN.md).
 December 22, 2026. The first six are from the game played from power on; the
 airship and the menu were started at their scene by a test entry to the same code.*
 
+The window's shape sets how much of the game is seen. These are 16:9, and the
+last is 21:9:
+
+| ![Two wolves and the party on a plain that fills the wide picture](docs/ff6/native/shots/wide-battle.png)<br>A battle, its background going on at both sides | ![Terra among the houses and cliffs of Narshe](docs/ff6/native/shots/wide-narshe.png)<br>Narshe, with more of the town in view |
+|---|---|
+| ![Terra on the world map between mountains and the sea](docs/ff6/native/shots/wide-world.png)<br>On foot in the World of Balance | ![The airship flying toward the horizon](docs/ff6/native/shots/wide-airship.png)<br>The airship |
+
+![The airship turning, on a very wide picture](docs/ff6/native/shots/ultrawide-airship.png)
+
+*Drawn the same way from the US version, each started at its scene by the test entry.*
+
 ### What it adds
 
 - **The original's bugs are fixed.** All 436 that were found: evasion counts
@@ -77,6 +88,10 @@ airship and the menu were started at their scene by a test entry to the same cod
   decompilation keeps every one of them, because it is exact.
 - **The world map at the window's resolution.** The ground under the airship
   is drawn at the window's own pixels, not at 256 x 224.
+- **A picture as wide as the window.** At 4:3 it is the original's; a wider
+  window shows more of the maps, the world and the battlefield, not stretched
+  and with no new art. Menus, the title and the ending stay in the middle with
+  black sides ([WIDE_VIEW.md](docs/ff6/native/WIDE_VIEW.md)).
 - **No waiting for the console.** Work the original spread over frames only
   because it could not send or unpack it in one is done at once.
 - **Keyboard and controllers.** The keyboard or the first controller plays; the
@@ -88,17 +103,20 @@ airship and the menu were started at their scene by a test entry to the same cod
   and the first battle, won, and the airship and the main menu have been seen
   running. The rest of the game has not been played through, and most of
   the bug fixes have not been seen in play.
+- **The wide view** has been looked at only in still pictures of the scenes
+  above, not in play. Large spells, story scenes and menus have not been seen
+  in a wide window, nor has the Japanese version.
 - **Sound** is written, its driver's rules as C over the game's own
   synthesizer, but has not been tested in play.
 - **Platforms:** built and run on macOS (Metal). The engine has hosts for
   Windows, Linux, iOS and Android; the game has not been built for them, and
   there is no builder or package yet.
-- **Enhancements:** no widescreen, no frame rate above 60, no saved moments.
+- **Enhancements:** no frame rate above 60, no saved moments.
 
 ### Building it from source
 
-The build expects nativeshvc's checkout beside this one (`../nativeshvc`) and
-both ROMs in `references/` ([below](#reference-roms-you-supply-not-tracked-in-git)):
+The build expects nativeshvc's checkout, 6.26 or later, beside this one
+(`../nativeshvc`) and both ROMs in `references/` ([below](#reference-roms-you-supply-not-tracked-in-git)):
 
 ```bash
 python3 native/ff6/tools/convert.py     # writes native/ff6/assets, the game's data from your ROMs; never committed
@@ -255,6 +273,8 @@ Query the tree; do not trust a number in this file.
   driver: its memory, its commands and how its C is proven.
 - [docs/ff6/native/PLAN.md](docs/ff6/native/PLAN.md): the native game: its
   design, the standard for its code and how to build it.
+- [docs/ff6/native/WIDE_VIEW.md](docs/ff6/native/WIDE_VIEW.md): what a window
+  wider than 4:3 shows in each part of the game.
 - [docs/ff6/native/ORIGINAL_BUGS.md](docs/ff6/native/ORIGINAL_BUGS.md): the
   original's bugs, and what the native game does instead.
 

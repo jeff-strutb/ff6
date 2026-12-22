@@ -84,15 +84,14 @@ extern WorldView world_view;
 extern u8 world_brightness;             /* $23: of the screen now, 0 to WORLD_FULL_LIGHT; 0 turns it off */
 enum { WORLD_FULL_LIGHT = 15 };
 
-/* A slanting line for each lean, that of 1 first: how far it has gone down at 32 places across the screen.
-   WorldBuildSlopeTable makes them. */
-enum { WORLD_LEANS = 32, WORLD_SLOPE_PLACES = 32 };
-extern u8 world_slopes[WORLD_LEANS][WORLD_SLOPE_PLACES];    /* $7E:B862 */
-
 /* ---- sprites and pictures ---- */
 
 extern Sprite world_sprites[SPRITES];   /* $7E:6B30: worked out in one frame; the frame work shows them with the matrix
                                            of the same frame */
+
+/* The haze along the horizon goes on at the sides of a wide picture. */
+extern Sprite *world_side_haze;
+extern u32 world_side_haze_count;       /* 0 when the haze is not shown */
 
 /* What chooses and moves the pictures in each frame. */
 typedef enum WorldPictureRoutine {

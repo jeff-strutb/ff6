@@ -4,16 +4,16 @@
 #include "field/field_map.h"
 
 TileMap map_layer_maps[MAP_LAYERS][MAP_PAGES] = {
-    { MAP(PAGE_SIDE, PAGE_MAP_ROWS), MAP(PAGE_SIDE, PAGE_MAP_ROWS) },
-    { MAP(PAGE_SIDE, PAGE_MAP_ROWS), MAP(PAGE_SIDE, PAGE_MAP_ROWS) },
-    { MAP(PAGE_SIDE, PAGE_MAP_ROWS), MAP(PAGE_SIDE, PAGE_MAP_ROWS) }
+    { MAP(PAGE_COLUMNS, PAGE_MAP_ROWS), MAP(PAGE_COLUMNS, PAGE_MAP_ROWS) },
+    { MAP(PAGE_COLUMNS, PAGE_MAP_ROWS), MAP(PAGE_COLUMNS, PAGE_MAP_ROWS) },
+    { MAP(PAGE_COLUMNS, PAGE_MAP_ROWS), MAP(PAGE_COLUMNS, PAGE_MAP_ROWS) }
 };
 
 /* Puts a built row of tiles, two lines of cells, into one of a layer's pages. `row` is its row on the map. */
 void MapPutTileRow(unsigned layer, unsigned page, u8 row, const TileRow *built)
 {
     TileMap *map = &map_layer_maps[layer][page];
-    unsigned line = row * 2u % PAGE_SIDE;
+    unsigned line = row * 2u % PAGE_ROWS;
 
     memcpy(map_at(map, 0, line), built->lines, sizeof built->lines);
     map_changed(map, line, 2);
@@ -26,19 +26,22 @@ static void put_row(unsigned layer)
     MapPutTileRow(layer, drawing->row_page, drawing->row_to, &drawing->row);
 }
 
-/* Both halves of a column of tiles. */
+/* Both halves of a column of tiles, wherever the page has it. */
 static void put_column(unsigned layer)
 {
     const LayerDrawing *drawing = &layer_drawings[layer];
     TileMap *map = &map_layer_maps[layer][drawing->column_page];
+    unsigned layer_cells = (map_last_column(layer) + 1u) * 2;
 
-    for (unsigned line = 0; line < PAGE_SIDE; line++) {
-        Cell *cells = map_at(map, drawing->column_to, line);
+    for (unsigned line = 0; line < PAGE_ROWS; line++) {
+        for (unsigned to = drawing->column_to * 2u; to < PAGE_COLUMNS; to += layer_cells) {
+            Cell *cells = map_at(map, to, line);
 
-        cells[0] = drawing->column[line][0];
-        cells[1] = drawing->column[line][1];
+            cells[0] = drawing->column[line][0];
+            cells[1] = drawing->column[line][1];
+        }
     }
-    map_changed(map, 0, PAGE_SIDE);
+    map_changed(map, 0, PAGE_ROWS);
 }
 
 /*

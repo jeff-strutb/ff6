@@ -8,7 +8,6 @@ enum { HALF_TURN = 180, QUARTER_TURN = 90 };
 /* Where the view was before the last move. */
 static struct {
     u32 place_x, place_y;
-    s16 gone_x, gone_y;
 } before;
 
 /* The direction that movement follows: the one the view has, but a scene can have the ground go by another way. */
@@ -29,8 +28,8 @@ WorldWay world_way(u16 degrees)
     };
 }
 
-/* The place goes round at the edges of the world; how far the ground has still to follow is counted along. */
-static void move_along(u8 part, bool back, u16 distance, u32 *place, s16 *gone)
+/* The place goes round at the edges of the world. */
+static void move_along(u8 part, bool back, u16 distance, u32 *place)
 {
     s32 way = (s32)(part * (u32)distance / 256);
 
@@ -38,13 +37,12 @@ static void move_along(u8 part, bool back, u16 distance, u32 *place, s16 *gone)
         way = -way;
     }
     *place = (*place + (u32)way) & (WORLD_ROUND - 1);
-    *gone = (s16)(*gone + way);
 }
 
 void world_move(WorldWay way, u16 distance)
 {
-    move_along(way.down, way.up, distance, &world_place_y, &world_gone_y);
-    move_along(way.across, way.left, distance, &world_place_x, &world_gone_x);
+    move_along(way.down, way.up, distance, &world_place_y);
+    move_along(way.across, way.left, distance, &world_place_x);
 }
 
 /*
@@ -132,8 +130,6 @@ void world_place_keep(void)
 {
     before.place_x = world_place_x;
     before.place_y = world_place_y;
-    before.gone_x = world_gone_x;
-    before.gone_y = world_gone_y;
 }
 
 /*
@@ -144,6 +140,4 @@ void WorldMoveUndo(void)
 {
     world_place_x = before.place_x;
     world_place_y = before.place_y;
-    world_gone_x = before.gone_x;
-    world_gone_y = before.gone_y;
 }

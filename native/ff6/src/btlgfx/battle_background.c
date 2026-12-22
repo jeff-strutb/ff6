@@ -10,6 +10,7 @@ static Cell ground_cells[BACKGROUND_SIDE][BACKGROUND_SIDE];
 
 u8 battle_background_shown;
 bool next_background_above;
+u8 ground_loaded, next_ground_loaded;
 
 /* Where the background's sets of tiles go. One that comes in beside another has only the first two. */
 static const u16 set_places[3] = { TILES_GROUND, TILES_GROUND + HALF_SET, TILES_GROUND_3 };
@@ -86,6 +87,9 @@ static Flow load_in_battle(u8 number, bool next, bool keep_second_map)
                                   &ground_cells[0][0]) == FLOW_WAITS) {
             return FLOW_WAITS;
         }
+        if (background->maps[0] != NO_MAP) {
+            *(next ? &next_ground_loaded : &ground_loaded) = number;
+        }
         if (!next && !keep_second_map && background->maps[1] != NO_MAP) {
             make_cells(background, background->maps[1], false);
         }
@@ -157,6 +161,7 @@ void BattleGfxLoadBackground(void)
                            &ground_cells[0][0]);
         }
     }
+    ground_loaded = battle_background_shown;
     background_wave_on = background->waves;
     memcpy(&battle_colours[COLOURS_GROUND], background_colours[background->colours], BACKGROUND_COLOURS * sizeof(u16));
 }

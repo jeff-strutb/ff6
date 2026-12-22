@@ -27,15 +27,12 @@ void field_lights_forget(void)
 
 /* ---- drawing on the lines of the map ---- */
 
-/* Light on a line from one column to another. What lies outside the picture is cut off. */
+/* Light on a line from one column to another. */
 static void light_line(int line, int left, int right)
 {
-    if (line < 0 || line >= MAP_LINES || left >= SCREEN_WIDTH || right < 0) {
-        return;
+    if (line >= 0 && line < MAP_LINES) {
+        light_edges[line] = (LightEdge){ .left = (s16)left, .right = (s16)right };
     }
-    light_edges[line] = (LightEdge){
-        .left = left < 0 ? 0 : (u8)left, .right = right >= SCREEN_WIDTH ? SCREEN_WIDTH - 1 : (u8)right
-    };
 }
 
 /*
@@ -46,7 +43,7 @@ static void light_line(int line, int left, int right)
 void FieldLightClear(void)
 {
     for (unsigned line = 0; line < MAP_LINES; line++) {
-        light_edges[line] = (LightEdge){ .left = SCREEN_WIDTH - 1, .right = 0 };
+        light_edges[line] = (LightEdge){ .left = 1, .right = 0 };
     }
 }
 
@@ -293,10 +290,11 @@ void FieldBeamFrame(void)
 /* An edge that has reached the screen's side stays there. */
 static s32 move_edge(s32 edge, s32 slope)
 {
-    enum { RIGHT_SIDE = 0xFFFF };
+    s32 left_side = (picture_first_column() - field_slide) * 256;
+    s32 right_side = (picture_last_column() - field_slide) * 256 + 255;
     s32 moved = edge + slope;
 
-    return moved < 0 ? 0 : moved > RIGHT_SIDE ? RIGHT_SIDE : moved;
+    return moved < left_side ? left_side : moved > right_side ? right_side : moved;
 }
 
 /*

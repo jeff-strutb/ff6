@@ -7,6 +7,7 @@
 #include "system/flow.h"
 #include "system/system.h"
 #include "video/picture.h"
+#include "video/view.h"
 
 static FrameWork frame_work;
 static bool restart;
@@ -33,6 +34,7 @@ static void init(void)
 static void update(const nshvc_input *input)
 {
     pads_read(input);
+    view_follow_window();
     if (restart) {
         restart = false;
         frame_work = NULL;

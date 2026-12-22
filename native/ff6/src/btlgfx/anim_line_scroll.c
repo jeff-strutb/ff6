@@ -218,7 +218,7 @@ void BattleGfxAnimBendLayerB(void)
  */
 void BattleGfxAnimRoundLayerB(void)
 {
-    enum { SIZE = 76, MIDDLE_X = 128, MIDDLE_Y = 76 };
+    enum { SIZE = 76, MIDDLE_X = 128, MIDDLE_Y = 76, WHERE_SHUT = 255 };
     WindowShape kept = effect_window_shape;
 
     round_window.size = SIZE;
@@ -228,6 +228,8 @@ void BattleGfxAnimRoundLayerB(void)
     BattleGfxRoundWindow();
     effect_window_shape = kept;
     for (int line = 0; line < BATTLE_PICTURE_LINES; line++) {
-        layer_3_lines[line].x = window_lines_clean[line].effect.left;
+        LineEdges edges = window_lines_clean[line].effect;
+
+        layer_3_lines[line].x = edges.left > edges.right ? WHERE_SHUT : edges.left;
     }
 }

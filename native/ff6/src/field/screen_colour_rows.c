@@ -70,6 +70,51 @@ static LineMath shade_picture(unsigned line, ColourParts *colour)
     return (LineMath){ layer_math, .colour_alone = false };
 }
 
+/* What is done with one line, and the colour for it. */
+static LineMath shade_line(LinePart here, unsigned line, ColourParts *colour)
+{
+    enum { TITLE_STEP = 3 };            /* a map's name is shaded as a window of five bands, cut off after four */
+    LineMath how;
+
+    switch (here.part) {
+    case PART_WINDOW:
+        return shade_window(message_window.drawn_step, here.line, colour);
+    case PART_TITLE:
+        return shade_window(TITLE_STEP, here.line, colour);
+    case PART_TEXT_ONLY:
+        how = shade_picture(line, colour);
+        return field_text_below() ? how : (LineMath){ 0 };
+    case PART_TEXT_BELOW:
+    case PART_BLACK:
+    case PART_MAP:
+        break;
+    }
+    return shade_picture(line, colour);
+}
+
+/* The fields of a line's mathematics, for the middle of the lines or for their sides. */
+typedef struct MathLines { s32 *fixed, *alone, *subtract, *half, *layers; } MathLines;
+
+static MathLines math_lines(s32 *(*lines)(nshvc_line_field field))
+{
+    return (MathLines){
+        .fixed = lines(NSHVC_LINE_FIXED), .alone = lines(NSHVC_LINE_USE_FIXED), .subtract = lines(NSHVC_LINE_SUBTRACT),
+        .half = lines(NSHVC_LINE_HALF), .layers = lines(NSHVC_LINE_BLEND_LAYERS)
+    };
+}
+
+static void put_math(const MathLines *to, unsigned line, LinePart here)
+{
+    ColourParts colour = { 0, 0, 0 };
+    LineMath how = shade_line(here, line, &colour);
+
+    to->fixed[line] = colour.red | colour.green << 5 | colour.blue << 10;
+    to->alone[line] = how.colour_alone;
+    to->subtract[line] = how.math.subtract;
+    to->half[line] = how.math.half;
+    to->layers[line] = how.math.layers;
+}
+
 /*
  * @routine C0:3C33 FieldFixedColourPointersInit
  * @routine C0:3C50 FieldFixedColourSetsInit
@@ -80,41 +125,10 @@ static LineMath shade_picture(unsigned line, ColourParts *colour)
  */
 void FieldColourLines(void)
 {
-    enum { TITLE_STEP = 3 };            /* a map's name is shaded as a window of five bands, cut off after four */
-    s32 *fixed = picture_lines(NSHVC_LINE_FIXED);
-    s32 *alone = picture_lines(NSHVC_LINE_USE_FIXED);
-    s32 *subtract = picture_lines(NSHVC_LINE_SUBTRACT);
-    s32 *half = picture_lines(NSHVC_LINE_HALF);
-    s32 *layers = picture_lines(NSHVC_LINE_BLEND_LAYERS);
-    ColourParts colour = { 0, 0, 0 };
+    MathLines middle = math_lines(picture_lines), sides = math_lines(picture_lines_beside);
 
     for (unsigned line = 0; line < SCREEN_LINES; line++) {
-        LinePart here = field_line_part(line);
-        LineMath how = { 0 };
-
-        switch (here.part) {
-        case PART_WINDOW:
-            how = shade_window(message_window.drawn_step, here.line, &colour);
-            break;
-        case PART_TITLE:
-            how = shade_window(TITLE_STEP, here.line, &colour);
-            break;
-        case PART_TEXT_ONLY:
-            how = shade_picture(line, &colour);
-            if (!field_text_below()) {
-                how = (LineMath){ 0 };
-            }
-            break;
-        case PART_TEXT_BELOW:
-        case PART_BLACK:
-        case PART_MAP:
-            how = shade_picture(line, &colour);
-            break;
-        }
-        fixed[line] = colour.red | colour.green << 5 | colour.blue << 10;
-        alone[line] = how.colour_alone;
-        subtract[line] = how.math.subtract;
-        half[line] = how.math.half;
-        layers[line] = how.math.layers;
+        put_math(&middle, line, field_line_part(line));
+        put_math(&sides, line, field_line_part_beside(line));
     }
 }

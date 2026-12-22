@@ -38,8 +38,6 @@ extern WorldViewMode world_view_mode;   /* $20 */
 enum { WORLD_SIDE = 256, SEA_FLOOR_SIDE = 128 };
 extern u8 world_map[WORLD_SIDE][WORLD_SIDE];    /* $7F:0000 */
 extern const u8 (*world_squares)[4];    /* [256] */
-extern s16 world_gone_x, world_gone_y;  /* $3C, $40: how far the party went since the ground last got a new column or
-                                           row, in 256ths of a dot */
 extern s16 world_centre_screen_x;       /* $7B: where on the screen the view's centre lies; down is world_flight's */
 
 /* The turned layer's matrix for each line of the screen, for the frame work to show ($0300 to $09FF). */
@@ -155,9 +153,8 @@ void WorldGroundMatrixLevel(void);      /* world_matrix from world_flight's view
 void WorldGroundPerspective(void);      /* turned by its heading */
 void WorldGroundLayLarge(void);         /* the whole layer round the party: the two worlds */
 void WorldGroundLaySmall(void);         /* the sea floor */
-void WorldGroundScrollLarge(void);      /* the row and the column that come into reach */
+void WorldGroundScrollLarge(void);      /* the squares that come into sight, with the next view */
 void WorldGroundScrollSmall(void);
-void WorldBuildSlopeTable(void);        /* world_flight's slopes of the leaning horizon */
 void WorldApplyMapChanges(void);        /* what the story has changed on the map */
 void WorldApplyColourChange(void);
 
@@ -221,7 +218,7 @@ GroundRun ground_run_start(const WorldGroundView *view);
 u16 ground_run_scale(GroundRun *run);
 void ground_level(const WorldGroundView *view, WorldGroundLine *lines);
 
-void ground_strip_lay(void);            /* the row or column that the last frame got ready */
+void ground_lay_seen(void);             /* the squares that have come into sight, if the last frame asked for them */
 void ground_view_follow_party(void);    /* the view's place from the walking party's */
 void ground_pictures_forget(void);      /* the walk and the chocobo's run begin anew */
 void ground_script_start(u32 script);   /* the world map begins a script of its own */

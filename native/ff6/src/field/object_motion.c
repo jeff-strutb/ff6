@@ -21,6 +21,9 @@ static void ObjectMoveOne(Object *object)
 {
     object->x += object->speed_x;
     object->y += object->speed_y;
+    if (object->speed_x != 0 || object->speed_y != 0) {
+        object->placed_by_script = false;
+    }
 
     object->height = 0;
     if (object->jump_left != 0) {

@@ -22,12 +22,12 @@ static bool place_rows(const Object *object, int rise, int height, VehicleRows *
 
 static bool beside_screen(s16 column)
 {
-    return column < -32 || column >= SCREEN_WIDTH + 32;
+    return !field_view_shows(column, 2 * PIECE);
 }
 
 static s16 screen_column(const Object *object)
 {
-    return (s16)(object_dots_x(object) - map_scroll_x(LAYER_1));
+    return (s16)(object_dots_x(object) - map_scroll_x(LAYER_1) + field_slide);
 }
 
 /* A row goes round at 256: the end of a piece that stands low enough comes in again at the top. */

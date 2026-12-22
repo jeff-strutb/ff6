@@ -227,7 +227,7 @@ void MapDrawOverlaySprites(void)
             continue;
         }
         field_sprites[(overlay->behind ? OVERLAY_BEHIND : OVERLAY_FRONT) + n] = (Sprite){
-            .x = (u8)(overlay->across - scrolled_x),
+            .x = (s16)((u8)(overlay->across - scrolled_x) + field_slide),
             .y = (s16)(row > LAST_ROW_BELOW ? row - ROWS : row),
             .tile = overlay->cover.tile,
             .hflip = overlay->cover.hflip,

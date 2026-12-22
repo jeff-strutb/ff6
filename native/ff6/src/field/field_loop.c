@@ -54,6 +54,7 @@ static void end_turn(void)
     MapBuildLayer2Half();
     MapLayer3BuildHalfScreen();
     MapBuildNewStrips();
+    field_view_frame();
     SpriteBuildAll();                   /* begins with an empty list, which the two others below add to */
     MapDrawOverlaySprites();
     FieldCheckPartySwitch();

@@ -33,12 +33,12 @@ void WorldCircleWidths(u16 radius)
     }
 }
 
-/* One line of a window: from the middle as far to the left as to the right, cut off at the screen's edges. */
+/* One line of a window: from the middle as far to the left as to the right, on beside the screen too. */
 static WindowEdges line_edges(u8 middle, unsigned distance)
 {
     u8 half = half_widths[distance];
 
-    return (WindowEdges){ middle < half ? 0 : (u8)(middle - half), middle + half > 255 ? 255 : (u8)(middle + half) };
+    return (WindowEdges){ (s16)(middle - half), (s16)(middle + half) };
 }
 
 /*
