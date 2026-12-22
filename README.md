@@ -3,8 +3,11 @@
 **Started and completed December 21, 2026:** every routine the code map finds
 in *Final Fantasy III* (US, Rev 1), in *Final Fantasy VI* (Japan) and in the
 sound driver they share is filed as assembly and typed C. M1 and M2 stand at
-100%. One C and one assembly tree build both versions.
-The game is decompiled twice, to one standard:
+100%. One C and one assembly tree build both versions. The native game,
+**Final Fantasy VI Remastered**, is built on nativeshvc and runs both versions
+from one source; it is new, and most of it has not been played yet
+([below](#the-native-game-final-fantasy-vi-remastered)). The game is
+decompiled twice, to one standard:
 
 | | Decompilation | Exact when |
 |---|---|---|
@@ -40,6 +43,83 @@ CC0 asserts nothing over the reconstructed game, and it gives everything
 that is mine to the public domain, with a fallback licence for countries
 where copyright cannot be waived outright. That fallback is why CC0 was
 chosen over the Unlicense, which has the same intent but no fallback.
+
+## The native game: Final Fantasy VI Remastered
+
+`native/ff6` is the whole game on
+[nativeshvc](https://github.com/jeff-strutb/nativeshvc), a native engine for
+SNES games: field, events, world map, battles, menus, cutscenes, ending and
+sound, as ordinary typed C written from the certified decompilation. One
+source builds *Final Fantasy III* (US, Rev 1) and *Final Fantasy VI* (Japan).
+Each `update` is one 60 Hz frame of the original's work; `draw` describes the
+picture from the game's state. The game's C reaches the engine only through
+its calls (`nshvc_*`): no processor instructions run, there is no imitated
+video, sound chip or bus, and no console format is read while the game runs.
+The design is in [docs/ff6/native/PLAN.md](docs/ff6/native/PLAN.md).
+
+| ![The US title over storm clouds](docs/ff6/native/shots/title-us.png)<br>*Final Fantasy III*, the US version's title | ![The Japanese title and its emblem](docs/ff6/native/shots/title-jp.png)<br>*Final Fantasy VI*, the Japanese version's title |
+|---|---|
+| ![Three suits of Magitek armour on a snowy cliff above Narshe](docs/ff6/native/shots/cliff.png)<br>The opening: Magitek armour on the cliffs above Narshe | ![Two guards stop the party in the streets of Narshe](docs/ff6/native/shots/narshe.png)<br>The guards in the streets of Narshe |
+| ![A red Fire Beam strikes a guard in the US version](docs/ff6/native/shots/battle-us.png)<br>The first battle: Fire Beam | ![The same battle in the Japanese version](docs/ff6/native/shots/battle-jp.png)<br>The same battle in the Japanese version |
+| ![The airship over a coast, with the map in the corner](docs/ff6/native/shots/airship.png)<br>The airship over the World of Balance | ![The main menu with Terra, Locke, Edgar and Sabin](docs/ff6/native/shots/menu.png)<br>The main menu |
+
+*Pictures the native game drew at 1024 x 768 on Metal, run without a window on
+December 22, 2026. The first six are from the game played from power on; the
+airship and the menu were started at their scene by a test entry to the same code.*
+
+### What it adds
+
+- **The original's bugs are fixed.** All 436 that were found: evasion counts
+  against blows, Vanish no longer opens the way for a deadly spell, a failed
+  Sketch draws nothing out of nowhere. Each is listed with what the original
+  did and what happens now, beside the oddities left alone because they may
+  have been meant ([ORIGINAL_BUGS.md](docs/ff6/native/ORIGINAL_BUGS.md)). The
+  decompilation keeps every one of them, because it is exact.
+- **The world map at the window's resolution.** The ground under the airship
+  is drawn at the window's own pixels, not at 256 x 224.
+- **No waiting for the console.** Work the original spread over frames only
+  because it could not send or unpack it in one is done at once.
+- **Keyboard and controllers.** The keyboard or the first controller plays; the
+  left stick works as the d-pad; a second controller is pad 2.
+
+### Not done
+
+- **Testing.** Both versions have been played from power on through the opening
+  and the first battle, won, and the airship and the main menu have been seen
+  running. The rest of the game has not been played through, and most of
+  the bug fixes have not been seen in play.
+- **Sound** is written, its driver's rules as C over the game's own
+  synthesizer, but has not been tested in play.
+- **Platforms:** built and run on macOS (Metal). The engine has hosts for
+  Windows, Linux, iOS and Android; the game has not been built for them, and
+  there is no builder or package yet.
+- **Enhancements:** no widescreen, no frame rate above 60, no saved moments.
+
+### Building it from source
+
+The build expects nativeshvc's checkout beside this one (`../nativeshvc`) and
+both ROMs in `references/` ([below](#reference-roms-you-supply-not-tracked-in-git)):
+
+```bash
+python3 native/ff6/tools/convert.py     # writes native/ff6/assets, the game's data from your ROMs; never committed
+cmake -S native/ff6 -B native/ff6/build/us -DFF6_VERSION=us && cmake --build native/ff6/build/us
+cmake -S native/ff6 -B native/ff6/build/jp -DFF6_VERSION=jp && cmake --build native/ff6/build/jp
+```
+
+On a Mac the games are `native/ff6/build/us/ff6.app` and
+`native/ff6/build/jp/ff6.app`. The keys: arrows, X for A, Z for B, S for X, A
+for Y, Q and W for L and R, Return for Start, Shift for Select.
+
+### Checks
+
+Every routine of the decompilation is either in the native game, tagged with
+its original address, or listed in
+[docs/ff6/native/areas](docs/ff6/native/areas) with why it has no native form.
+The engine's own flags run the game without a window and repeat a run exactly:
+
+```bash
+native/ff6/build/us/ff6.app/Contents/MacOS/ff6 --headless --updates 2600 --shots DIR --sound FILE
+```
 
 ## The Decompilation Standard
 
@@ -173,6 +253,10 @@ Query the tree; do not trust a number in this file.
   named, filed and checked.
 - [docs/ff6/SOUND_DRIVER.md](docs/ff6/SOUND_DRIVER.md): the SPC700 sound
   driver: its memory, its commands and how its C is proven.
+- [docs/ff6/native/PLAN.md](docs/ff6/native/PLAN.md): the native game: its
+  design, the standard for its code and how to build it.
+- [docs/ff6/native/ORIGINAL_BUGS.md](docs/ff6/native/ORIGINAL_BUGS.md): the
+  original's bugs, and what the native game does instead.
 
 ## Final Fantasy VI decompilation
 
@@ -259,6 +343,7 @@ provenance check.
                             menu, world, cutscene, sound, and the headers in include/
     asm/ff6/                the ASM decompilation, byte exact, same areas
     config/ff6/             names of RAM and ROM tables, jump tables, entries, places that are not code
+    native/ff6/             the native game on nativeshvc, same areas, and the converters for its data
     tools/ff6/              ROM reader, code map, version match, generators, build, checks, progress
     tools/common/           the commit checks
     .githooks/              the hooks that run them
