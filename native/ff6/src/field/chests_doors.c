@@ -12,7 +12,7 @@ u8 treasure_battle_group;
 enum { NO_DOOR = 0 };
 _Static_assert(PATCH_DOOR_A_OPEN != NO_DOOR && PATCH_DOOR_B_OPEN != NO_DOOR && PATCH_DOOR_WIDE_OPEN != NO_DOOR,
                "the patch of a door");
-static u8 open_doors[LAYOUT_ROWS][LAYOUT_COLUMNS];      /* $1129 */
+u8 open_doors[LAYOUT_ROWS][LAYOUT_COLUMNS];     /* $1129 */
 
 /* The shut doors, by their lower half. */
 enum { TILE_DOOR_A = 0x15, TILE_DOOR_B = 0x17, TILE_DOOR_WIDE = 0x1C };

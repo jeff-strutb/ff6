@@ -8,6 +8,7 @@
 #include "pause/pause.h"
 #include "sound/sound.h"
 #include "system/flow.h"
+#include "system/quick_save.h"
 #include "system/settings.h"
 #include "system/state.h"
 #include "system/system.h"
@@ -35,6 +36,7 @@ static void init(void)
     state_start();
     settings_start();
     data_load();
+    quick_save_start();
     picture_reset();
 }
 
@@ -47,6 +49,7 @@ static void run_frame(void)
         flow_restart();
         picture_reset();
     }
+    quick_place = QUICK_NOWHERE;
     if (frame_work != NULL) {
         frame_work->run();
     }

@@ -2,6 +2,7 @@
 #include "battle/battle.h"
 #include "menu/menu.h"
 #include "system/game.h"
+#include "system/quick_save.h"
 #include "world/world_flight.h"
 #include "world/world_ground.h"
 
@@ -193,6 +194,7 @@ Flow WorldRideLoop(void)
                 break;
             }
             step->at = SEEN;
+            quick_place = QUICK_ON_WORLD;
             return flow_wait();
 
         case BATTLE_FADE:
@@ -395,6 +397,7 @@ Flow WorldWalkLoop(void)
                 break;
             }
             step->at = SEEN;
+            quick_place = QUICK_ON_WORLD;
             return flow_wait();
 
         case MENU_FADE:

@@ -6,6 +6,7 @@
 #include "pause/pause.h"
 #include "pause/pause_panel.h"
 #include "sound/sound.h"
+#include "system/quick_save.h"
 #include "system/settings.h"
 #include "system/system.h"
 
@@ -66,7 +67,7 @@ static void find_chosen(unsigned *line, unsigned *place)
     PauseItem items[PANEL_LINE_ITEMS];
 
     for (*line = 0; *line < PANEL_LINES; (*line)++) {
-        unsigned count = panel_line(*line, items);
+        unsigned count = panel_line(shows.page, *line, items);
 
         for (*place = 0; *place < count; (*place)++) {
             if (items[*place] == shows.chosen) {
@@ -84,7 +85,7 @@ static void move_across(int by)
     unsigned line, place, count;
 
     find_chosen(&line, &place);
-    count = panel_line(line, items);
+    count = panel_line(shows.page, line, items);
     shows.chosen = items[(place + count + (unsigned)by) % count];
 }
 
@@ -98,7 +99,7 @@ static void move_down(int by)
     find_chosen(&line, &place);
     do {
         line = (line + PANEL_LINES + (unsigned)by) % PANEL_LINES;
-        count = panel_line(line, items);
+        count = panel_line(shows.page, line, items);
     } while (count == 0);
     nearest = items[0];
     for (unsigned i = 1; i < count; i++) {
@@ -115,6 +116,7 @@ static void move(u8 moves)
         return;
     }
     shows.asks_again = ITEM_NONE;
+    shows.says = SAYS_NOTHING;
     if (moves & PAUSE_UP) {
         move_down(-1);
     } else if (moves & PAUSE_DOWN) {
@@ -142,9 +144,63 @@ static void controls_changed(void)
     settings_save();
 }
 
+static void go_to(PausePage page, PauseItem chosen)
+{
+    shows.page = page;
+    shows.chosen = chosen;
+}
+
+static void make_quick_save(void)
+{
+    if (quick_save_make()) {
+        go_to(PAGE_SAVED, ITEM_NONE);
+    } else {
+        go_to(PAGE_CONTROLS, ITEM_SAVE);
+        shows.says = SAYS_NOT_WRITTEN;
+    }
+}
+
+/* Over an older one only when that has been shown and asked about. */
+static void ask_to_save(void)
+{
+    if (!quick_save_allowed()) {
+        shows.says = SAYS_NOT_HERE;
+    } else if (quick_save_game() != NULL) {
+        go_to(PAGE_SAVE, ITEM_YES);
+    } else {
+        make_quick_save();
+    }
+}
+
+static void ask_to_load(void)
+{
+    if (quick_save_game() != NULL) {
+        go_to(PAGE_LOAD, ITEM_YES);
+    } else {
+        shows.says = SAYS_NO_QUICK_SAVE;
+    }
+}
+
+/* From the quick save's page back to where the screen was. */
+static void leave_page(void)
+{
+    go_to(PAGE_CONTROLS, shows.page == PAGE_SAVE ? ITEM_SAVE : shows.page == PAGE_LOAD ? ITEM_LOAD : ITEM_RESUME);
+}
+
+static void answer_yes(void)
+{
+    if (shows.page == PAGE_SAVE) {
+        make_quick_save();
+    } else {
+        close_screen();
+        quick_save_load();
+    }
+}
+
 static void choose(PauseItem item)
 {
     shows.chosen = item;
+    shows.says = SAYS_NOTHING;
     if (item != ITEM_TITLE && item != ITEM_QUIT) {
         shows.asks_again = ITEM_NONE;
     }
@@ -155,6 +211,18 @@ static void choose(PauseItem item)
     case ITEM_DEFAULTS:
         controls_defaults(shows.player);
         controls_changed();
+        break;
+    case ITEM_SAVE:
+        ask_to_save();
+        break;
+    case ITEM_LOAD:
+        ask_to_load();
+        break;
+    case ITEM_YES:
+        answer_yes();
+        break;
+    case ITEM_NO:
+        leave_page();
         break;
     case ITEM_WINDOW:
         settings_switch_full_screen();
@@ -216,8 +284,14 @@ static void run_screen(const nshvc_input *input)
         wait_for_key(clicked);
         return;
     }
+    if (shows.page == PAGE_SAVED) {
+        if (clicked || (pressed & (PAUSE_CHOOSE | PAUSE_BACK))) {
+            leave_page();
+        }
+        return;
+    }
     if (clicked) {
-        PauseItem item = panel_item_at(x, y);
+        PauseItem item = panel_item_at(shows.page, x, y);
 
         if (item != ITEM_NONE) {
             choose(item);
@@ -225,7 +299,9 @@ static void run_screen(const nshvc_input *input)
         return;
     }
     if (pressed & PAUSE_BACK) {
-        if (shows.asks_again != ITEM_NONE) {
+        if (shows.page != PAGE_CONTROLS) {
+            leave_page();
+        } else if (shows.asks_again != ITEM_NONE) {
             shows.asks_again = ITEM_NONE;
         } else {
             close_screen();

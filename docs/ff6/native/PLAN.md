@@ -166,10 +166,24 @@ is under it, neither dimmed nor blurred. It is one of the game's own menus to lo
 256 by 224 dots, of the game's own tiles (`pause_art.c`): windows in the design and colours the player has set, shaded as the
 menus are, the menus' letters in the player's colour, blue for what a line is, grey for what is not chosen, and the hand. The
 Japanese version's is in Japanese. It has
-a page of controls for each player, and Resume, Default Controls (of the player shown), Full Screen or Windowed, Quit to
-Title (not on the title) and Quit Game. The two that quit ask to be chosen twice. On it the arrows, Return and Escape, and a
+a page of controls for each player, and Resume, Default Controls (of the player shown), Quick Save, Quick Load, Full Screen or
+Windowed, Quit to Title (not on the title) and Quit Game. The two that quit ask to be chosen twice. On it the arrows, Return and Escape, and a
 controller's d-pad, stick, bottom and right buttons always work, whatever the controls are; so does the mouse. A key belongs
 to one action of one player: given to another, the two change places. The battle's own pause on Start is gone.
+
+There is one quick save (`src/system/quick_save.c`), kept in `quick.sav` beside the saved games. It is a record of the saved game
+and of the place, not a copy of the program's memory, so a newer build still loads it as long as the record is the same
+(`FILE_VERSION` goes up when it is not, and an older one then counts as none).
+
+- **Where it can be made:** on a map wherever the main menu may be opened, also between two tiles, and on the world map on foot, on
+  a chocobo or in the airship. Not in a battle, a menu or an event, nor where an event has forbidden the menu; the line is grey
+  there. It can be loaded from anywhere, the title included.
+- **What is asked:** saving over an older one, and loading, show it first as the menu shows a saved game that it asks about
+  (`pause_saved.c`): portraits, names, levels, HP and MP, what ails them, time, steps and money, in that game's own window design
+  and colours, with the menu's question and Yes and No. The first save asks nothing. A new one is shown the same way when it is made.
+- **What comes back:** a map opens again as after the menu, with its people, doors and lamp as they were. A leader between two
+  tiles has come to the next one; on the world map he stands on the one he left. Random numbers start anew, as with any saved game.
+  A defeat goes back to the last real saved game, not to the quick save.
 
 On a touch screen player 1 has controls over the picture (`src/input/touch.c`, `touch_draw.c`): a cross at the lower left, A, B, X
 and Y at the lower right where the pad has them, and above them L, R, Pause and Start. Each is a small window of the game's own, in the

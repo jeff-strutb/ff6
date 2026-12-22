@@ -75,6 +75,7 @@ u8 EventObjectOffset(u8 named);
 u8 EventCharacterOffset(u8 named);
 
 void EventReset(void);
+void event_random_numbers_start(void);  /* anew, as whenever a saved game is loaded (event_screens.c) */
 /* The event script's turn in a frame. It waits when a command opens a menu, a scene or another program. */
 Flow EventFrame(void);
 

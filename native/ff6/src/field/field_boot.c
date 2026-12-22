@@ -9,6 +9,7 @@
 #include "field/field_objects.h"
 #include "menu/menu.h"
 #include "sound/sound.h"
+#include "system/quick_save.h"
 
 /*
  * @routine C0:0000 FieldDoorLeaderPicture
@@ -127,7 +128,7 @@ static void FieldClearLowRam(void)
 /*
  * @routine C0:0019 FieldPowerOn
  * WHAT IT DOES: Starts the game: the sound program, the buttons and a new game's first values, then the field's main
- * loop. The opening event brings the title and the saved games.
+ * loop. The opening event brings the title and the saved games. A quick save that is to be loaded comes in its place.
  */
 Flow FieldPowerOn(void)
 {
@@ -137,13 +138,15 @@ Flow FieldPowerOn(void)
     if (step->at == START) {
         FieldClearLowRam();
         SoundStart();
-        MenuDoorButtonsSetup();
-        game.map = first_map->map;
-        game.map_flags = first_map->flags;
-        game.arrival = (MapPlace){ .x = first_map->x, .y = first_map->y };
-        map_change.how = OPEN_STAYS_DARK;
-        FieldNewGameInit();
-        FieldStartMap();
+        if (!quick_save_return()) {
+            MenuDoorButtonsSetup();
+            game.map = first_map->map;
+            game.map_flags = first_map->flags;
+            game.arrival = (MapPlace){ .x = first_map->x, .y = first_map->y };
+            map_change.how = OPEN_STAYS_DARK;
+            FieldNewGameInit();
+            FieldStartMap();
+        }
         step->at = RUNS;
     }
     return FieldMainLoop();

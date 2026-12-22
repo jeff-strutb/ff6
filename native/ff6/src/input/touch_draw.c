@@ -49,7 +49,7 @@ static void draw_windows(ArtScreen *screen)
         const MenuBox *box = &looks[i].box;
         int x = (box->x + 1) * LETTER_DOTS, y = (box->y + 1) * LETTER_DOTS;
 
-        art_window(screen, box);
+        art_window(screen, box, 0);
         if (looks[i].text == NULL) {
             art_arrow(screen, x, y, (ArtWay)(i - ACTION_UP));
         } else {

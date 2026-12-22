@@ -6,6 +6,7 @@
 #include "field/field_map.h"
 #include "field/field_objects.h"
 #include "menu/menu.h"
+#include "system/quick_save.h"
 #include "world/world.h"
 
 u8 field_frame_count_2;
@@ -88,6 +89,7 @@ Flow FieldMainLoop(void)
                 break;
             }
             step->at = FRAME;
+            quick_place = QUICK_ON_MAP;
             return flow_wait();
         case WORLD:
             if (FieldRunWorldMap() == FLOW_WAITS) {
@@ -102,6 +104,7 @@ Flow FieldMainLoop(void)
             }
             FieldScreenOn();
             step->at = FRAME;
+            quick_place = QUICK_ON_MAP;
             return flow_wait();
         case FRAME:
             begin_turn();

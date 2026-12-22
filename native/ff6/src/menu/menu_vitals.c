@@ -54,18 +54,23 @@ u16 MenuAddBoost(u16 most, MostBonus bonus)
  */
 bool MenuHasMagic(void)
 {
+    return menu_has_magic(&game, menu_member);
+}
+
+bool menu_has_magic(const Game *in, const Character *who)
+{
     enum { GOGO = 12 };
 
-    for (unsigned i = 0; i < sizeof game.espers; i++) {
-        if (game.espers[i] != 0) {
+    for (unsigned i = 0; i < sizeof in->espers; i++) {
+        if (in->espers[i] != 0) {
             return true;
         }
     }
-    if (menu_member->number >= GOGO) {
-        return menu_member->number == GOGO;
+    if (who->number >= GOGO) {
+        return who->number == GOGO;
     }
     for (unsigned spell = 0; spell < SPELLS; spell++) {
-        if (game.spells[menu_member->number][spell] == SPELL_LEARNT) {
+        if (in->spells[who->number][spell] == SPELL_LEARNT) {
             return true;
         }
     }

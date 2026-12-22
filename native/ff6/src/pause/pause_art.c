@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "data/field_frame_tables.h"
+#include "data/field_objects_tables.h"
 #include "data/menu_core_tables.h"
 #include "pause/pause_art.h"
 #include "system/game.h"
@@ -44,6 +45,20 @@ void art_clear(ArtScreen *screen)
     memset(screen, 0, sizeof *screen);
 }
 
+/* ---- whose look ---- */
+
+static const Settings *look;            /* NULL: the player's own */
+
+void art_look_of(const Settings *settings)
+{
+    look = settings;
+}
+
+static const Settings *look_now(void)
+{
+    return look != NULL ? look : &game.settings;
+}
+
 /* ---- windows ---- */
 
 /* The shading of a menu that fills the screen (MenuWindowShading). */
@@ -69,7 +84,7 @@ static void find_greys(s8 greys[SCREEN_LINES])
 /* The window's palette: the design's seven colours are the player's own, the rest the menus'. */
 static void find_window_colours(u16 colours[PALETTE])
 {
-    const Settings *settings = &game.settings;
+    const Settings *settings = look_now();
 
     memcpy(colours, &menu_text_colours[COLOURS_WINDOWS], PALETTE * sizeof *colours);
     memcpy(&colours[1], settings->window_colours[settings->window_design], sizeof settings->window_colours[0]);
@@ -94,9 +109,9 @@ static unsigned frame_use(const MenuBox *box, unsigned x, unsigned y)
     return (y - 1) % PATTERN * PATTERN + (x - 1) % PATTERN;
 }
 
-void art_window(ArtScreen *screen, const MenuBox *box)
+void art_window(ArtScreen *screen, const MenuBox *box, int down)
 {
-    const Tile *tiles = window_graphics[game.settings.window_design];
+    const Tile *tiles = window_graphics[look_now()->window_design];
     u16 colours[PALETTE];
     s8 greys[SCREEN_LINES];
 
@@ -104,7 +119,7 @@ void art_window(ArtScreen *screen, const MenuBox *box)
     find_greys(greys);
     for (unsigned y = 0; y < box->height + 2u; y++) {
         for (unsigned x = 0; x < box->width + 2u; x++) {
-            put_tile(screen, (int)(box->x + x) * TILE, (int)(box->y + y) * TILE,
+            put_tile(screen, (int)(box->x + x) * TILE, (int)(box->y + y) * TILE + down,
                      &tiles[menu_frame_tiles[frame_use(box, x, y)]], colours, greys);
         }
     }
@@ -188,15 +203,23 @@ static u8 find_letter(u32 sign, u8 *mark)
     return letter;
 }
 
-void art_text(ArtScreen *screen, int x, int y, const char *text, u8 colour)
+enum { LETTER_COLOURS = 4 };
+
+static void find_letter_colours(u16 colours[LETTER_COLOURS], u8 colour)
 {
     enum { COLOUR_LIT = 3 };
-    u16 colours[4];
 
-    memcpy(colours, &menu_text_colours[colour * PALETTE], sizeof colours);
+    memcpy(colours, &menu_text_colours[colour * PALETTE], LETTER_COLOURS * sizeof *colours);
     if (colour == LETTERS_WHITE) {
-        colours[COLOUR_LIT] = game.settings.text_colour;        /* the player's own */
+        colours[COLOUR_LIT] = look_now()->text_colour;          /* the player's own */
     }
+}
+
+void art_text(ArtScreen *screen, int x, int y, const char *text, u8 colour)
+{
+    u16 colours[LETTER_COLOURS];
+
+    find_letter_colours(colours, colour);
     for (u32 sign = next_sign(&text); sign != END_OF_TEXT; sign = next_sign(&text), x += LETTER_DOTS) {
         u8 mark, letter = find_letter(sign, &mark);
 
@@ -204,6 +227,38 @@ void art_text(ArtScreen *screen, int x, int y, const char *text, u8 colour)
             put_tile(screen, x, y, &menu_letter_tiles[letter], colours, NULL);
         }
         if (letter != NO_LETTER && mark != NO_LETTER) {
+            put_tile(screen, x, y - TILE, &menu_letter_tiles[mark], colours, NULL);
+        }
+    }
+}
+
+/* A voiced kana of a tall text as its plain one, and the mark over it (MenuTextTall). */
+static u8 plain_letter(u8 letter, u8 *mark)
+{
+    enum { VOICED = 0x20, HALF_VOICED = 0x49, PLAIN = 0x53, MARK_VOICED = 0x51, MARK_HALF_VOICED = 0x52 };
+    enum { VOICED_TO_PLAIN = 0x40, HALF_VOICED_TO_PLAIN = 0x17 };
+
+    if (letter >= HALF_VOICED && letter < PLAIN) {
+        *mark = MARK_HALF_VOICED;
+        return letter + HALF_VOICED_TO_PLAIN;
+    }
+    if (letter >= VOICED && letter < HALF_VOICED) {
+        *mark = MARK_VOICED;
+        return letter + VOICED_TO_PLAIN;
+    }
+    return letter;
+}
+
+void art_letters(ArtScreen *screen, int x, int y, const u8 *letters, bool tall, u8 colour)
+{
+    u16 colours[LETTER_COLOURS];
+
+    find_letter_colours(colours, colour);
+    for (; *letters != 0; letters++, x += LETTER_DOTS) {
+        u8 mark = LETTER_EMPTY, letter = JP && tall ? plain_letter(*letters, &mark) : *letters;
+
+        put_tile(screen, x, y, &menu_letter_tiles[letter], colours, NULL);
+        if (mark != LETTER_EMPTY) {
             put_tile(screen, x, y - TILE, &menu_letter_tiles[mark], colours, NULL);
         }
     }
@@ -221,18 +276,42 @@ bool art_has_letters(const char *text)
     return true;
 }
 
-/* ---- the hand ---- */
+/* ---- the menus' sprites ---- */
 
-/* Two tiles by two, whose colours are the last four of their palette. */
-void art_hand(ArtScreen *screen, int x, int y)
+/* One of two tiles by two, whose colours are the last four of their palette. */
+static void put_sprite(ArtScreen *screen, int x, int y, unsigned first_tile, const u16 last_colours[4])
 {
-    enum { WIDE = 16, ABOVE = 1, TILES_IN_ROW = 16, FIRST_COLOUR = PALETTE - 4 };
+    enum { TILES_IN_ROW = 16, FIRST_COLOUR = PALETTE - 4 };
     u16 colours[PALETTE] = { 0 };
 
-    memcpy(&colours[FIRST_COLOUR], menu_last_sprite_colours, 4 * sizeof *colours);
-    for (int part = 0; part < 4; part++) {
-        put_tile(screen, x - WIDE + part % 2 * TILE, y - ABOVE + part / 2 * TILE,
-                 &menu_sprite_tiles[part % 2 + part / 2 * TILES_IN_ROW], colours, NULL);
+    memcpy(&colours[FIRST_COLOUR], last_colours, 4 * sizeof *colours);
+    for (unsigned part = 0; part < 4; part++) {
+        put_tile(screen, x + (int)(part % 2) * TILE, y + (int)(part / 2) * TILE,
+                 &menu_sprite_tiles[first_tile + part % 2 + part / 2 * TILES_IN_ROW], colours, NULL);
+    }
+}
+
+void art_hand(ArtScreen *screen, int x, int y)
+{
+    enum { HAND = 0, WIDE = 16, ABOVE = 1 };
+
+    put_sprite(screen, x - WIDE, y - ABOVE, HAND, menu_last_sprite_colours);
+}
+
+void art_ailment(ArtScreen *screen, int x, int y, unsigned sign)
+{
+    enum { FIRST_SIGN = 32 };
+
+    put_sprite(screen, x, y, FIRST_SIGN + 2 * sign, menu_hand_colours);
+}
+
+void art_portrait(ArtScreen *screen, int x, int y, u8 portrait)
+{
+    enum { TILES_ACROSS = 5 };
+
+    for (int i = 0; i < PORTRAIT_TILES; i++) {
+        put_tile(screen, x + i % TILES_ACROSS * TILE, y + i / TILES_ACROSS * TILE,
+                 &portraits[portrait][portrait_tile_order[i]], portrait_palettes[portrait], NULL);
     }
 }
 

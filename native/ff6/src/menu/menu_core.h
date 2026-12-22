@@ -81,6 +81,7 @@ void MenuButtonsHandPlace(void);
 
 /* A member's portrait stands in the tiles and the palette of its place in menu_party: SPRITES_PORTRAITS and
    COLOURS_PORTRAITS, a step for each. An imp has the imp's; character 1 always has his own. */
+u8 menu_portrait_of(const Character *character);        /* its number in `portraits` */
 void MenuSendPortraits(void);           /* all four members' tiles */
 void MenuPartyPortraitColours(void);    /* and colours */
 void MenuAskMemberPortrait(u8 member);  /* one member's tiles anew */
@@ -168,6 +169,7 @@ void EndingGroundAndSpritesOnly(void);  /* layer 1 and the sprites are all that 
 typedef struct VitalsPlaces { MenuPlace level, hp, hp_most, mp, mp_most; } VitalsPlaces;
 _Static_assert(sizeof(VitalsPlaces) == 15, "VitalsPlaces");
 void MenuVitals(const VitalsPlaces *places, u8 colour);         /* menu_member's; blanks for magic he has no use for */
+bool menu_has_magic(const Game *in, const Character *who);      /* the same of anybody in any game */
 bool MenuHasMagic(void);                /* any esper is owned, or menu_member is Gogo or knows a spell */
 u16 MenuAddBoost(u16 most, MostBonus bonus);    /* the most points with what the gear gives */
 u16 MenuLimitHitPoints(u16 points);     /* at most 9999 */

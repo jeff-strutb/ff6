@@ -5,7 +5,7 @@
 enum { PORTRAIT_TILE_COUNT = 25, STATE_IMP = 0x20 };
 
 /* Whose portrait a character has: the imp's, or his own. Character 1 keeps his own whatever clothes he wears. */
-static u8 portrait_of(const Character *character)
+u8 menu_portrait_of(const Character *character)
 {
     enum { ALWAYS_HIMSELF = 1 };
 
@@ -41,7 +41,7 @@ void MenuSendSpriteTiles(void)
 void MenuAskMemberPortrait(u8 member)
 {
     if (menu_party[member].character != NULL) {
-        MenuSendPortrait(member, portrait_of(menu_party[member].character));
+        MenuSendPortrait(member, menu_portrait_of(menu_party[member].character));
     }
 }
 
@@ -69,7 +69,7 @@ void MenuGroupAskPortrait(u8 character)
     if (character == NOTHING) {
         tiles_clear(&menu_sprites, SPRITES_PORTRAITS, PORTRAIT_TILE_COUNT);
     } else {
-        MenuSendPortrait(0, portrait_of(&game.characters[character]));
+        MenuSendPortrait(0, menu_portrait_of(&game.characters[character]));
     }
 }
 
@@ -82,7 +82,7 @@ void MenuGroupPortraitColours(u8 character)
 {
     const Character *whose = &game.characters[character == NOTHING ? 0 : character];
 
-    MenuPaletteCopy(&picture.colours[COLOURS_PORTRAITS], portrait_palettes[portrait_of(whose)]);
+    MenuPaletteCopy(&picture.colours[COLOURS_PORTRAITS], portrait_palettes[menu_portrait_of(whose)]);
 }
 
 /*
@@ -96,7 +96,7 @@ void MenuPartyPortraitColours(void)
     for (unsigned member = 0; member < MENU_MEMBERS; member++) {
         if (menu_party[member].character != NULL) {
             MenuPaletteCopy(&picture.colours[COLOURS_PORTRAITS + member * COLOURS],
-                            portrait_palettes[portrait_of(menu_party[member].character)]);
+                            portrait_palettes[menu_portrait_of(menu_party[member].character)]);
         }
     }
 }

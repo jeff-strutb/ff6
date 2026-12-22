@@ -13,6 +13,8 @@
 #include "input/pads.h"
 #include "pause/pause_art.h"
 #include "pause/pause_panel.h"
+#include "pause/pause_saved.h"
+#include "system/quick_save.h"
 #include "system/settings.h"
 
 /* ---- the texts ---- */
@@ -35,6 +37,8 @@ static const char *const action_names[ACTIONS] = {
 static const char *const item_names[ITEMS] = {
     [ITEM_RESUME] = VER("Resume", "つづける"),
     [ITEM_DEFAULTS] = VER("Default Controls", "しょきせってい"),
+    [ITEM_SAVE] = VER("Quick Save", "クイックセーブ"),
+    [ITEM_LOAD] = VER("Quick Load", "クイックロード"),
     [ITEM_WINDOW] = VER("Full Screen", "ぜんがめん"),
     [ITEM_TITLE] = VER("Quit to Title", "タイトルにもどる"),
     [ITEM_QUIT] = VER("Quit Game", "ゲームをやめる"),
@@ -45,41 +49,69 @@ static const char text_heading[] = VER("Pause", "ポーズ");
 static const char text_windowed[] = VER("Windowed", "ウィンドウ");
 static const char text_press[] = VER("Press a key/button", "キーかボタンをおしてください");
 static const char text_not_saved[] = VER("Lose unsaved data?", "セーブしていないデータがきえます");
+static const char *const words[] = {
+    [SAYS_NOT_HERE] = VER("Can't save here", "ここではセーブできません"),
+    [SAYS_NO_QUICK_SAVE] = VER("No quick save yet", "クイックセーブがありません"),
+    [SAYS_NOT_WRITTEN] = VER("Could not save", "セーブできませんでした")
+};
 static const char text_really[] = VER("Really?", "ほんとうに?");
 
 /* ---- where everything is ---- */
 
-/* In tiles. */
+/* In tiles, and all of it a little higher, so that as much is free below as above. */
+enum { HIGHER = 4 };
 static const MenuBox players_box = { 1, 1, 19, 1 }, heading_box = { 22, 1, 7, 1 };
-static const MenuBox rows_box = { 1, 4, 28, 15 }, buttons_box = { 1, 21, 28, 4 };
+static const MenuBox rows_box = { 1, 4, 28, 15 }, buttons_box = { 1, 21, 28, 5 };
 
 /* In dots. Texts begin a letter from the edge, and the hand hangs over the edge, as in the game's own menus. */
 typedef struct Place { int x, y, wide; } Place;
 enum {
     COLUMN = LETTER_DOTS, TEXT_X = 3 * COLUMN,
-    PLAYERS_Y = 16, PLAYER_2_X = 13 * COLUMN, HEADING_X = 24 * COLUMN,
-    ROWS_Y = 41, ROWS_DOWN = 10, KEYS_X = 20 * COLUMN, ROW_WIDE = 27 * COLUMN,
-    BUTTONS_Y = 177, BUTTONS_DOWN = 11, DEFAULTS_X = 12 * COLUMN, WINDOWED_X = 16 * COLUMN, QUIT_X = 19 * COLUMN,
+    PLAYERS_Y = 16 - HIGHER, PLAYER_2_X = 13 * COLUMN, HEADING_X = 24 * COLUMN,
+    ROWS_Y = 41 - HIGHER, ROWS_DOWN = 10, KEYS_X = 20 * COLUMN, ROW_WIDE = 27 * COLUMN,
+    BUTTONS_Y = 177 - HIGHER, BUTTONS_DOWN = 10, DEFAULTS_X = 12 * COLUMN, WINDOWED_X = 16 * COLUMN, QUIT_X = 19 * COLUMN,
     PLAYER_WIDE = 8 * COLUMN, HAND_WIDE = 2 * COLUMN
 };
 enum { LINE_PLAYERS, LINE_ROWS, LINE_BUTTONS = LINE_ROWS + ACTIONS };
 
-bool panel_offers(PauseItem item)
+bool panel_offers(PausePage page, PauseItem item)
 {
+    if (item == ITEM_YES || item == ITEM_NO) {
+        return page == PAGE_SAVE || page == PAGE_LOAD;
+    }
+    if (page != PAGE_CONTROLS) {
+        return false;
+    }
     if (item == ITEM_WINDOW || item == ITEM_QUIT) {
         return settings_has_window();
     }
     return item != ITEM_TITLE || !cutscene_title_shows;
 }
 
-unsigned panel_line(unsigned line, PauseItem items[PANEL_LINE_ITEMS])
+/* The page that asks has its two answers, one below the other. */
+static unsigned answers_line(PausePage page, unsigned line, PauseItem items[PANEL_LINE_ITEMS])
+{
+    PauseItem item = line == 0 ? ITEM_YES : line == 1 ? ITEM_NO : ITEM_NONE;
+
+    if (item == ITEM_NONE || !panel_offers(page, item)) {
+        return 0;
+    }
+    items[0] = item;
+    return 1;
+}
+
+unsigned panel_line(PausePage page, unsigned line, PauseItem items[PANEL_LINE_ITEMS])
 {
     static const PauseItem pairs[][PANEL_LINE_ITEMS] = {
-        { ITEM_RESUME, ITEM_DEFAULTS }, { ITEM_WINDOW, ITEM_NONE }, { ITEM_TITLE, ITEM_QUIT }
+        { ITEM_RESUME, ITEM_DEFAULTS }, { ITEM_SAVE, ITEM_LOAD }, { ITEM_WINDOW, ITEM_NONE },
+        { ITEM_TITLE, ITEM_QUIT }
     };
     unsigned count = 0;
 
     _Static_assert(LINE_BUTTONS + COUNT(pairs) == PANEL_LINES, "every line has its items");
+    if (page != PAGE_CONTROLS) {
+        return answers_line(page, line, items);
+    }
     if (line == LINE_PLAYERS) {
         items[0] = ITEM_PLAYER_1;
         items[1] = ITEM_PLAYER_2;
@@ -92,7 +124,7 @@ unsigned panel_line(unsigned line, PauseItem items[PANEL_LINE_ITEMS])
     for (unsigned i = 0; i < PANEL_LINE_ITEMS; i++) {
         PauseItem item = pairs[line - LINE_BUTTONS][i];
 
-        if (item != ITEM_NONE && panel_offers(item)) {
+        if (item != ITEM_NONE && panel_offers(page, item)) {
             items[count++] = item;
         }
     }
@@ -110,12 +142,22 @@ static Place item_place(PauseItem item)
         return (Place){ TEXT_X, BUTTONS_Y, 7 * COLUMN };
     case ITEM_DEFAULTS:
         return (Place){ DEFAULTS_X, BUTTONS_Y, 16 * COLUMN };
+    case ITEM_SAVE:
+        return (Place){ TEXT_X, BUTTONS_Y + BUTTONS_DOWN, 10 * COLUMN };
+    case ITEM_LOAD:
+        return (Place){ QUIT_X, BUTTONS_Y + BUTTONS_DOWN, 10 * COLUMN };
     case ITEM_WINDOW:
-        return (Place){ TEXT_X, BUTTONS_Y + BUTTONS_DOWN, ROW_WIDE };
+        return (Place){ TEXT_X, BUTTONS_Y + 2 * BUTTONS_DOWN, ROW_WIDE };
     case ITEM_TITLE:
-        return (Place){ TEXT_X, BUTTONS_Y + 2 * BUTTONS_DOWN, 13 * COLUMN };
+        return (Place){ TEXT_X, BUTTONS_Y + 3 * BUTTONS_DOWN, 13 * COLUMN };
     case ITEM_QUIT:
-        return (Place){ panel_offers(ITEM_TITLE) ? QUIT_X : TEXT_X, BUTTONS_Y + 2 * BUTTONS_DOWN, 9 * COLUMN };
+        return (Place){
+            panel_offers(PAGE_CONTROLS, ITEM_TITLE) ? QUIT_X : TEXT_X, BUTTONS_Y + 3 * BUTTONS_DOWN, 9 * COLUMN
+        };
+    case ITEM_YES:
+        return (Place){ SAVED_ANSWERS_X, SAVED_YES_Y, 3 * COLUMN };
+    case ITEM_NO:
+        return (Place){ SAVED_ANSWERS_X, SAVED_NO_Y, 3 * COLUMN };
     default:
         return (Place){ TEXT_X, ROWS_Y + (int)item * ROWS_DOWN, ROW_WIDE };
     }
@@ -149,7 +191,7 @@ static Screen find_screen(void)
     return screen;
 }
 
-PauseItem panel_item_at(float x, float y)
+PauseItem panel_item_at(PausePage page, float x, float y)
 {
     Screen screen = find_screen();
     int across, down;
@@ -162,7 +204,7 @@ PauseItem panel_item_at(float x, float y)
     for (unsigned item = 0; item < ITEMS; item++) {
         Place place = item_place((PauseItem)item);
 
-        if (panel_offers((PauseItem)item) && across >= place.x - HAND_WIDE && across < place.x + place.wide
+        if (panel_offers(page, (PauseItem)item) && across >= place.x - HAND_WIDE && across < place.x + place.wide
             && down >= place.y - 1 && down < place.y - 1 + ROWS_DOWN) {
             return (PauseItem)item;
         }
@@ -213,6 +255,8 @@ static void draw_players(ArtScreen *screen, const PauseShows *shows)
 {
     if (shows->asks_for_key) {
         art_text(screen, TEXT_X, PLAYERS_Y, text_press, LETTERS_WHITE);
+    } else if (shows->says != SAYS_NOTHING) {
+        art_text(screen, TEXT_X, PLAYERS_Y, words[shows->says], LETTERS_WHITE);
     } else if (shows->asks_again != ITEM_NONE) {
         art_text(screen, TEXT_X, PLAYERS_Y, text_not_saved, LETTERS_WHITE);
     } else {
@@ -226,10 +270,14 @@ static void draw_buttons(ArtScreen *screen, const PauseShows *shows)
     for (unsigned item = ITEM_RESUME; item <= ITEM_QUIT; item++) {
         Place place = item_place((PauseItem)item);
 
-        if (!panel_offers((PauseItem)item)) {
+        if (!panel_offers(PAGE_CONTROLS, (PauseItem)item)) {
             continue;
         }
-        if (item == ITEM_WINDOW) {
+        if (item == ITEM_SAVE) {
+            draw_choice(screen, place.x, place.y, item_names[item], quick_save_allowed());
+        } else if (item == ITEM_LOAD) {
+            draw_choice(screen, place.x, place.y, item_names[item], quick_save_game() != NULL);
+        } else if (item == ITEM_WINDOW) {
             draw_choice(screen, place.x, place.y, item_names[item], settings_full_screen());
             draw_choice(screen, WINDOWED_X, place.y, text_windowed, !settings_full_screen());
         } else {
@@ -244,10 +292,17 @@ static void draw_screen(ArtScreen *screen, const PauseShows *shows)
     Place chosen = item_place(shows->chosen);
 
     art_clear(screen);
-    art_window(screen, &players_box);
-    art_window(screen, &heading_box);
-    art_window(screen, &rows_box);
-    art_window(screen, &buttons_box);
+    if (shows->page != PAGE_CONTROLS) {
+        saved_draw(screen, quick_save_game(), shows->page);
+        if (panel_offers(shows->page, shows->chosen)) {
+            art_hand(screen, chosen.x, chosen.y);
+        }
+        return;
+    }
+    art_window(screen, &players_box, -HIGHER);
+    art_window(screen, &heading_box, -HIGHER);
+    art_window(screen, &rows_box, -HIGHER);
+    art_window(screen, &buttons_box, -HIGHER);
     art_text(screen, HEADING_X, PLAYERS_Y, text_heading, LETTERS_1_BLUE);
     draw_players(screen, shows);
     for (unsigned action = 0; action < ACTIONS; action++) {

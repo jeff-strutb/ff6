@@ -176,7 +176,7 @@ static void note_answer(u8 answer)
 }
 
 /* All the random numbers start from one number, which moves on each time and is kept beside the saved games. */
-static void start_random_numbers(void)
+void event_random_numbers_start(void)
 {
     enum { STEP = 13 };
 
@@ -208,7 +208,7 @@ Flow EventLoadMenu(const u8 *operand, EventTurn *turn)
     if (FieldCallMenu() == FLOW_WAITS) {
         return FLOW_WAITS;
     }
-    start_random_numbers();
+    event_random_numbers_start();
     note_answer(menu_request.answer);
     field_same_map = false;
     FieldGatherWornEffects();

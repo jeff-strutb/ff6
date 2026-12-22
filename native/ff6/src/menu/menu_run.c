@@ -64,6 +64,16 @@ void MenuDoorReload(void)
     MenuReloadLastSave();
 }
 
+/* What the menu for loading does once a game was chosen in it. */
+void menu_game_came_back(void)
+{
+    MenuForgetCursors();
+    MenuPadsSetup();
+    if (game.settings.mono) {
+        MenuSoundStereoOrMono(true);
+    }
+}
+
 /*
  * @routine C3:0015 MenuDoorEquipMember
  * WHAT IT DOES: Finds one party member and gives him the best equipment there is.

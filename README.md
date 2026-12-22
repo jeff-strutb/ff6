@@ -105,6 +105,10 @@ last is 21:9:
   game anywhere. There both players' controls can be changed, each named by what
   it does, and the game switched between full screen and a window, taken back to
   the title or closed ([PLAN.md](docs/ff6/native/PLAN.md), section 8).
+- **A quick save.** The pause screen keeps one, made almost anywhere outside
+  battles and events. Before it is written over or loaded it is shown as the
+  game's own save menu shows a saved game, with the party, levels, HP and MP,
+  time, steps and money.
 - **Touch controls.** On phones and tablets a cross and buttons lie over the
   picture, made of the game's own windows and letters.
 - **A builder.** An app for macOS, Windows and Linux that makes the game from
@@ -136,7 +140,8 @@ last is 21:9:
   but not run, and none of its phone builds has been installed.
 - **Run-ahead on Windows:** the compiler used for Windows cannot lay the game's
   state together, so the game there answers buttons as late as the original.
-- **Enhancements:** no frame rate above 60, no saved moments.
+- **The quick save** has been built for both versions but not yet tried in play.
+- **Enhancements:** no frame rate above 60.
 
 ### Final Fantasy VI Builder
 

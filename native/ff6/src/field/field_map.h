@@ -229,6 +229,7 @@ void MapForgetRedrawing(void);
 void FieldForgetOpenDoors(void);
 /* chests_doors.c: after an event has changed layer 1: the doors that it shut stay shut when the map is loaded again. */
 void FieldForgetShutDoors(void);
+extern u8 open_doors[LAYOUT_ROWS][LAYOUT_COLUMNS];      /* the doors that stand open; a quick save keeps them */
 
 /* A block of tiles written into a layer's layout, row by row. Across it goes round; what goes past the layer's 64 rows
    is left out. */
