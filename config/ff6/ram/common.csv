@@ -1,0 +1,118 @@
+us,type,count,name,meaning
+307FF1,u8,1,saved_random_start,"moves on by 13 each time a game is loaded, starts the random numbers"
+7E00F9,u16,1,unpack_place_kept,"place in the packed block, kept during a copy"
+7E0200,u8,1,menu_request,which menu is wanted; the menu's own answer for some
+7E0201,u8,1,menu_operand,first operand for the menu
+7E0202,u16,1,menu_operand_second,"second operand for the menu: characters to choose from, or the shop's buyer"
+7E0205,u8,12,menu_answer,what the menu says when it is left
+7E0208,u8,1,colosseum_fighter,the character chosen to fight
+7E021E,u8,1,play_time_frames,frames of the present second
+7E04C0,u16,224,world_matrix_b,Mode 7 B for each line of the ground
+7E0680,u16,224,world_matrix_c,Mode 7 C for each line of the ground
+7E0840,u16,224,world_matrix_d,Mode 7 D for each line of the ground
+7E1188,u8,1,timer_1_flags,"first event timer: bit 7 stands still in menus and battles, 6 shown on the map, 5 ends a battle, 4 shown in battle"
+7E1189,u16,1,timer_1_frames,"frames left on the first event timer; the other three follow, 6 bytes apart"
+7E11AE,u8,1,attack_stat,strength or magic power behind the attack
+7E11AF,u8,1,attack_level,level behind the attack
+7E11B0,u16,1,attack_strength,strength of the attack before the target's defence
+7E11B2,u16,1,spell_target_hp_most,"most hit points of the member a spell from the menu is used on; while gear is added up, a byte of each hand's weapon that nothing reads"
+7E11BA,u8,1,worn_defence,"defence with everything worn, at most 255"
+7E11BB,u8,1,worn_magic_defence,"magic defence with everything worn, at most 255"
+7E11D2,u16,1,worn_states_barred,states that things worn keep off
+7E11D4,u8,1,worn_states_given,third byte of the states that things worn put on the wearer; bit 0 makes him float
+7E11D6,u8,1,relic_effects_commands,"what relics do in battle: bits 2 to 6 each turn one command into another, the low bits hold for the party"
+7E11D7,u8,1,relic_effects_magic,"what relics do for sketching, controlling, sure hits, the cost of magic (bit 6 one point, bit 5 half) and strength"
+7E11D8,u8,1,relic_effects_equipment,"what relics allow in a fight: more strikes, counterattacks, cover, bit 3 one weapon in both hands, bit 4 two weapons, bit 5 heavy things"
+7E11DA,u8,2,worn_weapon_effects,"what the weapon in each hand allows: bit 7 Runic, bit 1 the sword techniques"
+7E11DF,u8,1,party_worn_effects,"what the party's relics do on the map: low two bits the rate of random battles, $20 a faster walk"
+7E11E4,u8,1,battle_request_flags,flags the battle asked for begins with; bit 3 keeps the song that plays
+7E11F0,u8,1,mosaic_speed,"speed of the mosaic flash, 0 for none"
+7E11F9,u8,1,world_ground_kind,"kind of ground under the party on the world map, low 3 bits"
+7E11FB,u8,1,world_leader_pictures,whose pictures the leader has on the world map
+7E11FC,u8,1,world_leader_colors,"whose colours the leader has on the world map, low 3 bits"
+7E11FD,u24,1,map_change_event,event or script to go on with after a change between field and world map
+7E1300,u8,1,sound_command,"request to the sound program: $10 song, $18 effect, others change volume or side"
+7E1301,u8,1,sound_operand_1,"the request's first operand: the song or effect, or the time a change takes"
+7E1302,u8,1,sound_operand_2,the request's second operand: volume or side
+7E1305,u8,1,sound_playing_song,"song now playing, $FF for none"
+7E1309,u8,1,sound_song_before,the song that played before this one
+7E1600,u8,1,character_number,character records of 37 bytes: whose starting figures were used
+7E1601,u8,1,character_sprite,picture set
+7E1602,u8,6,character_name,name
+7E1608,u8,1,character_level,level
+7E1609,u16,16,character_hp,"hit points now, 37 bytes apart"
+7E160B,u16,1,character_hp_most,most hit points; top two bits a bonus from equipment; 37 bytes apart
+7E160D,u16,1,character_mp,magic points of each character; 37 bytes apart
+7E160F,u16,1,character_mp_most,most magic points; top two bits a bonus from equipment; 37 bytes apart
+7E1611,u24,1,character_experience,experience
+7E1614,u8,16,character_status,"lasting states: $04 poison, $C2 those that stop healing by steps; 37 apart"
+7E161E,u8,1,character_esper,"esper each character wears, FF none; 37 bytes apart"
+7E161F,u8,6,character_gear,"six places for gear, $FF for empty"
+7E1850,u8,16,character_flags,"each character: bit 7 shown, bit 6 present, 5 back row, 3 and 4 place in the party, 0 to 2 party"
+7E1860,u24,1,party_money,"the party's money, up to 9999999"
+7E1866,u24,1,party_steps,"steps taken, up to 9999999"
+7E1869,u8,256,bag_items,"items in the bag, $FF for an empty place"
+7E1969,u8,256,bag_counts,how many of each item in the bag
+7E1A69,u8,4,espers_owned,one bit for each esper
+7E1A6D,u8,1,party_number,"the party the player moves, 1 to 3"
+7E1A6E,u8,648,spells_known,"54 bytes for each of twelve characters: how well each spell is known, $FF is learned"
+7E1CF6,u8,1,morph_time,how much morph time is saved up
+7E1CF7,u8,1,sword_techniques_known,a bit for each of Cyan's sword skills
+7E1D28,u8,1,blitzes_known,a bit for each of Sabin's blitzes
+7E1D29,u8,3,lores_known,a bit for each of the 24 lores known
+7E1D2C,u8,32,rages_known,a bit for each of 256 monsters whose rage Gau knows
+7E1D4C,u8,1,dances_known,a bit for each of eight dances
+7E1D4D,u8,1,config_battle,"settings: battle speed in bits 0 to 2, bit 3 wait mode, message speed in bits 4 to 6, bit 7 short command menu"
+7E1D4E,u8,1,config_display,"settings: window design in bits 0 to 3, bit 4 relics leave equipment empty, 5 mono, 6 cursor memory, 7 gauge off"
+7E1D4F,u8,1,second_pad_members,a bit for each party member the second pad steers; bit 6 is copied for the battle too
+7E1D54,u8,1,config_other,"settings: magic order in bits 0 to 2, colour being changed in bits 3 to 5, bit 6 own buttons, bit 7 two controllers"
+7E1D55,u16,1,text_colour_chosen,colour of the text in windows
+7E1DC9,u8,20,battle_flags,flags that battles keep; scripts can set and ask for them
+7E1DDD,u8,64,formations_met,one bit for each of 512 formations met
+7E1E80,u8,224,event_flags,one bit for each thing that has happened
+7E1EDC,u16,1,event_roster_first,one bit for each character; event flags 2E0 to 2EF
+7E1EDE,u16,1,event_roster_second,one bit for each character whose level counts for a new one's; event flags 2F0 to 2FF
+7E1F60,u8,2,world_party_place,"the party's place on the world map in tiles, across and down"
+7E1F68,u8,1,return_facing,way the leader faces when the party comes back to a map; top bit set after going back to a parent map
+7E1F69,u16,1,parent_map,map to go back to from an exit that leads to $1FF
+7E1F6B,u8,2,parent_map_place,"tile to come back to on the parent map, across and down"
+7E1F6D,u8,1,field_random_index,"place in the table of random bytes for events and movement, saved with the game"
+7E1F70,u8,16,saved_palettes,palette bits of each character
+7E1F80,u8,1,song_now,"the song that plays on the map, kept to be taken up again"
+7E1FD2,u8,1,parent_map_facing,way the party faced when it left the map to come back to
+7E200D,u16,4,enemy_window_monsters,"kinds of monster in the enemy window, $FFFF for none; compared together with the counts right behind them"
+7E2015,u16,4,enemy_window_counts,how many there are of each
+7E201E,u8,1,enemies_in_battle,a bit for each enemy that is there and shown
+7E2020,u8,1,swordtechs_beyond_first,how many SwdTechs are known beyond the first
+7E2021,u8,1,gauges_on,bit 0: show the time gauges instead of the most hit points
+7E2022,u8,4,member_wait_gauge,each member's waiting gauge as the battle program gives it
+7E2026,u8,4,member_morph_gauge,"each member's Morph gauge, 0 for none"
+7E202A,u8,4,member_countdown,"for each member the number counting down over his head plus one, 0 for none"
+7E202E,u8,48,member_commands,"battle commands: 4 entries of 3 bytes for each member, number and flags first; bit 7 of the flags for gray"
+7E257E,u8,256,rage_list,"enemies' numbers in the Rage list, $FF for none"
+7E267E,u8,8,dance_list,"dances' numbers in the Dance list, bit 7 set for none"
+7E2B86,u8,20,right_hand_items,"what each member has in the right hand, an entry of five bytes as in the inventory"
+7E2B9A,u8,20,left_hand_items,"what each member has in the left hand, an entry of five bytes as in the inventory"
+7E2BCE,u8,160,number_sets,"damage numbers waiting to be shown, 20 bytes a set: a word for each of ten battlers"
+7E2D6E,u8,256,display_script,"commands of four bytes for the battle display, ended by $FF"
+7E2E6E,u8,4,two_weapons_allowed,"for each member, not 0 if both hands may hold a weapon"
+7E2E78,u16,4,panel_hp,hit points as shown
+7E2E80,u16,4,panel_hp_most,most hit points as shown
+7E2E88,u16,4,panel_mp,magic points as shown
+7E2E90,u16,4,panel_mp_most,most magic points as shown
+7E2E98,u16,4,panel_ailments,first word of ailments as shown
+7E2EA0,u16,4,panel_states,second word of ailments as shown
+7E2EAC,u8,1,enemies_on_left,"a bit for each enemy in the left column, for the battle program"
+7E2EAD,u8,1,enemies_on_right,"a bit for each enemy in the column right of a party column, for the battle program"
+7E2EAE,u8,128,party_display_records,"four records of 32 bytes: the character's number first, $FF for nobody"
+7E2F2E,u8,1,command_menu_short,"not 0: the player has set the short command menu, a cross with one direction for each command"
+7E2F2F,u8,1,enemies_left,a bit for each enemy that the battle program still has
+7E2F30,u8,4,hands_changed,"for each member, 1 after what he holds was changed in battle"
+7E2F35,u24,4,message_values,"what a battle message names, three bytes each: numbers, or the number of an item, attack, command or member"
+7E2F41,u8,1,battle_menu_open,not 0 while a menu is open that can stop the clock
+7E2F42,u16,1,roulette_target,"the target the roulette stopped at: members' bits, then enemies'"
+7E2F44,u16,1,monsters_not_drawn,a bit for each monster that has vanished
+7E2F49,u8,1,battle_options,"flags of this battle: bit 1 no tune or scene after a win, bit 2 no luck for Slot symbol 0, bit 3 no leaping, bit 7 a record sets up the party"
+7E2F4B,u8,1,battle_song_options,"flags of this battle: bits 3 to 5 pick the song, bit 7 leaves the song alone, bit 0 no running and no poses for ailments, bits 1 and 2 are the battle program's"
+7E2F50,u8,1,members_facing_bits,"a bit for each member, which way his figure faces; for the battle program"
+7E2F51,u8,1,enemies_facing_bits,"a bit for each enemy, which way it looks; for the battle program"

@@ -1,0 +1,2 @@
+us,why
+C07924,PLY after a PHY that the branch at C0:78E1 skips when the object is already hidden: the original pulls its return address and is lost. The C returns as if the push had been made.

@@ -1,0 +1,274 @@
+us,type,count,name,meaning
+306000,u8,7680,saved_games,"three saved games, 2560 bytes each"
+307FF0,u8,1,saved_last_place,"which place was saved to last, 1 to 3"
+307FF8,u16,4,save_memory_mark,$E41B four times once the cartridge RAM has been written
+7E0000,u16,1,zero_word,"always 0, loaded to clear a register or an index; with a record's address as index, the record's first two bytes"
+7E0002,u8,1,record_name_letters,"only used with a character record's address as index, for the letters of the name in it"
+7E0004,u16,1,pads_bare_buttons,"buttons held on either pad, before the player's layout is applied; in the ending recorded buttons that move the camera"
+7E0006,u16,1,menu_buttons_held,"buttons held now, by the player's own layout"
+7E0008,u16,1,menu_buttons_new,"buttons pressed since the last frame, by the player's own layout"
+7E000A,u16,1,menu_buttons_repeating,"the same, but a button held down comes again and again"
+7E000C,u16,1,menu_buttons_before,buttons held at the last reading
+7E000E,u16,1,menu_sprite_place,where the next sprite goes in the sprite list
+7E0010,u16,1,menu_sprite_bits_place,where the size bits of the next four sprites go
+7E0012,u16,1,menu_send_first_size,"first block for video memory: how many bytes, 0 for no block"
+7E0014,u16,1,menu_send_first_to,first block for video memory: where it goes
+7E0016,u24,1,menu_send_first_from,first block for video memory: where it is
+7E0019,u16,1,menu_send_second_size,second block for video memory: how many bytes
+7E001B,u16,1,menu_send_second_to,"second block for video memory: where it goes, 0 for no block"
+7E001D,u24,1,menu_send_second_from,second block for video memory: where it is
+7E0020,u16,1,menu_wait_frames,"frames until a fade, a slide or a pause is over; the vertical blank counts it down"
+7E0022,u8,1,menu_swap_wait,frames left of the change of two party members
+7E0023,u8,1,menu_blank_count,goes up by one in each vertical blank
+7E0024,u8,1,menu_frame_ready,not 0 while the menu waits for the vertical blank with a finished frame
+7E0025,u8,1,menu_main_choice,"what was chosen in the main menu: 1 skills, 2 equipment, 3 relics, 4 status"
+7E0026,u8,1,menu_step,"the step the menu or the ending's scene is at, $FF to leave"
+7E0027,u8,1,menu_step_next,the step that follows when the fade or slide is over
+7E0028,u8,1,menu_chosen_number,"number of what was chosen first: a member's place in the party, a place in a list, the caret in a name, the cast member; in a shop how many to buy or sell"
+7E0029,u8,1,menu_text_attribute,upper tile map byte written with each letter: palette and priority
+7E002A,u8,1,menu_list_kind,"which routine draws the list after a page is turned: 0 items, 1 magic, 2 lores, 3 rages, 4 espers, 5 gear"
+7E002B,u16,1,menu_task_routine,address of the task being called
+7E002D,u16,1,menu_task_slot,slot of the task being called
+7E002F,u16,1,menu_task_count,number of tasks running
+7E0031,u16,1,menu_sprites_left,sprites that are still free in the sprite list this frame
+7E0033,u8,1,menu_sprite_bits_turn,"counts four sprites down, 3 to 0, for each byte of size bits"
+7E0034,u8,1,menu_sprite_bits,the size bits gathered so far
+7E0035,u16,1,menu_layer1_across,"place of the first layer, across"
+7E0037,u16,1,menu_layer1_down,"place of the first layer, down"
+7E0039,u16,1,menu_layer2_across,"place of the second layer, across"
+7E003B,u16,1,menu_layer2_down,"place of the second layer, down"
+7E003D,u16,1,menu_layer3_across,"place of the third layer, across"
+7E003F,u16,1,menu_layer3_down,"place of the third layer, down"
+7E0041,u16,1,menu_list_scroll_moved,"how far the list moves up or down in this frame, for the hand that stays on a chosen row; its sign tells the way"
+7E0043,u8,1,menu_table_channels,the table channels that are to run
+7E0044,u8,1,menu_brightness,brightness of the picture
+7E0045,u8,1,menu_mode_flags,"bit 0 the colours are sent each frame, 1 portraits all in one column, 2 the main hand is drawn, 4 no description, 5 moving the hand does not begin the description anew, 6 members shown to use something on"
+7E0046,u8,1,menu_hands_shown,"which hands and list arrows are to be drawn, one bit each"
+7E0047,u8,1,ending_names_end,in the ending's cast scenes: not 0 ends the tasks that show a full name
+7E0048,u8,1,menu_ailment_state,first state for the tasks that draw pictures of ailments
+7E0049,u8,1,menu_list_map_row,"line of the tile map, counted by twos, where the list's first visible row stands"
+7E004A,u8,1,menu_list_first_row,"first row of the list that is on the screen, or which half of a screen the hand is in; in the ending the first byte of the pointer to the list of credit words"
+7E004B,u8,1,menu_hand_number,number of the choice under the hand
+7E004C,u8,1,menu_step_after_status,step that follows when the status screen opened from another one is left; in the ending the bank of the list of credit words
+7E004D,u8,1,menu_hand_column,"column the hand stands in, on the screen; in the ending the length of the list of credit words"
+7E004E,u8,1,menu_hand_row,"row the hand stands in, on the screen"
+7E004F,u8,1,menu_hand_list_column,"column the hand stands in, in the whole list"
+7E0050,u8,1,menu_hand_list_row,"row the hand stands in, in the whole list"
+7E0051,u8,1,menu_hand_columns_off,taken from the last column when the hand's column is past it; always 0
+7E0052,u8,1,menu_hand_rows_off,taken from the last row when the hand's row is past it; always 0
+7E0053,u8,1,menu_hand_columns,number of columns of choices
+7E0054,u8,1,menu_hand_rows,number of rows of choices
+7E0055,u16,1,menu_hand_place_x,"where the hand is drawn, sideways"
+7E0057,u16,1,menu_hand_place_y,"where the hand is drawn, down"
+7E0059,u8,1,menu_hand_stops,bit 7: the hand does not go round sideways; bit 0: nor up and down
+7E005A,u8,1,menu_list_page_rows,rows that a page of the list has
+7E005B,u8,1,menu_list_columns,columns that the list has
+7E005C,u8,1,menu_list_last_first_row,the first row shown when the list is scrolled to its end
+7E005D,u8,1,menu_place_kept,"kept while the hand is elsewhere: its column among the letters, or the group that is shown first"
+7E005E,u8,1,menu_member_row_kept,row of the hand among the members while a command is chosen
+7E005F,u8,1,menu_row_kept,"row kept to come back to while the hand is elsewhere: the place for gear being filled, the setting, the letter, the first row of a list"
+7E0060,u8,4,menu_portrait_slots,task slot of each party member's portrait
+7E0064,u8,1,menu_number_kept,"a number kept while something is chosen: how many of the item are in the bag, the member or the command slot being changed, the thing worn before; in the ending the frame at which a layer stops sliding"
+7E0065,u8,1,shop_worn,in a shop: how many of the chosen item the characters wear
+7E0066,u8,1,menu_saved_place,"which of the three saved games is meant, 1 to 3"
+7E0067,u16,1,menu_member_record,address of the record of the character being shown
+7E0069,u8,4,menu_party_members,"number of the character in each of the party's places, bit 7 set for none; in a shop the first two hold how many of the item the party has and how many more it may have"
+7E006D,u16,4,menu_member_records,"address of each member's record, 0 for an empty place"
+7E0075,u8,4,menu_party_flags,"each party member's place byte: bit 5 back row, bits 3 and 4 place in the party"
+7E0079,u8,7,skill_kind_attributes,"text attribute of each kind of skill on the skills screen: $20 the member has it, $24 not; other screens keep hand settings in it"
+7E0080,u8,5,menu_member_hand_layout,layout of the hand beside the party members
+7E0085,u8,8,menu_all_hands_places,"where a hand goes beside each party member, X and Y, X 0 for nobody; in the ending the frames a full name waits before it rises"
+7E008D,u8,1,menu_letter_pen,"the pen's place in the strip of letters, in dots from its left; the group screen keeps the place of the group shown first in it"
+7E008E,u16,1,menu_list_place_kept,"column and row the hand had in a list, kept while another screen is open; in an ending scene the size of the first band's picture"
+7E0090,u8,1,menu_list_first_row_kept,"first row that list showed, kept with it"
+7E0091,u16,1,menu_saved_first_sum,"sum of the first saved game, 0 if there is no good one; also where the colosseum's monster is laid out, and the pointer to the colour rows of the ending's ground"
+7E0093,u16,1,menu_saved_second_sum,"sum of the second saved game, 0 if there is no good one"
+7E0095,u16,1,menu_saved_third_sum,"sum of the third saved game, 0 if there is no good one"
+7E0097,u16,1,menu_page_slide_moved,"how far the page moves sideways in this frame, for the hand that stays on a chosen place; always 0"
+7E0099,u8,1,menu_screen_value_1,"scratch that belongs to the screen on view: the esper or spell chosen, the first group shown, which page mark is shown, whether relics change the equipment, the size of a monster's stencil"
+7E009A,u16,1,config_colour_mixed,colour under the three bars of the settings
+7E009C,u16,1,menu_slide_speed,how far a sliding window moves each frame
+7E009E,u8,1,menu_screen_value_2,"scratch that belongs to the screen on view: the step that follows a save, whether the spell list shows costs, the strength of a thing for sale"
+7E009F,u8,1,menu_step_save_left,step that follows when saving is given up
+7E00A0,u8,1,menu_one_weapon_kept,the mark at $A1 that belongs to the kept figures
+7E00A1,u8,1,menu_one_weapon_both_hands,"1 if one weapon is held in both hands, for the attack figure"
+7E00AE,u8,1,menu_sound_this_frame,"the hand's sound once it was asked for in this frame, so that it is asked for only once"
+7E00AF,u8,1,menu_shared_flag_1,not 0 once a spell on all members has been paid for; in the ending while a group of credit words has yet to fade out
+7E00B0,u8,1,menu_relic_first_before,the first relic worn when the relic screen was opened; an item's use keeps a record's offset here
+7E00B1,u8,1,menu_relic_second_before,the second relic worn when the relic screen was opened
+7E00B2,u16,1,item_used_sixteenths,"strength of the item being used: points it gives, or sixteenths of the most a member can have"
+7E00B4,u8,1,menu_shared_flag_2,not 0 once a timer that ran out has made the menu close; in the ending's scenes 1 for the second pair of letter palettes
+7E00B5,u8,1,menu_mosaic,the mosaic register's value for the next picture
+7E00B6,u8,1,menu_letter_width,"width in dots of every letter drawn, used by the Japanese version"
+7E00B7,u16,1,ending_ground_centre_x,"centre of the turning ground, across"
+7E00B9,u16,1,ending_ground_centre_y,"centre of the turning ground, down"
+7E00BB,s16,1,ground_matrix_a,"first number of the turning ground's matrix, 1/256"
+7E00BD,s16,1,ground_matrix_b,second number of the matrix
+7E00BF,s16,1,ground_matrix_c,third number of the matrix
+7E00C1,s16,1,ground_matrix_d,fourth number of the matrix
+7E00C3,u16,1,ending_ground_angle,"the way the ending's ground is turned, 256 to a turn"
+7E00C5,u16,1,ending_ground_distance,distance of the ending's ground at the line the reckoning begins at; its high byte divides
+7E00C7,u16,1,ending_ground_step,how much that distance shrinks from step to step; one scene keeps the next figure's place across here
+7E00C9,u16,1,ending_ground_sine,half the size of the sine of the ground's angle
+7E00CB,u16,1,ending_ground_cosine,half the size of the cosine of the ground's angle
+7E00CD,u8,1,menu_two_weapons,not 0 if the member may hold a weapon in each hand
+7E00CE,u8,1,menu_two_weapons_kept,the mark at $CD that belongs to the kept figures
+7E00CF,u16,1,ending_scene_frame,frames since the ending's scene began; the credits go by it
+7E00D1,u8,1,relic_step_before,"step the relic screen was at, for the place of the notice about equipment"
+7E00E0,u8,1,menu_scratch_byte_1,"scratch: a counter, a number or half a word for the routine at work"
+7E00E1,u8,1,menu_scratch_byte_2,"scratch: a counter, a number or the byte being exchanged"
+7E00E2,u8,1,menu_scratch_byte_3,"scratch: a counter, a number or part of a colour"
+7E00E3,u8,1,menu_scratch_byte_4,"scratch: a counter, a number or the first byte of a word or pointer"
+7E00E4,u8,1,menu_scratch_byte_5,scratch: a counter or an offset
+7E00E5,u8,1,menu_scratch_entry,"scratch, most often the number of the list entry being drawn"
+7E00E6,u8,1,menu_scratch_row,"scratch, most often the tile map row being drawn or a count of rounds left"
+7E00E7,u16,1,menu_scratch_address_1,"scratch word, most often the address of a text or table being read, its bank in the next word"
+7E00E9,u16,1,menu_scratch_bank_1,"scratch word, most often the bank of the first scratch address"
+7E00EB,u16,1,menu_scratch_address_2,"scratch word, most often a second address, such as the tile map being written, its bank in the next word"
+7E00ED,u16,1,menu_scratch_bank_2,"scratch word, most often the bank of the second scratch address"
+7E00EF,u16,1,menu_scratch_address_3,"scratch word, most often a third address or an end to count to"
+7E00F1,u16,1,menu_scratch_word_1,"scratch word: a count, a sum or the bank of the third scratch address"
+7E00F3,u16,1,menu_scratch_word_2,"scratch word: a number to be written or reckoned with, or an address"
+7E00F5,u16,1,menu_scratch_word_3,"scratch word: a place, a mask, or the bank of an address in the word before; an address may also begin at its second byte"
+7E00F7,u8,8,menu_digits,"digits of the number to write, as tiles"
+7E00FF,u8,1,menu_scratch_byte_6,"scratch: the member's second byte of states after an item or spell, or 1 for a monster's picture of three planes"
+7E0206,u16,1,menu_next_operand,what the menu that opens next works on: a record's address or a sword technique; in the colosseum the monster the bet leads to
+7E0207,u8,1,colosseum_prize,the item that can be won for the one bet
+7E0209,u8,1,colosseum_prize_secret,not 0 if the prize is shown as question marks
+7E020F,u8,1,menu_operand_kept,the main menu's operand while another menu runs
+7E0213,u16,4,pads_scratch_kept,scratch words put aside while the pads are read
+7E021B,u8,1,play_time_hours,"hours played, 99 at most"
+7E021C,u8,1,play_time_minutes,minutes played
+7E021D,u8,1,play_time_seconds,seconds played
+7E021F,u8,1,last_saved_place,"which saved game was last saved or loaded, 0 for none"
+7E0220,u8,4,button_layout,"what each button does, four bits each: A B, X Y, L R, Start Select"
+7E0224,u8,1,save_cursor_place,"which place the cursor of the save screen comes back to, from 1"
+7E0225,u8,1,button_a_first_wait,frames until a held A repeats for the first time
+7E0226,u8,1,button_a_repeat_wait,frames until it repeats again
+7E0227,u8,1,buttons_first_wait,frames until held buttons repeat for the first time
+7E0228,u8,1,buttons_repeat_wait,frames until they repeat again
+7E0229,u8,1,buttons_first_wait_from,"where the first wait starts from, 8"
+7E022A,u8,1,buttons_repeat_wait_from,"where the wait between repeats starts from, 3"
+7E022B,u16,1,menu_main_hand_place,"where the hand last stood in the main menu, column and row; first of the 31 bytes of kept places"
+7E022D,u16,1,menu_party_hand_place,where the hand last stood beside the party members
+7E022F,u16,1,item_cursor_kept,"column and row of the hand in the item list, kept for the next time"
+7E0231,u8,1,item_top_kept,"first row shown in the item list, kept for the next time"
+7E0232,u16,1,menu_rare_hand_place,where the hand last stood in the list of rare items
+7E0234,u16,1,menu_bag_option_place,"where the hand last stood on Use, Arrange and Rare"
+7E0236,u16,4,menu_member_hand_place,"where each member left the hand, column and row"
+7E023E,u16,4,menu_member_list_place,"where each member left the hand in a list, column and row"
+7E0246,u8,4,menu_member_list_first_row,first row shown in each member's list
+7E0300,u8,512,sprite_table,"the sprites: x, y, tile and attributes of each"
+7E0500,u16,1,the_end_random_place,place in the random table for the next star; only its low byte goes up
+7E0502,u16,1,the_end_random_number,"the random number last taken for a star, and the place of the next one; its high byte is never set"
+7E0514,u8,1,the_end_unused_count,set to 2 as the last screen begins and not looked at again
+7E0524,u8,1,the_end_scratch,"scratch of the last screen: a star's speed across, or the green part of a colour"
+7E0525,u8,1,the_end_star_speeds,"the bits of a new star's two speeds put together, to tell a fast one"
+7E0528,u8,1,the_end_red,the red part of the colour a fade is making
+7E0534,u16,1,the_end_wait,frames the last screen still waits
+7E0538,u8,1,the_end_frame_done,"counted up by the last screen's vertical blank, cleared by its main loop"
+7E053A,u16,1,the_end_wave_turn,which of the 12 turns of the picture's wave is shown
+7E053C,u8,1,the_end_wave_wait,frames until the picture's wave moves on
+7E0540,u8,1,the_end_letters_scroll,how far the letters have risen into their box
+7E0544,u8,1,the_end_fade_left,frames the running fade still has
+7E0600,u16,1,ending_ground_cosine_first,"first entry of the cosine table, one before those worked out; also the size of the first band's picture"
+7E0602,u16,225,ending_ground_cosines,"mode 7 table for the ending: the cosine by distance, each entry twice"
+7E07C4,u16,225,ending_ground_sines,mode 7 table for the ending: the sine by distance
+7E0800,u16,48,the_end_star_levels,"red, green and blue reached by each star colour, in 256ths"
+7E0860,u16,48,the_end_picture_levels,"red, green and blue reached by each picture colour, in 256ths"
+7E08C0,u16,48,the_end_star_steps,what each star colour gains a frame; low bytes only are set
+7E0920,u16,48,the_end_picture_steps,what each picture colour gains a frame; low bytes only are set
+7E0980,u16,16,the_end_star_colours,the stars' colours as shown now
+7E0986,u16,225,ending_ground_sines_negative,"mode 7 table for the ending: the sine by distance, negative"
+7E09A0,u16,16,the_end_picture_colours,the picture's colours as shown now
+7E0AFE,u8,1,the_end_star_nearness,"how near each star is, 4 bytes apart; the first star is at 4 from here"
+7E0B48,u16,1,ending_ground_fourth_second,"second entry of the last of the four tables for the ground's matrix, set by the Japanese version"
+7E0CFC,u8,1,the_end_star_speed_x,"speed across of each star, $FF once it is gone; 4 bytes apart, the first at 4 from here"
+7E0CFD,u8,1,the_end_star_speed_y,"speed down of each star; 4 bytes apart, the first at 4 from here"
+7E0CFE,u8,1,the_end_star_growth,"how fast each star comes nearer; 4 bytes apart, the first at 4 from here"
+7E0CFF,u8,1,the_end_star_stage,"nearness stage (1 or 2) each star was last sped up for; 4 bytes apart, the first at 4 from here"
+7E11A0,u8,1,worn_magic_power,"magic power with everything worn, first of the 64 bytes of sums"
+7E11A2,u8,1,worn_stamina,stamina with everything worn
+7E11A4,u8,1,worn_speed,speed with everything worn
+7E11A6,u8,1,worn_vigor,vigor with everything worn
+7E11A8,u8,1,worn_evasion,evasion with everything worn
+7E11AA,u8,1,worn_magic_evasion,magic evasion with everything worn
+7E11AC,u8,1,power_first_hand,"battle power of the first hand, from the sum of what is worn"
+7E11AD,u8,1,power_second_hand,battle power of the second hand
+7E1500,u8,4,vblank_jump,long jump to the vertical blank interrupt in use
+7E1504,u8,4,timer_jump,long jump to the screen timer interrupt in use
+7E17FC,u8,1,the_end_star_x,"place across of each star's sprite; 4 bytes apart, the first at 4 from here"
+7E17FD,u8,1,the_end_star_y,"place down of each star's sprite; 4 bytes apart, the first at 4 from here"
+7E17FE,u8,1,the_end_star_tile,"tile of each star's sprite; 4 bytes apart, the first at 4 from here"
+7E17FF,u8,1,the_end_star_look,"palette and priority of each star's sprite; 4 bytes apart, the first at 4 from here"
+7E1863,u16,1,saved_play_time,"hours and minutes played, in the saved game"
+7E1865,u8,1,saved_play_seconds,"seconds played, in the saved game"
+7E1B00,u8,10,the_end_window_table,"window edges down the last screen: shut, 24 lines of box, shut"
+7E1CF8,u8,48,sword_technique_names,"names of the eight sword techniques, six letters each, as the Japanese version uses them"
+7E1D50,u8,4,config_button_layout,"the player's own buttons, a number 1 to 6 in each half byte, seven in all"
+7E1D57,u8,112,window_colours_own,"the player's colours for the eight window styles, 14 bytes each"
+7E1DC7,u16,1,times_saved,how often this game was saved
+7E1DD1,u8,1,morph_learnt_flag,bit 2: Terra has learnt to Morph; one of the bytes of flags that battles keep
+7E1EBA,u8,4,rare_items_held,"a bit for each rare item, lowest first"
+7E1FA8,u8,24,saved_event_timers,"the four event timers, in the saved game"
+7E1FFE,u16,1,saved_game_sum,sum of the saved game's other bytes
+7E3000,u8,64,menu_figures_kept,"the sums from $11A0 with what the member wears now, for comparing"
+7E3040,u8,9,menu_figure_colours,"letter attribute for each figure compared: better, worse or the same"
+7E3049,u16,256,menu_colours,all colours of the menu's picture
+7E30A9,u16,16,colosseum_monster_colours,the monster's 16 colours in the menu's colours
+7E30C9,u16,48,colosseum_arena_colours,the arena's 48 colours in the menu's colours
+7E3149,u16,16,menu_portrait_colours,"colours of the first portrait, sent to the sprite palettes"
+7E3249,u16,64,menu_task_routines,"routine of each task, 0 for a free slot; the slots are two bytes apart"
+7E32C9,u16,64,menu_task_animation,"for each task of the menu, where its animation is"
+7E3349,u16,64,menu_task_counter,steps each task has left
+7E33C9,u16,64,menu_task_across_fine,"for each task, its place across in 256ths of a dot, the whole dots in the next byte; a palette fade keeps an address in it"
+7E33CA,u16,63,menu_task_across,"for each task, its place across in dots"
+7E3449,u16,64,menu_task_down_fine,"for each task, its place down in 256ths of a dot, the whole dots in the next byte; a palette fade keeps an address in it"
+7E344A,u16,63,menu_task_down,"for each task, its place down in dots"
+7E34C9,u16,64,menu_task_speed_across,"for each task, how far it moves across in a frame, in 256ths of a dot"
+7E34CA,u16,63,menu_task_bar_begin,"for a scroll bar's task, where on the screen the bar begins"
+7E3549,u16,64,menu_task_speed_down,"for each task, how far it moves down in a frame, in 256ths of a dot"
+7E354A,u16,63,menu_task_bar_step,"for a scroll bar's task, how far it moves for a row, in 256ths of a line"
+7E35C9,u8,1,menu_task_own,"for each task, a byte of its own: the character a figure stands for, his place in a shop's line, a count; 2 bytes apart"
+7E35CA,u8,1,menu_task_animation_bank,"for each task, the bank of its animation; 2 bytes apart"
+7E3649,u8,1,menu_task_state,"for each task, the state it is in; 2 bytes apart"
+7E364A,u8,1,menu_task_look,"for each task: bit 0 moves with the first layer, bit 1 turned sideways; 2 bytes apart"
+7E36C9,u8,1,menu_task_animation_step,"for each task, how far its animation is; 2 bytes apart"
+7E36CA,u8,1,menu_task_step_frames,"for each task, frames until the next step; 2 bytes apart"
+7E3749,u8,1,menu_task_palette,"for each task, the palette in place of the picture's own, 0 for none; 2 bytes apart"
+7E374A,u8,1,menu_task_started_by,"for each task, the slot of the task that started it; 2 bytes apart"
+7E37C9,u16,64,menu_task_rest_animation,"for each task, where its animation for standing still is"
+7E37CA,u8,1,menu_task_fade_frames,"for each palette fade's task, frames between two of its steps; 2 bytes apart"
+7E3849,u16,4096,menu_layer1_map,"the first layer's tile map, four screens of 32 by 32, before it is sent"
+7E5949,u16,704,colosseum_arena_map,"the arena's tile map, 22 rows, before it is sent"
+7E7CBF,u16,3,menu_new_figures_map,map place of the first of the figures the item under the hand would give
+7E9849,u8,112,menu_list_scroll_table,line counts and vertical scroll of layer 1 that make the list's window; in the ending two tile numbers that flicker
+7E9A09,u8,223,menu_layer_line_table,"line by line table for a transfer channel: how layer 1 is moved sideways, or which layers are shown"
+7E9A10,u16,1,menu_sideways_list_part,word of that table for the list part: $0100 shows the second map
+7E9BC9,u8,13,menu_line_scroll_table,"line by line scroll of one layer: number of lines, then a word, four times, then 0"
+7E9D88,u8,1,monster_stencil_base,"one byte before the list that follows, so that a monster's stencil can be counted from 1"
+7E9D89,u8,256,menu_list_entries,"what each place of the list on view holds, $FF for nothing; for lists that begin one byte further on, how many there are"
+7E9D8A,u8,255,menu_counted_list,"the same list where the byte before it tells its length: places in the bag of things to wear, commands to lend, or the members for the last battle"
+7E9D99,u8,28,group_members,"party forming: the character in each place of the groups, four to a group, $FF for nobody"
+7E9DB9,u8,112,group_gathered,"party forming: members of each group as they are found, 16 bytes to a group, and in order 8 bytes further on"
+7E9DC9,u8,8,shop_goods_in_bag,how many of each of the goods are in the bag
+7E9DED,u8,32,espers_by_number,"the espers owned, by number, before they are put in the menu's order"
+7E9E01,u8,4,shop_party,"numbers of the characters in the party's four places, $FF for none"
+7E9E09,u8,64,menu_second_list,"list that goes with the one on view: text attributes of the spells, characters who can use the item or stand in a shop, or commands to choose from"
+7E9E51,u8,44,group_of_place,"party forming: group number that goes with each place, 0 for the first 16"
+7E9E89,u8,20,menu_built_text,"text put together in work RAM: place in the tile map, letters, 0; in the ending a cast member's name"
+7E9EC9,u8,256,menu_letter_text,"text that is waiting to be drawn in proportional letters, 1 for a new line, 0 at its end"
+7E9F09,u16,8,shop_prices,what each of the goods costs in this shop
+7E9F19,u16,28,menu_frame_tiles,"tiles of the window style in use: pattern of 4 by 4, top and bottom edges, sides, corners"
+7E9F51,u8,800,menu_empty_portrait,"the picture for a place with nobody in it, all 0"
+7EA271,u8,1792,menu_letter_strip,"strip of tiles that proportional and small letters are drawn into, two lines of $380 bytes"
+7EAA71,u8,12,menu_saved_figures,"map picture of each party member of the three saved games, $FF for none"
+7EAA89,u8,4,menu_party_at_opening,who was in the party when the menu was opened
+7EAA8D,u8,256,menu_work_list,"scratch list: the bag's items while they are sorted, signs for a shop's goods, an item's elements, or text attributes of the members for the last battle"
+7EAB8D,u8,256,arrange_counts,copy of the bag's counts while it is sorted
+7EAC8D,u8,2560,menu_work_area,"scratch area: the present game while saved ones are looked at, marks for characters who may not be moved, or strengths while a list is sorted"
+7EB68D,u8,4096,menu_unpacked,where the menu unpacks packed pictures; in one ending scene the places of two bands of the picture
+7EC400,u8,2048,credit_letters_spread,the credits' letters with an empty tile behind each
+7F4000,u8,1356,ending_memory_kept,"the work RAM from $0600 on, kept while the ending uses it for its tables"
+7F9800,u8,8192,ground_tiles,"256 tiles of the turning ground, four bits a dot"
+7FB800,u16,8192,ground_half,"half a turning ground: tile numbers in the low bytes, dots in the high bytes"

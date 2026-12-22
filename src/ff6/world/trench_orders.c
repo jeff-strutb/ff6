@@ -1,0 +1,245 @@
+/* The Serpent Trench: what the orders in its course do. Each ends by drawing the frame. */
+#include "ff6.h"
+
+enum {
+    STEP_BYTES = 5,
+    GROUP_BYTES = 4,
+    TRENCH_BACKGROUND = 0x2C,
+    BATTLE_ASKED = 0x02
+};
+
+/*
+ * @routine EE:31F6 WorldTrenchOrderNone
+ * WHAT IT DOES: Order 0, and $C0 to $DF: nothing happens.
+ * HOW: Goes straight on to the drawing, with A as it came.
+ * WAITS: no.
+ * Entry: the high byte of A goes on to the drawing. Exit: nothing.
+ */
+void WorldTrenchOrderNone(u16 a)
+{
+    WorldTrenchDrawTunnel(a);
+}
+
+/*
+ * @routine EE:31F9 WorldTrenchOrderFork
+ * WHAT IT DOES: Orders 1 to $3F: at a fork in the trench, takes the other branch if the party chose it.
+ * HOW: If bit 0 of $E7 is set the course is moved on by as many steps of five bytes as the order's number;
+ * if not it simply goes on. The order is then done with. The high byte A has on the way out, that of the new
+ * place in the course or of the word at $E7, goes on to the drawing, which takes it for part of an index.
+ * WAITS: no.
+ * Entry: nothing. Exit: nothing.
+ */
+void WorldTrenchOrderFork(void)
+{
+    u16 last = rd16(world_party_state);
+
+    if (last & 0x0001) {
+        u16 steps = (u16)(rd16(world_script_command) & 0x00FF);
+
+        wr16(world_scratch_long_1, steps);
+        last = (u16)(steps * STEP_BYTES + rd16(world_place_x));
+        wr16(world_place_x, last);
+    }
+    wr8(world_script_command, 0);
+    WorldTrenchDrawTunnel(last);
+}
+
+/*
+ * @routine EE:3217 WorldTrenchOrderSkip
+ * WHAT IT DOES: Orders $40 to $7F: goes on further along the course, past a branch that was not taken.
+ * HOW: The order's number less $3F is how many steps of five bytes to pass over, 1 to 64. The last sum takes
+ * the carry of the one before, which is 0 for these orders. The high byte of the new place goes on to the
+ * drawing in A.
+ * WAITS: no.
+ * Entry: nothing. Exit: nothing.
+ */
+void WorldTrenchOrderSkip(void)
+{
+    u16 steps = (u16)((rd16(world_script_command) & 0x00FF) - 0x3F);
+    u16 place;
+    bool carry = false;
+
+    wr16(world_scratch_long_1, steps);
+    place = add16((u16)(steps * 4), rd16(world_scratch_long_1), &carry);
+    place = add16(place, rd16(world_place_x), &carry);
+    wr16(world_place_x, place);
+    wr8(world_script_command, 0);
+    WorldTrenchDrawTunnel(place);
+}
+
+/*
+ * @routine EE:3232 WorldTrenchOrderTurnUp
+ * WHAT IT DOES: Orders $80 to $9F: sets the speed the picture turns at, towards greater angles, and a time.
+ * HOW: The two low bits give a speed of 1 to 4 in $29, with zero above it; the next three give the time in
+ * $73, 2 to 16 frames.
+ * WAITS: no.
+ * Entry: nothing. Exit: nothing.
+ */
+void WorldTrenchOrderTurnUp(void)
+{
+    u8 frames;
+
+    wr8(world_turn_speed, (u8)((rd8(world_script_command) & 0x03) + 1));
+    wr8(world_turn_speed + 1, 0);
+    frames = (u8)((((rd8(world_script_command) >> 2) & 0x07) + 1) << 1);
+    wr8(world_heading, frames);
+    wr8(world_script_command, 0);
+    WorldTrenchDrawTunnel(frames);
+}
+
+/*
+ * @routine EE:3257 WorldTrenchOrderTurnDown
+ * WHAT IT DOES: Orders $A0 to $BF: sets the speed the picture turns at, towards smaller angles, and a time.
+ * HOW: The two low bits give a speed of -1 to -4 in $29 and $2A; the next three pick the time for $73 from a
+ * table of eight, 2 to 90 frames.
+ * WAITS: no.
+ * Entry: nothing. Exit: nothing.
+ */
+void WorldTrenchOrderTurnDown(void)
+{
+    u8 pick, frames;
+
+    wr8(world_turn_speed, (u8)((rd8(world_script_command) & 0x03) ^ 0xFF));
+    wr8(world_turn_speed + 1, 0xFF);
+    pick = (u8)((rd8(world_script_command) >> 2) & 0x07);
+    frames = rd8(trench_turn_times + pick);
+    wr8(world_heading, frames);
+    wr8(world_script_command, 0);
+    WorldTrenchDrawTunnel(frames);
+}
+
+/* One of a group's two formations, the second one time in four. Hands back its offset in the table.
+   The random place is counted at $7F:1F6D: see WorldTrenchOrderBattleFirst. */
+static u16 pick_formation(u16 group)
+{
+    u32 counter = AT(0x7F, PTR(field_random_index));
+    u16 place = (u16)(rd16(counter) & 0x00FF);
+    u16 formation = (u16)(group * GROUP_BYTES);
+
+    wr16(world_scratch_7, rd16(random_table + place));
+    inc8(counter);
+    if (rd8(world_scratch_7) >= 0xC0) {
+        formation = (u16)(formation + 2);
+    }
+    return formation;
+}
+
+/* Asks for a battle; the trench's loop sees the bit in $11F6 and goes to it. */
+static void ask_battle(u16 formation, u8 setting)
+{
+    wr8(battle_formation, rd8(event_battle_groups + formation));
+    wr8(battle_formation + 1, rd8(event_battle_groups + 1 + formation));
+    wr8(battle_background, TRENCH_BACKGROUND);
+    wr8(battle_background + 1, 0);
+    wr8(battle_request_flags, setting);
+    set8(world_flags, BATTLE_ASKED);
+}
+
+/*
+ * @routine EE:327A WorldTrenchOrderBattleFirst
+ * WHAT IT DOES: Order $E0: a battle against one of the two formations of group $29.
+ * HOW: The next byte of the table of random bytes decides, $C0 and over (one time in four) for the second
+ * formation. The formation, the trench's background and the setting 8 go to the battle's places, and bit 1
+ * of $11F6 asks for it. The order is not cleared from $F0.
+ * Original bug: the count that picks the random byte is meant to be the one at $1F6D, but it is reached with
+ * a 16-bit address, and the block moves that have just brought the step in leave the data bank at $7F. The
+ * course has no two battles in a row, so the order always runs in such a frame, and the count used and moved
+ * on is the byte at $7F:1F6D.
+ * WAITS: no.
+ * Entry: nothing. Exit: nothing.
+ */
+void WorldTrenchOrderBattleFirst(void)
+{
+    ask_battle(pick_formation(0x29), 8);
+    WorldTrenchDrawTunnel(0);
+}
+
+/*
+ * @routine EE:32C8 WorldTrenchOrderBattleSecond
+ * WHAT IT DOES: Order $E1: a battle against one of the two formations of group $90.
+ * HOW: The same as order $E0 with another group.
+ * WAITS: no.
+ * Entry: nothing. Exit: nothing.
+ */
+void WorldTrenchOrderBattleSecond(void)
+{
+    ask_battle(pick_formation(0x90), 8);
+    WorldTrenchDrawTunnel(0);
+}
+
+/*
+ * @routine EE:3316 WorldTrenchOrderBattleSet
+ * WHAT IT DOES: Order $E2: the battle against the first formation of group $49, with no chance in it.
+ * HOW: As the orders before it, but nothing is drawn from the random table and the setting in $11E4 is 0.
+ * WAITS: no.
+ * Entry: nothing. Exit: nothing.
+ */
+void WorldTrenchOrderBattleSet(void)
+{
+    ask_battle(0x49 * GROUP_BYTES, 0);
+    WorldTrenchDrawTunnel(0);
+}
+
+/*
+ * @routine EE:334A WorldTrenchOrderSpareFirst
+ * WHAT IT DOES: Order $F0: nothing happens.
+ * HOW: Goes straight on to the drawing. The order's number doubled is still in A, so its high byte is 1.
+ * WAITS: no.
+ * Entry: the high byte of A goes on to the drawing. Exit: nothing.
+ */
+void WorldTrenchOrderSpareFirst(u16 a)
+{
+    WorldTrenchDrawTunnel(a);
+}
+
+/*
+ * @routine EE:334D WorldTrenchOrderSpareSecond
+ * WHAT IT DOES: Order $F1: nothing happens.
+ * HOW: Goes straight on to the drawing.
+ * WAITS: no.
+ * Entry: the high byte of A goes on to the drawing. Exit: nothing.
+ */
+void WorldTrenchOrderSpareSecond(u16 a)
+{
+    WorldTrenchDrawTunnel(a);
+}
+
+/*
+ * @routine EE:3350 WorldTrenchOrderSpareThird
+ * WHAT IT DOES: Order $F2: nothing happens.
+ * HOW: Goes straight on to the drawing.
+ * WAITS: no.
+ * Entry: the high byte of A goes on to the drawing. Exit: nothing.
+ */
+void WorldTrenchOrderSpareThird(u16 a)
+{
+    WorldTrenchDrawTunnel(a);
+}
+
+/*
+ * @routine EE:3353 WorldTrenchOrderSpareFourth
+ * WHAT IT DOES: Order $F3: nothing happens.
+ * HOW: Goes straight on to the drawing.
+ * WAITS: no.
+ * Entry: the high byte of A goes on to the drawing. Exit: nothing.
+ */
+void WorldTrenchOrderSpareFourth(u16 a)
+{
+    WorldTrenchDrawTunnel(a);
+}
+
+/*
+ * @routine EE:3356 WorldTrenchOrderEnd
+ * WHAT IT DOES: Order $FF: the trench is behind the party.
+ * HOW: Sets the brightness to fade to to zero and counts up $19; the trench's loop leaves once $19 is not
+ * zero and the screen has gone dark.
+ * WAITS: no.
+ * Entry: the high byte of A goes on to the drawing. Exit: nothing.
+ */
+void WorldTrenchOrderEnd(u16 a)
+{
+    wr8(world_script_command, 0);
+    wr8(world_brightness_wanted, 0);
+    inc16(world_leave_asked);
+    WorldTrenchDrawTunnel(a);
+}

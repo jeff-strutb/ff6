@@ -1,0 +1,2 @@
+us,jp,bytes,why
+C25864,C2584C,4,the caller pushes two words with PEA; this routine reads them and takes them off before it returns

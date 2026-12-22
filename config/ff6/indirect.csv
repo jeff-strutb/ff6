@@ -1,0 +1,5 @@
+us,jp,targets,why
+C077FE,C077FE,C07807,object commands: JMP ($2D)
+C09B59,C09A8E,C098C4,event commands: JMP ($2A)
+C31203,C3126E,pointers,menu tasks: JMP ($2B)
+F0755C,F074E8,pointers,cutscene tasks: JMP ($1B)

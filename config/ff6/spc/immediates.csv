@@ -1,0 +1,14 @@
+address,value
+0236,SampleDirectory>>8
+0ACD,SongData&255
+0ACF,SongData>>8
+0B52,EffectTracks>>8
+1060,vOctave>>8
+1068,SavedTracks>>8
+1079,SavedTracks>>8
+109C,vOctave>>8
+10A4,SavedTracks>>8
+10B5,SavedTracks>>8
+10DF,zTemp
+10E3,zVoiceLevels
+1622,EffectTracks>>8

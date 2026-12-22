@@ -1,0 +1,14 @@
+us,type,count,name,meaning
+JP:7E2092,u8,216,jp_spell_entries,"first member's 54 spells as the Japanese version reads them, four bytes each: number, flags (bit 7 bars it), targeting, cost"
+JP:7E5755,u8,23,list_row_codes,codes of the list row being drawn
+JP:7E5F7D,u16,64,jp_column_scroll_table,"scroll of single columns of the picture, sent to the map at $4000: 32 words for across, then 32 for down; the Slot reels turn by it, four columns to a reel"
+JP:7E61DB,u16,1,jp_member_2_ground_x_shown,the ground place member 2's place on the screen was last worked out for
+JP:7E6463,u8,256,ground_tile_colours_jp,"row of colors of each tile of the march's ground, in the Japanese version"
+JP:7E74D8,u8,1,jp_slot_3_orbit_angle,"angle of slot 3's circle; with a slot's offset added, the same for the slot 3 places after it"
+JP:7E7B6C,u8,1,jp_party_hp_send_asked,asks for the line of hit points drawn last to be sent
+JP:7E7B6F,u16,1,jp_pick_items_to,where in the picked out list the next item goes
+JP:7E7BA5,u16,1,jp_tilemap_table_end,place in the map name window's table of tilemaps that the Japanese version saves
+JP:7E7E30,u16,32,jp_layer_palettes,"palettes of what is drawn on a layer: enemies, or the next background"
+JP:7E7F50,u16,64,jp_member_palettes,"the four party members' palettes as they are shown, 16 colours each; animations borrow them"
+JP:7E800B,u16,4,jp_member_middle_y,"each party member's middle, down"
+JP:7E8253,u8,32,tilemap_set_text_below_jp,"the same for text below the picture, in the Japanese version"

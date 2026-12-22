@@ -1,0 +1,98 @@
+us,type,count,name,meaning
+7E0000,u16,1,zero_word,always 0; loaded to clear a register or an index
+7E0004,u16,1,cutscene_pad_held,"in a cutscene, the first pad's buttons held now"
+7E0006,u16,1,cutscene_pad_pressed,"in a cutscene, buttons newly pressed, a frame late"
+7E0008,u16,1,cutscene_pad_before,"in a cutscene, the buttons held a frame ago"
+7E000A,u16,1,cutscene_sprite_next,where in the sprite list the next sprite goes
+7E000C,u16,1,cutscene_sprite_bits_next,where the size bits of the present four sprites go
+7E000E,u16,1,cutscene_send_size,bytes the cutscene's vertical blank sends to video memory
+7E0010,u16,1,cutscene_send_vram,"where in video memory the block goes, $FFFF for nothing to send"
+7E0012,u24,1,cutscene_send_from,address of the block that the vertical blank sends to video memory
+7E0015,u16,1,cutscene_countdown,"frames left of the scene's step, counted down in the vertical blank"
+7E0017,u8,1,cutscene_frame_ready,not 0 while a finished frame waits for the vertical blank
+7E0018,u8,1,cutscene_frame_count,counts the cutscene's frames
+7E0019,u8,1,cutscene_step,which step of the scene runs; top bit set ends the scene
+7E001A,u8,1,cutscene_cleared_byte,"set to 0 at the start, never read"
+7E001B,u16,1,cutscene_task_address,code address of the task that is running
+7E001D,u16,1,cutscene_task_now,"the task at work, as its offset in the task tables"
+7E001F,u16,1,cutscene_task_count,how many tasks there are
+7E0021,u16,1,cutscene_sprites_left,sprites not yet used in this frame
+7E0023,u8,1,cutscene_sprite_bits_turn,"counts four sprites down, 3 to 0, for each byte of size bits"
+7E0024,u8,1,cutscene_sprite_bits,the size bits gathered so far
+7E0025,u16,1,cutscene_layer1_scroll_x,layer 1's scroll across in a cutscene
+7E0027,u16,1,cutscene_layer1_scroll_y,layer 1's scroll down in a cutscene
+7E0029,u16,1,cutscene_layer2_scroll_x,layer 2's scroll across in a cutscene
+7E002B,u16,1,cutscene_layer2_scroll_y,layer 2's scroll down in a cutscene
+7E002D,u16,1,cutscene_layer3_scroll_x,scroll across of the third layer
+7E002F,u16,1,cutscene_layer3_scroll_y,scroll down of the third layer
+7E0031,u8,1,cutscene_line_channels,"channels that send line by line, for HDMAEN"
+7E0032,u8,1,cutscene_brightness,"screen brightness for the next frame, $80 for off"
+7E0033,u8,1,cutscene_task_signals,"signs to the tasks: bit 7 ends the title's waves, bit 6 the plain picture tasks"
+7E0034,u8,1,cutscene_random_count,"goes up with each random byte taken; the place in the random table, or added to it"
+7E0035,u8,1,cutscene_random_first,"in the same scene, the first of the two bytes added"
+7E0036,u8,1,title_flash_count,goes up with each flash of lightning in the title
+7E0037,u8,1,walkers_across,what all the walkers' pieces share of their place across: always 0
+7E0038,u8,1,walkers_down,what all the walkers' pieces share of their place down: their bobbing
+7E0039,u8,3,march_walker_x,place across of each of the three walkers
+7E003C,u8,3,march_walker_y,place down of each of the three walkers
+7E003F,u16,1,mode7_centre_x,"centre of the mode 7 picture, across"
+7E0041,u16,1,mode7_centre_y,"centre of the mode 7 picture, down"
+7E0043,u8,1,credits_attributes,attributes of the credits' cells being written
+7E0044,u16,1,mode7_scale_x,"scale across of the shrinking picture, in 256ths"
+7E0046,u16,1,mode7_matrix_b,"second number of the shrinking picture's matrix, 0 for no slant"
+7E0048,u16,1,mode7_matrix_c,"third number of the shrinking picture's matrix, 0 for no slant"
+7E004A,u16,1,mode7_scale_y,"scale down of the shrinking picture, in 256ths"
+7E0072,u8,1,world_direction_fraction,"fraction of the direction, in 256ths of a degree; the march sets it to 0 for the world map's ground routine"
+7E0073,u16,1,world_heading,heading in degrees; the march sets it to 0 for the world map's ground routine
+7E0087,u16,1,world_ground_lines,"screen lines that the ground takes, counted from the bottom; all 224 in the march"
+7E008B,u16,1,world_scale,what is divided by a line's distance to give its scale
+7E008D,u16,1,world_distance_first,"distance of the first line of ground, in 256ths"
+7E008F,u16,1,world_distance_last,"distance of the last line of ground, in 256ths"
+7E00E0,u16,1,cutscene_scratch_1,"scratch: a sprite's place across and down, the address of colors being faded, a count of rows, or the length of a row"
+7E00E2,u8,1,cutscene_scratch_2,"scratch: a sprite's tile, or the count of the logo's lines"
+7E00E3,u16,1,cutscene_scratch_3,"scratch: a sprite's attributes in the low byte, or the address of the colors a fade goes to"
+7E00E4,u16,1,ground_tile_number,"number of the ground tile being turned into mode 7 form, its place in the table of color rows"
+7E00E6,u8,1,cutscene_pieces_left,"pieces of a picture still to be drawn, or rows of a tile still to be turned"
+7E00E7,u24,1,cutscene_source,"scratch: mostly the address data is read from; also the logo's step for each line, and a color with the one it goes to behind it"
+7E00EA,u8,1,logo_picture_line,line of the logo's picture that has been reached; the byte before is its fraction
+7E00EB,u16,1,cutscene_target,"scratch: address a block or a row is written to, bytes to send, the address of a task's list, or the red of a color"
+7E00ED,u16,1,cutscene_scratch_4,"scratch: number added to each word sent, tiles still to be turned, the bank of cutscene_target, or the green of a color"
+7E00EF,u16,1,cutscene_scratch_5,"scratch: bytes to copy, the upper two bits of a tile's dots, or the blue of a color"
+7E00F1,u16,1,cutscene_scratch_6,"scratch: the lower two bits of a tile's dots, or the steps a fade has left"
+7E00F3,u24,1,cutscene_unpack_from,"packed data for the unpacker; while a walker is set up, eight times its number and then its number"
+7E00F6,u24,1,cutscene_unpack_to,where the unpacker writes
+7E0300,u8,512,cutscene_sprites,"the cutscene's sprite list, 4 bytes each; the march first has the ground's Mode 7 A for each line here"
+7E0500,u8,32,cutscene_sprite_high_bits,"the sprite list's last part: size and top bit of the place across, two bits a sprite"
+7E1500,u8,4,vblank_jump,long jump to the vertical blank interrupt in use
+7E1504,u8,4,timer_jump,long jump to the screen timer interrupt in use
+7E3000,u16,256,cutscene_colours,"all colours, sent each frame"
+7E3200,u16,128,cutscene_task_routine,"address of each cutscene task's routine, 0 for a free place"
+7E3300,u16,128,cutscene_task_x,"each task's x, in parts of 256 of a dot; a fading task's palette"
+7E3400,u16,128,cutscene_task_y,"each task's y, in parts of 256 of a dot; the colours a fading task goes to"
+7E3500,u16,128,cutscene_task_list,"address of the list a cutscene task plays: pictures, colors or pages"
+7E3600,u16,128,cutscene_task_wait,each task's counter of frames or steps left
+7E3700,u16,128,cutscene_task_speed_x,"each task's speed across, in parts of 256 of a dot"
+7E3800,u16,128,cutscene_task_speed_y,"each task's speed down, in parts of 256 of a dot"
+7E3900,u16,128,cutscene_task_work,each task's own number; a fading task's frame counter and rate
+7E3A00,u8,256,cutscene_task_state,"for each task its state, then its marks: bit 0 moves with the first layer, bit 1 pieces turned sideways"
+7E3B00,u8,256,cutscene_task_list_place,"for each task the place in its list, then the frames left of that entry"
+7E3B01,u8,1,task_list_frames,"frames left of the list's entry, two bytes apart"
+7E3C00,u8,256,cutscene_task_look,"for each task a number added to its sprites' attributes, then the slot of the task that started it"
+7E3D00,u16,448,cutscene_layer1_lines,"layer 1 for each line: scroll across and down, or two of the ground's slant numbers"
+7E4080,u16,448,cutscene_layer2_lines,"layer 2 for each line: scroll across and down, or the other two slant numbers"
+7E4400,u16,448,cutscene_layer3_lines,layer 3 for each line: scroll across and down; the credits' map during the march
+7E4780,u16,32,title_revealed_cells,"row of 32 map cells that the Japanese title shows from left to right, ready to be sent"
+7E5746,u16,4,lightning_shapes,"sprite list of each shape of the lightning bolt, from 1 on"
+7E5B45,u8,24,march_walker_pieces,"for each of a walker's six pieces: address of its pictures, offset across, offset down"
+7E5C01,u8,13,credits_scroll_table,"channel table for the text layer's scroll across: four parts of a line count and a scroll, then the end"
+7E5F07,u8,32,credits_line_offsets,eight sets of four: half a letter or none for each line of credits
+7E5F6E,u16,8,snowflake_shapes,sprite list of each of the eight kinds of snowflake
+7E62FB,u16,16,ground_map_pieces,for each of the ground's eight map pieces: where it comes from and where it goes
+7E64B8,u8,256,ground_tile_colours,row of colours of each tile of the march's ground
+7E6EE9,u8,20,cutscene_crack_places,x and y of the ten flashes along the crack
+7E6F7B,u8,8,cutscene_burst_places,x and y of four places for large flashes
+7E768B,u8,4,cutscene_size_bits,"size bit of a large sprite for each of the four in a byte, last first"
+7F07C0,u8,320,shrink_picture_map,"the shrinking picture's map, 10 rows of 32 tiles, unpacked behind its tiles"
+7F0BC0,u8,4096,march_ground_maps,"unpacked maps the march's ground is laid from, four pieces of 32 by 32 tiles"
+7F8CA0,u16,32,title_revealed_source,"the same row of map cells in the unpacked graphics, before their tiles and colors are added"
+7FB800,u8,16384,mode7_picture_words,"words made for a mode 7 picture: tile number of the map in the low byte, a dot of a tile in the high byte"

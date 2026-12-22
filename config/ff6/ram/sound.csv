@@ -1,0 +1,24 @@
+us,type,count,name,meaning
+7E12FF,u8,1,sound_area_base,"the byte before sound_command, for clearing the sound program's 256 bytes from the top down"
+7E1303,u8,1,sound_operand_3,its third operand
+7E1304,u8,1,sound_playing_command,command that started the song now playing
+7E1306,u16,1,sound_playing_operands,volume and third operand of the song now playing
+7E1308,u8,1,sound_before_command,command that started the song before this one
+7E130A,u16,1,sound_before_operands,volume and third operand of the song before
+7E1310,u24,1,sound_data_pointer,ROM data being sent to the sound processor
+7E131C,u16,1,sound_length_scratch,"scratch: length or end of the block being sent, total length of the missing samples, or where a list ends"
+7E131E,u8,1,sound_port_count,count for the next step of a transfer; $F0 ends the block
+7E131F,u8,1,sound_loaded_samples_base,"the byte before sound_loaded_samples, for clearing the list from the top down"
+7E1320,u16,32,sound_loaded_samples,"numbers of the samples the sound processor holds for songs, 0 for none"
+7E1360,u16,32,sound_loaded_lengths,length of each of those samples
+7E13A0,u16,33,sound_loaded_addresses,"address of each in the sound processor's memory, and the first free one after them"
+7E13E2,u16,1,sound_looked_up_number,"number of the song, or of the sample less one, whose address was looked up last; only written"
+7E13F0,u8,1,sound_echo_delay,"echo delay, 0 to 15 times 16 ms"
+7E13F1,u16,1,sound_echo_start,"where the echo buffer starts, which samples must not reach"
+7E13F3,u8,1,sound_effects_gone,not 0 when a long song was loaded over the effects
+7E13F8,u16,1,sound_song_samples_start,"where songs' samples start in the sound processor's memory, after the fixed ones"
+7E13FA,u8,1,sound_start_mark_low,"set to 0 at the start, never read by the game"
+7E13FB,u8,1,sound_start_mark_high,"set to $C5 at the start, never read by the game"
+7E1400,u16,16,sound_song_samples,"samples the new song uses, 0 for none"
+7E1420,u16,16,sound_missing_samples,those of them that have still to be sent
+7E1480,u16,32,sound_song_directory,start and loop address of each of the song's samples

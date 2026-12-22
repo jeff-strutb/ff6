@@ -1,0 +1,6 @@
+us,jp,why
+C31173,C311DE,JSR or JMP: starts a menu task whose code is at Y
+F074DC,F07468,JSR or JMP: starts a cutscene task whose code is at Y
+1501,1501,store: the frame interrupt's vector
+1505,1505,store: the line interrupt's vector
+0010,0010,store: the routine a battle graphics loop calls

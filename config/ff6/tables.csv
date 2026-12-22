@@ -1,0 +1,25 @@
+us,jp,count,m,x,why,unused
+C098C4,C097F9,203,1,0,event commands $35 to $FF: JMP ($2A),
+C07807,C07807,58,1,0,object commands $C6 to $FF: JMP ($2D),4 5 12 13 14 16 18 19 20 21 24 25 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 56
+C301DB,C301DB,128,,,menu states,120 123 124
+C3C406,C3D375,139,,,ending states,
+C15EED,C15ED4,4,,,,
+C17549,C174ED,4,,,,
+C17CE6,C17C82,30,,,,
+C157D7,C157BE,5,,,,
+C157E1,C157C8,5,,,,
+C16814,C1682F,7,,,,
+C219C7,C219C2,52,,,battle command and special effect starts,
+C21F09,C21F04,14,,,,
+C22782,C2277D,4,,,,
+C22859,C22854,4,,,,
+C236C4,C236BF,9,,,,
+C242E1,C242C9,88,,,,
+C248F5,C248DD,7,,,,0
+C2E6D7,C2E699,6,,,,
+C204EC,C204EC,5,,,,
+C33D55,C33E5C,6,,,,
+EE43DB,EE43D5,26,,,world sprite handlers; 0 is none,0
+C24710,C246F8,16,,,status cleared: 16 bits,
+C1373C,C13717,4,,,,
+C21D8F,C21D8A,16,,,,

@@ -1,0 +1,21 @@
+# Places inside long routines where the source starts a routine of its own: a
+# step of the work with a name, reached only from the routine around it.
+us,why
+C05742,the object movement loop: next object
+C05746,the object movement loop: is it in the list
+C05748,the object movement loop: skip it
+C0574B,the object movement loop: move one
+C05801,the object movement loop: its end
+C05AEB,the sprite loop: next object
+C05B34,the sprite loop: its end
+C05B8B,the sprite loop: a person
+C05D57,the sprite loop: walking armor
+C05F36,the sprite loop: the raft
+C060BA,the sprite loop: a chocobo
+C064F5,the sprite loop: the special pictures
+C13CA5,the stand picture: stagger steps
+C13CBA,the stand picture: find an empty place
+C13CCA,the stand picture: next place
+C13CCE,the stand picture: the spare palette
+C1648B,a row of text: a digit
+C185C2,the dance list: its frame

@@ -1,0 +1,442 @@
+us,type,count,name,meaning
+65F001,u8,1,misread_exit_byte,"not a table: the byte that misread code compares with after an exit that notes the way back, found at the exit's offset from here"
+7E0000,u16,1,zero_word,always 0; the field code loads it to clear a register or an index
+7E0002,u16,1,all_ones_word,"always $FFFF on the field; used to turn all bits of a number round, as for making a speed negative"
+7E0006,u8,1,pad_pressed_low,"buttons just pressed, low byte: bit 7 is A"
+7E0007,u8,1,pad_high,"buttons, high byte: bits 0 to 3 right, left, down, up"
+7E000E,u16,1,vblank_scratch_1,"scratch of the vertical blank's work: low word of a person's pictures in ROM, or the strength of the tint"
+7E0010,u16,1,vblank_scratch_2,"scratch of the vertical blank's work: bank of a person's pictures with the length of a piece above it, or a fade's step"
+7E0012,u16,1,pose_list_offset,offset of the pose being sent in the list of its six pieces
+7E0014,u16,1,tile_slot_place_offset,offset in the table of video memory places of the tile slot being sent
+7E0016,u16,1,pose_second_row_vram,video memory address of the second row of tiles of the pose being sent
+7E0018,u16,1,tile_slots_left,tile slots still to send in this vertical blank
+7E001A,u16,1,field_scratch_1,"scratch word, mostly used as two bytes: a number put aside, a count of rounds, tile and attributes of a sprite's upper half"
+7E001C,u16,1,field_scratch_2,"scratch word: tile and attributes of a sprite's lower half, or two bytes put aside"
+7E001E,u16,1,field_scratch_3,"scratch word: a table's end, an offset, a result, a sprite's place across, or a tile's column and row"
+7E0020,u16,1,field_scratch_4,"scratch word: an offset, a level, a colour part, or a slope"
+7E0022,u16,1,field_scratch_5,"scratch word: a sum, a count of lines, or a sprite's place down"
+7E0024,u16,1,field_scratch_6,"scratch word: a sum, a slope, or a sprite's place down"
+7E0026,u16,1,field_scratch_7,"scratch word: a place or distance across, a width, or a sprite's lower edge"
+7E0028,u16,1,field_scratch_8,"scratch word: a place or distance down, a height, or a count of lines"
+7E002A,u24,1,field_scratch_pointer,"scratch pointer: a 24-bit address, or in its low word the column and row of a tile"
+7E002D,u24,1,field_scratch_pointer_2,"second scratch pointer: a 24-bit address, or a word kept beside the first one"
+7E0030,u16,1,beam_third_slope,"slope of the beam of light's third side, which one edge takes on from the middle corner down"
+7E0032,u8,1,beam_middle_line,"line of the beam of light's middle corner, where one edge changes its slope"
+7E0036,u16,1,layer3_priority_bit,"priority bit for layer 3's tilemap words, in the high byte's place: $20 when the layer stands before everything"
+7E0039,u16,1,vram_send_length,"bytes to send, for a routine that sends a block to video memory and that nothing calls"
+7E003B,u16,1,vram_send_to,video memory address a block or an object's picture is sent to
+7E0045,u8,1,field_frame_count,counts the field's vertical blanks; drives the moving tiles and the pictures that change by the clock
+7E0046,u8,1,field_frame_count_2,"counts the field's vertical blanks too, but starts again from 0 for the blocks before a battle; drives waves, shaking and slope steps"
+7E0047,u8,1,object_frame_count,frame count; its low two bits pick which objects move
+7E0048,u16,1,tile_slot_sent,offset of the tile slot whose object's picture is being sent
+7E004A,u8,1,field_fade_step,"picture fade: top bit set for out, low five bits the step a frame, 0 when it is done"
+7E004B,u8,1,tint_step,"how much the screen tint changes each frame; top bit set makes it grow, clear makes it fade"
+7E004C,u8,1,fade_brightness,"the picture's brightness in the upper four bits, a fraction below"
+7E004D,u8,1,tint_strength,"strength of the added or subtracted screen colour, eight times the picture chip's; 0 for none"
+7E004E,u8,1,colour_math_layers,"colour math on show: which layers, and add or subtract"
+7E004F,u8,1,colour_math_layers_kept,"the map's own colour math layers, put aside while a tint is on"
+7E0050,u8,1,colour_math_control,"value for the colour math control register, $22 on the field"
+7E0051,u8,1,main_screen_layers,layers on the main screen
+7E0052,u8,1,sub_screen_layers,layers on the sub screen now
+7E0053,u8,1,sub_screen_layers_kept,"the map's own sub screen layers, put aside while a tint is on"
+7E0054,u8,1,tint_colour,"screen tint: its colour in the top three bits, the strength to reach in the low five"
+7E0055,u8,1,vblank_seen,"raised by the vertical blank interrupt, cleared by who waits for it"
+7E0056,u8,1,battle_wanted,not 0: the main loop starts a battle
+7E0057,u8,1,field_step_taken,set when the leader has finished a step
+7E0058,u8,1,field_same_map,"not 0 when the map to open is the one already loaded, as after a battle, the menu or a change of party"
+7E0059,u8,1,field_menu_wanted,set when the menu is to open once the fade out is over
+7E005A,u8,1,redrawn_layers,bits of the layers whose other page is ready to show
+7E005B,u32,6,layer_place,"where layers 1, 2 and 3 stand, across then down for each, in 1/256 pixels"
+7E005C,u16,1,layer1_scroll_x,"scroll of the first layer across, taken from an object's place to find its sprites"
+7E0060,u16,1,layer1_scroll_y,"how far the first map layer is scrolled down, in pixels"
+7E0064,u16,1,layer2_scroll_x,"scroll of the second layer across, for objects that belong to it"
+7E0068,u16,1,layer2_scroll_y,"how far the second map layer is scrolled down, in pixels"
+7E006C,u16,1,layer3_scroll_x,layer 3 scroll across in dots
+7E0070,u16,1,layer3_scroll_y,layer 3 scroll down in dots
+7E0073,s16,1,scroll_speed_1_x,"speed of the first layer across, in 1/256 dots a frame"
+7E0075,s16,1,scroll_speed_1_y,"speed of the first layer down, in 1/256 dots a frame"
+7E0077,u16,1,scroll_speed_2_x,"speed of the second layer across, signed"
+7E0079,u16,1,scroll_speed_2_y,"speed of the second layer down, signed"
+7E007B,u16,1,scroll_speed_3_x,"speed of the third layer across, signed"
+7E007D,u16,1,scroll_speed_3_y,"speed of the third layer down, signed"
+7E007F,u16,1,shake_objects,how far the earthquake moves the objects' sprites
+7E0081,u8,1,vram_clear_byte,the zero byte that the objects' video memory is cleared from
+7E0082,u16,1,map_number,the map the party is on
+7E0084,u8,1,map_wanted,not 0: the main loop brings in a map once the screen is dark
+7E0085,u8,1,arrival_step_pending,1 from the opening of a new map until the party's first step; no exit is taken meanwhile
+7E0086,u8,1,layer1_mask_x,"layer 1 width in tiles less one, which wraps a column of the map"
+7E0087,u8,1,layer1_mask_y,"layer 1 height in tiles less one, which wraps a row of the map"
+7E0088,u8,1,layer2_mask_x,layer 2 width in tiles less one
+7E0089,u8,1,layer2_mask_y,layer 2 height in tiles less one
+7E008A,u8,1,layer3_mask_x,layer 3 width in tiles less one
+7E008B,u8,1,layer3_mask_y,layer 3 height in tiles less one
+7E008C,u24,1,tile_block_data,"pointer to a block of tiles to write into the map: width, height, tiles"
+7E008F,u8,1,tile_block_x,"where the block of tiles goes, across; written with the row after it as one word at times"
+7E0090,u8,1,tile_block_y,"where the block of tiles goes, down"
+7E0091,u16,1,layer1_row_vram,tilemap address that layer 1's built row or redrawn page is sent to
+7E0093,u16,2,layer1_column_vram,tilemap addresses of the left and right halves of layer 1's built column
+7E0097,u16,1,layer2_row_vram,tilemap address that layer 2's built row or redrawn page is sent to
+7E0099,u16,2,layer2_column_vram,tilemap addresses of the left and right halves of layer 2's built column
+7E009D,u16,1,layer3_row_vram,tilemap address that layer 3's built row or redrawn page is sent to
+7E009F,u16,2,layer3_column_vram,tilemap addresses of the left and right halves of layer 3's built column
+7E00A3,u8,12,tiles_round_leader,"map tiles round the leader: three columns by four rows, its own is the eighth"
+7E00AF,u8,1,leader_tile_x,column of the tile the party's leader stands on
+7E00B0,u8,1,leader_tile_y,row of the tile the party's leader stands on
+7E00B1,u8,1,leader_tile_levels,"level bits of the leader's tile, noted whenever a step can begin; nothing reads them"
+7E00B2,u8,1,party_level,"level of the map the leader is on: 1 the upper, 2 the lower"
+7E00B3,u8,1,step_direction,"direction of the step being tried: 1 up, 2 right, 3 down, 4 left, 5 to 8 slantwise"
+7E00B4,u16,1,leader_head_sprite,"where the leader's upper half goes among the sprites: $F8 in front, $1B8 behind"
+7E00B6,u8,1,tile_above_leader_floors,first property byte of the tile above the leader
+7E00B7,u8,1,tile_above_leader_exits,second property byte of the tile above the leader
+7E00B8,u8,1,leader_tile_floors,"first property byte of the leader's tile: levels, bridge, drawing priority, slopes"
+7E00B9,u8,1,leader_tile_exits,"second property byte of the leader's tile: ways one may leave it, and the ladder bit"
+7E00BA,u8,1,dialog_window_state,"0 no window, top bit set shutting, else opening or open"
+7E00BB,u8,1,dialog_window_step,"how far the dialogue window is open, 0 to 5"
+7E00BC,u8,1,dialog_window_first_row,"first row of 8 screen lines that the dialogue window covers, 1 or 18"
+7E00BD,u8,1,dialog_code,the dialogue script's byte being worked on
+7E00BE,u8,1,dialog_operand,the dialogue script's byte after it
+7E00BF,u8,1,dialog_pen,"where the next letter goes in the line, in pixels"
+7E00C0,u8,1,dialog_word_width,width in pixels of the word ahead (US)
+7E00C1,u16,1,dialog_cell,"the pen's place in the text's video memory, counted from word $3800"
+7E00C3,u16,1,dialog_send_cell,"where in video memory the finished cell or the cursor to erase is, counted from word $3800"
+7E00C5,u8,1,dialog_send_ready,set when a drawn letter waits to be sent to video memory
+7E00C6,u16,1,dialog_unused_word,set to $0700 when the dialogue is reset; nothing reads it
+7E00C8,u8,1,dialog_right_edge,"where a line of a message ends, in dots"
+7E00C9,u24,1,dialog_script,pointer to the next byte of the dialogue script
+7E00CC,u8,1,dialog_clear_step,"counts down while a full window is cleared, one part a frame; the text waits meanwhile"
+7E00CD,u16,1,dialog_letter,number in the font of the letter being drawn
+7E00CF,u8,1,dialog_expand_at,"place in the expansion buffer, $80 when letters come straight from the script"
+7E00D0,u16,1,dialog_message,number of the message to show
+7E00D3,u8,1,dialog_key_wait,"wait for the A button: 1 until it is down, 2 until it is up first, 0 none"
+7E00D4,u16,1,middle_sprite_slot,offset of the slot last taken in the sprite groups at $0340 and $0400
+7E00D6,u16,1,front_sprite_slot,"offset of the slot last taken in the sprite groups at $0300 and $0320, drawn over the rest"
+7E00D8,u16,1,back_sprite_slot,"offset of the slot last taken in the sprite groups at $04C0 and $04E0, drawn under the rest"
+7E00DA,u16,1,current_object,offset of the object whose turn it is
+7E00DC,u8,1,object_list_place,"place in the list of objects, or of tile slots, that a loop has come to, doubled"
+7E00DD,u8,1,object_list_length,"length in bytes of the list of objects, two to each"
+7E00DE,u8,1,object_list_left,rounds left in a loop over the objects
+7E00DF,u8,1,color_range_first,byte offset of the first color a palette effect changes
+7E00E0,u8,1,color_range_end,byte offset past the last color a palette effect changes
+7E00E1,u8,1,event_wait_for,"what the event waits for: $80 an object, $40 the fade, $20 the camera"
+7E00E2,u8,1,event_wait_object,"number of the object the event waits for, $80 for none"
+7E00E3,u16,1,event_pause,frames until the event script goes on
+7E00E5,u24,1,event_pointer,present command of the running event; CA:0000 when none runs
+7E00E8,u16,1,event_stack_depth,"depth of the event script's stack, 3 for each level"
+7E00EA,u8,6,event_command,the event command being run and the five bytes after it
+7E00EB,u8,5,event_parameters,the five bytes after the event script's present command
+7E00F3,u24,1,unpack_source,pointer to the packed block
+7E00F6,u24,1,unpack_target,where the unpacked data goes
+7E00FB,u8,1,unpack_copy_length,bytes left of a copy
+7E00FC,u16,1,unpack_length,"length of the packed block, its first two bytes included"
+7E00FE,u8,1,unpack_items_left,items left in the byte of flags
+7E00FF,u8,1,unpack_flags,"flags of the next items, lowest bit first"
+7E02FD,u8,1,sprite_rows_loop_base,3 below the sprite table: with an offset counted from 4 up it reaches each sprite's place down
+7E0300,u8,512,sprite_table,"the sprites: x, y, tile and attributes of each"
+7E0500,u8,32,sprite_high_bits,"two bits for each sprite: the ninth of x, and the size"
+7E0520,u8,33,map_properties,property record of the map; its first byte is the number of the map's title
+7E0521,u8,1,map_flags,"flags of the map: bit 7 loads the timer's digits, 5 searchlights, 4 to 2 waves on layers 1 to 3, low two bits for the menu"
+7E0522,u8,1,map_battle_background,the map's battle background in the low seven bits; bit 7 puts layer 3 before everything else
+7E0524,u8,1,map_tile_properties_no,which set of tile properties the map uses
+7E0527,u8,4,map_graphics_sets,"map property; four sets of graphics for layers 1 and 2, 7 bits each, then layer 3's from bit 28 on"
+7E052B,u16,1,map_tile_sets,"map property; tile set of layer 1 in bits 2 to 8, of layer 2 in bits 9 to 15"
+7E052D,u32,1,map_layouts,"map property; layouts of layers 1, 2 and 3, 10 bits each"
+7E0531,u8,1,map_overlay_number,which overlay list the map uses
+7E0532,u8,1,layer2_start_x,"tile layer 2 starts from, across"
+7E0533,u8,1,layer2_start_y,"tile layer 2 starts from, down"
+7E0534,u8,1,layer3_start_x,"tile layer 3 starts from, across"
+7E0535,u8,1,layer3_start_y,"tile layer 3 starts from, down"
+7E0536,u8,1,map_layer_speeds_no,which set of layer speeds the map uses
+7E0537,u8,1,map_sizes_layers_1_2,two-bit sizes of layers 1 and 2: width and height of each
+7E0538,u8,1,map_sizes_layer_3,two-bit sizes of layer 3 in the top four bits
+7E0539,u8,1,map_palette,map property; number of the map's 128 background colours
+7E053A,u8,1,map_palette_cycle,"which set of moving colours the map has, 0 for none"
+7E053B,u8,1,map_animation,"the map's moving tiles: low five bits the set, high three the third layer's picture"
+7E053C,u8,1,map_song,"the map's song, 0 for none of its own"
+7E053E,u8,1,map_edge_x,"width the camera is held inside, zero with map_edge_y for no edges"
+7E053F,u8,1,map_edge_y,height the camera is held inside
+7E0540,u8,1,map_color_math_no,which color math setting the map uses
+7E0541,u8,1,camera_tile_x,"tile in the middle of the screen, across"
+7E0542,u8,1,camera_tile_y,"tile in the middle of the screen, down"
+7E0543,u8,1,layer2_tile_x,"layer 2 tile in the middle of the screen, across"
+7E0544,u8,1,layer2_tile_y,"layer 2 tile in the middle of the screen, down"
+7E0545,u8,1,layer3_tile_x,"layer 3 tile in the middle of the screen, across"
+7E0546,u8,1,layer3_tile_y,"layer 3 tile in the middle of the screen, down"
+7E0547,s16,1,pan_speed_1_x,"speed the first layer has of its own across, added to scroll_speed_1_x"
+7E0549,s16,1,pan_speed_1_y,"speed the first layer has of its own down, added to scroll_speed_1_y"
+7E054B,s16,1,pan_speed_2_x,speed the second layer has of its own across
+7E054D,s16,1,pan_speed_2_y,speed the second layer has of its own down
+7E054F,s16,1,pan_speed_3_x,speed the third layer has of its own across
+7E0551,s16,1,pan_speed_3_y,speed the third layer has of its own down
+7E0553,u8,1,scroll_share_2_x,"share of the first layer's movement the second makes across, in sixteenths"
+7E0554,u8,1,scroll_share_2_y,"share of the first layer's movement the second makes down, in sixteenths"
+7E0555,u8,1,scroll_share_3_x,"share of the first layer's movement the third makes across, in sixteenths"
+7E0556,u8,1,scroll_share_3_y,"share of the first layer's movement the third makes down, in sixteenths"
+7E0557,u8,1,pan_target_x,"tile the camera is going to, across"
+7E0558,u8,1,pan_target_y,"tile the screen sets off to, down"
+7E0559,u8,1,camera_held,not zero when only the camera object moves the screen and it does not follow the leader
+7E055A,u8,1,layer1_redraw_stage,"redrawing of layer 1: 5 held back, 4 and 3 build a half, 2 and 1 send a half, 0 done"
+7E055B,u8,1,layer2_redraw_stage,"redrawing of layer 2: 5 held back, 4 and 3 build a half, 2 and 1 send a half, 0 done"
+7E055C,u8,1,layer3_redraw_stage,"redrawing of layer 3: 5 held back, 4 and 3 build a half, 2 and 1 send a half, 0 done"
+7E055D,u8,1,party_to_restore,"party in play before a touch changed it, which event command $7B makes active again"
+7E055E,u8,1,touch_state,"0 no touch, 1 noted, 2 its event started"
+7E055F,u8,1,touch_side,"side of the touched object the character is on: above, right, below, left"
+7E0560,u16,1,touch_character,object of the character that touched
+7E0562,u16,1,touch_object,object that was touched
+7E0564,u8,1,dialog_text_only,not 0 for text over the map without a window
+7E0565,u8,1,window_design,"the player's window design, 0 to 7"
+7E0566,u8,1,light_table_turn,its lowest bit tells which of the two window edge tables is shown
+7E0567,u8,1,map_name_clock,frames until the map's name is taken away
+7E0568,u8,1,dialog_state,"bit 7 set when the dialogue text has ended, 1 while it runs"
+7E0569,u16,1,dialog_pause,frames until the dialogue script goes on
+7E056B,u16,1,dialog_wait_limit,bit 15 with a countdown of frames after which the button wait ends by itself
+7E056D,u8,1,answer_key_held,a direction button has moved the hand and is still down
+7E056E,u8,1,dialog_answer,"which answer of a choice the hand is at or the player took, from 0"
+7E056F,u8,1,choice_count,how many lines the choice has
+7E0570,u16,8,choice_cells,place in video memory of the cursor of each line of the choice
+7E0580,u16,1,choice_cursor_cell,place in video memory the choice's cursor goes to
+7E0582,u8,1,choice_cursor_ready,set when the choice's cursor is to be sent to video memory
+7E0583,u8,1,dialog_item,item whose name the dialogue can show
+7E0584,u8,1,dialog_spell,number for the name that dialogue code $1B shows
+7E0585,u8,1,layer1_row_state,"new row of layer 1: 1 wanted, 2 built and to be sent"
+7E0586,u8,1,layer1_column_state,"new column of layer 1: 1 wanted, 2 built and to be sent"
+7E0587,u8,1,layer2_row_state,"new row of layer 2: 1 wanted, 2 built and to be sent"
+7E0588,u8,1,layer2_column_state,"new column of layer 2: 1 wanted, 2 built and to be sent"
+7E0589,u8,1,layer3_row_state,"new row of layer 3: 1 wanted, 2 built and to be sent"
+7E058A,u8,1,layer3_column_state,"new column of layer 3: 1 wanted, 2 built and to be sent"
+7E058B,u16,3,layer_tilemap_vram,"address in video memory of the tilemap on show, for layers 1, 2 and 3"
+7E058C,u8,1,layer1_tilemap_place,BG1SC value of the tilemap page now shown
+7E058E,u8,1,layer2_tilemap_place,BG2SC value of the tilemap page now shown
+7E0590,u8,1,layer3_tilemap_place,BG3SC value of the tilemap page now shown
+7E0591,u8,3,map_size_low_bits,"the two lowest bits of map_sizes_layer_3 spread out, the second one twice; nothing reads them"
+7E0594,u24,16,event_stack_return,"for each level of the event script's stack, where it returns to"
+7E05C4,u8,45,event_stack_repeats,"for each level of the event script's stack, how often it is still to run; 3 bytes apart"
+7E05F1,u24,1,event_level_begin,event_stack_begin one level down: with the stack's depth as offset it is the beginning of the running level
+7E05F4,u24,16,event_stack_begin,"for each level of the event script's stack, where its script begins"
+7E0624,u8,8,event_entrance_caller,small event script made to call the map's entrance script
+7E062C,u8,1,scroll_limit_left,first tile across at which the screen follows
+7E062D,u8,1,scroll_limit_right,"tile across from which the screen stands, $FF for no limits"
+7E062E,u8,1,scroll_limit_top,first tile down at which the screen follows
+7E062F,u8,1,scroll_limit_bottom,"tile down from which the screen stands, $FF for no limits"
+7E0630,u8,1,work_end_dot,where the beam was across when the main loop's work was done
+7E0631,u8,1,work_end_line,the line the beam was on when the main loop's work was done
+7E0632,u8,1,work_end_line_most,the furthest line since the frame count was 0
+7E0633,u8,16,map_overlay_pictures,the 16 overlay pictures the map uses
+7E0643,u8,256,map_overlay_tiles,"overlay of each kind of tile: 6 bits picture, 2 bits flip, FF none"
+7E0743,u8,1,arrival_facing,way the leader faces on the new map; top bit set to keep it
+7E0744,u8,1,arrival_level,level the party stands on when the map has been loaded
+7E0745,u8,1,map_name_wanted,"not zero when the new map's name is to be shown, and while it is on the screen"
+7E074A,u8,1,shake_order,"earthquake: strength in bits 0 and 1, length in bits 2 and 3, layers 1 to 3 and objects in bits 4 to 7"
+7E074B,u8,1,shake_offset,the earthquake's offset now
+7E074C,u16,1,shake_layer_1,how far the earthquake moves layer 1
+7E074E,u16,1,shake_layer_2,how far the earthquake moves layer 2
+7E0750,u16,1,shake_layer_3,how far the earthquake moves layer 3
+7E0754,u8,8,money_digits,"decimal digits of the money found, highest first"
+7E0755,u8,7,dialog_digits,"the number the dialogue can show, seven decimal digits"
+7E075C,u8,6,beam_corners,"the beam of light's three corners, x then y"
+7E0762,u8,1,party_switch_ready,1 once the button that changes the party was seen up
+7E0763,u8,16,overlay_sprites,"four overlay sprites: across, down, picture, attributes"
+7E077B,u8,1,lamp_order,"lamp round the party: bit 7 on, low five bits half the radius to reach"
+7E077C,u8,1,lamp_radius,radius of the lamp now
+7E077D,u8,1,light_middle_x,"middle of the lamp or beam on the screen, across"
+7E077E,u8,1,light_middle_y,"middle of the lamp or beam on the screen, down"
+7E077F,u16,1,beam_object,offset of the object the beam of light is over
+7E0781,u8,1,beam_on,not 0: the beam of light over an object is on
+7E0783,u16,1,searchlight_place_1,place of the first searchlight in its sweep
+7E0785,u16,1,searchlight_place_2,place of the second searchlight in its sweep
+7E0789,u8,1,treasure_battle_group,formation group from the treasure chest opened
+7E078A,u8,1,battle_enter_flags,"bit 6 no sound, bit 7 no mosaic before the battle"
+7E078B,u8,1,map_battle_count,random battles since the map was opened
+7E078C,u16,1,map_step_count,steps since the map was opened
+7E078E,u8,1,tile_event_started,set when stepping on a tile has started a script
+7E078F,u8,1,map_object_count,how many objects the map's own records brought
+7E0790,u16,1,light_angle,count that turns the beam or swings the searchlights
+7E0795,u8,1,portrait_number,the character portrait an event asked to have loaded
+7E0796,u16,1,mosaic_count,what is left of the mosaic flash; the high byte picks the block size
+7E0798,u8,1,object_list_stale,not 0 when the list of objects has to be made anew; the event script waits for it
+7E0799,u16,49,object_offsets,offset in the object table of each object number
+7E07FB,u16,4,party_objects,offsets of the objects in the party's four places; $07D9 is nobody
+7E0803,u16,49,leader_object,"offsets of the objects in the order they are handled and drawn; the first, mostly read alone, is the party's leader"
+7E0867,u8,50,object_flags,"bit 7 shown, bit 6 present, bits 3 and 4 place in the party, bits 0 to 2 party; objects are 41 bytes apart"
+7E0868,u8,50,object_look,"bit 0 walking pictures, 1 and 2 fixed layer, 3 and 4 kept facing, 5 and 6 vehicle, 7 rider shown or special kind; 41 bytes apart"
+7E0869,u8,50,object_x_part,parts of a pixel across; 41 bytes apart
+7E086A,u16,50,object_x,"an object's place across in dots, 41 bytes apart"
+7E086C,u8,50,object_y_part,parts of a pixel down; 41 bytes apart
+7E086D,u16,50,object_y,place down in pixels; 41 bytes apart
+7E086F,u16,50,object_height,pixels the object is off the ground; 41 bytes apart
+7E0871,u16,50,object_speed_x,an object's movement across this frame
+7E0873,u16,50,object_speed_y,an object's movement down this frame
+7E0875,u8,50,object_speed,"the object's speed number, 0 to 5; 41 bytes apart"
+7E0876,u8,50,object_pose_drawn,"pose whose tiles are sent and shown, taken over from object_pose; 41 bytes apart"
+7E0877,u8,50,object_pose,"pose chosen for the object, bit 6 mirrors it; 41 bytes apart"
+7E0878,u8,48,object_character,"the character an object stands for, first as its graphics number; 41 apart"
+7E0879,u8,50,object_picture_set,which person's or thing's pictures are used; 41 bytes apart
+7E087A,u8,50,object_tile_x,"tile the object is on, across; 41 bytes apart"
+7E087B,u8,50,object_tile_y,"tile the object is on, down; 41 bytes apart"
+7E087C,u8,50,object_movement,"low four bits what moves the object: 0 nothing, 1 its script, 2 the player, 3 chance, 4 held by an event; flags above; 41 bytes apart"
+7E087D,u8,50,object_movement_kept,the way of moving to go back to after an event; 41 bytes apart
+7E087E,u8,50,object_direction,"direction of the walk: 0 stands, 1 up, 2 right, 3 down, 4 left, 5 to 16 slanting; 41 bytes apart"
+7E087F,u8,50,object_facing,"0 up, 1 right, 2 down, 3 left; 41 bytes apart"
+7E0880,u8,50,object_upper_attributes,sprite attributes of the object's upper half: palette and priority; 41 bytes apart
+7E0881,u8,50,object_lower_attributes,sprite attributes of the object's lower half: palette and priority; 41 bytes apart
+7E0882,u8,1,object_wait,turns the object's script waits
+7E0883,u24,1,object_script,place in the object's script
+7E0886,u8,1,object_steps_left,tiles left of the walk
+7E0887,u8,50,object_jump_count,"frames left of a jump, the curve in the top two bits; 41 bytes apart"
+7E0888,u8,50,object_level,level bits of the tile the object stands on; 41 bytes apart
+7E0889,u24,50,object_event,"the event the object starts, from CA:0000, or for the special kind how it is drawn; 41 bytes apart"
+7E088C,u8,50,object_draw_flags,"bits 6 and 7 sprite group, 5 pictures by the clock, 3 and 4 how many, low three which; 41 bytes apart"
+7E088D,u16,50,object_map,map the object is on; 41 bytes apart
+7E088F,u8,50,object_tile_slot,"which piece of video memory holds the object's tiles, doubled; 41 bytes apart"
+7E09AF,u8,1,object_flags_second_eight,"object_flags of the ninth object, for a loop over the second eight characters"
+7E0AF7,u8,1312,map_object_records,"records of the 32 objects after the sixteen characters, 41 bytes each"
+7E1021,s16,1,camera_speed_x,speed of the camera object across
+7E1023,s16,1,camera_speed_y,speed of the camera object down
+7E1069,u8,104,tile_anim_clock,"moving tiles: eight records of 13 bytes, first the clock (a word), of which bits 9 and 10 pick the picture"
+7E106B,s16,1,tile_anim_speed,what is added to the first group's clock each time
+7E106D,u8,1,tile_anim_bank,bank of a group's pictures
+7E106E,u16,4,tile_anim_pictures,addresses of the first group's four pictures
+7E10D1,u16,1,layer3_anim_clock,clock of the third layer's moving picture
+7E10D3,u16,1,layer3_anim_speed,what is added to that clock each time
+7E10D5,u16,1,layer3_anim_size,bytes in each phase of the third layer's picture
+7E10D7,u16,8,layer3_anim_places,where the eight phases start in the unpacked pictures
+7E10E7,u8,1,palette_cycle_frames,"frames since the last step of each moving group of colours, records of 8 bytes"
+7E10E8,u8,1,palette_cycle_speed,frames to a step
+7E10E9,u8,1,palette_cycle_step,the present step
+7E10EA,u8,1,palette_cycle_kind,"high four bits the kind, low four the number of steps"
+7E10EB,u8,1,palette_cycle_start,"first colour, in bytes into the palette"
+7E10EC,u8,1,palette_cycle_length,"bytes of colours, less 2"
+7E10ED,u16,1,palette_cycle_source,where the colours start in the ROM table of moving colours
+7E10F7,u16,24,tile_slot_objects,object that owns each piece of video memory; $07B0 is none
+7E1127,u16,1,open_doors_length,length in bytes of the list of opened doors
+7E1129,u16,24,open_doors,where doors were opened on this map
+7E1159,u8,2,power_on_unused_bytes,cleared at power on; nothing reads them
+7E118B,u24,1,timer_script,"what each timer starts at the end, bank from CA; 6 bytes apart"
+7E118E,u8,1,timer_2_flags,flags of the second event timer
+7E118F,u16,1,timer_2_frames,frames left on the second event timer
+7E1191,u24,1,timer_2_script,"script the second event timer starts at its end, bank from CA"
+7E1194,u8,1,timer_3_flags,flags of the third event timer
+7E1195,u16,1,timer_3_frames,frames left on the third event timer
+7E1197,u24,1,timer_3_script,"script the third event timer starts at its end, bank from CA"
+7E119A,u8,1,timer_4_flags,flags of the fourth event timer
+7E119B,u16,1,timer_4_frames,frames left on the fourth event timer
+7E119D,u24,1,timer_4_script,"script the fourth event timer starts at its end, bank from CA"
+7E11E0,u16,1,battle_formation,formation of the battle asked for
+7E11E2,u16,1,battle_background,background of the battle asked for; the high byte is always 0
+7E11F1,u8,1,reload_wanted,not 0: the main loop brings back the last saved game
+7E11FA,u8,1,map_open_flags,"bit 7 run the entrance script, bit 6 no fade in, bit 5 keep the scroll places"
+7E1200,u8,256,direct_page_kept,the field's first 256 bytes while another part of the game runs
+7E1500,u8,4,vblank_jump,long jump to the vertical blank interrupt in use
+7E1504,u8,4,timer_jump,long jump to the screen timer interrupt in use
+7E161C,u8,16,character_step_healing_stat,the stat a quarter of which a healing relic gives back each step; 37 apart
+7E1623,u8,16,character_relic_1,"first relic, 37 bytes apart"
+7E1624,u8,16,character_relic_2,"second relic, 37 bytes apart"
+7E1BB2,u8,54,celes_spells,"how well Celes knows each spell, $FF in full"
+7E1CF8,u8,48,sword_technique_names,"names of the eight sword techniques, six letters each, as the Japanese version uses them"
+7E1D57,u16,56,window_design_colours,7 colours for each of the 8 window designs
+7E1DD1,u8,1,timer_messages,"bit 6: show the timer, bit 5: time is up"
+7E1E40,u8,64,chest_flags,one bit for each of 512 chests: opened; a new game clears only the first 48 bytes
+7E1EB4,u16,1,event_case_word,"answers of the commands that ask, one bit for each case; event flags 1A0 to 1AF"
+7E1EB6,u8,1,event_leader_flags,"bits 0-3 the way the leader looks, bit 4 the A button; event flags 1B0 to 1B4"
+7E1EE0,u8,128,object_shown_flags,one bit for each map object that can come and go
+7E1F64,u16,1,map_next,"map to load, or on the world map the world one is on, in the low nine bits; flags above"
+7E1F66,u8,1,camera_start_x,"camera's place when the map starts, across"
+7E1F67,u8,1,camera_start_y,"camera's place when the map starts, down"
+7E1F6E,u16,1,encounter_danger,grows with each step until a random battle comes
+7E1F81,u16,16,saved_maps,map each character is on
+7E1FA1,u8,1,danger_random_index,place in the random table for whether a battle comes
+7E1FA2,u8,1,formation_random_index,place in the random table for which formation is met
+7E1FA3,u8,1,formation_random_shift,added to the random byte for which formation is met; moves on each time round the table
+7E1FA4,u8,1,danger_random_shift,added to the random byte for whether a battle comes; moves on each time round the table
+7E1FA5,u8,1,formations_met_index,byte of the list of formations met that was last used
+7E1FA6,u16,1,saved_leader_object,offset of the leader's object
+7E1FC0,u8,1,arrival_tile_x,column of the tile the party enters the map on
+7E1FC1,u8,1,arrival_tile_y,row of the tile the party enters the map on
+7E1FC2,u16,8,event_numbers,numbers that scripts count with
+7E1FD3,u8,32,saved_squares,"square of each character, across then down"
+7E1FF3,u8,4,saved_party_levels,"level of the map each party stands on, by party number"
+7E2000,u8,16384,object_on_tile,"twice the number of the object on each tile of the map, $FF for nobody"
+7E7200,u16,128,background_colours_kept,"background palettes as they should be, which effects start from and go back to"
+7E72F2,u16,7,dialog_window_colours,the dialogue window's colours in the first copy of the palettes
+7E7300,u16,128,object_colours_kept,"the objects' palettes as they should be, which effects start from and go back to"
+7E7400,u16,128,background_colours,background palettes on show; all 256 colours from here on are sent to the picture chip every frame
+7E74F2,u16,7,dialog_window_colours_shown,the dialogue window's colours in the second copy of the palettes
+7E7500,u16,128,object_colours,the objects' palettes on show
+7E7600,u8,256,tile_floors,"first property byte of each kind of map tile: levels, bridge, which halves of an object it brings forward, slopes"
+7E7700,u8,256,tile_exits,"second property byte of each kind of map tile: ways one may leave it, bit 7 lets wandering objects step on it"
+7E7800,u8,256,sprite_high_byte,"for a sprite's offset, the byte that holds its two high bits"
+7E7900,u8,256,sprite_high_clear,"for a sprite's offset, the mask that clears its ninth column bit"
+7E7A00,u8,256,sprite_ninth_bit,"for a sprite's offset, its ninth column bit in the byte of high bits"
+7E7B00,u8,64,lamp_widths,half width of the lamp by the distance from its middle
+7E7B40,u8,82,unused_colour_table,HDMA table that no channel is set to; its entries point at eight greys
+7E7B9B,u8,82,tilemap_table,HDMA table for mosaic and the tilemap registers
+7E7BF6,u8,82,layer1_scroll_table,HDMA table for layer 1 scroll
+7E7C51,u8,82,layer2_scroll_table,HDMA table for layer 2 scroll
+7E7CAC,u8,82,layer3_scroll_table,HDMA table for layer 3 scroll
+7E7D07,u8,82,fixed_colour_table,HDMA table for the fixed colour
+7E7D62,u8,82,window_shape_table,HDMA table for window 2's edges
+7E7DBD,u8,82,layers_table,HDMA table for the layers on the main and sub screens
+7E7E18,u8,82,colour_math_table,HDMA table for colour math
+7E7E74,u8,90,tilemap_table_saved,pointers of tilemap_table put aside while a text window is open
+7E7ECE,u8,90,layer1_scroll_table_saved,pointers of layer1_scroll_table put aside while a text window is open
+7E7F82,u8,90,layer3_scroll_table_saved,pointers of layer3_scroll_table put aside while a text window is open
+7E7FDC,u8,90,fixed_colour_table_saved,pointers of fixed_colour_table put aside while a text window is open
+7E8036,u8,90,window_shape_table_saved,pointers of window_shape_table put aside while a text window is open
+7E8090,u8,90,layers_table_saved,pointers of layers_table put aside while a text window is open
+7E80EA,u8,89,colour_math_table_saved,pointers of colour_math_table put aside while a text window is open
+7E8143,u8,32,unused_colour_lines,"eight greys for the unused colour table, with 16 stray bytes after them"
+7E8163,u8,16,layers_set_map,8 lines of the map's own layers
+7E8173,u8,16,layers_set_none,8 lines without a layer
+7E8183,u8,16,layers_set_window,8 lines of the dialogue window's layers
+7E8193,u8,16,layers_set_all,8 lines with every layer
+7E81A3,u8,16,layers_set_text,8 lines of layer 3 alone
+7E81B3,u8,32,tilemap_set_window,8 lines of mosaic and tilemap places for the dialogue window
+7E81D3,u8,32,tilemap_set_text,the same for text over the map
+7E81F3,u8,32,tilemap_set_window_mosaic,the same for the dialogue window with mosaic allowed; no use of it was found
+7E8213,u8,32,tilemap_set_map_plain,the same for the map without mosaic
+7E8233,u8,32,tilemap_set_map,"the same for the map, with mosaic allowed; its mosaic bytes make the flash and the blocks before a battle"
+7E8253,u8,32,tilemap_set_text_below,the same for text below the picture
+7E8273,u16,32,layer1_scroll_lines,"16 lines of layer 1 scroll, across then down"
+7E82B3,u16,32,layer2_scroll_lines,"16 lines of layer 2 scroll, across then down"
+7E82F3,u16,16,layer3_scroll_lines,"8 lines of layer 3 scroll, across then down"
+7E8313,u16,16,frame_scroll_open,8 lines of no scroll for the frame of the fully open dialogue window
+7E8333,u16,256,frame_scroll_squeezed,"128 lines of scroll that squeeze the dialogue window's frame while it opens, across then down"
+7E8533,u16,32,title_frame_scroll,"16 lines of scroll for the frame round a map's name, across then down"
+7E8573,u16,64,title_text_scroll,"32 lines of scroll for the text of a map's name, across then down"
+7E85F3,u16,144,dialog_text_scroll,"72 lines of scroll that space out the lines of dialogue text, across then down"
+7E8713,u16,16,spare_text_scroll,8 lines of even scroll for text elsewhere on the screen; no use of it was found
+7E8733,u16,16,low_text_scroll,8 lines of even scroll for text below the cut off picture
+7E8753,u8,16,fixed_colour_none,8 lines without a fixed colour
+7E8903,u8,32,fixed_colour_weaker,16 lines of a fixed colour that weakens
+7E8923,u8,32,fixed_colour_stronger,16 lines of a fixed colour that grows
+7E8943,u8,400,window_shades,"fixed colours of the dialogue window at 5 sizes, two bytes a line"
+7E8AD3,u8,400,window_shade_math,"colour math of the dialogue window at 5 sizes, two bytes a line"
+7E8C63,u8,16,colour_math_set_map,8 lines of the map's own colour math
+7E8C73,u8,16,colour_math_set_none,8 lines of colour math for no layer
+7E8C83,u8,16,colour_math_set_add,8 lines that add to every layer
+7E8C93,u8,16,colour_math_set_subtract,8 lines that subtract from every layer
+7E8CA3,u8,16,shape_set_full,8 lines of a full width window
+7E8CB3,u8,416,shape_copy_even,"window outline, first copy, 208 lines of left and right edge"
+7E8E53,u8,416,shape_copy_odd,"window outline, second copy"
+7E8FF3,u8,16,shape_set_empty,8 lines of an empty window
+7E9003,u8,128,letter_shifted,"the letter being drawn, shifted into place: bits, overflow, shadow, its overflow"
+7E9083,u8,64,letter_tiles,"four tiles ready for video memory: a letter's cell, or the choice's cursor and blanks"
+7E9103,u8,128,letter_strip,"the cell of text being filled and the next one, then the same for their shadow"
+7E9183,u8,128,dialog_expansion,"names, numbers and phrases spelt out in letters, ended by a zero"
+7F0000,u8,16384,layer1_layout,"tiles of layer 1, 64 lines of 256; the kind of ground of each place"
+7F4000,u8,16384,layer2_layout,"tiles of layer 2, 64 lines of 256"
+7F8000,u8,16384,layer3_layout,"tiles of layer 3, 64 lines of 256; bits 6 and 7 mirror a tile"
+7FC000,u16,1024,layer1_tile_words,"tilemap words of layer 1's 256 tiles: all upper left ones, upper right, lower left, lower right"
+7FC800,u16,1024,layer2_tile_words,"tilemap words of layer 2's 256 tiles: all upper left ones, upper right, lower left, lower right"
+7FD000,u8,64,layer3_tile_palettes,palette bits of layer 3's 64 tiles
+7FD040,u8,2048,map_unpack_buffer,packed map data is unpacked here first; larger pieces run on over the buffers behind it while a map loads
+7FD840,u16,64,layer1_column_buffer,"built column of layer 1: 32 left words, 32 right words"
+7FD8C0,u16,64,layer2_column_buffer,"built column of layer 2: 32 left words, 32 right words"
+7FD940,u16,64,layer3_column_buffer,"built column of layer 3: 32 left words, 32 right words"
+7FD9C0,u16,1024,layer1_tilemap_buffer,built row or whole tilemap of layer 1
+7FE1C0,u16,1024,layer2_tilemap_buffer,built row or whole tilemap of layer 2
+7FE9C0,u16,1024,layer3_tilemap_buffer,built row or whole tilemap of layer 3
+7FF1C0,u8,16,kept_character,character numbers put aside while a save is loaded
+7FF1D0,u8,16,kept_level,levels put aside while a save is loaded
+7FF1E0,u8,16,kept_experience_low,"experience put aside while a save is loaded, low byte"
+7FF1F0,u8,16,kept_experience_middle,"experience put aside while a save is loaded, middle byte"
+7FF200,u8,16,kept_experience_high,"experience put aside while a save is loaded, high byte"

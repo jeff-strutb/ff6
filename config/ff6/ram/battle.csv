@@ -1,0 +1,340 @@
+us,type,count,name,meaning
+7E0000,u8,4,battle_work_ram,"the first bytes of work RAM, only used with an address as index: a menu's or a spell list's entry"
+7E000E,u16,1,battle_clock,the display's count of frames in which the battle is not paused; the battle's own clock steps by it
+7E0010,u8,1,display_call_member,"a member's number handed to a routine of the display, top bit set when he controls an enemy"
+7E00A0,u8,1,act_record_flags,"first byte of the record of an attack for the display: bit 7 an enemy acts, bit 6 nobody is aimed at"
+7E00A1,u8,1,act_record_actor,"the attacker's place, 0 to 9, in the record of an attack for the display"
+7E00A2,u16,1,act_record_aimed,a bit for each battler the attack was aimed at
+7E00A4,u16,1,act_record_hit,a bit for each battler the attack reaches
+7E00A6,u16,1,act_record_bounced,"a bit for each battler who throws the attack back, or who strikes again"
+7E00A8,u16,1,act_record_covered,in the record of an attack for the display: number of the battler another one stands in for
+7E00AA,u8,4,act_record_blocks,"in the record of an attack for the display: for each member which guard is shown warding it off, 0 for none"
+7E00AE,u16,1,act_record_throwers,"in the record of an attack for the display: a bit for each battler who throws it back, or for further strokes the attacker's"
+7E00B0,u8,1,battle_start_marks,bit 6: the party has the first blow
+7E00B1,u8,1,battle_marks,"bit 7 a monster strikes first, bit 5 the party began badly, bit 4 the item is not used up"
+7E00B2,u8,1,act_switches,"all on when an act begins; bit 0 the name is still to be shown, bit 1 off no guard and a hard blow, bit 4 off a weapon's spell, bit 6 off the start is shown anew"
+7E00B3,u8,1,act_switches_2,"all on when an act begins; bit 0 off nobody is hit, bit 1 off a hard strike, bit 5 the back row does not weaken it, bit 7 vanished ones are looked for"
+7E00B4,u8,1,act_shown_order,"first byte of the act's order for the display, before the kind, the number and the detail"
+7E00B5,u8,1,act_shown_kind,"the kind of act the display is told of: the command, $12 for nothing"
+7E00B6,u8,1,act_shown_number,"attack, item or weapon the display is told of; bit 7 the second hand"
+7E00B7,u8,1,act_shown_detail,"last byte of the act's order for the display: the weapon, picture, ground or kind that goes with it"
+7E00B8,u16,1,act_targets,one bit for each fighter aimed at
+7E00BA,u8,1,act_aim_bits,how the act may choose its targets
+7E00BB,u8,1,act_aim,"aiming byte of the act, from its command, item or attack"
+7E00BC,u16,1,strength_steps,how many times half the strength is added on top
+7E00BE,u8,2,battle_random_place,the battle's place in the table of random bytes; the byte behind it is only taken along by a read of two
+7E00E8,u24,1,scaled_product,product of 24 bits in the battle's sums; its low byte takes the 256ths going in
+7E00EC,u16,1,scaled_product_part,part of such a product while it is put together
+7E00EE,u16,1,battle_scratch_1,"scratch word 1 of the battle program: sums, bits of battlers, counts"
+7E00F0,u16,1,battle_scratch_2,"scratch word 2 of the battle program: sums, bits of battlers, the place in a monster's script"
+7E00F2,u16,1,battle_scratch_3,"scratch word 3 of the battle program: sums, counts, kept values"
+7E00F4,u16,1,states_to_clear_1,"first word of the states to be cleared, while a battler's states are worked out"
+7E00F6,u16,1,states_to_clear_2,second word of the states to be cleared
+7E00F8,u16,1,states_held_1,"first word of the states a battler has, while the changes are worked out"
+7E00FA,u16,1,states_held_2,second word of the states a battler has
+7E00FC,u16,1,states_to_set_1,first word of the states to be set
+7E00FE,u16,1,states_to_set_2,second word of the states to be set
+7E0206,u8,1,colosseum_rival,the monster to fight in the colosseum
+7E0207,u8,1,arena_prize,the item won in the arena
+7E11A0,u8,1,attack_aim,"the attack being carried out: its aiming byte, first of 14 bytes"
+7E11A1,u8,1,attack_element,elements of the attack
+7E11A2,u8,1,attack_flags_1,"bit 0 physical, 1 kills at a stroke, 5 ignores defence, 6 not weaker for many targets"
+7E11A3,u8,1,attack_flags_2,bit 7 goes for magic points
+7E11A4,u8,1,attack_flags_3,"bit 0 heals, 1 drains, 2 takes states off, 4 stamina wards it off, 5 sure to hit, 7 works by shares"
+7E11A5,u8,1,attack_mp_cost,magic points the attack costs
+7E11A6,u8,1,attack_power,power of the attack
+7E11A7,u8,1,attack_flags_4,"bit 0 misses one who can take none of its states, bit 1 a message of its own follows"
+7E11A8,u8,1,attack_hit_rate,"hit rate of the attack, $FF never misses"
+7E11A9,u8,1,attack_effect,"special effect of the attack, times two"
+7E11AA,u8,4,attack_states,the four bytes of states the attack lays on or takes off
+7E11AC,u8,2,hand_attack,"attack of what each hand holds, the character's own attack included; one of the 63 bytes of sums a character is worth"
+7E11B4,u8,2,hand_weapon_spell,"spell the weapon in each hand may cast, with the bits that say how"
+7E11B6,u8,1,worn_absorbs,elements the equipment lets a character absorb
+7E11B7,u8,1,worn_immune,elements the equipment makes him immune to
+7E11B8,u8,1,worn_weak,elements the equipment makes him weak against
+7E11B9,u8,1,worn_resists,elements the equipment halves
+7E11BC,u8,1,worn_states,states the equipment keeps on him
+7E11BE,u8,6,worn_block_bytes,last byte of the record of each of the six things worn: which way it blocks
+7E11C6,u8,6,worn_items,"the six things worn, the two hands first"
+7E11CE,u16,1,hands_hold,"bit 1 a weapon in the second hand, bit 2 in the first, bits 3 and 4 the same for bare hands"
+7E11D0,u8,2,worn_block_kinds,"a bit for each of four ways of blocking, against blows and against magic"
+7E11D5,u8,1,relic_effects_figures,"what relics do to his figures: the low bits raise damage, bits 2 to 4 the most hit points, bits 5 to 7 the most magic points"
+7E11D9,u8,1,relic_effects_near_death,"what relics do near death and after a win: spells cast, more experience and money; bit 7 makes him one of the undead"
+7E11DC,u8,1,worn_run_speed,how much the things worn add to the speed of running away
+7E11E0,u16,1,battle_number,number of the battle being fought
+7E11E2,u8,1,battle_ground,"the ground the battle is fought on, which a dance can change"
+7E15DB,u8,37,character_records_from_1,where the character records of 37 bytes would begin for numbers counted from 1
+7E1616,u8,4,character_commands,the four battle commands of each character; 37 bytes apart
+7E161A,u8,4,character_strengths,"vigor, speed, stamina, magic power"
+7E1763,u8,1,party_money_base,"the party's money, reached with an index that begins at $FD"
+7E1863,u8,1,hours_played,hours of the time played
+7E1864,u8,1,minutes_played,minutes of the time played
+7E1EDF,u8,1,battler_joined_marks,bit 3: a battler has joined the party for good in a battle
+7E1FF9,u16,10,monster_number_by_slot,"which monster each battler is, reached by the battler's own number; the first four places not used"
+7E2000,u8,1,formation_layout,number of the formation's layout; the battle program only fills the memory from here on with $FF
+7E2001,u16,6,monster_number,"which monster is in each of six places, $FFFF for none"
+7E201F,u8,1,sides_stand,"0 face to face, 1 taken from behind, 2 party between, 3 enemies between"
+7E208E,u8,316,spell_list_first,"the first character's spell list, four bytes an entry: number, flag, aim, cost"
+7E21CA,u8,316,spell_list_second,the second character's spell list
+7E2306,u8,316,spell_list_third,the third character's spell list
+7E2442,u8,316,spell_list_fourth,the fourth character's spell list
+7E2686,u8,1280,battle_items,"the bag in battle, five bytes an item: number, flags, aim, count, who cannot equip it"
+7E2BAE,u8,32,menu_commands,"ring of four commands chosen in the menus, eight bytes each: who, command, what of it, targets"
+7E2E41,u8,1,money_won_base,"the money won, kept with the message's values, reached with an index that begins at $FD"
+7E2E72,u8,5,item_described,one entry of the battle's item list being made
+7E2F45,u8,1,party_running,not 0 while the party tries to run
+7E2F46,u8,1,monsters_in_reach,a bit for each monster that can be seen and aimed at
+7E2F48,u8,1,formation_ways_allowed,high half: one bit for each way the sides may stand
+7E2F4A,u8,1,battle_guest_record,which record of people the battle brings itself
+7E2F4C,u16,1,battlers_going,a bit for each battler about to leave
+7E2F4E,u16,1,battlers_coming,a bit for each battler about to come in
+7E2F53,u16,1,battlers_turned_round,"a bit for each battler whose figure is turned round, as when he is muddled or controlled"
+7E3000,u8,16,slot_of_character,"the slot each character has in the battle, top bit set when not here"
+7E300A,u8,1,dancer_slot,"where the dancer stands in the party, top bit set if away"
+7E3010,u16,4,member_record,"where each party member's record in the saved game begins, from $7E1600"
+7E3018,u16,10,battler_bit,"each battler's own bit, characters low byte, monsters high byte"
+7E302C,u16,4,member_spell_list,"address of each party member's spell list, 79 entries of 4 bytes; entries 2 bytes apart"
+7E3034,u8,78,spell_order,"which spell each entry of the common spell list is, lores from $36 on"
+7E3084,u8,163,spell_place,"the place of each spell in the spell lists, $FF for none"
+7E3184,u8,128,action_next,for each place of the action tables the next in the same queue; $FF ends it
+7E3204,u8,20,battler_requests,"what is to be done for each battler after the act, 2 bytes apart: 7 spell list, 6 queue emptied, 5 and 4 the condemned's count, 3 commands, 2 speed, 1 Morph, 0 Jump"
+7E3205,u8,1,battler_turn_bits,"bit 1 relics have still to answer near death, bit 2 up from a Jump, bit 7 off while his turn is not over; 2 bytes apart"
+7E3218,u16,10,battler_gauge,each battler's time gauge; it is full when it wraps
+7E3219,u8,10,fighter_gauge,"high byte of each gauge, 2 bytes apart"
+7E322C,u8,10,act_wait,"how long each battler waits between choosing and acting, $FF for no action; 2 bytes apart"
+7E322D,u8,10,special_attack,"each monster's special attack, 2 bytes apart"
+7E3240,u8,10,script_resume_part,"which part of its main script each monster goes on with, 2 bytes apart"
+7E3241,u8,10,answer_resume_part,"which part of its script for being attacked each monster goes on with, 2 bytes apart"
+7E3254,u16,10,script_start,"where each fighter's main script starts, from CF:8700"
+7E3268,u16,10,answer_script_start,where the script for being attacked starts
+7E327C,u8,10,hurt_by,"who took hit points or magic points from each battler last, 2 bytes apart"
+7E3290,u8,10,attacked_by,"who attacked each battler with a command last, 2 bytes apart"
+7E3291,u8,10,spelled_by,"who used an attack with a number on each battler last, 2 bytes apart"
+7E32A4,u8,10,item_used_by,"who used an item on each battler last, 2 bytes apart"
+7E32A5,u8,10,element_used_by,"who struck each battler with the element at $3D5D, 2 bytes apart"
+7E32B8,u8,10,control_whom,"battler this one controls, $FF nobody, bit 7 to be ended; 2 bytes apart"
+7E32B9,u8,10,controlled_by,"the member who controls each enemy, top bit set for none, 2 bytes apart"
+7E32CC,u8,20,turn_queue,"first waiting act of each battler's turns, $FF for none, 2 bytes apart; the odd bytes are for counterattacks"
+7E32CD,u8,10,counter_queue,the same for counterattacks
+7E32E0,u8,10,last_hit_by,"who hit each battler last, top bit set when it was by this act; 2 bytes apart"
+7E32E1,u8,10,dance_chosen,"the dance each battler is dancing, top bit set for none, 2 bytes apart"
+7E32F4,u8,10,battler_item_held,"item each battler has taken out or gained and that may go back in the bag, $FF for none; 2 bytes apart"
+7E32F5,u8,10,marked_target,"the target each battler has marked for later attacks, 2 bytes apart"
+7E3308,u8,10,rare_loot,"what can seldom be stolen from each battler, $FF for nothing, 2 bytes apart"
+7E3309,u8,10,common_loot,"what can usually be stolen from each battler, $FF for nothing, 2 bytes apart"
+7E331C,u16,10,open_states_1,first two state bytes: a clear bit cannot be laid on the fighter
+7E3330,u16,10,open_states_2,last two state bytes: a clear bit cannot be laid on the fighter
+7E3344,u8,1,member_esper,"the esper each party member wears, 2 bytes apart, for the summons"
+7E3345,u8,1,member_esper_aim,"whom each party member's summons is aimed at, 2 bytes apart"
+7E3358,u8,10,seized_one,"whom each battler has seized, top bit set for nobody, 2 bytes apart"
+7E3359,u8,10,seized_by,"who has seized each member, top bit set for nobody, 2 bytes apart"
+7E336C,u8,10,protected_by,"battler who takes this one's blows by a love token, $FF nobody; 2 bytes apart"
+7E336D,u8,10,protected_one,"whom each battler protects, top bit set for nobody, 2 bytes apart"
+7E3380,u16,10,shared_name_monster,monster under whose name each one is listed
+7E3388,u16,6,monster_name,the name of each monster
+7E3394,u8,10,charmed_one,"whom each battler has charmed, top bit set for nobody, 2 bytes apart"
+7E3395,u8,10,charmed_by,"who has charmed each battler, top bit set for nobody, 2 bytes apart"
+7E33A8,u16,10,rage_monster,"monster a member rages as, low byte, $FF none yet"
+7E33D0,u16,10,damage_waiting,"damage about to be taken by each battler, $FFFF for none"
+7E33E4,u16,10,healing_waiting,"healing about to be taken by each battler, $FFFF for none"
+7E33F8,u8,1,monster_gone_inside,"monster that has gone into a party member, $FF none"
+7E33F9,u8,1,member_entered,the member that monster has gone into
+7E33FA,u16,1,hp_kept_monster,"the monster whose hit points are kept for the next time it is met, $FFFF for none"
+7E33FC,u16,1,answer_scripts_left,a bit for each battler who may still run his script for being attacked
+7E33FE,u16,1,fall_answers_given,a bit for each battler whose answer to his own fall has been given
+7E3400,u8,1,attack_waiting,"attack to carry out next in the same act, $FF for none"
+7E3401,u8,1,act_message,"message to show after the strike, $FF for none"
+7E3402,u8,1,quick_turns,"turns left to the battler who acts while the others stand still, top bit set for none"
+7E3403,u8,1,members_in_reach,a bit for each member who can be aimed at
+7E3404,u8,1,quick_battler,the battler who acts while the others stand still
+7E3405,u8,1,strokes_left,"further strokes of an attack that hits several times, top bit set when done"
+7E3406,u8,1,turn_battler,"battler whose turn goes on because his queue has more, bit 7 nobody"
+7E3407,u8,1,answer_battler,"battler who has more answers to give, top bit set for nobody"
+7E3408,u16,1,battlers_in_play,a bit for each battler who counts in the battle
+7E340A,u8,1,forced_action,"entry of the next action that is carried out before any turn, $FF for none"
+7E3410,u8,1,attack_used,"number of the spell or skill at work, $FF for none"
+7E3411,u8,1,item_used,"number of the item at work, $FF for none"
+7E3412,u8,1,announce_kind,"how the attack's name is announced, $FF not at all; 6 a monster's special attack"
+7E3413,u8,1,blow_command,"command whose strikes are blows with the weapon, $FF for none"
+7E3414,u8,1,damage_varies,"0: the damage is taken as it is, without chance, defence or drain's limit"
+7E3415,u8,1,targets_as_aimed,"0 when the act's targets were put in anew and are not to be drawn by chance, $FF otherwise"
+7E3416,u8,1,dog_answers_for,"the member whose dog took the blow and may answer it, top bit set for nobody"
+7E3417,u8,1,attack_lender,"fighter whose level and magic the attack uses, $FF for the attacker's"
+7E3419,u8,1,members_unhurt,"a bit for each member, off once another has hurt him in this act"
+7E341A,u8,1,answers_allowed,0: nobody answers the act
+7E341B,u8,1,leave_out_off_ground,0: those off the ground can be aimed at too
+7E341C,u8,1,misses_shown,0: a miss is not shown
+7E341D,u8,1,empty_act_shown,0: an act that reaches nobody is not shown
+7E3420,u16,128,action_command,"command of each waiting action, with its spell or item in the high byte"
+7E3520,u16,128,action_targets,targets of each action waiting
+7E3620,u8,256,action_mp_cost,"for each waiting action its cost in magic points, 2 bytes apart"
+7E3720,u8,256,ready_list,"battlers whose gauge is full, a list that goes round"
+7E3820,u8,256,turn_list,"battlers whose turn has come, a list that goes round"
+7E3920,u8,256,counter_list,"battlers who counterattack, a list that goes round"
+7E3A20,u16,4,member_character_bit,"for each member the bit of his character, for who may wear an item; the top bit is for heavy things"
+7E3A28,u8,4,display_order,the display order being made
+7E3A2C,u8,4,script_step,the step of a monster's script being carried out: the order and its three bytes
+7E3A30,u16,1,targets_kept,targets of the attack kept for the one after it
+7E3A32,u8,1,act_records_end,length of the act records in bytes
+7E3A34,u8,1,number_set_count,how many sets of ten damage numbers wait to be shown
+7E3A36,u16,1,golem_hit_points,hit points left to the golem that takes blows for the party
+7E3A38,u8,1,ready_to_run,a bit for each member who has run far enough
+7E3A39,u8,1,members_gone,a bit for each member who has left the battle
+7E3A3A,u8,1,monsters_fallen,a bit for each monster that has fallen
+7E3A3B,u8,1,run_distance,how far a member must run to leave
+7E3A3C,u16,1,safe_from_damage,"battlers to whom damage does nothing, a bit each"
+7E3A3E,u16,1,clock_steps,steps the battle's clock has made
+7E3A40,u16,1,party_as_enemies,"those of the party who fight on the monsters' side, a bit each"
+7E3A42,u16,1,party_enemies_standing,"those of them who still stand, a bit each"
+7E3A44,u16,1,battle_time,counts the battle's time
+7E3A46,u16,1,aim_exceptions,"bit 1 lets the next act be aimed at anyone, once"
+7E3A48,u16,1,target_missed,not 0 when an effect or states of no use make the hit on this target a miss
+7E3A4A,u16,1,members_changed,a bit for each member whose choice of commands must be looked at again
+7E3A4C,u16,1,act_mp_cost,magic points the act takes from the attacker
+7E3A4E,u16,1,targets_spare,targets to fall back on when none is left
+7E3A54,u16,1,struck_in_back,"battlers whom a blow would strike in the back, a bit each"
+7E3A56,u16,1,fell_just_now,a bit for each battler that has fallen since its script last ran
+7E3A58,u8,1,menus_to_refresh,a bit for each member whose command menu is to be drawn again
+7E3A5A,u16,1,targets_missed,"battlers who are missed, a bit each"
+7E3A5C,u16,4,targets_drawn,"targets drawn by chance, one state for each"
+7E3A64,u8,1,ready_list_first,next to be taken from the list of full gauges
+7E3A65,u8,1,ready_list_end,where the next goes in the list of full gauges
+7E3A66,u8,1,turn_list_first,next to be taken from the list of turns
+7E3A67,u8,1,turn_list_end,where the next goes in the list of turns
+7E3A68,u8,1,counter_list_first,next to be taken from the list of counterattacks
+7E3A69,u8,1,counter_list_end,where the next goes in the list of counterattacks
+7E3A6A,u8,1,menu_commands_place,which place of the ring of chosen commands is read next
+7E3A6C,u8,1,clock_frame,frame counter when the battle's clock last made a step
+7E3A6D,u8,1,party_relic_bits,"what relics do for all: bit 0 more first blows, bit 1 not taken from behind or both ends"
+7E3A6E,u8,1,battle_end_way,"how the battle is to end, an offset into the table of ways; 0 goes on"
+7E3A6F,u8,1,dance_picked,the dance picked for one who has none yet
+7E3A70,u8,1,strikes_left,strikes still to come in this act
+7E3A71,u8,1,display_order_rewritten,"place in the display orders of the attack last added, to write over it"
+7E3A72,u8,1,display_orders_end,length of the display orders in bytes
+7E3A73,u8,1,formation_monsters,one bit for each place of the formation that has a monster
+7E3A74,u8,1,members_able,a bit for each member standing on the party's side
+7E3A75,u8,1,monsters_able,a bit for each monster standing
+7E3A76,u8,1,members_able_count,how many characters stand on the party's side
+7E3A77,u8,1,foes_able_count,how many monsters and turned characters stand
+7E3A78,u16,1,battlers_here,"a bit for each battler who is there, fallen or not"
+7E3A7A,u16,1,action_to_queue,"command about to be put in line, with its spell or item in the high byte"
+7E3A7C,u16,1,command_given,"command being carried out as it was given, with its spell or item in the high byte"
+7E3A80,u8,1,blitz_count,how many blitzes are known
+7E3A81,u8,1,unused_before_golem_shields,only taken along by a read of a word with the byte behind it
+7E3A82,u8,1,golem_shields,"battler for whom the golem takes the strike, top bit set for nobody"
+7E3A83,u8,1,dog_shields,"member for whom the dog takes the strike, top bit set for nobody"
+7E3A84,u8,3,lores_seen,a bit for each lore learned in this battle
+7E3A87,u8,1,lores_known_count,how many lores the party knows
+7E3A88,u8,1,members_lost_for_good,a bit for each member who leaves the party for good with this battle
+7E3A89,u8,1,blow_spell,spell the weapon casts with this blow in the low 6 bits; bit 6 casts it by chance
+7E3A8A,u8,1,members_swallowed,a bit for each character that was swallowed
+7E3A8C,u8,1,items_to_hand_back,a bit for each member whose item goes back in the bag
+7E3A8D,u8,1,members_all,a bit for each character that came into the battle
+7E3A8E,u8,1,jump_goes_on,not 0 while a jump has several blows
+7E3A8F,u8,1,clock_stops_for_menu,not 0 if an open menu stops the battle's clock
+7E3A90,u8,1,monster_gauge_speed,255 - 24 times the battle speed option
+7E3A91,u8,1,clock_tick,counts the ticks of the battle's clock; the low 4 bits choose who is served
+7E3A93,u8,1,last_rager,the battler who raged last
+7E3A95,u8,1,end_held_off,not 0 while the battle must not end
+7E3A96,u8,1,held_buttons_done,not 0 once the buttons held at the battle's start were dealt with
+7E3A97,u8,1,colosseum_match,not 0 in a match of the colosseum
+7E3A98,u8,1,script_asks_only,not 0 when a script is only read for its questions
+7E3A9A,u8,1,rage_count,how many rages are known
+7E3A9B,u8,1,tools_owned,a bit for each of the eight tools the party has
+7E3AA0,u8,10,fighter_marks,bit 0 is there; 2 bytes apart
+7E3AA1,u8,10,fighter_marks_2,"bit 5 back row, bit 2 safe from sudden death; 2 bytes apart"
+7E3AB4,u16,10,act_wait_count,how much of the wait before acting has gone by for each battler
+7E3AB5,u8,10,turn_wait,"how far the wait before the chosen action has come, 2 bytes apart"
+7E3AC8,u16,10,gauge_step,what each step of the clock adds to a battler's gauge
+7E3ADC,u8,1,battler_clock,"each battler's share of time, served when it wraps, 2 bytes apart"
+7E3ADD,u8,1,battler_clock_speed,"what is added to each battler's share of time, 2 bytes apart"
+7E3AF0,u8,1,battler_clock_step,"low 3 bits choose what each battler's next turn of the clock does, 2 bytes apart"
+7E3AF1,u8,10,stop_timer,"how long stop still lasts for each battler, 2 bytes apart"
+7E3B04,u8,1,member_morph_left,"each member's morph gauge, 2 bytes apart"
+7E3B05,u8,1,doom_timer,"each battler's doom count, 0 for none, 2 bytes apart"
+7E3B18,u8,10,fighter_level,"level, 2 bytes apart"
+7E3B19,u8,10,fighter_speed,"speed, 2 bytes apart"
+7E3B2C,u8,10,fighter_strength,"strength twice over, 2 bytes apart"
+7E3B40,u8,10,fighter_stamina,"stamina, 2 bytes apart"
+7E3B41,u8,10,fighter_magic,"magic power, 2 bytes apart"
+7E3B54,u8,10,evasion_let_through,"share of physical attacks let through, of 256; 2 bytes apart"
+7E3B55,u8,10,magic_let_through,"share of other attacks let through, of 256; 2 bytes apart"
+7E3B68,u8,20,weapon_power,power of what each hand holds
+7E3B7C,u8,20,weapon_hit_rate,hit rate of what each hand holds
+7E3B90,u8,20,weapon_element,elements of what each hand holds
+7E3BA4,u8,20,weapon_abilities,for each hand what its weapon can do: bit 1 sword techniques
+7E3BB8,u16,10,fighter_defences,defence and magic defence
+7E3BCC,u8,10,elements_absorbed,"elements that heal each battler, 2 bytes apart"
+7E3BCD,u8,10,elements_without_effect,"elements that do nothing to each battler, 2 bytes apart"
+7E3BE0,u8,10,elements_doubled,"elements that do twice the damage to each battler, 2 bytes apart"
+7E3BE1,u8,10,elements_halved,"elements that do half the damage to each battler, 2 bytes apart"
+7E3BF4,u16,10,fighter_hp,hit points now
+7E3C08,u16,10,fighter_mp,magic points now
+7E3C1C,u16,10,fighter_hp_most,most hit points
+7E3C30,u16,10,fighter_mp_most,most magic points
+7E3C44,u16,10,damage_relics,"relics that raise damage: bit 0 blows by a quarter, bit 1 magic by a half, bit 9 magic by a quarter"
+7E3C58,u16,10,fight_relics,"what relics let each battler do in a fight: more strikes, counterattacks, cover, two hands, two weapons; high byte what they do near death"
+7E3C59,u8,10,near_death_relics,"spells cast when near death: bit 0 Safe, bit 1 Shell, bit 2 Reflect; 2 bytes apart"
+7E3C6C,u16,10,lasting_states,second and third byte of the states each battler has from gear or by nature
+7E3C80,u8,20,monster_traits,"2 bytes apart: bit 7 no control, 5 no sketch, 4 no scan, 3 no running from it, 2 some attacks pass it by, 1 strikes first, 0 harder to run from"
+7E3C81,u8,1,special_attack_picture,"picture of each battler's special attack, 2 bytes apart"
+7E3C94,u8,10,change_item_kind,"what each monster can be changed into: low 5 bits the group of items, top 3 the chance; 2 bytes apart"
+7E3C95,u8,10,battler_nature,"bit 7 one of the undead, 2 bytes apart"
+7E3CA8,u8,20,weapon_held,item in each hand
+7E3CBC,u8,20,weapon_effect,for each hand what its weapon does: high half its special effect
+7E3CD0,u8,20,relics_worn,the two relics each battler wears
+7E3CE4,u8,20,block_kinds,"ways each battler can ward an attack off: a byte for blows, a byte for other attacks"
+7E3CF8,u8,1,member_spells_known,"how many spells each party member has, 2 bytes apart"
+7E3CF9,u8,10,sleep_timer,"how long sleep still lasts for each battler, 2 bytes apart"
+7E3D0C,u16,10,script_resume,what is kept of each battler's main script from turn to turn
+7E3D20,u16,10,answer_script_resume,what is kept of each battler's script for being attacked from time to time
+7E3D34,u8,20,weapon_spell,spell each hand's weapon may cast
+7E3D48,u8,10,suffered_command,"command last used on each battler, 2 bytes apart"
+7E3D49,u8,10,suffered_attack,"attack number last used on each battler, 2 bytes apart"
+7E3D5C,u8,10,suffered_item,"item last used on each battler, 2 bytes apart"
+7E3D5D,u8,10,suffered_element,"elements last used on each battler, 2 bytes apart"
+7E3D70,u8,1,run_progress,"how far each member has run, 2 bytes apart"
+7E3D71,u8,1,run_speed,"how much each member's run grows by at most, 2 bytes apart"
+7E3D84,u16,10,battler_experience,"experience each enemy is worth, the first four places not used"
+7E3D8C,u16,6,monster_experience,experience each monster is worth
+7E3D98,u16,10,battler_money,"money each enemy carries, the first four places not used"
+7E3DA0,u16,6,monster_money,money each monster is worth
+7E3DAC,u8,10,script_own_variable,"each monster's own script variable, 2 bytes apart"
+7E3DC0,u16,10,battler_time,counts the time of each battler who is up
+7E3DD4,u16,10,states_set_marked_1,first word of the states an attack is to set on each battler
+7E3DE8,u16,10,states_set_marked_2,second word of the same
+7E3DFC,u16,10,states_clear_marked_1,first word of the states an attack is to clear on each battler
+7E3E10,u16,10,states_clear_marked_2,second word of the same
+7E3E24,u8,10,poison_strength,how hard poison hits each battler: rises by 2 up to 14 each time; 2 bytes apart
+7E3E4C,u8,20,battler_act_marks,"2 bytes apart: bit 0 Retort, 1 and 2 ready to catch a spell, 3 sap or regeneration is due, 4 poison is due, 7 from a monster's record"
+7E3E4D,u8,1,battler_lasting_marks,"2 bytes apart: bit 0 controls an enemy (US), bit 1 rises as a zombie instead of falling, bit 6 loses hit points all the time"
+7E3E60,u16,10,states_answered_1,"first word of the states an attacked battler had right after the attack, for scripts that answer"
+7E3E74,u16,10,states_answered_2,second word of the same
+7E3EB0,u8,36,script_variables,variables that all monsters' scripts share
+7E3EC0,u8,1,cursed_shield_battles,battles won with the cursed shield worn; at 256 the curse breaks
+7E3EC8,u8,1,elements_switched_off,elements that do nothing for the rest of the battle
+7E3EC9,u8,1,target_count,how many fighters the strike is aimed at
+7E3ECA,u16,1,panel_name_total,how many names are in the list of monsters
+7E3ED4,u16,1,first_battle,number of the battle the chain began with
+7E3ED8,u8,8,battler_character,"which character each party member is, $FF for none; 2 bytes apart"
+7E3ED9,u8,4,place_record,which of the 16 saved records he has; 2 bytes apart
+7E3EE0,u8,1,not_last_battle,0 during the stages of the last battle
+7E3EE1,u8,1,stage_change_way,"how the scene changes to the battle's next stage, $FF for no next stage"
+7E3EE2,u8,1,morphed_battler,"the battler who is in her other form, $FF for none"
+7E3EE3,u8,1,before_fighter_states,only taken along when words are read whose high byte is a battler's first state byte
+7E3EE4,u16,10,fighter_states_1,first two state bytes
+7E3EF8,u16,10,fighter_states_2,last two state bytes
+7E3F0C,u8,10,reflect_timer,"how long reflect still lasts for each battler, 2 bytes apart"
+7E3F0D,u8,10,freeze_timer,"how long each battler stays frozen, 2 bytes apart"
+7E3F20,u16,1,mimic_action,"command and attack remembered for Mimic, $12 none"
+7E3F22,u16,1,mimic_targets,its targets
+7E3F24,u16,1,mimic_second_action,"the second one, of an X-Magic, $12 none"
+7E3F26,u16,1,mimic_second_targets,its targets
+7E3F28,u16,1,mimic_jump_command,"a jump kept for Mimic to repeat, $12 for none"
+7E3F2A,u16,1,mimic_jump_targets,the targets of that jump
+7E3F2C,u16,1,battlers_off_ground,"battlers who can be left out of the targets, a bit each"
+7E3F2E,u16,1,summons_used,a bit for each member who has used his summons in this battle
+7E3F2F,u8,1,last_stand_used,a bit for each member who has made his desperate attack in this battle
+7E3F30,u16,1,battle_morph_time,how long Terra can still stay in her other form
+7E3F32,u16,1,morph_time_step,what each step of the clock takes off it
+7E3F44,u8,16,formation_record,"the formation of this battle: bits of those there, low bytes, places, high bits"

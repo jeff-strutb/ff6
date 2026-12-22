@@ -1,0 +1,8 @@
+us,type,count,name,meaning
+JP:C2ADE1,u8,224,battle_command_names_jp,"names of the battle commands in the Japanese version, seven letters each"
+JP:C37011,u16,2,name_page_mark_lists,sprite list of the mark for each page of letters on the name screen
+JP:C3BDF3,u8,13,technique_scroll_table_rom,start of the line by line scroll of the letters on the screen that names a sword technique
+JP:C3C18A,u16,32,technique_letter_rows,sixteen rows of letters on that screen: place in the map and first tile
+JP:C3C231,u8,7,technique_gauge_pieces,filled pieces of the gauge that shows which sword technique is named
+JP:C3C39F,u16,2,technique_page_mark_lists,sprite list of the mark for each page of letters on the sword technique screen
+JP:CF3B40,u8,315,character_titles,"title of each character's calling, seven letters each, in the Japanese version"

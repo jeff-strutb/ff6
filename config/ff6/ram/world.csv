@@ -1,0 +1,167 @@
+us,type,count,name,meaning
+7E0000,u8,4,world_direct_page,"start of the world map's direct page, for clearing it or copying it whole; the unpacker counts its window at the top of the bank from it too"
+7E0004,u16,1,world_pad_held,"buttons held now on either pad, before the player's layout: low byte $80 A, $40 X, $20 L, $10 R; high byte $80 B, $40 Y, $10 Start, then up, down, left, right"
+7E0006,u16,1,world_buttons_held,"buttons held now by the player's own layout; the pad reading sets it, the world map only clears it"
+7E0008,u16,1,world_buttons_new,"buttons newly pressed, by the player's own layout"
+7E000A,u16,1,world_buttons_repeating,buttons with repeats while held; the world map only clears it
+7E000C,u16,1,world_buttons_before,buttons held at the last reading of the pad; the world map only clears it
+7E000E,u16,1,menu_sprite_place,the menu program's place for its next sprite; the world map only clears it
+7E0019,u16,1,world_leave_asked,"not 0 when the world map is to be left: $FF for another map, bit 0 while the airship sinks, bit 2 when it is down"
+7E001C,u16,1,world_next_map_place,"place on the map that is opened next: across, then down"
+7E001E,u16,1,world_flight_off,"parts of the flight switched off: 1 pad, 2 turning, 4 backdrop, 8 leaning, $10 pitching, $40 climbing; $20 lets the ground go by a heading of its own"
+7E0020,u16,1,world_view_mode,"how the party travels and the world is seen: 1 airship, 2 chocobo, 3 on foot, 4 along the sea floor"
+7E0022,u8,1,world_brightness_wanted,"brightness the world map's screen goes toward, 0 to 15"
+7E0023,u8,1,world_brightness,brightness of the world map's screen now; 0 turns it off
+7E0024,u8,1,world_frames_passed,counted up in each vertical blank and cleared by who waits for it; in the tunnel ride not 0 when a drawn picture is ready to be sent
+7E0026,u24,1,world_speed,"forward speed over the world map, in 256ths of a pixel; the third byte is only cleared"
+7E0029,u16,2,world_turn_speed,"turning speed in 256ths of a degree a frame, signed, 32 bits; in the trench 24 bits, and the fourth byte is which way the sway goes"
+7E002D,s16,1,world_climb_speed,"what the height changes by in a frame, signed"
+7E002F,u16,1,world_height,"height above the ground, 0 to $7E00"
+7E0031,u16,1,world_pad_before,buttons that were held in the frame before
+7E0033,u8,1,world_place_x_fraction,"fraction of a dot below the place across, in 256ths"
+7E0034,u16,1,world_place_x,"place on the world map across, in dots; in the trench the offset of the next step of the course"
+7E0036,u8,1,trench_row,row of the ring of bends the party is in
+7E0037,u8,1,world_place_y_fraction,"fraction of a dot below the place down, in 256ths"
+7E0038,u16,1,world_place_y,"place on the world map down, in dots; in the trench the row of the ring being worked on"
+7E003A,u8,1,trench_angle_part,part of a degree of the angle the trench's picture is turned by
+7E003B,u16,1,trench_angle,"angle the trench's picture is turned by, 0 to 359 degrees"
+7E003C,s16,1,world_gone_x,"how far the party went across since the last new column of ground, in 256ths of a dot"
+7E003D,u16,1,trench_matrix_a,first and fourth number of the turned trench picture's matrix; in flight only part of the scroll that is kept and put back
+7E003F,u16,1,trench_matrix_b,second number of the turned trench picture's matrix
+7E0040,s16,1,world_gone_y,"how far the party went down since the last new row of ground, in 256ths of a dot"
+7E0041,u16,1,trench_matrix_c,third number of the turned trench picture's matrix; in flight only part of the scroll that is kept and put back
+7E0044,u16,1,world_row_to_send,"video memory address of the new row of map to send at the vertical blank, bit 15 for none"
+7E0046,u16,1,world_column_to_send,"video memory address of the new column of map to send at the vertical blank, bit 15 for none"
+7E0048,u16,8,world_place_before,places and scroll as they were before the last move
+7E0058,u16,1,world_scratch_1,"scratch for the step at hand: mostly a place or distance across, a size, a speed, or part of a product or color"
+7E005A,u16,1,world_scratch_2,"scratch for the step at hand: mostly the partner of world_scratch_1, such as a place down, a cosine, an event number or an end"
+7E005C,u16,1,world_scratch_3,"scratch: the bit of an event flag, a sprite's number, a tile or an offset"
+7E005E,u16,1,world_scratch_4,"scratch: a radius, a sine, or a place in the map; with the next word a 24 bit pointer to the map"
+7E0060,u16,1,world_scratch_5,"scratch: buttons a script presses, whether a result is negative, the edge of a window, a cosine, or the bank of a pointer"
+7E0062,u16,1,world_scratch_6,"scratch: lines of ground in a scene, or where a line of a window ends"
+7E0064,u16,1,world_scratch_7,"scratch: mostly an offset into a table of the present world, a table of windows or the trench's course"
+7E0066,u16,1,world_loop_count_1,"scratch: rounds left of an outer loop, or where a list ends"
+7E0068,u16,1,world_loop_count_2,scratch: rounds left of an inner loop
+7E006A,u24,1,world_scratch_long_1,"scratch of three bytes: a product built from two halves, a pointer, or a place with its fraction"
+7E006D,u24,1,world_scratch_long_2,"scratch of three bytes: the scale of a line, or a place with its fraction"
+7E0070,u16,1,world_backdrop_x,how far the backdrop behind the horizon is scrolled across
+7E0072,u8,1,world_direction_fraction,"fraction of the direction, in 256ths of a degree"
+7E0073,u16,1,world_heading,"heading in degrees, 0 to 359; in the trench frames left of the sway, then a place in the random table"
+7E0075,u16,1,world_ground_heading,"heading the ground moves by in degrees, while bit 5 of world_flight_off is set"
+7E0077,u16,1,world_scroll_x,"scroll of the map across, 13 bits"
+7E0079,u16,1,world_scroll_y,"scroll of the map down, 13 bits"
+7E007B,u16,1,world_centre_screen_x,"where on the screen the view's centre lies, across"
+7E007D,u16,1,world_centre_screen_y,"where on the screen the view's centre lies, down"
+7E0083,u16,1,world_lean,"how far the horizon leans, with its sign"
+7E0085,u16,1,world_ground_lines_level,lines of the picture that the ground takes when the horizon is level
+7E0087,u16,1,world_ground_lines,"screen lines that the ground takes, counted from the bottom"
+7E0089,u16,1,world_matrix_line_count,lines the ground's matrix is worked out for
+7E008B,u16,1,world_scale,what is divided by a line's distance to give its scale
+7E008D,u16,1,world_distance_first,"distance of the first line of ground, in 256ths"
+7E008F,u16,1,world_distance_last,"distance of the last line of ground, in 1/256"
+7E0091,u16,1,world_scale_copy,"the scale a view starts with, stored a second time; nothing reads it"
+7E0093,u16,1,world_unread_setting,"set to $20 when the world map starts, never read"
+7E0095,s16,1,world_distance_step,how much the distance changes from line to line
+7E0097,u16,1,world_line_dividend,copy of the scale that is divided for each line of ground
+7E0099,u16,1,world_line_distance,"distance of the line of ground being worked out, in 256ths"
+7E009B,u16,1,world_sine,"size of the sine of the direction in 256ths, in the low byte"
+7E009D,u16,1,world_cosine,"size of the cosine of the direction in 256ths, in the low byte"
+7E009F,u8,7,world_matrix_a_table,channel table for the turned layer's first factor; three more follow at 7 bytes each
+7E00A6,u8,7,world_matrix_b_table,"channel table for the turned layer's second factor: 124 lines, 100 lines, end"
+7E00AD,u8,7,world_matrix_c_table,"channel table for the turned layer's third factor: 124 lines, 100 lines, end"
+7E00B4,u8,7,world_matrix_d_table,"channel table for the turned layer's fourth factor: 124 lines, 100 lines, end"
+7E00BB,u8,4,world_sky_table,"channel table for the sky's scroll across: how many lines, where the values are, end"
+7E00C2,u16,1,world_tile_properties,"bits of the tile below: 0 bars a chocobo, 1 no landing, 2 and 3 shift the airship's shadow, 13 to 15 marked places"
+7E00C4,u16,1,world_tile_number,number of the tile below
+7E00C6,u16,1,world_tile_x,"place of the view across, as it was when the tile was looked up"
+7E00C8,u16,1,world_tile_y,"place of the view down, as it was when the tile was looked up"
+7E00CA,u16,4,world_picture_routines,"numbers of up to four routines that choose and move the pictures each frame, 0 for none"
+7E00D2,u24,1,world_unpack_from,packed data the world map's unpacker reads; also a pointer to colors
+7E00D5,u24,1,world_unpack_to,where the world map's unpacker writes
+7E00D8,u16,1,world_unpack_place,"place in the packed data, kept while bytes are copied from the window"
+7E00DA,u8,1,world_unpack_copy_left,bytes still to be copied from the window
+7E00DB,u16,1,world_unpack_length,"length of the packed data, where the unpacker stops"
+7E00DD,u8,1,world_unpack_flags_left,items left before the next byte of flags
+7E00DE,u8,1,world_unpack_flags,"flags of the items to come, lowest first: 1 a plain byte, 0 a copy"
+7E00DF,u16,1,world_party_place_x,"the party's place across, tile in the high byte"
+7E00E1,u16,1,world_party_place_y,"the party's place down, tile in the high byte"
+7E00E3,s16,1,world_party_speed_x,"how far the party goes across this frame, in 256ths of a tile"
+7E00E5,s16,1,world_party_speed_y,"how far the party goes down this frame, in 256ths of a tile"
+7E00E7,u8,1,world_party_state,"bit 0 a script runs, 1 a step was taken, 2 the command goes on, 3 the party moves, 4 lower half hidden by the ground, 5 party or vehicle hidden, 6 top bit added to the script's bank, 7 walks freely"
+7E00E8,u8,1,world_request_flags,"bit 0 menu, 1 arrow of a choice shown, 2 the pad changes the choice, 3 tile dealt with, 4 battle over, 5 battle met, 6 board the airship, 7 nothing is sent to the screen"
+7E00E9,u8,1,world_scene_flags,"bit 0 the shade table is on, 1 the window table is on, 2 the walking view has been drawn, 3 the beam's other sweep, 4 something was found on the tile, so no menu"
+7E00EA,u24,1,world_script_pointer,start of the world map's script
+7E00ED,u16,1,world_script_place,offset of the next command from the script's start
+7E00EF,u8,1,world_script_count,"tiles, rounds or frames that the script's command still goes on"
+7E00F0,u8,1,world_script_command,script command being done; in the trench the order of the present step
+7E00F1,u16,1,world_next_map_flags,"how the next map is opened; also frames of the script's pause, and the height of the diving castle in 256ths of a dot"
+7E00F3,u8,1,world_walk_speed,walking speed in 256ths of a tile a frame
+7E00F4,u16,1,world_map_number,number of the present map; the next map with its flags once it is chosen
+7E00F6,u8,1,world_party_facing,"way the party faces: 0 up, 1 right, 2 down, 3 left"
+7E00F7,u8,1,world_leader_pose,pose of the leader's picture
+7E00FA,u16,1,world_vblank_word_1,"work of the vertical blank: on foot the view's center across, on a vehicle the channels to start; in the tunnel ride the count of frames"
+7E00FC,u16,1,world_vblank_word_2,"on foot the view's center down, for the vertical blank"
+7E00FE,u8,1,tunnel_line_turn,"which of its two lines the tunnel ride's line interrupt is at: 0 the top, 1 the bottom"
+7E00FF,u8,1,world_mosaic_left,"size of the coarse pixels, high four bits, going down by 8 a frame"
+7E02FF,u8,1,world_matrix_a_base,"the byte before world_matrix_a, for an index that has already gone on by one"
+7E0300,u16,224,world_matrix_a,Mode 7 A for each line of the ground; also D in the turned view
+7E0A00,u8,256,world_direct_page_kept,"the world map's direct page, put aside while a battle is fought"
+7E0B00,u16,4,sky_enemy_places,"two places of the enemy that roams the sky, across and down in steps of 64 dots"
+7E11E0,u16,1,battle_formation,formation of the battle asked for
+7E11E2,u16,1,battle_background,"background of the battle asked for, in the low byte"
+7E11F2,u16,1,world_start_heading,heading to start flying or riding with; bit 15 set when there is one
+7E11F4,u16,1,world_start_height,height to start flying with
+7E11F6,u8,1,world_flags,"bit 0 small map hidden, 1 battle asked for or just over, 2 map still loaded, 3 tiles still loaded, 4 show the change of travel, 5 event after a battle, 6 set the view anew, 7 the trench sways"
+7E11FA,u8,1,world_transport,"how the party travels on the world map; low two bits 0 on foot, 1 airship, 2 chocobo"
+7E1500,u8,4,interrupt_jump_vblank,long jump that the vertical blank interrupt goes through
+7E1504,u8,4,interrupt_jump_timer,long jump that the screen timer's interrupt goes through
+7E1F62,u8,2,world_airship_place,"where the airship stands on the world map in tiles, across and down"
+7E1F64,u16,1,map_number_with_flags,"number of the map in the low nine bits: 0 and 1 the two worlds, 2 the sea floor"
+7E1F66,u8,2,camera_start_place,"camera's place when the next map starts, across and down"
+7E1FFF,u8,1,tunnel_pictures_base,"the byte before tunnel_pictures, from which rows are copied backward"
+7E2000,u8,31813,tunnel_pictures,"the 29 pictures of the tunnel ride in twelve sizes, a byte a dot"
+7E6000,u8,7,world_shade_table,"channel table for the added colour: 124 lines, 100 lines, end"
+7E6007,u8,512,world_shade_colors,"fixed colors for each screen line, two bytes: blue, then red with green"
+7E6207,u8,7,world_window_table,"channel table for the window edges: 124 lines, 100 lines, end"
+7E620E,u8,1792,world_window_edges,two window tables that take turns: left and right edge of both windows for 224 lines
+7E690E,u16,224,world_sky_line_scrolls,scroll across for each line of the sky
+7E6B2E,u16,1,beam_scene_frames_left,frames that the scene with the swinging beams still runs
+7E6B30,u8,544,world_sprites,sprites to send in the vertical blank
+7E6D30,u8,32,world_sprite_sizes,"size and ninth bit of each sprite, two bits each"
+7E6D50,u8,256,world_new_row_tiles,"characters of the new row of ground, 128 above and 128 below"
+7E6E50,u8,128,world_new_column_left,"left half of the new column of ground, waiting for video memory"
+7E6ED0,u8,128,world_new_column_right,right of two columns of map tiles waiting for VRAM
+7E6F50,u8,1024,world_tile_quarters,for each ground tile the numbers of its four small tiles
+7E7350,u8,8192,world_ground_pixels,"256 ground tiles, four bits to a pixel"
+7E9350,u8,128,world_ground_tile_colors,"color group of each ground tile, two tiles to a byte"
+7E93D0,u16,256,world_picture_offsets,where each picture's parts begin in the parts
+7E95D0,u8,5078,world_picture_parts,"each picture: a count, then across, down, tile and attributes for each part"
+7EA000,u8,1,tunnel_pictures_packed,"the pictures of the tunnel ride, two dots a byte after a palette byte"
+7EB5D0,u8,128,world_picture_list,"sixteen pictures to draw, 8 bytes each: number, place across, place down, spare"
+7EB650,u8,16,world_picture_work,what the scene or routine that moves the pictures keeps between frames
+7EB660,u8,128,world_picture_records,"records of the drops, puffs, pieces, clouds, beams or discs that a scene moves, or other numbers it keeps"
+7EB750,u8,128,world_sea_tile_upper,"upper half of the moving sea tile, a byte to a pixel"
+7EB7D0,u8,128,world_sea_tile_lower,"lower half of the moving sea tile, a byte to a pixel"
+7EB850,u8,16,world_sea_line_counts,counter of each line of the sea tile; the line moves when it overflows
+7EB860,u16,1,world_colour_turn_wait,frames until three colours of the World of Balance change places
+7EB862,u8,1024,world_slopes,"height of a slope at 32 places across, a line for each lean"
+7EBC62,u8,256,world_circle_half_widths,half the width of a circle by the distance from its centre line
+7EBE62,u8,128,world_palette_red,"red of each color of the palette, for dimming"
+7EBEE2,u8,128,world_palette_green,"green of each color of the palette, for dimming"
+7EBF62,u8,128,world_palette_blue,"blue of each color of the palette, for dimming"
+7EE000,u16,256,world_colours,colors sent to the screen in each vertical blank
+7EE100,u16,128,world_sprite_colors,colors of the sprites
+7EF120,u8,1760,world_field_state_kept,the field program's variables at $0520 to $0BFF while the world map runs
+7F0000,u8,65536,world_map,"tiles of the world map, 256 rows of 256; in the tunnel ride the drawing list and its tables lie here"
+7F01E0,u8,1056,trench_dots,"list of the tunnel's dots: across, down and the offset of the picture"
+7F0800,u16,12,tunnel_picture_table,"where each picture of the tunnel ride is, largest size first; 12 words a row"
+7F0AB8,u8,64,trench_middle_x,middle of each row of the tunnel across
+7F0AF8,u8,64,trench_middle_y,middle of each row of the tunnel down
+7F0B38,s8,64,trench_bend_down,bend of each row ahead down
+7F0B78,s8,64,trench_depth,how far down the tunnel starts for each row ahead
+7F0BB8,s8,64,trench_bend_across,bend across for each row ahead
+7F0BF8,s8,32,trench_bend_parts,part of the bend across each of the rows in view takes
+7F0C18,u8,64,trench_row_shapes,shape of each row ahead
+7F0C5C,u16,1,tunnel_draw_entry,entry of the drawing list being drawn
+7F7FF9,u8,16,tunnel_dot_origins,"where the leftmost dot of a picture is counted from when its middle is at place 0, by the picture's width; the other dots of a row follow"
+7F9618,u8,80,tunnel_frame,"picture of the tunnel ride being drawn, 80 by 80 dots, 256 bytes a row"

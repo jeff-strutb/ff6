@@ -1,0 +1,30 @@
+us,jp,why
+C26469-C267FF,C26456-C267FF,battle tables
+C2686C-C2A88E,C2686C-C2A88E,the packed cutscene program and battle tables
+C2FAAB-C2FF6C,C2FA6C-C2FF6C,tables and filler
+C1918B-C19192,,a table's bytes
+EE43E3-EE440E,EE43DD-EE4408,a jump table
+C2544A-C2546C,C25432-C25454,a jump table and byte tables
+,C248DF-C248EA,a jump table
+,C2B00A-C2B01B,tables
+C3947F-C39494,,menu text
+F05D47-F05E89,,the cutscene's sprite data
+C00004-C00007,C00004-C00007,the new game's event address and two settings
+C0032E-C0034D,C0032E-C0034D,a byte table
+C0571C-C0573B,C0571C-C0573B,bit masks
+C05B49-C05B50,C05B49-C05B50,bit masks
+C1B531-C1B53C,C1B4E2-C1B4ED,bytes read by the routine at C1:B63D
+C1EF37-C1EF46,,bytes read by the routine at C1:EF47
+C2B05D-C2B0CC,C2AFFD-C2B06C,a transfer table
+C2B49D-C2B4A2,C2B43D-C2B442,a byte table
+C36198-C361A1,C367EE-C367F7,a byte table
+,C167F4-C16802,a byte table
+,C2FA66-C2FA6B,a byte table
+,C30A46-C30A4A,a byte table
+,C3C959-C3C968,a tile table
+C30B8C-C30B92,,sprite pieces
+C3583F-C3584A,C35E9E-C35EA9,menu text
+C38A3B-C38A46,,menu text
+F078E4-F078ED,F0787E-F07887,a list of transfers
+,C35EE2-C35EEB,menu text
+,C38229-C3824C,menu text
