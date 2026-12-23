@@ -69,6 +69,13 @@ Both of these dumps, one for each language.
 
 The same dumps with a copier's header (\`.smc\`) are taken too. Other versions of the cartridge are not supported.
 
+For the bonus content of the Game Boy Advance version, put your dumps of both of its cartridges in the folder of the American ROM. The builder finds them there and says so. They are optional: without them the game is made without the bonus content.
+
+| Language | Your dump | MD5 |
+|---|---|---|
+| English | Final Fantasy VI Advance (USA), \`.gba\` | \`d1c3d1798a3f347fbab41f151c99dece\` |
+| Japanese | Final Fantasy VI Advance (Japan), \`.gba\` | \`09daf6531ded19b7921367084e439b2f\` |
+
 ### What it makes
 One game, Final Fantasy VI, with both languages in it. It goes on with the saves of an earlier Final Fantasy III build; on a phone it installs over that one. A separate Japanese build's saves (\`ff6-jp\`) are not taken over.
 - **Mac** (macOS 12 or later): an app.
@@ -79,6 +86,8 @@ One game, Final Fantasy VI, with both languages in it. It goes on with the saves
 
 ### The game
 - English and Japanese in one game: the pause screen changes the language at any time, and the game goes on where it was. A character you have named keeps a name of his own in each language.
+- With the Game Boy Advance version's two ROMs, its bonus content: the Dragon's Den, the Soul Shrine, the espers Leviathan, Cactuar, Diabolos and Gilgamesh with what leads to them, the spells Flood, Valor and Gravija, and fifteen new weapons and other gear, in each language with that version's own words.
+- Saving after the ending: behind THE END the game asks whether to save, and goes on from there on the airship, before the last tower.
 - A picture of your window's shape: a wider or a taller one shows more of the maps, the world and the battlefield.
 - The original's bugs are fixed, each one listed in [ORIGINAL_BUGS.md](https://github.com/jeff-strutb/ff6/blob/$REV/docs/ff6/native/ORIGINAL_BUGS.md).
 - The battlefield fills the screen, with the battle's windows over it.
