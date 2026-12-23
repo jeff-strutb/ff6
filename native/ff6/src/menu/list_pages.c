@@ -123,6 +123,7 @@ static void draw_page(void)
  */
 bool MenuListTurnPage(void)
 {
+    MenuTouchInList();
     if (menu_wait_frames != 0) {
         return false;
     }

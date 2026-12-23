@@ -104,6 +104,8 @@ extern MenuPictures party_pictures;     /* lists: PARTY_PICTURES_... */
 /* the main menu */
 void MenuMainChoose(void);
 void MenuMainToOrder(void);
+void MenuMainWindows(void);             /* the main menu's, and the members' one while the order is changed */
+void MenuMembersWindowAlone(void);
 void MenuClockFrame(void);
 
 /* Two members who change places: their boxes close, the panels are drawn anew, and they open again. */

@@ -154,6 +154,7 @@ static bool MenuListArrowDraw(MenuTask *task)
     }
     MenuListArrowDirections();
     menu_task_place_y(task, task->own.bar.begin + (u8)(menu_list.first_row * task->own.bar.step >> 8));
+    MenuTouchMark(menu_task_x(task), task->own.bar.begin, (u8)(menu_list.last_first_row * task->own.bar.step >> 8));
     task->list = (u16)(PICTURES_ARROWS + ((menu_hands_shown & ARROW_UP) ? 1 : 0)
                        + ((menu_hands_shown & ARROW_DOWN) ? 2 : 0));
     MenuTaskDraw(task);

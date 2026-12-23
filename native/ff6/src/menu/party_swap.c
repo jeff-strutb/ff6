@@ -135,7 +135,8 @@ void MenuMainLineSpacing(void)
 /*
  * @routine C3:36E7 MenuStepSlideAcross
  * WHAT IT DOES: Slides the three layers sideways, and goes on to the next step when the time is over.
- * HOW: The layers move once more in the frame that ends the slide.
+ * HOW: The layers move once more in the frame that ends the slide. The members' window gets its right edge once they
+ * stand alone.
  */
 void MenuStepSlideAcross(void)
 {
@@ -143,6 +144,9 @@ void MenuStepSlideAcross(void)
 
     if (menu_wait_frames == 0) {
         menu_step = menu_step_next;
+        if (menu_step == STEP_ORDER_FIRST) {
+            MenuMembersWindowAlone();
+        }
     }
     for (unsigned layer = LAYER_1; layer <= LAYER_3; layer++) {
         picture.layer[layer].scroll_x = across;

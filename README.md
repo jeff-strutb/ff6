@@ -113,8 +113,10 @@ last is 21:9:
   button for each thing that can be done just then: talk, menu, save, board the
   airship. Talk and Open show over a person who has something to say and over a
   shut chest. A dialogue goes on with a touch, and an answer is chosen by touching
-  it. In the menus what you want is touched itself, lists are dragged, a swipe
-  goes to the next member, and Back, Done and the like stand beside the menu.
+  it. In the menus one touch does what is touched, a finger held down shows it
+  first, lists are dragged, members and items are dragged to change places, a
+  swipe goes to the next member, and Back, Done and the like stand beside the
+  menu.
   Battles, the airship and the chocobo still have a cross and the pad's buttons.
   All of them are made of the game's own windows, letters and hand.
 - **A builder.** An app for macOS, Windows and Linux that makes the game from
@@ -141,8 +143,8 @@ last is 21:9:
 - **Platforms:** built for macOS, Windows, Linux, iOS and Android, but run only
   on macOS (Metal). The cross and buttons for touch screens have been tried only
   with replayed touches on a pretended phone's screen, not by hand on a real
-  one; the stick, the buttons beside it, the prompts and the touch controls of
-  the menus have not been tried at all.
+  one, and so have the touch controls of most menus. The stick, the buttons
+  beside it and the prompts have not been tried at all.
 - **The builder** has been run on macOS, where it made the Mac, iPhone and
   Android builds of both versions. Its Windows and Linux apps have been built
   but not run, and none of its phone builds has been installed.

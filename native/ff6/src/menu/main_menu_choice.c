@@ -90,11 +90,12 @@ void MenuMainChoose(void)
 /*
  * @routine C3:2EC6 MenuMainToOrder
  * WHAT IT DOES: Left was pressed in the main menu: goes over to the party's order. The hand in the list ends, the one
- * beside the members starts, and the screen slides for six frames.
+ * beside the members starts, and the screen slides as far as the members stand on the other screens that have them at
+ * the right. The original went 8 dots further, which cut the members' window off at its right edge.
  */
 void MenuMainToOrder(void)
 {
-    enum { SLIDE_DOTS = -12, SLIDE_FRAMES = 6 };
+    enum { SLIDE_DOTS = -8, SLIDE_FRAMES = 8 };
 
     menu_hands_shown &= (u8)~HAND_MAIN;
     MenuMemberPlaces();

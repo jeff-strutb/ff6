@@ -195,7 +195,7 @@ game is doing. The field, the world map and the menus say so themselves, each up
 | The world map on foot | The stick, Menu, Board on the airship's square. A touch on the small map puts it away, and Map brings it back |
 | A dialogue | None. A touch anywhere goes on; an answer is chosen by touching it |
 | An event or a scene | None. A touch anywhere is the A button |
-| A menu | What is on it is touched itself. Beside it, or below it when the screen is held upright, Back at the left, and at the right what else there is just then: Done, All or One, MP, more and less of a number, or the hand |
+| A menu | What is on it is touched itself. Beside it, or below it when the screen is held upright, Back at the left, and at the right what else there is just then: Done, All or One, MP, or more and less of a number |
 | Battles, the airship, the chocobo | A cross, A, B, X and Y where the pad has them, and above them L, R, Pause and Start |
 
 - **The stick** begins where the thumb comes down on the left of the screen and comes along when the thumb goes further than it
@@ -210,13 +210,22 @@ game is doing. The field, the world map and the menus say so themselves, each up
 - **In a menu a finger does what the hand does** (`menu/menu_touch.c`). It leads the hand to the place it is on, and as it is
   lifted there A is pressed for it, so every step stays as it is. The hand's own places, which every screen gives it, say where
   that is. Lifted beside all of them it chooses nothing.
-  - Lists that scroll go along with the finger. A swipe sideways is L or R: the next member, or the next page.
-  - Where a place shows something to weigh up first (goods, a weapon to put on, a bet, who fights in the Colosseum), the first
-    touch leads the hand there and the second chooses; the hand's button chooses too.
+  - One touch chooses. A finger that is held down takes the hand along and shows what is under it, as the figures a weapon would
+    give; lifted there it chooses, and moved off it does not. An item of the bag is used with one touch as well.
+  - Lists that scroll go along with the finger, and the mark beside one can be dragged. A swipe sideways is L or R: the next
+    member, or the next page.
+  - What changes places is dragged onto the other: members in the main menu and in Order, characters where parties are formed,
+    commands in Arrange, and items of the bag, which are held for a moment first. Let go beside all places it goes back.
+  - What is to be seen but belongs to another step is touched all the same (`find_way`): the words above the bag's list and the
+    list below them, the slots of the equipment and the relics, another member's commands, the window with a spell's cost, the
+    arrow to Config's other page. The buttons that lead there are pressed, and the touch counts once its step has come.
   - In Config a value is touched itself, and the colour bars follow the finger. A value that is chosen already opens its
     screen, if it has one (Short, Multiple). A swipe up or down turns the page.
   - In the main menu a member can be touched at once, which is Order. While a member is to be chosen, another line of the menu
     can be touched all the same.
+- **No black in a menu.** Where a screen has no window, the windows' pattern goes on from the sides, and the hand is seen whole at
+  the windows' edge (`video/picture_draw.c`). Order stands 8 dots further left than in the original, so that the members' window
+  has its right edge.
 - **Nothing tells of a hidden treasure:** the hand is always there on a map, and finds it as the A button does.
 - **They are drawn** as small windows of the game's own, in the player's design and colours, with the menus' letters, arrows and
   hand, and let the picture through while they are not held. They keep to what the screen's corners and camera leave free, and a dot

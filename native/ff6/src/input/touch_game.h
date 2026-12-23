@@ -20,7 +20,7 @@ typedef enum TouchLayout {
 /* The buttons on foot and in the menus, each there only while it does something. The prompts are on the picture
    itself. */
 typedef enum TouchSpot {
-    SPOT_HAND,                          /* talk, look, open; in a menu: choose what the hand is at */
+    SPOT_HAND,                          /* talk, look, open */
     SPOT_BOARD,                         /* the airship */
     SPOT_MENU,
     SPOT_SAVE,                          /* the saved games at once, on a save point */

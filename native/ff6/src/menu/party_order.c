@@ -8,16 +8,17 @@
  * @routine C3:240C MenuStepOrderFirst
  * WHAT IT DOES: The player picks the party member whose place or row is to change. B or right goes back to the main
  * menu's list.
- * HOW: The order is written back to the characters every frame. Going back slides the screen for six frames.
+ * HOW: The order is written back to the characters every frame. Going back slides the screen as coming here did.
  */
 void MenuStepOrderFirst(void)
 {
-    enum { SLIDE_DOTS = 12, SLIDE_FRAMES = 6 };
+    enum { SLIDE_DOTS = 8, SLIDE_FRAMES = 8 };
 
     MenuClockFrame();
     MenuKeepPartyOrder();
     if (buttons.pressed & (BUTTON_B | BUTTON_RIGHT)) {
         MenuSoundHandAlways();
+        MenuMainWindows();
         menu_wait_frames = SLIDE_FRAMES;
         menu_slide_speed = SLIDE_DOTS;
         menu_hands_shown &= (u8)~(HAND_CHOSEN | HAND_SECOND);

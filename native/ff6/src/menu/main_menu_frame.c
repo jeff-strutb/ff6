@@ -54,6 +54,12 @@ static void draw_figures(void)
     MenuNumber(MENU_PLACE(LAYER_3, 23, 25), game.money, DIGITS, LETTERS_WHITE);
 }
 
+static void draw_figures_windows(void)
+{
+    MenuWindow(&party_boxes[PARTY_BOX_TIME]);
+    MenuWindow(&party_boxes[PARTY_BOX_STEPS]);
+}
+
 /*
  * @routine C3:3170 MenuMembersAndFigures
  * WHAT IT DOES: Draws what the main menu and the question about a saved game share: the windows for time, steps and
@@ -62,8 +68,7 @@ static void draw_figures(void)
 static void draw_members_and_figures(void)
 {
     MenuWindowShading(SHADING_WHOLE);
-    MenuWindow(&party_boxes[PARTY_BOX_TIME]);
-    MenuWindow(&party_boxes[PARTY_BOX_STEPS]);
+    draw_figures_windows();
     MenuMembersDrawClean();
     draw_figures();
 }
@@ -108,6 +113,22 @@ static void write_choices(void)
     MenuTextHere(&party_texts, PARTY_TEXT_SAVE, menu_request.operand & MENU_MAY_SAVE ? LETTERS_WHITE : LETTERS_3_GREY);
 }
 
+/* The members' window under those of the list, the time and the steps: it has no right edge of its own then. */
+void MenuMainWindows(void)
+{
+    MenuWindow(&party_boxes[PARTY_BOX_MEMBERS]);
+    MenuWindow(&party_boxes[PARTY_BOX_LIST]);
+    draw_figures_windows();
+}
+
+/* The same window with a right edge, while the party's order is changed and the others are off the screen. */
+void MenuMembersWindowAlone(void)
+{
+    static const MenuBox window = { 1, 1, 20, 24 };
+
+    MenuWindow(&window);
+}
+
 /*
  * @routine C3:30F5 MenuMainDraw
  * WHAT IT DOES: Draws the whole main menu: the windows, then the members and figures all such screens share, the play
@@ -115,15 +136,18 @@ static void write_choices(void)
  */
 void MenuMainDraw(void)
 {
+    /* PARTY_BOX_ORDER, a column narrower: it ends where the members' window begins, which stands a column further left
+       than in the original while the order is changed. */
+    static const MenuBox order_window = { 57, 1, 6, 2 };
+
     MenuLetterColourSet();
     MenuClearMap(LAYER_2, SCREEN_FIRST);
     MenuClearMap(LAYER_2, SCREEN_RIGHT);
     MenuClearMap(LAYER_1, SCREEN_RIGHT);
     MenuClearMap(LAYER_3, SCREEN_RIGHT);
-    MenuWindow(&party_boxes[PARTY_BOX_ORDER]);
+    MenuWindow(&order_window);
     MenuWindow(&party_boxes[PARTY_BOX_ORDER_EDGE]);
-    MenuWindow(&party_boxes[PARTY_BOX_MEMBERS]);
-    MenuWindow(&party_boxes[PARTY_BOX_LIST]);
+    MenuMainWindows();
     draw_members_and_figures();
     MenuClockFrame();
     write_choices();

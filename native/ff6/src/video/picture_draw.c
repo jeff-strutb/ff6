@@ -56,7 +56,14 @@ static bool ground_at_sides(void)
     return picture.side_ground_on && !picture.wide && picture.layer[LAYER_2].map != NULL;
 }
 
-/* Layer 2's map with as many rows of the pattern under its own. */
+/* Whether nothing was ever put into a cell: the menus clear their maps with it. */
+static bool cell_is_empty(const Cell *cell)
+{
+    return cell->tile == 0 && cell->palette == 0;
+}
+
+/* Layer 2's map with as many rows of the pattern under its own. The pattern is also where the map has no window, so
+   that a screen whose windows do not fill it has no black between them. */
 static nshvc_map map_with_ground(const TileMap *map)
 {
     static DrawnMap both;
@@ -66,8 +73,12 @@ static nshvc_map map_with_ground(const TileMap *map)
     memcpy(both.cells, map->cells, cells * sizeof *both.cells);
     for (size_t i = 0; i < cells; i++) {
         size_t row = i / map->width, column = i % map->width;
+        Cell ground = picture.side_ground[row % SIDE_GROUND_CELLS][column % SIDE_GROUND_CELLS];
 
-        both.cells[cells + i] = picture.side_ground[row % SIDE_GROUND_CELLS][column % SIDE_GROUND_CELLS];
+        both.cells[cells + i] = ground;
+        if (cell_is_empty(&both.cells[i])) {
+            both.cells[i] = ground;
+        }
     }
     return drawn_map_send(&both);
 }
@@ -298,17 +309,26 @@ static void draw_lines(nshvc_line_field field)
     draw_middle(field, middle, sides);
 }
 
-/* What a field is where the pattern is shown: layer 2 alone, in the rows under its own map, and window 1, which the
-   menus cut their picture with, open. False for a field that is there as the screen has it. */
-static bool side_ground_value(nshvc_line_field field, int line, s32 *value)
+/* What a field of the screen's own lines has on one of them. */
+static s32 screen_line_value(nshvc_line_field field, int line)
+{
+    return line_on[field] ? line_values[field][MARGIN_ROWS_MOST + line] : line_present_value(field);
+}
+
+/* What a field is where the pattern is shown: layer 2, in the rows under its own map, and window 1, which the menus
+   cut their picture with, open. The sprites are there too beside the windows, as the hand stands half on their edge.
+   False for a field that is there as the screen has it. */
+static bool side_ground_value(nshvc_line_field field, int line, bool inside, s32 *value)
 {
     enum { TILE = 8, PATTERN = SIDE_GROUND_CELLS * TILE };
 
     switch ((unsigned)field) {
     case NSHVC_LINE_MAIN + LAYER_1:
     case NSHVC_LINE_MAIN + LAYER_3:
-    case NSHVC_LINE_SPRITES_MAIN:
         *value = 0;
+        return true;
+    case NSHVC_LINE_SPRITES_MAIN:
+        *value = inside ? screen_line_value(field, line) : 0;
         return true;
     case NSHVC_LINE_MAIN + LAYER_2:
         *value = 1;
@@ -340,11 +360,10 @@ static bool draw_side_ground(nshvc_line_field field)
     for (int line = -picture_rows_above(); line < SCREEN_LINES + picture_rows_below(); line++) {
         bool inside = line >= SIDE_GROUND_FIRST && line < SIDE_GROUND_END;
 
-        if (!side_ground_value(field, line, &sides[line])) {
+        if (!side_ground_value(field, line, inside, &sides[line])) {
             return false;
         }
-        middle[line] = !inside ? sides[line]
-                       : line_on[field] ? line_values[field][MARGIN_ROWS_MOST + line] : line_present_value(field);
+        middle[line] = inside ? screen_line_value(field, line) : sides[line];
     }
     draw_rows(field, sides);
     draw_middle(field, middle, sides);

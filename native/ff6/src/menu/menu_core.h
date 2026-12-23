@@ -40,6 +40,8 @@ MenuTouched MenuTouchValue(void);      /* beside the hand */
 void MenuTouchInList(void);
 int MenuTouchListRows(void);
 void MenuTouchListEnds(void);           /* it cannot go so far */
+/* The mark beside it: its column, the line it begins at, and its way to the list's end. */
+void MenuTouchMark(s16 column, s16 begins, s16 way);
 
 /* The steps that open a screen (menu_screens_open.c) and the one that goes through the bag (list_pages.c). */
 void MenuStepMainOpen(void);
