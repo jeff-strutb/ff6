@@ -1,4 +1,5 @@
 /* Changing a setting with left and right. */
+#include "input/controls.h"
 #include "menu/menu_core.h"
 #include "menu/menu_party.h"
 #include "sound/sound.h"
@@ -150,6 +151,10 @@ static void change_reequip(void)
    layout, right for the player's own. */
 static void change_buttons(void)
 {
+    if (!controls_can_change(0)) {
+        MenuSoundWrong();
+        return;
+    }
     MenuSoundHand();
     game.settings.own_buttons = right_pressed();
     MenuConfigShowButtons();
@@ -159,10 +164,15 @@ static void change_buttons(void)
 /*
  * @routine C3:3E86 MenuConfigChangeNinth
  * @routine_jp C3:3FA6 MenuConfigChangePads
- * WHAT IT DOES: Controllers: left for Single, right for Multiple.
+ * WHAT IT DOES: Controllers: left for Single, right for Multiple. On a phone or tablet without one there is nothing to
+ * choose.
  */
 static void change_pads(void)
 {
+    if (!controls_can_change(0)) {
+        MenuSoundWrong();
+        return;
+    }
     MenuSoundHand();
     game.settings.two_pads = right_pressed();
     MenuConfigShowPads();

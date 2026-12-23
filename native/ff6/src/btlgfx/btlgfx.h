@@ -20,6 +20,7 @@
 #include "battle/battle.h"
 #include "battle/battle_rules.h"
 #include "input/pads.h"
+#include "input/touch_game.h"
 #include "system/flow.h"
 #include "system/system.h"
 #include "video/picture.h"
@@ -406,6 +407,7 @@ extern s16 animation_scroll_x, animation_scroll_y;      /* $64B4, $64B6: what ca
  * The main program waits with one of these. They differ in what they do after the wait.
  */
 void BattleGfxFrameWork(void);
+TouchGame BattleTouchGame(void);        /* what can be done now, for the touch controls (battle_touch.c) */
 Flow BattleGfxWaitFrame(void);          /* one frame and nothing more */
 Flow BattleGfxFrameStep(void);          /* and window commands, the next menu, the party window, countdowns, facing, the
                                            battle's clock (BattleDoorTimePasses, unless battle_held) */

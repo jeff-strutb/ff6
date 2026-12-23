@@ -1,4 +1,5 @@
 /* frame_services.c: the end of a frame, and the pad for the battle's menus. */
+#include "btlgfx/btlgfx_menus.h"
 #include "btlgfx/btlgfx_party.h"
 #include "menu/menu.h"
 
@@ -33,7 +34,7 @@ void frame_has_passed(void)
  * WHAT IT DOES: Reads the pad for the battle's menus, once a frame: that of the player who steers the member whose
  * menu is open.
  * HOW: battle_pad_pressed has A, B, X, Y, L, R, Select and Start only in the frame in which they go down, and the four
- * directions as they are.
+ * directions as they are. What a finger does counts on top of it.
  */
 void BattleGfxReadPad(void)
 {
@@ -42,11 +43,13 @@ void BattleGfxReadPad(void)
     MenuDoorButtonsMember(open_menu_member % MEMBERS);
     battle_pad_pressed = (Buttons)((buttons.bare & DIRECTIONS) | (buttons.bare & ~pad_before & ~DIRECTIONS));
     pad_before = buttons.bare;
+    BattleTouchRead();
 }
 
 void frame_services_start(void)
 {
     battle_pad_pressed = 0;
     pad_before = 0;
+    battle_touch_start();
     frame_awaited = false;
 }

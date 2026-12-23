@@ -4,12 +4,14 @@
 
 #include "input/controls.h"
 #include "input/touch.h"
+#include "input/typing.h"
 #include "system/game.h"
+#include "system/settings.h"
 
 enum { CONTROLLERS = 8, KEY_WORDS = 8, KEYS = 256, CONTROLS = 16, NOBODY_PLAYS = -1 };
 enum {
-    KEY_TAB = 0x09, KEY_RETURN = 0x0D, KEY_ALT = 0x12, KEY_ESCAPE = 0x1B, KEY_LEFT = 0x25, KEY_UP = 0x26,
-    KEY_RIGHT = 0x27, KEY_DOWN = 0x28, KEY_F11 = 0x7A, KEY_F12 = 0x7B
+    KEY_TAB = 0x09, KEY_RETURN = 0x0D, KEY_ALT = 0x12, KEY_ESCAPE = 0x1B, KEY_SPACE = 0x20, KEY_LEFT = 0x25,
+    KEY_UP = 0x26, KEY_RIGHT = 0x27, KEY_DOWN = 0x28, KEY_F11 = 0x7A, KEY_F12 = 0x7B
 };
 /* The left stick's directions, beside the buttons' own bits. */
 enum { STICK_UP = 1 << 16, STICK_DOWN = 1 << 17, STICK_LEFT = 1 << 18, STICK_RIGHT = 1 << 19 };
@@ -69,6 +71,26 @@ static bool key_pressed(u8 key)
     return key_down(key) && !(keys_before[key >> 5] >> (key & 31) & 1);
 }
 
+/* What keys do while a name is typed; all others are letters. */
+static const struct { u8 key; Action action; } typing_keys[] = {
+    { KEY_UP, ACTION_UP }, { KEY_DOWN, ACTION_DOWN }, { KEY_LEFT, ACTION_LEFT }, { KEY_RIGHT, ACTION_RIGHT },
+    { KEY_SPACE, ACTION_CONFIRM }, { KEY_TAB, ACTION_NEXT }
+};
+
+/* The letters do not count as keys until they are let go. */
+static void keep_letters(void)
+{
+    u32 still[KEY_WORDS] = { [KEY_ESCAPE >> 5] = 1u << (KEY_ESCAPE & 31) };
+
+    for (unsigned i = 0; i < COUNT(typing_keys); i++) {
+        still[typing_keys[i].key >> 5] |= 1u << (typing_keys[i].key & 31);
+    }
+    for (unsigned word = 0; word < KEY_WORDS; word++) {
+        keys_rest[word] |= keys_down[word] & ~still[word];
+        keys_down[word] &= still[word];
+    }
+}
+
 /* A key that was tapped between two updates counts as held for one. Alt with Return is the system's own switch between
    full screen and a window. */
 static void follow_keys(const nshvc_input *input)
@@ -82,6 +104,9 @@ static void follow_keys(const nshvc_input *input)
     }
     if (key_down(KEY_ALT)) {
         keys_down[KEY_RETURN >> 5] &= ~(1u << (KEY_RETURN & 31));
+    }
+    if (typing_on()) {
+        keep_letters();
     }
 }
 
@@ -172,18 +197,34 @@ static u16 controller_actions(const Bindings *of, u32 down)
     return on;
 }
 
-static u16 player_actions(unsigned player)
+static u16 key_actions(unsigned player)
 {
     u16 on = 0;
 
-    if (!plays(player)) {
-        return 0;
+    if (typing_on()) {
+        for (unsigned i = 0; i < COUNT(typing_keys) && player == 0; i++) {
+            if (key_down(typing_keys[i].key)) {
+                on |= (u16)(1u << typing_keys[i].action);
+            }
+        }
+        return on;
     }
     for (unsigned action = 0; action < ACTIONS; action++) {
         if (key_down(bindings[player].keys[action])) {
             on |= (u16)(1u << action);
         }
     }
+    return on;
+}
+
+static u16 player_actions(unsigned player)
+{
+    u16 on;
+
+    if (!plays(player)) {
+        return 0;
+    }
+    on = key_actions(player);
     for (int c = 0; c < CONTROLLERS; c++) {
         if (player_of(c) == (int)player) {
             on |= controller_actions(&bindings[player], controllers[c].down);
@@ -202,8 +243,6 @@ static void note_device(unsigned player, int device)
 /* Which device each player has just used. The pause screen's fixed keys count as player 1's. */
 static void note_devices(void)
 {
-    float x, y;
-
     for (unsigned i = 0; i < COUNT(screen_controls); i++) {
         if (key_pressed(screen_controls[i].key)) {
             note_device(0, NO_CONTROLLER);
@@ -223,13 +262,11 @@ static void note_devices(void)
             note_device((unsigned)player, c);
         }
     }
-    if (touch_tapped(&x, &y)) {
-        last_used[0] = TOUCH_SCREEN;
-    }
 }
 
 void controls_read(const nshvc_input *input)
 {
+    typing_read(input);
     follow_keys(input);
     for (unsigned c = 0; c < CONTROLLERS; c++) {
         follow_controller(input, c);
@@ -370,7 +407,7 @@ bool controls_caught(unsigned player, u8 *key, u16 *control)
 {
     *key = 0;
     *control = 0;
-    for (unsigned k = 0; k < KEYS; k++) {
+    for (unsigned k = 0; k < KEYS && settings_has_window(); k++) {
         if (key_can_be_used(k) && key_pressed((u8)k)) {
             *key = (u8)k;
             return true;
@@ -430,8 +467,16 @@ u8 controls_screen_held(void)
     return on;
 }
 
+bool controls_can_change(unsigned player)
+{
+    return settings_has_window() || own[player] != NO_CONTROLLER;
+}
+
 int controls_controller(unsigned player)
 {
+    if (!settings_has_window() && own[player] != NO_CONTROLLER && last_used[player] < 0) {
+        return own[player];
+    }
     return last_used[player];
 }
 
@@ -452,15 +497,11 @@ static void control_name(int c, u16 control, char *text, size_t size)
 
 void controls_name(unsigned player, Action action, char *text, size_t size)
 {
-    static const char *const on_screen[ACTIONS] = {
-        "Up", "Down", "Left", "Right", "A", "B", "X", "Y", "L", "R", "Start", "Pause"
-    };
     u8 key = bindings[player].keys[action];
+    int device = controls_controller(player);
 
-    if (last_used[player] == TOUCH_SCREEN) {
-        snprintf(text, size, "%s", on_screen[action]);
-    } else if (last_used[player] != NO_CONTROLLER) {
-        control_name(last_used[player], bindings[player].controls[action], text, size);
+    if (device != NO_CONTROLLER) {
+        control_name(device, bindings[player].controls[action], text, size);
     } else if (nshvc_key_name(key)[0] != '\0') {
         snprintf(text, size, "%s", nshvc_key_name(key));
     } else {

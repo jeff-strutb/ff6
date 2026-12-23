@@ -6,7 +6,10 @@
 #include "menu/menu_gear.h"
 
 #if JP
+#include <string.h>
+
 #include "data/menu_gear_tables.h"
+#include "input/typing.h"
 #include "menu/ending_scenes.h"
 #include "menu/menu_party.h"
 
@@ -92,32 +95,6 @@ static void MenuSwordNameOtherHalf(void)
     set_letter_scroll(menu_sword_second_half ? SCROLL_SECOND_HALF : SCROLL_FIRST_HALF);
 }
 
-/*
- * @routine_jp C3:BE37 MenuStepSwordNamePlace
- * WHAT IT DOES: STEP_SWORD_NAME_PLACE: the place in the name is chosen. A leaves a second hand on it and takes the hand
- * to the letters, where it last was. L and R change the half; START closes the menu.
- */
-void MenuStepSwordNamePlace(void)
-{
-    MenuSwordNameDraw();
-    MenuSwordNameHandMove();
-    MenuSwordNameOtherHalf();
-    if (buttons.pressed & BUTTON_A) {
-        MenuSoundChosen();
-        MenuSwordPlaceMark();
-        name_place = menu_hand.column;
-        MenuSwordLetterHandData();
-        menu_hand.column = letter_hand_kept.column;
-        menu_hand.row = letter_hand_kept.row;
-        MenuSwordLetterHandPlace();
-        menu_step = STEP_SWORD_NAME_LETTER;
-        return;
-    }
-    if (buttons.pressed & BUTTON_START) {
-        MenuSwordNameDone();
-    }
-}
-
 /* The hand goes back to the name, and the mark there ends. */
 static void hand_to_name(void)
 {
@@ -128,6 +105,153 @@ static void hand_to_name(void)
     menu_hands_shown &= (u8)~HAND_CHOSEN;
     menu_wait_frames = 0;               /* a scroll that began in this frame is given up */
     menu_step = STEP_SWORD_NAME_PLACE;
+}
+
+/* The hand goes to the letters, where it last was, and leaves a second one on the name. */
+static void hand_to_letters(void)
+{
+    MenuSwordPlaceMark();
+    name_place = menu_hand.column;
+    MenuSwordLetterHandData();
+    menu_hand.column = letter_hand_kept.column;
+    menu_hand.row = letter_hand_kept.row;
+    MenuSwordLetterHandPlace();
+    menu_step = STEP_SWORD_NAME_LETTER;
+}
+
+/* ---- typing ---- */
+
+/* How each of the letters is read. They stand in this order, so what is typed finds its first, and others that are read
+   the same are beside it. The last place is a blank. */
+static const char *const readings[2 * SWORD_HALF_LETTERS] = {
+    "a", "ai", "an", "ei", "en", "en", "en",            "en", "en", "ou", "ou", "ou", "ka", "ka",
+    "ka", "ga", "ga", "kai", "kai", "kaku", "ki",       "ki", "gi", "gi", "kyuu", "kyoku", "kuu", "geki",
+    "geki", "getsu", "ken", "gen", "ko", "ko", "ko",    "kou", "kou", "kou", "kou", "gou", "gou", "koku",
+    "satsu", "zan", "shi", "sha", "shuu", "juu", "shou",    "shou", "shou", "shin", "shin", "shin", "jin", "jin",
+    "zui", "sei", "sei", "sen", "sen", "sou", "sou",    "sou", "dai", "dan", "dan", "chi", "chou", "chou",
+    "chou", "ten", "ten", "do", "tou", "tou", "ha",     "ha", "ha", "baku", "hi", "hi", "bi", "hitsu",
+    "hyaku", "bu", "fuu", "hou", "hou", "hou", "ma",    "mu", "mu", "mei", "mei", "mei", "metsu", "you",
+    "yoku", "ra", "rai", "ran", "ran", "ryuu", "ryuu",  "ryuu", "ryuu", "rin", "retsu", "retsu", "rou", ""
+};
+enum { READING_MOST = 5, BLANK = 0x80 + 2 * SWORD_HALF_LETTERS - 1 };
+
+static char reading[READING_MOST + 1];
+static u8 reading_left;                 /* frames until another one begins */
+
+/* The first letter whose reading begins so; -1: none. */
+static int find_reading(void)
+{
+    size_t length = strlen(reading);
+
+    for (int n = 0; n < 2 * SWORD_HALF_LETTERS; n++) {
+        if (strncmp(readings[n], reading, length) == 0) {
+            return n;
+        }
+    }
+    return -1;
+}
+
+static void show_letter(unsigned letter)
+{
+    menu_sword_second_half = letter >= SWORD_HALF_LETTERS;
+    set_letter_scroll(menu_sword_second_half ? SCROLL_SECOND_HALF : SCROLL_FIRST_HALF);
+    letter %= SWORD_HALF_LETTERS;
+    menu_hand.column = (u8)(letter % menu_hand.columns);
+    menu_hand.row = (u8)(letter / menu_hand.columns);
+    MenuSwordLetterHandPlace();
+    MenuSoundHand();
+}
+
+/* One more letter of a reading leads the hand to what it may mean. */
+static void add_to_reading(char typed)
+{
+    enum { WAITS = 90 };
+    size_t length = reading_left == 0 ? 0 : strlen(reading);
+    int found = -1;
+
+    typed |= 'a' - 'A';
+    if (length < READING_MOST) {
+        reading[length] = typed;
+        reading[length + 1] = '\0';
+        found = find_reading();
+    }
+    if (found < 0) {                    /* or it begins another one */
+        reading[0] = typed;
+        reading[1] = '\0';
+        found = find_reading();
+    }
+    if (found < 0) {
+        reading_left = 0;
+        MenuSoundWrong();
+        return;
+    }
+    reading_left = WAITS;
+    if (menu_step == STEP_SWORD_NAME_PLACE) {
+        hand_to_letters();
+    }
+    show_letter((unsigned)found);
+}
+
+/* On the name a letter is erased, and the hand goes back one. */
+static void erase_place(void)
+{
+    MenuSound24();
+    game.swordtech_names[menu_request.operand][menu_hand.column] = BLANK;
+    if (menu_hand.column > 0) {
+        menu_hand.column--;
+        MenuSwordNameHandPlace();
+    }
+}
+
+/* What has been typed on a keyboard. True when that ended the name. */
+static bool read_typed(void)
+{
+    char typed;
+
+    if (reading_left != 0) {
+        reading_left--;
+    }
+    while ((typed = typing_next()) != 0) {
+        if (typed == TYPED_DONE) {
+            MenuSwordNameDone();
+            return true;
+        }
+        if (typed == TYPED_ERASE) {
+            reading_left = 0;
+            if (menu_step == STEP_SWORD_NAME_PLACE) {
+                erase_place();
+            } else {
+                MenuSoundHandAlways();
+                hand_to_name();
+            }
+        } else if ((typed >= 'a' && typed <= 'z') || (typed >= 'A' && typed <= 'Z')) {
+            add_to_reading(typed);
+        }
+    }
+    return false;
+}
+
+/*
+ * @routine_jp C3:BE37 MenuStepSwordNamePlace
+ * WHAT IT DOES: STEP_SWORD_NAME_PLACE: the place in the name is chosen. A leaves a second hand on it and takes the hand
+ * to the letters, where it last was. L and R change the half; START closes the menu.
+ */
+void MenuStepSwordNamePlace(void)
+{
+    MenuSwordNameDraw();
+    MenuSwordNameHandMove();
+    MenuSwordNameOtherHalf();
+    if (read_typed()) {
+        return;
+    }
+    if (buttons.pressed & BUTTON_A) {
+        MenuSoundChosen();
+        hand_to_letters();
+        return;
+    }
+    if (buttons.pressed & BUTTON_START) {
+        MenuSwordNameDone();
+    }
 }
 
 /*
@@ -147,12 +271,16 @@ static void MenuSwordNameSetLetter(void)
  * WHAT IT DOES: STEP_SWORD_NAME_LETTER: a letter for the name is chosen.
  * HOW: Down on the last row and up on the first begin to scroll to the other half; the rest is still done in that
  * frame. A puts the letter into the name and goes on to the next place, from the sixth to the first. B goes back to the
- * name without a change. START closes the menu.
+ * name without a change. START closes the menu. The letters can be found by typing how they are read as well
+ * (input/typing.h).
  */
 void MenuStepSwordNameLetter(void)
 {
     MenuSwordNameDraw();
     MenuSwordNameOtherHalf();
+    if (read_typed()) {
+        return;
+    }
     if ((buttons.repeating & BUTTON_DOWN) && menu_hand.row == LAST_ROW && !menu_sword_second_half) {
         menu_step = STEP_SWORD_NAME_SCROLL_DOWN;
         menu_wait_frames = SCROLL_FRAMES;

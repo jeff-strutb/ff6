@@ -1,4 +1,5 @@
 /* touch_game.c: what the program that has the screen says of itself to the touch controls (touch_game.h). */
+#include "btlgfx/btlgfx.h"
 #include "field/field.h"
 #include "field/field_frame.h"
 #include "input/touch_game.h"
@@ -20,8 +21,14 @@ TouchGame touch_game(void)
     if (work->run == WorldWalkVblank) {
         return WorldTouchGame();
     }
+    if (work->run == WorldVehicleVblank) {
+        return RideTouchGame();
+    }
     if (work->run == MenuVblankInterrupt) {
         return MenuTouchGame();
     }
-    return (TouchGame){ .layout = TOUCH_PAD };
+    if (work->run == BattleGfxFrameWork) {
+        return BattleTouchGame();
+    }
+    return (TouchGame){ .layout = TOUCH_WATCH };        /* a scene of a kind of its own */
 }

@@ -1,5 +1,5 @@
-/* The small map in the lower right corner of the picture: 16 large sprites and the marks on it. On foot the touch
-   controls have their buttons in that corner, and it is in the upper one. */
+/* The small map in the lower right corner of the picture: 16 large sprites and the marks on it. The touch controls have
+   their buttons in that corner, and with them it is in the upper one. */
 #include "input/touch.h"
 #include "video/view.h"
 #include "world/world_flight.h"
@@ -18,8 +18,7 @@ static int top_side(void)
 {
     enum { TOP_ABOVE_BUTTONS = 12, ROWS_FOR_BUTTONS = 100 };
 
-    return touch_shows() && world_view_mode == VIEW_ON_FOOT && view.margin_rows < ROWS_FOR_BUTTONS ? TOP_ABOVE_BUTTONS
-        : TOP;
+    return touch_shows() && view.margin_rows < ROWS_FOR_BUTTONS ? TOP_ABOVE_BUTTONS : TOP;
 }
 
 static void put_piece(unsigned piece)

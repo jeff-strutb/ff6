@@ -38,6 +38,7 @@ Flow WorldDoorRun(void);
 Flow WorldDoorTunnelRide(void);
 Flow WorldDoorFarFlight(void);
 TouchGame WorldTouchGame(void);         /* what can be done on foot now, for the touch controls */
+TouchGame RideTouchGame(void);          /* and with the airship or a chocobo */
 
 /* A line of the turned layer: its matrix, 8.8. */
 typedef struct WorldGroundLine { s16 a, b, c, d; } WorldGroundLine;

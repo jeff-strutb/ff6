@@ -175,6 +175,8 @@ bool BattleGfxFindInRightEnemies(EnemyOrder order, FoundTarget *found);
 bool BattleGfxFindInLeftMembers(FoundTarget *found);
 bool BattleGfxFindInRightMembers(FoundTarget *found);
 
+void BattleGfxChooseColumn(u8 column);  /* target_choose.c: everybody in it, and nobody else */
+
 /* target_sides.c: he becomes the only target. */
 void BattleGfxChooseEnemy(FoundTarget found, u8 column);
 void BattleGfxChooseMember(FoundTarget found, u8 column);

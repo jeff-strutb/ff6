@@ -15,12 +15,12 @@ static void find_prompt(TouchGame *now)
     s16 x, y;
 
     if (person != NULL) {
-        now->spots |= 1u << SPOT_TALK;
+        now->spots |= SPOT_BIT(SPOT_TALK);
         object_in_picture(person, &x, &y);
     } else if (field_chest_ahead()) {
         TileStep step = direction_steps[DIRECTION_UP + leader->facing];
 
-        now->spots |= 1u << SPOT_OPEN;
+        now->spots |= SPOT_BIT(SPOT_OPEN);
         object_in_picture(leader, &x, &y);
         x += (s16)(step.x * TILE_SIDE);
         y += (s16)(step.y * TILE_SIDE);
@@ -36,7 +36,7 @@ static void find_prompt(TouchGame *now)
 
 TouchGame FieldTouchGame(void)
 {
-    TouchGame now = { .layout = TOUCH_WALK, .spots = 1u << SPOT_HAND, .party = game.party };
+    TouchGame now = { .layout = TOUCH_WALK, .spots = SPOT_BIT(SPOT_HAND), .party = game.party };
 
     if (event_running() && dialog_state != DIALOG_NONE) {
         return (TouchGame){ .layout = TOUCH_TALK, .choice = choice_count >= 2 };
@@ -46,13 +46,13 @@ TouchGame FieldTouchGame(void)
         return (TouchGame){ .layout = TOUCH_WATCH, .may_pass = true };
     }
     if (!event_flag(FLAG_NO_MENU)) {
-        now.spots |= 1u << SPOT_MENU;
+        now.spots |= SPOT_BIT(SPOT_MENU);
         if (event_flag(FLAG_SAVING_ALLOWED)) {
-            now.spots |= 1u << SPOT_SAVE;
+            now.spots |= SPOT_BIT(SPOT_SAVE);
         }
     }
     if (event_flag(FLAG_PARTIES_CAN_SWITCH)) {
-        now.spots |= 1u << SPOT_PARTY;
+        now.spots |= SPOT_BIT(SPOT_PARTY);
     }
     find_prompt(&now);
     return now;

@@ -9,10 +9,16 @@
  *   a scene       none, and a touch is the A button too
  *   a menu        what is on the picture is touched itself (menu/menu_touch.c); at the left Back and at the right what
  *                 else there is just then, as Done, or more and less of a number
- *   all else      a cross and the four buttons with the pad's own letters, and above them L, R, Pause and Start
+ *   a battle      the same (btlgfx/battle_touch.c): a command, what a list has, and whoever is aimed at are touched
+ *                 themselves; beside the windows are Run, Row, Def. and what else there is just then
+ *   a ride        the stick, and buttons for what the airship or the chocobo can do there
+ *   left or right the half of the picture that is touched
+ *
+ * None of them is a button of a pad, and none is called by one's letter.
  *
  * The stick begins wherever the thumb comes down on its side, and comes along when the thumb goes further than it
- * reaches. The party goes four ways, so it points one of four, and changes only when another is clearly meant.
+ * reaches. The party goes four ways, so it points one of four, and changes only when another is clearly meant. On a
+ * ride it points two at once, to turn and to climb.
  *
  * A button on foot is kept in mind for a moment after a tap, as the party answers only when it stands square on a
  * tile; for the menu, the saved games, the airship and another party it stops there meanwhile.
@@ -33,20 +39,7 @@
 /* A place on the screen, in pixels from its upper left corner. */
 typedef struct TouchPlace { int x, y, wide, high; } TouchPlace;
 
-/* ---- the pad ---- */
-
-/* Every control is a window of the game's, in dots of its own size. */
-typedef struct TouchButton {
-    Action action;
-    int x, y;                           /* its upper left corner, from the screen's, in pixels */
-    int wide, high;
-} TouchButton;
-enum { TOUCH_BUTTONS = ACTIONS };       /* in the order of Action */
-
-/* Where they are now, and gives back how many pixels a dot of theirs has; 0: there is no room for any. */
-int touch_places(TouchButton places[TOUCH_BUTTONS]);
-
-/* ---- on foot and in the menus ---- */
+/* ---- the stick and the buttons ---- */
 
 /* Sizes in dots: the stick's own window, the one inside it that goes with the thumb, and the buttons. */
 enum { TOUCH_STICK = 72, TOUCH_KNOB = 24, TOUCH_HAND = 32, TOUCH_PAUSE = 24 };
@@ -56,7 +49,7 @@ enum { TOUCH_PROMPT_HIGH = 24 };        /* its words have no marks */
 typedef struct TouchStick {
     bool there;
     bool held;
-    Action way;                         /* where it points; ACTIONS: nowhere */
+    u16 ways;                           /* where it points: a bit for each Action */
     float x, y;                         /* its middle */
     float knob_x, knob_y;               /* and that of the inner window */
 } TouchStick;
@@ -65,9 +58,13 @@ typedef struct TouchStick {
 extern const char *const touch_spot_words[TOUCH_SPOTS];
 unsigned touch_word_letters(TouchSpot spot);
 
-/* As touch_places. A button that is not there has no width. In a dialogue and a scene only the pause's is. */
+/* Where they are now, and gives back how many pixels a dot of theirs has; 0: there is no room for any. A button that is
+   not there has no width. In a dialogue and a scene only the pause's is. */
 int touch_spot_places(TouchPlace places[TOUCH_SPOTS], TouchStick *stick);
 bool touch_spot_held(TouchSpot spot);
+/* The last tap on a button of a battle, which looks itself what each does: another number for each. */
+typedef struct TouchTap { u8 number; TouchSpot spot; } TouchTap;
+TouchTap touch_tap(void);
 
 /* ---- all of them ---- */
 
@@ -81,7 +78,7 @@ bool touch_shows(void);
 void touch_put_away(void);                              /* another device is used */
 /* Whether a finger has just come down, and where: a tap on the pause screen. */
 bool touch_tapped(float *x, float *y);
-/* The finger that is on the picture of a menu, or was last, on the game's dots; of two the later one. */
+/* The finger that is on the picture of a menu or a battle, or was last, on the game's dots; of two the later one. */
 typedef struct TouchPoint {
     u8 number;                          /* another one for each finger that comes down */
     bool held;

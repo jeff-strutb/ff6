@@ -119,6 +119,16 @@ static void turn_reel(u8 number)
     reel->stopped = true;
 }
 
+bool slot_reels_asked(void)
+{
+    return reels[0].asked;
+}
+
+bool slot_reels_stand(void)
+{
+    return reels[REELS - 1].asked && reels[REELS - 1].stopped;
+}
+
 /* A: stops the next reel once the one before it stands. True when all three do: then what they show is the order. */
 static bool stop_next_reel(void)
 {

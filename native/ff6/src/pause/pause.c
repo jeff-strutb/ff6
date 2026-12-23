@@ -24,10 +24,26 @@ static bool mouse_held(const nshvc_input *input)
     return (input->pointer.buttons & 1) != 0;
 }
 
+/* On a phone the controls come and go with a controller. What was chosen or asked for may be gone with them. */
+static void follow_controllers(void)
+{
+    unsigned other = PLAYERS - 1 - shows.player;
+
+    if (!controls_can_change(shows.player) && controls_can_change(other)) {
+        shows.player = other;
+        shows.asks_for_key = false;
+    }
+    if (shows.page == PAGE_CONTROLS && !panel_offers(PAGE_CONTROLS, shows.chosen)) {
+        shows.chosen = ITEM_RESUME;
+        shows.asks_for_key = false;
+    }
+}
+
 static void open_screen(const nshvc_input *input)
 {
     open = true;
     shows = (PauseShows){ .player = 0, .chosen = ITEM_RESUME, .asks_again = ITEM_NONE };
+    follow_controllers();
     held_before = controls_screen_held();
     mouse_before = mouse_held(input);
     SoundSendDirect(SOUND_PAUSE, true, 0, 0);
@@ -277,6 +293,7 @@ static void run_screen(const nshvc_input *input)
 
     held_before = held;
     mouse_before = mouse_held(input);
+    follow_controllers();
     if (!clicked) {
         clicked = touch_tapped(&x, &y);
     }

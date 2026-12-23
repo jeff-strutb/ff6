@@ -1,4 +1,5 @@
 /* The settings as they are now: each choice drawn with the chosen one lit. */
+#include "input/controls.h"
 #include "menu/menu_core.h"
 #include "menu/menu_items.h"
 #include "menu/menu_party.h"
@@ -8,6 +9,17 @@ static void show_choice(unsigned first, bool second_chosen)
 {
     MenuTextHere(&party_texts, first, second_chosen ? LETTERS_1_GREY : LETTERS_WHITE);
     MenuTextHere(&party_texts, first + 1, second_chosen ? LETTERS_WHITE : LETTERS_1_GREY);
+}
+
+/* The same for one that is about buttons or controllers: without any to speak of both are grey. */
+static void show_controls_choice(unsigned first, bool second_chosen)
+{
+    if (controls_can_change(0)) {
+        show_choice(first, second_chosen);
+    } else {
+        MenuTextHere(&party_texts, first, LETTERS_1_GREY);
+        MenuTextHere(&party_texts, first + 1, LETTERS_1_GREY);
+    }
 }
 
 /* A row of numbers from 1 on in grey, and the chosen one over them in white. The setting counts from 0. */
@@ -117,7 +129,7 @@ void MenuConfigShowButtons(void)
     } else {
         MenuPadsUsualLayout();
     }
-    show_choice(PARTY_TEXT_BUTTONS_USUAL, game.settings.own_buttons);
+    show_controls_choice(PARTY_TEXT_BUTTONS_USUAL, game.settings.own_buttons);
 }
 #endif
 
@@ -129,7 +141,7 @@ void MenuConfigShowButtons(void)
  */
 void MenuConfigShowPads(void)
 {
-    show_choice(PARTY_TEXT_PADS_SINGLE, game.settings.two_pads);
+    show_controls_choice(PARTY_TEXT_PADS_SINGLE, game.settings.two_pads);
 }
 
 /*

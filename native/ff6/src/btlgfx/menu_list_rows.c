@@ -255,6 +255,19 @@ void BattleGfxListMagitek(void)
 }
 
 /*
+ * WHAT IT DOES: The command Blitz for whoever plays by touch: draws the four rows of the known ones and has the window
+ * opened, the one of the Magitek attacks.
+ */
+void BattleGfxListBlitzes(void)
+{
+    blitz_cursor = (ListCursor){ 0 };
+    if (open_list(MENU_STEP_LIST_BLITZES, 0, BattleGfxDrawBlitzRow, MENU_JOB_OPEN_MAGITEK, THEN_MAGITEK)) {
+        menu_steps[0] = MENU_STEP_WAIT_JOBS;
+        menu_steps[1] = MENU_STEP_BLITZES;
+    }
+}
+
+/*
  * @routine C1:59AB BattleGfxListSlots
  * WHAT IT DOES: The command Slot: sends four empty rows and has the slot machine's window opened
  * over them, its colours still black.

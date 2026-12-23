@@ -16,63 +16,59 @@ enum { FIRST_OVERLAY = 1 };             /* the pause screen has the one before *
 #define SEEN_THROUGH 0.6f
 
 /* All that is drawn; a later one lies over those before it. */
-enum {
-    DRAWN_STICK = TOUCH_BUTTONS,        /* after the pad's, by Action */
-    DRAWN_KNOB,
-    DRAWN_SPOTS,                        /* by TouchSpot */
-    DRAWN = DRAWN_SPOTS + TOUCH_SPOTS
-};
+enum { DRAWN_STICK, DRAWN_KNOB, DRAWN_SPOTS /* by TouchSpot */, DRAWN = DRAWN_SPOTS + TOUCH_SPOTS };
 
-/* The pad is never there with the rest, so these have the same overlays. */
-static unsigned overlay_of(unsigned which)
-{
-    return FIRST_OVERLAY + (which < TOUCH_BUTTONS ? which : which - TOUCH_BUTTONS);
-}
-_Static_assert(FIRST_OVERLAY + DRAWN - TOUCH_BUTTONS <= NSHVC_OVERLAYS, "an overlay for each");
-
-/* Each one's window on the screen they are drawn on, in tiles: one screen for the pad, one for what there is on foot,
-   one for the menus' buttons. They lie close together, so that all have much the same light, and are as large as
-   touch.h has them. */
+/* Each one's window on the screen they are drawn on, in tiles: one screen for what there is on foot, one for the menus'
+   buttons, one for a battle's and the rides'. They lie close together, so that all have much the same light, and are as
+   large as touch.h has them. */
 enum { STICK_TILES = TOUCH_STICK / LETTER_DOTS, KNOB_TILES = TOUCH_KNOB / LETTER_DOTS };
 enum { HAND_TILES = TOUCH_HAND / LETTER_DOTS, PAUSE_TILES = TOUCH_PAUSE / LETTER_DOTS, SECOND_ROW = 8 + HAND_TILES };
 enum { THIRD_ROW = SECOND_ROW + TOUCH_WORD_ROWS + 2, PROMPT_ROWS = TOUCH_PROMPT_HIGH / LETTER_DOTS - 2 };
-enum { MENU_SECOND_ROW = 8 + TOUCH_WORD_ROWS + 2 };
-static const struct { MenuBox box; const char *text; } looks[DRAWN] = {
-    [ACTION_UP] = { { 0, 8, 1, 1 }, NULL },        [ACTION_DOWN] = { { 3, 8, 1, 1 }, NULL },
-    [ACTION_LEFT] = { { 6, 8, 1, 1 }, NULL },      [ACTION_RIGHT] = { { 9, 8, 1, 1 }, NULL },
-    [ACTION_CONFIRM] = { { 12, 8, 1, 1 }, "A" },   [ACTION_CANCEL] = { { 15, 8, 1, 1 }, "B" },
-    [ACTION_MENU] = { { 18, 8, 1, 1 }, "X" },      [ACTION_PARTY] = { { 21, 8, 1, 1 }, "Y" },
-    [ACTION_PREVIOUS] = { { 24, 8, 2, 1 }, "L" },  [ACTION_NEXT] = { { 28, 8, 2, 1 }, "R" },
-    [ACTION_MAP] = { { 0, 11, 5, 1 }, "START" },   [ACTION_PAUSE] = { { 7, 11, 5, 1 }, "PAUSE" },
+enum { WORDS_SECOND_ROW = 8 + TOUCH_WORD_ROWS + 2, WORDS_THIRD_ROW = WORDS_SECOND_ROW + TOUCH_WORD_ROWS + 2 };
+#define WORD(column, row, letters) { column, row, letters, TOUCH_WORD_ROWS }
+static const MenuBox boxes[DRAWN] = {
+    [DRAWN_STICK] = { 0, 8, STICK_TILES - 2, STICK_TILES - 2 },
+    [DRAWN_KNOB] = { 9, 8, KNOB_TILES - 2, KNOB_TILES - 2 },
+    [DRAWN_SPOTS + SPOT_HAND] = { 12, 8, HAND_TILES - 2, HAND_TILES - 2 },
+    [DRAWN_SPOTS + SPOT_PAUSE] = { 16, 8, PAUSE_TILES - 2, PAUSE_TILES - 2 },
+    [DRAWN_SPOTS + SPOT_BOARD] = WORD(19, 8, VER(5, 2)),
+    [DRAWN_SPOTS + SPOT_MENU] = WORD(26, 8, 4),
+    [DRAWN_SPOTS + SPOT_SAVE] = WORD(9, SECOND_ROW, VER(4, 3)),
+    [DRAWN_SPOTS + SPOT_PARTY] = WORD(15, SECOND_ROW, VER(5, 4)),
+    [DRAWN_SPOTS + SPOT_MAP] = WORD(22, SECOND_ROW, 3),
+    [DRAWN_SPOTS + SPOT_TALK] = { 9, THIRD_ROW, VER(4, 3), PROMPT_ROWS },
+    [DRAWN_SPOTS + SPOT_OPEN] = { 15, THIRD_ROW, VER(4, 3), PROMPT_ROWS },
 
-    [DRAWN_STICK] = { { 0, 8, STICK_TILES - 2, STICK_TILES - 2 }, NULL },
-    [DRAWN_KNOB] = { { 9, 8, KNOB_TILES - 2, KNOB_TILES - 2 }, NULL },
-    [DRAWN_SPOTS + SPOT_HAND] = { { 12, 8, HAND_TILES - 2, HAND_TILES - 2 }, NULL },
-    [DRAWN_SPOTS + SPOT_PAUSE] = { { 16, 8, PAUSE_TILES - 2, PAUSE_TILES - 2 }, NULL },
-    [DRAWN_SPOTS + SPOT_BOARD] = { { 19, 8, VER(5, 2), TOUCH_WORD_ROWS }, NULL },
-    [DRAWN_SPOTS + SPOT_MENU] = { { 26, 8, 4, TOUCH_WORD_ROWS }, NULL },
-    [DRAWN_SPOTS + SPOT_SAVE] = { { 9, SECOND_ROW, VER(4, 3), TOUCH_WORD_ROWS }, NULL },
-    [DRAWN_SPOTS + SPOT_PARTY] = { { 15, SECOND_ROW, VER(5, 4), TOUCH_WORD_ROWS }, NULL },
-    [DRAWN_SPOTS + SPOT_MAP] = { { 22, SECOND_ROW, 3, TOUCH_WORD_ROWS }, NULL },
-    [DRAWN_SPOTS + SPOT_TALK] = { { 9, THIRD_ROW, VER(4, 3), PROMPT_ROWS }, NULL },
-    [DRAWN_SPOTS + SPOT_OPEN] = { { 15, THIRD_ROW, VER(4, 3), PROMPT_ROWS }, NULL },
+    [DRAWN_SPOTS + SPOT_BACK] = WORD(0, 8, VER(4, 3)),
+    [DRAWN_SPOTS + SPOT_DONE] = WORD(6, 8, VER(4, 3)),
+    [DRAWN_SPOTS + SPOT_ERASE] = WORD(12, 8, VER(5, 2)),
+    [DRAWN_SPOTS + SPOT_ALL] = WORD(19, 8, VER(3, 4)),
+    [DRAWN_SPOTS + SPOT_ONE] = WORD(25, 8, 3),
+    [DRAWN_SPOTS + SPOT_COSTS] = WORD(0, WORDS_SECOND_ROW, 2),
+    [DRAWN_SPOTS + SPOT_LESS] = WORD(4, WORDS_SECOND_ROW, 1),
+    [DRAWN_SPOTS + SPOT_MORE] = WORD(7, WORDS_SECOND_ROW, 1),
+    [DRAWN_SPOTS + SPOT_LESS_TEN] = WORD(10, WORDS_SECOND_ROW, 3),
+    [DRAWN_SPOTS + SPOT_MORE_TEN] = WORD(15, WORDS_SECOND_ROW, 3),
+    [DRAWN_SPOTS + SPOT_TYPE] = WORD(20, WORDS_SECOND_ROW, 4),
 
-    [DRAWN_SPOTS + SPOT_BACK] = { { 0, 8, VER(4, 3), TOUCH_WORD_ROWS }, NULL },
-    [DRAWN_SPOTS + SPOT_DONE] = { { 6, 8, VER(4, 3), TOUCH_WORD_ROWS }, NULL },
-    [DRAWN_SPOTS + SPOT_ERASE] = { { 12, 8, VER(5, 2), TOUCH_WORD_ROWS }, NULL },
-    [DRAWN_SPOTS + SPOT_ALL] = { { 19, 8, VER(3, 4), TOUCH_WORD_ROWS }, NULL },
-    [DRAWN_SPOTS + SPOT_ONE] = { { 25, 8, 3, TOUCH_WORD_ROWS }, NULL },
-    [DRAWN_SPOTS + SPOT_COSTS] = { { 0, MENU_SECOND_ROW, 2, TOUCH_WORD_ROWS }, NULL },
-    [DRAWN_SPOTS + SPOT_LESS] = { { 4, MENU_SECOND_ROW, 1, TOUCH_WORD_ROWS }, NULL },
-    [DRAWN_SPOTS + SPOT_MORE] = { { 7, MENU_SECOND_ROW, 1, TOUCH_WORD_ROWS }, NULL },
-    [DRAWN_SPOTS + SPOT_LESS_TEN] = { { 10, MENU_SECOND_ROW, 3, TOUCH_WORD_ROWS }, NULL },
-    [DRAWN_SPOTS + SPOT_MORE_TEN] = { { 15, MENU_SECOND_ROW, 3, TOUCH_WORD_ROWS }, NULL }
+    [DRAWN_SPOTS + SPOT_RUN] = WORD(0, 8, 3),
+    [DRAWN_SPOTS + SPOT_ROW] = WORD(6, 8, VER(3, 4)),
+    [DRAWN_SPOTS + SPOT_DEFEND] = WORD(12, 8, 4),
+    [DRAWN_SPOTS + SPOT_STOP] = WORD(19, 8, VER(4, 3)),
+    [DRAWN_SPOTS + SPOT_FLY] = WORD(26, 8, VER(3, 2)),
+    [DRAWN_SPOTS + SPOT_STRIKE] = WORD(0, WORDS_SECOND_ROW, VER(6, 3)),
+    [DRAWN_SPOTS + SPOT_ESPER] = WORD(9, WORDS_SECOND_ROW, 5),
+    [DRAWN_SPOTS + SPOT_HANDS] = WORD(17, WORDS_SECOND_ROW, VER(5, 3)),
+    [DRAWN_SPOTS + SPOT_LAND] = WORD(25, WORDS_SECOND_ROW, VER(4, 3)),
+    [DRAWN_SPOTS + SPOT_SLIDE] = WORD(0, WORDS_THIRD_ROW, VER(5, 4)),
+    [DRAWN_SPOTS + SPOT_DECK] = WORD(8, WORDS_THIRD_ROW, VER(4, 3)),
+    [DRAWN_SPOTS + SPOT_RIDE] = WORD(15, WORDS_THIRD_ROW, VER(4, 3)),
+    [DRAWN_SPOTS + SPOT_GET_OFF] = WORD(22, WORDS_THIRD_ROW, VER(7, 3))
 };
 
 typedef struct ButtonImage {
     nshvc_image image;
     int wide, high;                     /* the image's pixels; the window takes the upper left of them */
-    bool drawn;                         /* on the screen now */
 } ButtonImage;
 
 /* What the pictures were made from. */
@@ -84,48 +80,53 @@ typedef struct Made {
 
 static ButtonImage pictures[DRAWN];
 static Made made;
+static unsigned shown;                  /* overlays in use, from FIRST_OVERLAY on */
 
 /* ---- the pictures ---- */
 
-static void draw_pad(ArtScreen *screen)
+/* The first design's border is round, and its corners have three dots of the ground outside it. In a menu they go on in
+   the ground beside the window; a button stands alone, so there they are see-through. The other designs are square. */
+static void draw_window(ArtScreen *screen, const MenuBox *box)
 {
-    art_clear(screen);
-    for (unsigned i = 0; i < TOUCH_BUTTONS; i++) {
-        const MenuBox *box = &looks[i].box;
-        int x = (box->x + 1) * LETTER_DOTS, y = (box->y + 1) * LETTER_DOTS;
+    enum { ROUND_DESIGN = 0 };
+    static const struct { u8 x, y; } outside[] = { { 0, 0 }, { 1, 0 }, { 0, 1 } };
+    int left = box->x * LETTER_DOTS, right = left + (box->width + 2) * LETTER_DOTS - 1;
+    int top = box->y * LETTER_DOTS, bottom = top + (box->height + 2) * LETTER_DOTS - 1;
 
-        art_window(screen, box, 0);
-        if (looks[i].text == NULL) {
-            art_arrow(screen, x, y, (ArtWay)(i - ACTION_UP));
-        } else {
-            x += (box->width - (int)strlen(looks[i].text)) * LETTER_DOTS / 2;
-            art_text(screen, x, y, looks[i].text, LETTERS_WHITE);
-        }
+    art_window(screen, box, 0);
+    if (game.settings.window_design != ROUND_DESIGN) {
+        return;
+    }
+    for (size_t i = 0; i < COUNT(outside); i++) {
+        int x = outside[i].x, y = outside[i].y;
+
+        screen->dots[top + y][left + x] = screen->dots[top + y][right - x] = 0;
+        screen->dots[bottom - y][left + x] = screen->dots[bottom - y][right - x] = 0;
     }
 }
 
 /* The stick's window has an arrow at the middle of each side, and the thumb's goes about among them. */
 static void draw_stick(ArtScreen *screen)
 {
-    const MenuBox *box = &looks[DRAWN_STICK].box;
+    const MenuBox *box = &boxes[DRAWN_STICK];
     int left = box->x * LETTER_DOTS, top = box->y * LETTER_DOTS;
     int middle = (TOUCH_STICK - LETTER_DOTS) / 2, first = LETTER_DOTS, last = TOUCH_STICK - 2 * LETTER_DOTS;
 
-    art_window(screen, box, 0);
+    draw_window(screen, box);
     art_arrow(screen, left + middle, top + first, WAY_UP);
     art_arrow(screen, left + middle, top + last, WAY_DOWN);
     art_arrow(screen, left + first, top + middle, WAY_LEFT);
     art_arrow(screen, left + last, top + middle, WAY_RIGHT);
-    art_window(screen, &looks[DRAWN_KNOB].box, 0);
+    draw_window(screen, &boxes[DRAWN_KNOB]);
 }
 
 static void draw_spots(ArtScreen *screen, unsigned first, unsigned end)
 {
     for (unsigned spot = first; spot < end; spot++) {
-        const MenuBox *box = &looks[DRAWN_SPOTS + spot].box;
+        const MenuBox *box = &boxes[DRAWN_SPOTS + spot];
         int x = (box->x + 1) * LETTER_DOTS, y = (box->y + 1) * LETTER_DOTS;
 
-        art_window(screen, box, 0);
+        draw_window(screen, box);
         if (spot == SPOT_HAND) {        /* two letters wide, and drawn from where the text would begin */
             art_hand(screen, x + 2 * LETTER_DOTS, y + 1);
         } else if (spot == SPOT_PAUSE) {
@@ -140,7 +141,7 @@ static void draw_spots(ArtScreen *screen, unsigned first, unsigned end)
    see-through. */
 static bool enlarge(const ArtScreen *screen, unsigned which, int dot)
 {
-    const MenuBox *box = &looks[which].box;
+    const MenuBox *box = &boxes[which];
     ButtonImage *picture = &pictures[which];
     int wide = (box->width + 2) * LETTER_DOTS * dot, high = (box->height + 2) * LETTER_DOTS * dot;
     u32 *pixels;
@@ -186,15 +187,17 @@ static bool follow_settings(int dot)
     if (memcmp(&now, &made, sizeof now) == 0) {
         return true;
     }
-    draw_pad(&screen);
     for (unsigned i = 0; i < DRAWN; i++) {
-        if (i == TOUCH_BUTTONS) {
+        if (i == DRAWN_STICK) {
             art_clear(&screen);
             draw_stick(&screen);
             draw_spots(&screen, 0, SPOT_BACK);
         } else if (i == DRAWN_SPOTS + SPOT_BACK) {
             art_clear(&screen);
-            draw_spots(&screen, SPOT_BACK, TOUCH_SPOTS);
+            draw_spots(&screen, SPOT_BACK, SPOT_RUN);
+        } else if (i == DRAWN_SPOTS + SPOT_RUN) {
+            art_clear(&screen);
+            draw_spots(&screen, SPOT_RUN, TOUCH_SPOTS);
         }
         if (!enlarge(&screen, i, dot)) {
             return false;
@@ -206,39 +209,18 @@ static bool follow_settings(int dot)
 
 /* ---- on the screen ---- */
 
+/* In the next overlay. There are never nearly as many at once as there is room for. */
 static void show_at(unsigned which, float left, float top, bool held)
 {
-    ButtonImage *picture = &pictures[which];
+    const ButtonImage *picture = &pictures[which];
 
-    nshvc_overlay_set(overlay_of(which), picture->image,
+    if (FIRST_OVERLAY + shown >= NSHVC_OVERLAYS) {
+        return;
+    }
+    nshvc_overlay_set(FIRST_OVERLAY + shown, picture->image,
                       (const float[]){ left, top, left + (float)picture->wide, top, left, top + (float)picture->high },
                       held ? 1 : SEEN_THROUGH);
-    picture->drawn = true;
-}
-
-static void put_away(unsigned which)
-{
-    if (pictures[which].drawn) {
-        nshvc_overlay_set(overlay_of(which), (nshvc_image){ 0 }, NULL, 0);
-        pictures[which].drawn = false;
-    }
-}
-
-static void put_away_from(unsigned first, unsigned end)
-{
-    for (unsigned i = first; i < end; i++) {
-        put_away(i);
-    }
-}
-
-static void show_pad(const TouchButton places[TOUCH_BUTTONS])
-{
-    u16 held = touch_held();
-
-    put_away_from(TOUCH_BUTTONS, DRAWN);
-    for (unsigned i = 0; i < TOUCH_BUTTONS; i++) {
-        show_at(i, (float)places[i].x, (float)places[i].y, held >> i & 1);
-    }
+    shown++;
 }
 
 /* A window by its middle, on a whole pixel, so that its dots stay as sharp as the others'. */
@@ -247,37 +229,31 @@ static void show_about(unsigned which, float x, float y, int side, bool held)
     show_at(which, (float)((int)x - side / 2), (float)((int)y - side / 2), held);
 }
 
-static void show_spots(const TouchPlace places[TOUCH_SPOTS], const TouchStick *stick, int dot)
+static void show_all(const TouchPlace places[TOUCH_SPOTS], const TouchStick *stick, int dot)
 {
-    put_away_from(0, TOUCH_BUTTONS);
     if (stick->there) {
         show_about(DRAWN_STICK, stick->x, stick->y, TOUCH_STICK * dot, false);
         show_about(DRAWN_KNOB, stick->knob_x, stick->knob_y, TOUCH_KNOB * dot, stick->held);
-    } else {
-        put_away_from(DRAWN_STICK, DRAWN_SPOTS);
     }
     for (unsigned spot = 0; spot < TOUCH_SPOTS; spot++) {
         if (places[spot].wide != 0) {
             show_at(DRAWN_SPOTS + spot, (float)places[spot].x, (float)places[spot].y, touch_spot_held((TouchSpot)spot));
-        } else {
-            put_away(DRAWN_SPOTS + spot);
         }
     }
 }
 
 void touch_draw(bool show)
 {
-    TouchButton pad[TOUCH_BUTTONS];
-    TouchPlace spots[TOUCH_SPOTS];
+    TouchPlace places[TOUCH_SPOTS];
     TouchStick stick;
-    bool is_pad = touch_layout() == TOUCH_PAD;
-    int dot = !show ? 0 : is_pad ? touch_places(pad) : touch_spot_places(spots, &stick);
+    unsigned before = shown;
+    int dot = show ? touch_spot_places(places, &stick) : 0;
 
-    if (dot == 0 || !follow_settings(dot)) {
-        put_away_from(0, DRAWN);
-    } else if (is_pad) {
-        show_pad(pad);
-    } else {
-        show_spots(spots, &stick, dot);
+    shown = 0;
+    if (dot != 0 && follow_settings(dot)) {
+        show_all(places, &stick, dot);
+    }
+    for (unsigned i = shown; i < before; i++) {
+        nshvc_overlay_set(FIRST_OVERLAY + i, (nshvc_image){ 0 }, NULL, 0);
     }
 }

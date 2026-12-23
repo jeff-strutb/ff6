@@ -171,6 +171,12 @@ void MenuSavedFiguresNote(u8 saved);    /* 0 to 2: of the game that is in `game`
 /* ---- the name ---- */
 
 extern u8 name_caret;                   /* $28: the letter that is next */
+
+/* What a typed letter adds to a name, and how many it is (name_spelling.c); 0 for `typed` ends the last sound. `page`
+   is where the page of name_letters that is shown begins. */
+enum { NAME_SPELLED_MOST = 2 };
+unsigned MenuNameSpell(char typed, unsigned page, u8 letters[NAME_SPELLED_MOST]);
+bool MenuNameSpellDrop(void);           /* forgets a sound that is not a letter yet; false: there was none */
 void MenuNamePortraitStart(void);
 void MenuNameScreenDraw(void);
 void MenuNameWrite(void);

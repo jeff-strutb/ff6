@@ -48,7 +48,9 @@ void DialogReset(void)
  */
 void DialogOpenMessage(u16 number)
 {
-    dialog_script = block(&dialog_messages, number).at;
+    const u8 *with_touch = field_touch_message(number);
+
+    dialog_script = with_touch != NULL ? with_touch : block(&dialog_messages, number).at;
     dialog_state = DIALOG_RUNS;
 }
 

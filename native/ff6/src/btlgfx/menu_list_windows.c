@@ -1,12 +1,14 @@
 /*
  * menu_list_windows.c: the battle menu's lists on the screen, one frame of each: spells, the esper above them, lores,
- * rages, dances, Magitek attacks, things to throw and tools.
+ * rages, dances, Magitek attacks, Blitzes, things to throw and tools.
  *
  * The frame goes the same way for all: move the cursor, scroll if it left the window, take the entry with A, leave with
  * B, and else show the hand and the mark that says how far the list is scrolled. In the frame in which a scroll begins
  * A and B do not count, for the slide has to run to its end.
  */
+#include "battle/battle_rules.h"
 #include "btlgfx/btlgfx_menus.h"
+#include "btlgfx/btlgfx_party.h"
 #include "btlgfx/btlgfx_targets.h"
 #include "input/pads.h"
 
@@ -311,6 +313,39 @@ void BattleGfxMagitekList(void)
         sound_asks.refused = true;
     }
     show_hand(rage_hand_columns, cursor);
+}
+
+ListCursor blitz_cursor;
+
+/*
+ * WHAT IT DOES: One frame of the list of Blitzes, two columns and four rows. The chosen one is the order, as if its
+ * buttons had been entered. An empty place is refused.
+ */
+void BattleGfxBlitzList(void)
+{
+    if (list_closes(MENU_STEP_CLOSE_BLITZES)) {
+        return;
+    }
+    move_in_window(&blitz_cursor, 1);
+    if (pressed_b()) {
+        leave_list(MENU_STEP_CLOSE_BLITZES);
+        return;
+    }
+    if (pressed_a()) {
+        u8 blitz = BattleGfxBlitzAt((u8)(2 * blitz_cursor.row + blitz_cursor.column));
+
+        if (blitz != NOTHING) {
+            sound_asks.chosen = true;
+            blitz_entered = blitz;
+            BattleGfxCommandRecord()->first = (ChosenAct){
+                .what = blitz, .targets = battlers_from((u8)(1u << open_menu_member), 0)
+            };
+            menu_order_given();
+            return;
+        }
+        sound_asks.refused = true;
+    }
+    show_hand(rage_hand_columns, &blitz_cursor);
 }
 
 /* A on one of the picked out items. False when there is none, or A is not pressed. */

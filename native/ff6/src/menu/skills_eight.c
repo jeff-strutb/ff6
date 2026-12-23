@@ -1,6 +1,7 @@
 /* The skill lists of eight: SwdTech, Blitz with its buttons, and Dance. */
 #include "data/btlgfx_menus_tables.h"
 #include "data/btlgfx_targets_tables.h"
+#include "input/touch.h"
 #include "menu/menu_core.h"
 #include "menu/menu_gear.h"
 #include "menu/menu_items.h"
@@ -93,14 +94,16 @@ void MenuSwordTechDraw(void)
  * @routine C3:5643 MenuBlitzEntry
  * @routine C3:5683 MenuBlitzButtons
  * @routine C3:56BC MenuTilesWrite
- * WHAT IT DOES: Writes the buttons of one blitz, or blanks if it is not known.
+ * WHAT IT DOES: Writes the buttons of one blitz, or blanks if it is not known. With the touch controls a blitz is
+ * chosen by its name, and so the name is there.
  */
 static void draw_blitz(u8 blitz, u8 x, u8 y)
 {
-    enum { BLANKS = 8 };
+    enum { FIRST_BLITZ = 0x5D };
 
-    if (blitz == NOTHING) {
-        draw_name(NULL, BLANKS, x, y);
+    if (blitz == NOTHING || touch_shows()) {
+        draw_name(blitz == NOTHING ? NULL : attack_names[FIRST_BLITZ - FIRST_OTHER_ATTACK + blitz],
+                  sizeof attack_names[0], x, y);
         return;
     }
     for (unsigned n = 0; n < BLITZ_SIGNS && blitz_signs[blitz][n].tile != 0; n++) {

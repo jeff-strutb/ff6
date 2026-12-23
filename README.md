@@ -103,7 +103,7 @@ last is 21:9:
   controller of his own, and the left stick works as the d-pad.
 - **A pause screen.** Escape, Return or the controller's menu button stops the
   game anywhere. There both players' controls can be changed, each named by what
-  it does, and the game switched between full screen and a window, taken back to
+  it does (on a phone or a tablet a controller's, while there is one), and the game switched between full screen and a window, taken back to
   the title or closed ([PLAN.md](docs/ff6/native/PLAN.md), section 8).
 - **A quick save.** The pause screen keeps one, made almost anywhere outside
   battles and events. Before it is written over or loaded it is shown as the
@@ -116,9 +116,13 @@ last is 21:9:
   it. In the menus one touch does what is touched, a finger held down shows it
   first, lists are dragged, members and items are dragged to change places, a
   swipe goes to the next member, and Back, Done and the like stand beside the
-  menu.
-  Battles, the airship and the chocobo still have a cross and the pad's buttons.
+  menu. In a battle commands, lists and whoever is aimed at are touched
+  themselves, and Blitzes are chosen by name. The airship and the chocobo have
+  the stick and buttons that say what they do. None is a button of a pad, and the
+  messages that name one say what to touch instead.
   All of them are made of the game's own windows, letters and hand.
+- **Names typed on a keyboard**, on a computer, a phone or a tablet, beside the
+  game's own table of letters. A phone's own keyboard comes with the button Type.
 - **A builder.** An app for macOS, Windows and Linux that makes the game from
   your own ROM, with no developer tools
   ([below](#final-fantasy-vi-builder)).
@@ -141,10 +145,10 @@ last is 21:9:
   compared, none different. The world map, the main menu and the Japanese
   version have not been checked, and it has not been seen in play.
 - **Platforms:** built for macOS, Windows, Linux, iOS and Android, but run only
-  on macOS (Metal). The cross and buttons for touch screens have been tried only
-  with replayed touches on a pretended phone's screen, not by hand on a real
-  one, and so have the touch controls of most menus. The stick, the buttons
-  beside it and the prompts have not been tried at all.
+  on macOS (Metal) and, for a short while, an iPhone. The touch controls of most
+  menus, of battles and of the rides, and the typing of names, have been tried
+  only with replayed touches and keys on a pretended phone's screen. The
+  phone's own keyboard and a real controller have not been tried.
 - **The builder** has been run on macOS, where it made the Mac, iPhone and
   Android builds of both versions. Its Windows and Linux apps have been built
   but not run, and none of its phone builds has been installed.

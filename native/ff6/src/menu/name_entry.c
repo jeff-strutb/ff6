@@ -1,4 +1,5 @@
 /* Giving a character a name: opening the screen, the buttons, and the letters. */
+#include "input/typing.h"
 #include "menu/ending_scenes.h"
 #include "menu/menu_party.h"
 #include "menu/menu_shops.h"
@@ -60,6 +61,7 @@ static void MenuNameHandMove(void)
 static void MenuNameCaretBegin(void)
 {
     name_caret = 0;
+    MenuNameSpellDrop();
     while (name_caret < LAST_LETTER && menu_member->name[name_caret] != LETTER_EMPTY) {
         name_caret++;
     }
@@ -240,13 +242,52 @@ static void erase_letter(void)
     menu_member->name[name_caret] = LETTER_EMPTY;
 }
 
+/* Behind the last place the hand's letters go over the one there; a typed one has no more room. */
+static void add_typed(char typed)
+{
+    u8 letters[NAME_SPELLED_MOST];
+    unsigned count = MenuNameSpell(typed, first_letter, letters);
+
+    for (unsigned n = 0; n < count; n++) {
+        if (menu_member->name[name_caret] != LETTER_EMPTY) {
+            MenuSoundWrong();
+            return;
+        }
+        MenuSoundChosen();
+        menu_member->name[name_caret] = letters[n];
+        if (name_caret != LAST_LETTER) {
+            name_caret++;
+        }
+    }
+}
+
+/* What has been typed on a keyboard. True when that ended the name. */
+static bool read_typed(void)
+{
+    char typed;
+
+    while ((typed = typing_next()) != 0) {
+        if (typed == TYPED_DONE) {
+            add_typed(0);
+            name_done();
+            return true;
+        }
+        if (typed != TYPED_ERASE) {
+            add_typed(typed);
+        } else if (!MenuNameSpellDrop()) {
+            erase_letter();
+        }
+    }
+    return false;
+}
+
 /*
  * @routine C3:656C MenuStepName
  * @routine_jp C3:6BA5 MenuStepNameTurning
  * @routine C3:65E8 MenuNameEdit
  * @routine C3:660F MenuNameCaretPlace
  * WHAT IT DOES: The step in which the player spells a name. A writes the letter under the hand, B erases one, Start
- * ends it. The name is shown as it was before the buttons.
+ * ends it. The name is shown as it was before the buttons. It can be typed as well (input/typing.h).
  */
 void MenuStepName(void)
 {
@@ -259,6 +300,9 @@ void MenuStepName(void)
 #endif
     MenuNameHandMove();
     MenuNameWrite();
+    if (read_typed()) {
+        return;
+    }
     if (buttons.pressed & BUTTON_START) {
         name_done();
     } else if (buttons.pressed & BUTTON_A) {

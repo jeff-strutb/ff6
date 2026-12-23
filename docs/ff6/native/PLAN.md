@@ -161,6 +161,21 @@ Escape always pauses too. The first controller connected is player 1's, the seco
 player until it is disconnected. Player 2 steers members in battles once Config, Controller is set to Multiple in the main
 menu; until then every controller is player 1's.
 
+On a phone or a tablet there are controls to see and to change only while a controller is connected, and only its buttons: the
+pause screen has no page of them otherwise, and Config's lines about buttons and controllers are grey (`controls_can_change`).
+
+**While a name is given the keys are letters** (`src/input/typing.c`), in every version and on every system, and none of them is a
+control. The game's own table of letters stays, and both ways can be mixed.
+
+- Backspace erases, Return ends the name, Escape pauses. The arrows lead the hand in the table, Space takes the letter it is on, and
+  Tab turns the page of the Japanese version. Shift and Caps Lock make capitals. What is not in the table does nothing.
+- A phone or a tablet without a keyboard has a button, Type, that brings up the system's own and puts it away; so does a touch on the
+  name. The engine passes its keys on without their case, so its letters are capitals, as the game's own names are, and it has no
+  signs; the table has the rest.
+- In Japanese the kana are typed as they sound (`menu/name_spelling.c`): "kya", "tte", "nn", and "xa" for a small one, in hiragana or
+  katakana by the page that is shown. For the name of a sword technique, which is made of 111 kanji, what is typed is how one is
+  read: it leads the hand to the first that is read so, and Space takes it (`menu/sword_names.c`).
+
 The pause screen (`src/pause/`) stops the game anywhere: its updates do not run, the sound holds, and the picture stays as it
 is under it, neither dimmed nor blurred. It is one of the game's own menus to look at: laid out as Config is, on the screen of
 256 by 224 dots, of the game's own tiles (`pause_art.c`): windows in the design and colours the player has set, shaded as the
@@ -186,8 +201,9 @@ and of the place, not a copy of the program's memory, so a newer build still loa
   A defeat goes back to the last real saved game, not to the quick save.
 
 On a touch screen player 1 has controls over the picture (`src/input/touch.c`, `touch_draw.c`), and which there are goes by what the
-game is doing. The field, the world map and the menus say so themselves, each update (`field_touch.c`, `world_touch.c`,
-`menu_touch.c`, by `touch_game.h`).
+game is doing. The field, the world map, the menus and the battles say so themselves, each update (`field_touch.c`,
+`world_touch.c`, `menu_touch.c`, `battle_touch.c`, by `touch_game.h`). None of them is a button of a pad or is called by one's letter,
+anywhere.
 
 | What goes on | Controls |
 | --- | --- |
@@ -196,7 +212,10 @@ game is doing. The field, the world map and the menus say so themselves, each up
 | A dialogue | None. A touch anywhere goes on; an answer is chosen by touching it |
 | An event or a scene | None. A touch anywhere is the A button |
 | A menu | What is on it is touched itself. Beside it, or below it when the screen is held upright, Back at the left, and at the right what else there is just then: Done, All or One, MP, or more and less of a number |
-| Battles, the airship, the chocobo | A cross, A, B, X and Y where the pad has them, and above them L, R, Pause and Start |
+| A battle | Commands, lists, members and whoever is aimed at are touched themselves. Beside the windows, or below them when the screen is held upright, Run (held) where one may run, Row and Def., and what else there is just then: Back, All or One, Esper, Hands, Strike, Stop |
+| The airship | The stick, Fly and Slide (held), Deck, and Land where the ground allows it |
+| A chocobo | The stick, Ride (held; the stick's upper side does it too) and Get Off |
+| A ride that asks for left or right | The half of the screen that is touched |
 
 - **The stick** begins where the thumb comes down on the left of the screen and comes along when the thumb goes further than it
   reaches. It points one of four ways, as the party goes, and keeps the way it has near the slanting lines between them.
@@ -226,11 +245,24 @@ game is doing. The field, the world map and the menus say so themselves, each up
 - **No black in a menu.** Where a screen has no window, the windows' pattern goes on from the sides, and the hand is seen whole at
   the windows' edge (`video/picture_draw.c`). Order stands 8 dots further left than in the original, so that the members' window
   has its right edge.
+- **In a battle** (`btlgfx/battle_touch.c`) one touch on a command opens it or does it, and one on a line of a list takes it.
+  - Aiming: a finger that comes down on somebody has the hand there, takes it along from one to the next, and does it as it is
+    lifted; lifted beside all, nothing is done. The party can be aimed at by their names as well. All and One are there only for
+    what can be done to either.
+  - A member who is ready takes his turn when his name or he himself is touched.
+  - Blitzes are chosen from a list by name, as the dances are, and their names are in Skills in place of the buttons. With keys or a
+    controller they are entered as ever.
+  - Strike takes the sword technique the bar has reached, and Stop halts the next reel of Slot, whose result Done takes.
+  - An item that is held for a moment is carried to another line, or into a hand after Hands.
+- **On a ride** the stick points two ways at once: left and right steer, up and down climb and sink. All the way to a side is the quick
+  turn of L and R.
+- **Messages that name a button** say what is on the screen instead (`field/touch_messages.c`): twelve in the US version, ten in the
+  Japanese.
 - **Nothing tells of a hidden treasure:** the hand is always there on a map, and finds it as the A button does.
 - **They are drawn** as small windows of the game's own, in the player's design and colours, with the menus' letters, arrows and
   hand, and let the picture through while they are not held. They keep to what the screen's corners and camera leave free, and a dot
-  of them is as large as fits, up to a fingertip's size. While they are there the small map is in the upper corner, unless the
-  picture is held upright and has room for them below it.
+  of them is as large as fits, up to a fingertip's size. While they are there the small map is in the upper corner, on foot and on
+  a ride, unless the picture is held upright and has room for them below it.
 
 A phone or a tablet has them from the start, any other screen from the first touch; a key or a controller's button puts them away
 until the next touch. Where there is no button to touch but Pause, that one is still there. On the pause screen a touch chooses

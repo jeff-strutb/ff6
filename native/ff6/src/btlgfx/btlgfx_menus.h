@@ -41,6 +41,7 @@ typedef enum {
     MENU_STEP_OPEN_DIALOGUE, MENU_STEP_CLOSE_DIALOGUE,
     MENU_STEP_ENTER_BLITZ,                      /* party */
     MENU_STEP_SLIDE_TEXT, MENU_STEP_OPEN_TARGET_NAMES, MENU_STEP_CLOSE_TARGET_NAMES, MENU_STEP_TARGETS_BY_NAME,
+    MENU_STEP_LIST_BLITZES, MENU_STEP_CLOSE_BLITZES, MENU_STEP_BLITZES,         /* this version's own: see below */
     MENU_STEPS
 } BattleMenuStep;
 enum { MENU_STEPS_WAITING = 8 };
@@ -257,6 +258,10 @@ void BattleGfxListRage(void);
 void BattleGfxListDance(void);
 void BattleGfxListMagitek(void);
 void BattleGfxListSlots(void);
+/* A Blitz is entered with the pad's buttons. Whoever plays by touch has none: he chooses it by its name, out of a list
+   of those that are known. */
+void BattleGfxListBlitzes(void);
+u8 BattleGfxBlitzAt(u8 place);          /* the known one at a place of that list; NOTHING for none */
 void BattleGfxClearListRow(void);
 typedef struct PickedItem { u8 item, count, aim; } PickedItem;  /* item NOTHING behind the last */
 extern PickedItem picked_items[BAG_PLACES];     /* $4005: what can be thrown, or the tools */
@@ -271,6 +276,8 @@ void BattleGfxDanceList(void);
 void BattleGfxMagitekList(void);
 void BattleGfxThrowList(void);
 void BattleGfxToolList(void);
+void BattleGfxBlitzList(void);
+extern ListCursor blitz_cursor;
 
 /* menu_list_places.c: what the cursor of the open menu's member is on */
 const SpellListEntry *BattleGfxEsperOfMember(void);
@@ -285,7 +292,7 @@ const PickedItem *BattleGfxPlaceOfTool(void);
 /* list_rows.c: each draws a line of its list into list_row */
 typedef void ListDrawer(u8 line);
 ListDrawer BattleGfxDrawToolPairRow, BattleGfxDrawThrowRow, BattleGfxDrawItemRow, BattleGfxDrawRageRow,
-    BattleGfxDrawDanceRow, BattleGfxDrawMagitekRow, BattleGfxDrawLoreRow, BattleGfxDrawSpellRow;
+    BattleGfxDrawDanceRow, BattleGfxDrawBlitzRow, BattleGfxDrawMagitekRow, BattleGfxDrawLoreRow, BattleGfxDrawSpellRow;
 void BattleGfxDrawHandsRow(void);
 void BattleGfxDrawEsperRow(void);
 const u8 *magitek_attacks_of(u8 member);        /* eight; NOTHING for none */
@@ -324,9 +331,15 @@ BattleItem *BattleGfxFindEmptyItemPlace(void);  /* NULL when the bag is full */
 /* menu_slot_reels.c, menu_swordtech.c, slot_outcome.c */
 void BattleGfxSlotReels(void);
 void slot_reels_start(void);            /* all three turn again, from their first place */
+bool slot_reels_asked(void);            /* one has been told to stop: the menu cannot be left any more */
+bool slot_reels_stand(void);             /* all three: what they show can be taken */
 void slot_reels_show(void);             /* the frame's work: the part of the reels that is seen */
 void BattleGfxSwordTechBar(void);
 void swordtech_bar_start(void);
 u8 BattleGfxSlotOutcome(u8 first, u8 second, u8 third);
+
+/* battle_touch.c: the menus by touch */
+void battle_touch_start(void);
+void BattleTouchRead(void);             /* what the finger does goes to `buttons` and the cursors: behind the pad */
 
 #endif

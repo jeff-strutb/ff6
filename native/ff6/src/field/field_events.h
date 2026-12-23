@@ -231,6 +231,7 @@ extern u8 choice_cells[CHOICE_LINES];   /* $0570: the cell each begins at, where
 extern bool dialog_expanding;           /* $CF: the letters come out of a name, a number or the like, not the script */
 
 void DialogOpenMessage(u16 number);     /* dialog_state.c */
+const u8 *field_touch_message(u16 number); /* touch_messages.c: its words with the touch controls; NULL: the same */
 bool FieldDialogDrawLetter(u16 letter); /* dialog_letters.c: false if it did not fit and is to be drawn again */
 void FieldDialogNewLine(void);
 void FieldDialogNewPage(void);

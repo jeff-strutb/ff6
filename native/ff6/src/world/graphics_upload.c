@@ -9,6 +9,7 @@ TileSet world_ground_tiles = TILES(256, 256);
 TileMap world_ground_map = MAP(GROUND_CELLS, GROUND_CELLS);
 TileSet world_sky_tiles = TILES(16, SKY_TILES);
 TileMap world_sky_map = MAP(2 * SKY_PAGE, SKY_PAGE);
+TileMap world_tall_sky_map = MAP(2 * SKY_PAGE, 2 * SKY_PAGE);
 TileSet world_sprite_tiles = TILES(16, SPRITE_TILES);
 
 /*
@@ -39,17 +40,20 @@ void WorldSendLayerGraphics(const WorldArt *tiles)
 
 /*
  * @routine EE:ADA8 WorldSendLayerMaps
- * WHAT IT DOES: Loads the map of the sky.
+ * WHAT IT DOES: Loads the map of the sky, and the one for a picture held upright, which sees further up: there the
+ * plain sky of the first row goes on where the other one would begin again with its foot.
  */
 void WorldSendLayerMaps(const Cell cells[2 * 32 * 32])
 {
     for (u32 page = 0; page < 2; page++) {
         for (u32 y = 0; y < SKY_PAGE; y++) {
             for (u32 x = 0; x < SKY_PAGE; x++) {
-                map_put(&world_sky_map, page * SKY_PAGE + x, y, *cells++);
+                map_put(&world_sky_map, page * SKY_PAGE + x, y, *cells);
+                map_put(&world_tall_sky_map, page * SKY_PAGE + x, y, *cells++);
             }
         }
     }
+    map_fill(&world_tall_sky_map, 0, SKY_PAGE, 2 * SKY_PAGE, SKY_PAGE, *map_at(&world_sky_map, 0, 0));
 }
 
 /*

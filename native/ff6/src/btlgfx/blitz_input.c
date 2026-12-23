@@ -2,6 +2,7 @@
 #include "btlgfx/btlgfx_menus.h"
 #include "btlgfx/btlgfx_party.h"
 #include "btlgfx/btlgfx_targets.h"
+#include "input/touch.h"
 
 BlitzEntry blitz_entry;
 u8 blitz_entered;
@@ -57,7 +58,8 @@ static bool keep_press(void)
  * WHAT IT DOES: The menu's step while a Blitz is being entered, once a frame: keeps the presses until A ends the entry
  * or B gives it up.
  * HOW: After 64 frames with nothing new the first press is emptied, so that the entry can no longer be right. With A
- * the Blitz goes into the command, NO_BLITZ when the presses make none.
+ * the Blitz goes into the command, NO_BLITZ when the presses make none. Who plays by touch gets a list of their names
+ * instead.
  */
 void BattleGfxStepEnterBlitz(void)
 {
@@ -66,6 +68,12 @@ void BattleGfxStepEnterBlitz(void)
     if (menu_close_asked) {
         BattleGfxForgetTargets();
         first_target_taken = false;
+        return;
+    }
+
+    if (touch_shows()) {
+        BattleGfxForgetTargets();
+        BattleGfxListBlitzes();
         return;
     }
 

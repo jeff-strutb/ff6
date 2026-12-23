@@ -24,7 +24,7 @@ enum { GROUND_CELLS = 128 };            /* the turned layer's cells across and d
 extern TileSet world_ground_tiles;      /* the sea is its tiles 68, 69, 84 and 85: WorldMoveSea changes them in place */
 extern TileMap world_ground_map;
 extern TileSet world_sky_tiles;
-extern TileMap world_sky_map;
+extern TileMap world_sky_map, world_tall_sky_map;    /* the second for a picture held upright */
 extern TileSet world_sprite_tiles;
 enum { WORLD_LEADER_TILE = 0xF0 };      /* where the frame work puts the leader's picture among them */
 enum { WORLD_SPRITE_COLOURS = 128 };    /* where the sprites' colours begin in picture.colours */

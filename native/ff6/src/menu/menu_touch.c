@@ -15,6 +15,7 @@
 #include <stdlib.h>
 
 #include "input/touch.h"
+#include "input/typing.h"
 #include "menu/menu_core.h"
 #include "menu/menu_gear.h"
 #include "menu/menu_items.h"
@@ -35,7 +36,7 @@ typedef struct StepTouch {
     MenuStep then;                      /* two change places here: the step in which the second one is chosen */
     MenuStep goes_on;                   /* the step in which the same touch counts once more */
     s16 goes_on_from;                   /* and the column from which on it does */
-    u32 spots;                          /* a bit for each TouchSpot */
+    u64 spots;                          /* a bit for each TouchSpot */
 } StepTouch;
 
 enum {
@@ -132,7 +133,13 @@ static const StepTouch *step_touch(void)
 /* ---- what the controls are to show ---- */
 
 static bool menu_open;                  /* the ending has the same frame work */
-static u32 spots_shown;
+static u64 spots_shown;
+
+/* A name is given here, which can be typed. */
+static bool takes_letters(void)
+{
+    return menu_step == STEP_NAME || menu_step == STEP_SWORD_NAME_PLACE || menu_step == STEP_SWORD_NAME_LETTER;
+}
 
 TouchGame MenuTouchGame(void)
 {
@@ -147,6 +154,9 @@ TouchGame MenuTouchGame(void)
         if ((menu_step == STEP_MEMBER_CHOOSE && MenuGearOfAllOffered())
             || (menu_step == STEP_SPELL_ON_ONE && MenuSpellForAll())) {
             spots_shown |= ALL;
+        }
+        if (takes_letters() && typing_needs_keyboard()) {
+            spots_shown |= SPOT_BIT(SPOT_TYPE);
         }
     }
     return (TouchGame){
@@ -826,6 +836,15 @@ static bool may_swipe(const StepTouch *step)
         && (step->then == 0 || step->goes_sideways || in_list);
 }
 
+/* A touch on a character's name brings the system's keyboard, or puts it away. */
+static bool touches_name(bool lifted)
+{
+    static const Area name = { 72, VER(40, 8), 232, VER(72, 40) };
+
+    return menu_step == STEP_NAME && lifted && typing_needs_keyboard()
+        && within_area(name, finger.column, finger.line) && within_area(name, finger.from_column, finger.from_line);
+}
+
 /* What the finger does in a step that waits for the player. */
 static void act(const StepTouch *step, bool lifted)
 {
@@ -840,6 +859,8 @@ static void act(const StepTouch *step, bool lifted)
     }
     if (free && may_swipe(step) && swipe(step)) {
         finger.spent = true;
+    } else if (touches_name(lifted)) {
+        typing_switch_keyboard();
     } else if (free && !finger.drags && !finger.looks && !finger.carries && goes_elsewhere(step, lifted)) {
         return;
     } else if (in_list) {

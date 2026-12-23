@@ -48,6 +48,7 @@ static const char *const item_names[ITEMS] = {
 static const char text_heading[] = VER("Pause", "ポーズ");
 static const char text_windowed[] = VER("Windowed", "ウィンドウ");
 static const char text_press[] = VER("Press a key/button", "キーかボタンをおしてください");
+static const char text_press_button[] = VER("Press a button", "ボタンをおしてください");
 static const char text_not_saved[] = VER("Lose unsaved data?", "セーブしていないデータがきえます");
 static const char *const words[] = {
     [SAYS_NOT_HERE] = VER("Can't save here", "ここではセーブできません"),
@@ -69,10 +70,22 @@ enum {
     COLUMN = LETTER_DOTS, TEXT_X = 3 * COLUMN,
     PLAYERS_Y = 16 - HIGHER, PLAYER_2_X = 13 * COLUMN, HEADING_X = 24 * COLUMN,
     ROWS_Y = 41 - HIGHER, ROWS_DOWN = 10, KEYS_X = 20 * COLUMN, ROW_WIDE = 27 * COLUMN,
-    BUTTONS_Y = 177 - HIGHER, BUTTONS_DOWN = 10, DEFAULTS_X = 12 * COLUMN, WINDOWED_X = 16 * COLUMN, QUIT_X = 19 * COLUMN,
+    BUTTONS_Y = 177 - HIGHER, BUTTONS_DOWN = 10, DEFAULTS_X = 12 * COLUMN,
+    WINDOWED_X = 16 * COLUMN, QUIT_X = 19 * COLUMN,
     PLAYER_WIDE = 8 * COLUMN, HAND_WIDE = 2 * COLUMN
 };
 enum { LINE_PLAYERS, LINE_ROWS, LINE_BUTTONS = LINE_ROWS + ACTIONS };
+
+/* Without the controls: the heading, and below it the choices one below the other, each as high as a finger needs. */
+static const MenuBox short_heading_box = { 5, 6, 20, 1 };
+enum { SHORT_ROWS = 3, SHORT_DOWN = SHORT_ROWS * LETTER_DOTS, SHORT_BOX_Y = 9, SHORT_X = 7 * COLUMN };
+enum { SHORT_HEADING_Y = 7 * COLUMN - HIGHER, SHORT_WIDE = 19 * COLUMN };
+enum { SHORT_FIRST_Y = (SHORT_BOX_Y + 2) * COLUMN - HIGHER };       /* in the middle of its three rows */
+
+static bool any_controls(void)
+{
+    return controls_can_change(0) || controls_can_change(1);
+}
 
 bool panel_offers(PausePage page, PauseItem item)
 {
@@ -82,10 +95,38 @@ bool panel_offers(PausePage page, PauseItem item)
     if (page != PAGE_CONTROLS) {
         return false;
     }
+    if (item == ITEM_PLAYER_1 || item == ITEM_PLAYER_2) {
+        return controls_can_change(item - ITEM_PLAYER_1);
+    }
+    if ((unsigned)item < ACTIONS || item == ITEM_DEFAULTS) {
+        return any_controls();
+    }
     if (item == ITEM_WINDOW || item == ITEM_QUIT) {
         return settings_has_window();
     }
     return item != ITEM_TITLE || !cutscene_title_shows;
+}
+
+/* How many of the first page's choices come before one: its line, where there are no controls. */
+static unsigned short_line_of(PauseItem item)
+{
+    unsigned line = 0;
+
+    for (unsigned before = ITEM_RESUME; before < item; before++) {
+        line += panel_offers(PAGE_CONTROLS, (PauseItem)before);
+    }
+    return line;
+}
+
+static unsigned short_line(unsigned line, PauseItem items[PANEL_LINE_ITEMS])
+{
+    for (unsigned item = ITEM_RESUME; item <= ITEM_QUIT; item++) {
+        if (panel_offers(PAGE_CONTROLS, (PauseItem)item) && short_line_of((PauseItem)item) == line) {
+            items[0] = (PauseItem)item;
+            return 1;
+        }
+    }
+    return 0;
 }
 
 /* The page that asks has its two answers, one below the other. */
@@ -112,10 +153,16 @@ unsigned panel_line(PausePage page, unsigned line, PauseItem items[PANEL_LINE_IT
     if (page != PAGE_CONTROLS) {
         return answers_line(page, line, items);
     }
+    if (!any_controls()) {
+        return short_line(line, items);
+    }
     if (line == LINE_PLAYERS) {
-        items[0] = ITEM_PLAYER_1;
-        items[1] = ITEM_PLAYER_2;
-        return 2;
+        for (unsigned player = 0; player < PLAYERS; player++) {
+            if (controls_can_change(player)) {
+                items[count++] = (PauseItem)(ITEM_PLAYER_1 + player);
+            }
+        }
+        return count;
     }
     if (line < LINE_BUTTONS) {
         items[0] = (PauseItem)(line - LINE_ROWS);
@@ -133,6 +180,9 @@ unsigned panel_line(PausePage page, unsigned line, PauseItem items[PANEL_LINE_IT
 
 static Place item_place(PauseItem item)
 {
+    if (item >= ITEM_RESUME && item <= ITEM_QUIT && !any_controls()) {
+        return (Place){ SHORT_X, SHORT_FIRST_Y + (int)short_line_of(item) * SHORT_DOWN, SHORT_WIDE };
+    }
     switch (item) {
     case ITEM_PLAYER_1:
         return (Place){ TEXT_X, PLAYERS_Y, PLAYER_WIDE };
@@ -194,6 +244,8 @@ static Screen find_screen(void)
 PauseItem panel_item_at(PausePage page, float x, float y)
 {
     Screen screen = find_screen();
+    bool is_short = page == PAGE_CONTROLS && !any_controls();
+    int above = is_short ? LETTER_DOTS : 1, row_high = is_short ? SHORT_DOWN : ROWS_DOWN;
     int across, down;
 
     if (screen.dot_wide <= 0 || screen.dot_high <= 0) {
@@ -205,7 +257,7 @@ PauseItem panel_item_at(PausePage page, float x, float y)
         Place place = item_place((PauseItem)item);
 
         if (panel_offers(page, (PauseItem)item) && across >= place.x - HAND_WIDE && across < place.x + place.wide
-            && down >= place.y - 1 && down < place.y - 1 + ROWS_DOWN) {
+            && down >= place.y - above && down < place.y - above + row_high) {
             return (PauseItem)item;
         }
     }
@@ -214,11 +266,10 @@ PauseItem panel_item_at(PausePage page, float x, float y)
 
 /* ---- drawing ---- */
 
-/* What a row says: the job the game's own button layout gives the action's button. It gives the touch controls none. */
-static const char *action_name(unsigned player, unsigned action)
+/* What a row says: the job the game's own button layout gives the action's button. */
+static const char *action_name(unsigned action)
 {
-    bool touch = controls_controller(player) == TOUCH_SCREEN;
-    Buttons works_as = touch ? action_button(action) : MenuPadsWork(action_button(action));
+    Buttons works_as = MenuPadsWork(action_button(action));
 
     for (unsigned other = 0; other < ACTIONS; other++) {
         if (action_button(other) == works_as) {
@@ -241,7 +292,7 @@ static void draw_row(ArtScreen *screen, unsigned action, const PauseShows *shows
     if (shows->asks_for_key && (unsigned)shows->chosen == action) {
         snprintf(key, sizeof key, "...");
     }
-    art_text(screen, place.x, place.y, action_name(shows->player, action), LETTERS_1_BLUE);
+    art_text(screen, place.x, place.y, action_name(action), LETTERS_1_BLUE);
     art_text(screen, KEYS_X, place.y, key, LETTERS_WHITE);
 }
 
@@ -251,18 +302,33 @@ static void draw_choice(ArtScreen *screen, int x, int y, const char *text, bool 
     art_text(screen, x, y, text, in_force ? LETTERS_WHITE : LETTERS_1_GREY);
 }
 
+/* What the upper window has to say just now; NULL: nothing. */
+static const char *what_it_says(const PauseShows *shows)
+{
+    if (shows->asks_for_key) {
+        return settings_has_window() ? text_press : text_press_button;
+    }
+    if (shows->says != SAYS_NOTHING) {
+        return words[shows->says];
+    }
+    return shows->asks_again != ITEM_NONE ? text_not_saved : NULL;
+}
+
 /* The upper window: whose controls these are, or what is asked. */
 static void draw_players(ArtScreen *screen, const PauseShows *shows)
 {
-    if (shows->asks_for_key) {
-        art_text(screen, TEXT_X, PLAYERS_Y, text_press, LETTERS_WHITE);
-    } else if (shows->says != SAYS_NOTHING) {
-        art_text(screen, TEXT_X, PLAYERS_Y, words[shows->says], LETTERS_WHITE);
-    } else if (shows->asks_again != ITEM_NONE) {
-        art_text(screen, TEXT_X, PLAYERS_Y, text_not_saved, LETTERS_WHITE);
-    } else {
-        draw_choice(screen, TEXT_X, PLAYERS_Y, item_names[ITEM_PLAYER_1], shows->player == 0);
-        draw_choice(screen, PLAYER_2_X, PLAYERS_Y, item_names[ITEM_PLAYER_2], shows->player == 1);
+    const char *says = what_it_says(shows);
+
+    if (says != NULL) {
+        art_text(screen, TEXT_X, PLAYERS_Y, says, LETTERS_WHITE);
+        return;
+    }
+    for (unsigned player = 0; player < PLAYERS; player++) {
+        PauseItem item = (PauseItem)(ITEM_PLAYER_1 + player);
+
+        if (panel_offers(PAGE_CONTROLS, item)) {
+            draw_choice(screen, item_place(item).x, PLAYERS_Y, item_names[item], shows->player == player);
+        }
     }
 }
 
@@ -288,6 +354,19 @@ static void draw_buttons(ArtScreen *screen, const PauseShows *shows)
     }
 }
 
+static void draw_short(ArtScreen *screen, const PauseShows *shows)
+{
+    const char *says = what_it_says(shows);
+    MenuBox box = { short_heading_box.x, SHORT_BOX_Y, short_heading_box.width, 0 };
+
+    box.height = (u8)(short_line_of(ITEM_QUIT + 1) * SHORT_ROWS);
+    art_window(screen, &short_heading_box, -HIGHER);
+    art_window(screen, &box, -HIGHER);
+    art_text(screen, SHORT_X, SHORT_HEADING_Y, says != NULL ? says : text_heading,
+             says != NULL ? LETTERS_WHITE : LETTERS_1_BLUE);
+    draw_buttons(screen, shows);
+}
+
 static void draw_screen(ArtScreen *screen, const PauseShows *shows)
 {
     Place chosen = item_place(shows->chosen);
@@ -298,6 +377,11 @@ static void draw_screen(ArtScreen *screen, const PauseShows *shows)
         if (panel_offers(shows->page, shows->chosen)) {
             art_hand(screen, chosen.x, chosen.y);
         }
+        return;
+    }
+    if (!any_controls()) {
+        draw_short(screen, shows);
+        art_hand(screen, chosen.x, chosen.y);
         return;
     }
     art_window(screen, &players_box, -HIGHER);

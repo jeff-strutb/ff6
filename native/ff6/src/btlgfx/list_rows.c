@@ -1,5 +1,6 @@
 /* list_rows.c: the rows of the battle's lists: items, hands, tools, magic, lores, rages, dances, Magitek. */
 #include "btlgfx/btlgfx_menus.h"
+#include "data/btlgfx_party_tables.h"
 #include "btlgfx/btlgfx_windows.h"
 
 /* A row's letters and codes, with numbers and colours to be put in. */
@@ -227,6 +228,33 @@ void BattleGfxDrawMagitekRow(u8 line)
     const u8 *attacks = magitek_attacks_of(open_menu_member);
 
     draw_names(magitek_row_text, attacks[2 * line], attacks[2 * line + 1]);
+}
+
+u8 BattleGfxBlitzAt(u8 place)
+{
+    for (u8 blitz = 0; blitz < BLITZES; blitz++) {
+        if ((game.blitzes >> blitz & 1) != 0 && place-- == 0) {
+            return blitz;
+        }
+    }
+    return NOTHING;
+}
+
+/*
+ * WHAT IT DOES: Draws a line of the list of Blitzes, two names: a line of the Magitek list, with the names of attacks.
+ */
+void BattleGfxDrawBlitzRow(u8 line)
+{
+    enum { CODE_ATTACK = 0x0F, CODE_BLANKS = 0x05, FIRST_BLITZ = 0x5D, NAME_WIDTH = VER(10, 8) };
+    RowText row = row_from(magitek_row_text);
+
+    for (u8 i = 0; i < 2; i++) {
+        u8 blitz = BattleGfxBlitzAt((u8)(2 * line + i)), name_at = i == 0 ? FIRST_NAME : SECOND_NAME;
+
+        row.codes[name_at - 1] = blitz == NOTHING ? CODE_BLANKS : CODE_ATTACK;
+        row.codes[name_at] = blitz == NOTHING ? NAME_WIDTH : FIRST_BLITZ + blitz;
+    }
+    draw_row(&row);
 }
 
 /* A spell's name and its colours. */

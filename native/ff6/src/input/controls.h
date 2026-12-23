@@ -70,8 +70,11 @@ enum {
 u8 controls_screen_held(void);
 bool controls_escape_pressed(void);
 
-enum { NO_CONTROLLER = -1, TOUCH_SCREEN = -2 };
-/* The controller he played with last; NO_CONTROLLER: his keys; TOUCH_SCREEN. */
+/* Whether a player has any to see and change: on a computer always, on a phone or tablet while he has a controller. */
+bool controls_can_change(unsigned player);
+enum { NO_CONTROLLER = -1 };
+/* The controller he played with last; NO_CONTROLLER: his keys. On a phone or a tablet it is his own as long as he
+   has one, since only its buttons can be changed there. */
 int controls_controller(unsigned player);
 /* The name of what does an action, on the device he played with last. */
 void controls_name(unsigned player, Action action, char *text, size_t size);

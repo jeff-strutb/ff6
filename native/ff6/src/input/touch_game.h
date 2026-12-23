@@ -1,7 +1,7 @@
 /*
  * touch_game.h: what the game is doing, as far as the controls on a touch screen go by it (input/touch.h): which of
  * them there are, and what they can do now. Each area answers for itself (FieldTouchGame, WorldTouchGame,
- * MenuTouchGame).
+ * RideTouchGame, MenuTouchGame, BattleTouchGame).
  */
 #ifndef FF6_TOUCH_GAME_H
 #define FF6_TOUCH_GAME_H
@@ -14,11 +14,13 @@ typedef enum TouchLayout {
     TOUCH_WALK,                         /* on foot: the stick, and a button for each thing that can be done */
     TOUCH_MENU,                         /* a menu: what is on the picture is touched itself, and beside it are buttons
                                            for what the picture has no place for */
-    TOUCH_PAD                           /* all else: the cross and the pad's buttons */
+    TOUCH_BATTLE,                       /* a battle: the commands, the lists and whoever is aimed at are touched
+                                           themselves, and beside the windows are buttons as in a menu */
+    TOUCH_RIDE,                         /* the airship or a chocobo: the stick steers, and may point two ways at once */
+    TOUCH_SIDES                         /* left or right is asked for: the half of the picture that is touched */
 } TouchLayout;
 
-/* The buttons on foot and in the menus, each there only while it does something. The prompts are on the picture
-   itself. */
+/* The buttons, each there only while it does something. The prompts are on the picture itself. */
 typedef enum TouchSpot {
     SPOT_HAND,                          /* talk, look, open */
     SPOT_BOARD,                         /* the airship */
@@ -32,6 +34,7 @@ typedef enum TouchSpot {
     SPOT_BACK,                          /* from here on the menus' */
     SPOT_DONE,
     SPOT_ERASE,
+    SPOT_TYPE,                          /* the system's keyboard, for a name; and away with it */
     SPOT_ALL,                           /* all members in place of one, and one again */
     SPOT_ONE,
     SPOT_COSTS,                         /* what the spells cost, or how far they are learnt */
@@ -39,8 +42,22 @@ typedef enum TouchSpot {
     SPOT_MORE,
     SPOT_LESS_TEN,
     SPOT_MORE_TEN,
+    SPOT_RUN,                           /* from here on a battle's, which has some of the menus' too */
+    SPOT_ROW,
+    SPOT_DEFEND,
+    SPOT_ESPER,                         /* the esper above the spells, and the two hands above the items */
+    SPOT_HANDS,
+    SPOT_STRIKE,                        /* the sword technique the bar has reached */
+    SPOT_STOP,                          /* the next reel, or the hand that goes round */
+    SPOT_FLY,                           /* and the rides' */
+    SPOT_SLIDE,
+    SPOT_LAND,
+    SPOT_DECK,
+    SPOT_RIDE,
+    SPOT_GET_OFF,
     TOUCH_SPOTS
 } TouchSpot;
+#define SPOT_BIT(spot) ((u64)1 << (spot))
 
 /* The small map of the world, in the game's columns and lines. */
 typedef struct TouchMap { bool shown; s16 x, y, side; } TouchMap;
@@ -54,12 +71,13 @@ typedef struct TouchGame {
     bool new_presses_only;              /* the menu and the airship ask for a button that has just gone down */
     bool choice;                        /* TOUCH_TALK: answers are there to choose from */
     bool done_confirms;                 /* TOUCH_MENU: SPOT_DONE is ACTION_CONFIRM, not the Start button */
-    u32 spots;                          /* TOUCH_WALK, TOUCH_MENU: a bit for each TouchSpot there is a use for; the
-                                           pause's is not asked */
+    u64 spots;                          /* a bit for each TouchSpot there is a use for; the pause's is not asked */
     u8 party;                           /* the one that is moved, where they can be changed */
     TouchMap map;
     TouchPrompt prompt;                 /* of SPOT_TALK or SPOT_OPEN, of which one at most can be used */
 } TouchGame;
+
+_Static_assert(TOUCH_SPOTS <= 64, "a bit for each");
 
 TouchGame touch_game(void);
 

@@ -70,6 +70,14 @@ static void choose_column(void)
     several_targets_chosen = true;
 }
 
+void BattleGfxChooseColumn(u8 column)
+{
+    target_members = 0;
+    target_enemies = 0;
+    cursor_column = column;
+    choose_column();
+}
+
 void BattleGfxForgetTargets(void)
 {
     target_members = 0;

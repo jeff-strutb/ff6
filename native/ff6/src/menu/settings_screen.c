@@ -1,6 +1,7 @@
 /* The settings screen with its two pages, and the windows' colours as the game comes with them. */
 #include <string.h>
 
+#include "input/controls.h"
 #include "menu/menu_core.h"
 #include "menu/menu_party.h"
 
@@ -87,13 +88,13 @@ static void act_on_first_page(void)
         break;
 #if JP
     case ROW_PADS - 1:
-        if (game.settings.own_buttons) {
+        if (game.settings.own_buttons && controls_can_change(0)) {
             open_screen(STEP_PADS_OPEN);
         }
         break;
 #endif
     case ROW_PADS:
-        if (game.settings.two_pads) {
+        if (game.settings.two_pads && controls_can_change(0)) {
             open_screen(STEP_PADS_OPEN_OWN);
         }
         break;

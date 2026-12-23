@@ -19,7 +19,8 @@ typedef enum PauseItem {
     ITEMS, ITEM_NONE = ITEMS
 } PauseItem;
 
-/* The pages. All but the first show the quick save as the game's menu shows a saved game that it asks about. */
+/* The pages. The first has the controls where there are any to change (controls_can_change), and is short without them.
+   The others show the quick save as the game's menu shows a saved game that it asks about. */
 typedef enum PausePage {
     PAGE_CONTROLS,
     PAGE_SAVE,                          /* asks whether it may be written over */
@@ -27,7 +28,7 @@ typedef enum PausePage {
     PAGE_SAVED                          /* it was just made */
 } PausePage;
 
-/* What the first page says in place of the players, until something else is done. */
+/* What the first page says in place of the players or its heading, until something else is done. */
 typedef enum PauseWord { SAYS_NOTHING, SAYS_NOT_HERE, SAYS_NO_QUICK_SAVE, SAYS_NOT_WRITTEN } PauseWord;
 
 /* What the screen shows. */

@@ -1,5 +1,6 @@
 /* The sky and the horizon, which lean with the picture of the world map. */
 #include "world/world_flight.h"
+#include "world/world_ground.h"
 
 /* The haze's columns are counted from the first on the screen; there are more before it and after the last. */
 enum { HAZE_LEFT = 8, HAZE_APART = 16 };
@@ -139,6 +140,7 @@ void WorldSkyLeanColumns(void)
     enum { HORIZON_IN_SKY = 100 };
     Layer *sky = &picture.layer[LAYER_2];
 
+    sky->map = view.margin_rows > 0 ? &world_tall_sky_map : &world_sky_map;
     sky_shown.lean = world_view.lean;
     sky_shown.scroll = world_view.ground.lines - HORIZON_IN_SKY - (world_view.lean > 0 ? world_view.lean : 0);
     sky->scroll_y = (s16)sky_shown.scroll;

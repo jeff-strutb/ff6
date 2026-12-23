@@ -226,6 +226,7 @@ static void menu_step_window(void)
         [MENU_STEP_CLOSE_DANCES] = { MENU_JOB_CLOSE_DANCES, THEN_COMMANDS },
         [MENU_STEP_CLOSE_MAGITEK] = { MENU_JOB_CLOSE_MAGITEK, THEN_COMMANDS },
         [MENU_STEP_CLOSE_ESPER] = { MENU_JOB_CLOSE_ESPER, THEN_SPELLS },
+        [MENU_STEP_CLOSE_BLITZES] = { MENU_JOB_CLOSE_MAGITEK, THEN_COMMANDS },
         [MENU_STEP_OPEN_DIALOGUE] = { MENU_JOB_OPEN_DIALOGUE, THEN_NOTHING },
         [MENU_STEP_CLOSE_DIALOGUE] = { MENU_JOB_CLOSE_DIALOGUE, THEN_NOTHING },
     };
@@ -349,6 +350,9 @@ void BattleGfxMenuRunStep(void)
         [MENU_STEP_OPEN_TARGET_NAMES] = BattleGfxStepOpenTargetNames,
         [MENU_STEP_CLOSE_TARGET_NAMES] = BattleGfxStepCloseTargetNames,
         [MENU_STEP_TARGETS_BY_NAME] = menu_step_targets_by_name,
+        [MENU_STEP_LIST_BLITZES] = BattleGfxListBlitzes,
+        [MENU_STEP_CLOSE_BLITZES] = menu_step_window,
+        [MENU_STEP_BLITZES] = BattleGfxBlitzList,
     };
 
     steps[menu_steps[0]]();
