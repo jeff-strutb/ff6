@@ -85,19 +85,24 @@ static bool cut_picture(Sprite *sprite, u8 size, u8 rows)
 
 /*
  * Shows the sprites that were staged, none but the menus' hands in the windows' rows. What lies across the windows'
- * upper edge is drawn from a copy without its lower rows.
+ * upper edge is drawn from a copy without its lower rows. In a tall picture the windows are further down, and the hands
+ * with them (wide_layers_stand).
  */
 void battle_sprites_show(void)
 {
+    int windows = BATTLE_PICTURE_LINES + picture.lowered_by;
+
     large_cut = 0;
     small_cut = 0;
     for (u8 place = 0; place < SPRITES; place++) {
         Sprite sprite = battle_sprites[place];
         u8 size = sprite.large ? picture.sprite_large : picture.sprite_small;
 
-        if (sprite.shown && place < SPRITES_MENU_HANDS && sprite.y + size > BATTLE_PICTURE_LINES) {
-            sprite.shown = sprite.y < BATTLE_PICTURE_LINES
-                && cut_picture(&sprite, size, (u8)(BATTLE_PICTURE_LINES - sprite.y));
+        if (sprite.shown && place < SPRITES_MENU_HANDS && sprite.y + size > windows) {
+            sprite.shown = sprite.y < windows && cut_picture(&sprite, size, (u8)(windows - sprite.y));
+        }
+        if (place >= SPRITES_MENU_HANDS) {
+            sprite.y = (s16)(sprite.y + picture.lowered_by);
         }
         picture.sprites[place] = sprite;
     }

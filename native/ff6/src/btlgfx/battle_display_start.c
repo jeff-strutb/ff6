@@ -43,6 +43,7 @@ void BattleGfxStartDisplay(void)
     picture_reset();
     picture.wide = true;
     picture.tall = true;
+    wide_layers_start();
     battle_frames = 0;
     party_start();
     BattleGfxAnimScreenStart();

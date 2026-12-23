@@ -15,6 +15,7 @@
 #include "btlgfx/btlgfx_anim_screen.h"
 #include "btlgfx/btlgfx_enemies.h"
 #include "btlgfx/btlgfx_windows.h"
+#include "input/touch.h"
 
 enum { MAP_COLUMNS = 64, HALF = 32, QUARTER = 16, PART_ROWS = 32, MAP_ROWS = 128 };
 
@@ -105,10 +106,27 @@ static const u8 ground_turns[BATTLE_BACKGROUNDS] = {
     80, 80, 80, 80, 80, 80, 112, 80
 };
 
+/* In a tall window much more of it is seen, below the windows. What would stand there over and over, as the last battle's
+   statues or the light on a stage, is left out by a turn further down. */
+static int ground_turn(u8 background)
+{
+    static const struct { u8 background, turn; } tall[] = {
+        { 23, 144 }, { 24, 144 }, { 33, 144 }, { 37, 136 }, { 41, 136 }, { 44, 144 }, { 48, 136 }, { 51, 136 },
+        { 52, 144 }, { 53, 144 }, { 54, 128 }, { 55, 128 }
+    };
+
+    for (size_t i = 0; view.margin_rows > 0 && i < COUNT(tall); i++) {
+        if (tall[i].background == background) {
+            return tall[i].turn;
+        }
+    }
+    return ground_turns[background];
+}
+
 int wide_ground_row(u8 background, int row)
 {
     enum { MAP_DOTS = 256 };
-    int turn = ground_turns[background], rows = GROUND_ROWS - turn, past;
+    int turn = ground_turn(background), rows = GROUND_ROWS - turn, past;
 
     if (row < GROUND_ROWS) {
         return row;
@@ -131,6 +149,56 @@ int wide_ground_line(int line)
         return line % PATTERNS_ROUND;
     }
     return wide_ground_row(ground_loaded, line + 1) - 1;
+}
+
+/* ---- a tall window ---- */
+
+/* The backgrounds on which the battle stands where it is drawn: a stage and its rafters, the decks of the airship, the
+   mine cart, the trains, and the last battle's statues, which are enemies. On the others it can be anywhere on the
+   ground. */
+static bool place_is_drawn(u8 background)
+{
+    static const u8 numbers[] = { 23, 24, 37, 41, 44, 48, 49, 50, 51, 52, 53, 54 };
+
+    return memchr(numbers, background, sizeof numbers) != NULL;
+}
+
+static bool place_kept;                 /* the battle began on one of those */
+static s16 ground_lower;                /* the figures stand so many rows further down on the ground */
+
+void wide_layers_start(void)
+{
+    place_kept = place_is_drawn(battle_request.background);
+    wide_layers_stand();
+}
+
+int wide_ground_under(int line)
+{
+    return line + ground_lower;
+}
+
+/* The windows are at the picture's foot, over what the screen's lower edge covers, with the touch controls right above
+   them. The background begins at the picture's head and its ground goes on down to the foot, and the figures stand in
+   the middle of the room this leaves. The message line is on the figures' lines, and must not come under the pause's
+   button: where the figures are not far enough down for that, the background goes on above its first row as in a mirror,
+   never so far up that its ground is seen hanging from above. */
+void wide_layers_stand(void)
+{
+    enum { MESSAGES_FIRST = 16, SKY_ROWS = 70, UNDER_WINDOWS = SCREEN_LINES - WINDOWS_END_LINE };
+    int covered = view_rows_of(nshvc_display_info().safe_bottom) - UNDER_WINDOWS;
+    int more = 2 * view.margin_rows - (covered > 0 ? covered : 0), room, sky;
+
+    more = more > 0 ? more : 0;
+    room = more - touch_rows_over_windows();
+    ground_lower = (s16)(place_kept || room < 0 ? 0 : room / 2);
+    sky = touch_rows_to_pause_end() - MESSAGES_FIRST - ground_lower;
+    sky = sky < 0 ? 0 : sky < SKY_ROWS ? sky : SKY_ROWS;
+    sky = sky < more - ground_lower ? sky : more - ground_lower;
+    picture.at_head = true;
+    picture.head_rows = (s16)(sky + ground_lower);
+    picture.lowered_first = BATTLE_PICTURE_LINES;
+    picture.lowered_end = WINDOWS_END_LINE;
+    picture.lowered_by = (s16)(more - picture.head_rows);
 }
 
 /* ---- the layers for animations ---- */

@@ -132,6 +132,11 @@ typedef struct Picture {
     bool tall;                          /* and the rows above and below it */
     bool at_foot;                       /* all those rows are above it: for a picture that is cut off at its foot */
     bool at_head;                       /* or below it: something hangs in from above, and there is no more of it */
+    s16 head_rows;                      /* at_head: but for so many, as far as there are any */
+    /* The middle of the lines from lowered_first up to lowered_end is seen so many lines further down, as the windows of
+       a battle at the foot of a tall picture. Where it was, and beside it, is what those lines have at their sides. The
+       sprites are not moved. 0: everything is in its place. */
+    s16 lowered_first, lowered_end, lowered_by;
 
     /* A screen that is not wide can have a pattern at its sides in place of black: cells of layer 2's tiles, over and
        over, on the lines from SIDE_GROUND_FIRST up to SIDE_GROUND_END, with those lines' own mathematics. */
@@ -175,7 +180,12 @@ static inline int picture_first_column(void) { return picture.wide ? -view.margi
 static inline int picture_last_column(void) { return SCREEN_WIDTH - 1 + (picture.wide ? view.margin : 0); }
 static inline int picture_rows_above(void)
 {
-    return picture.at_foot ? 2 * view.margin_rows : picture.at_head ? 0 : view.margin_rows;
+    int all = 2 * view.margin_rows;
+
+    if (picture.at_head) {
+        return picture.head_rows < all ? picture.head_rows : all;
+    }
+    return picture.at_foot ? all : view.margin_rows;
 }
 static inline int picture_rows_below(void) { return 2 * view.margin_rows - picture_rows_above(); }
 static inline int picture_first_line(void) { return picture.tall ? -picture_rows_above() : 0; }

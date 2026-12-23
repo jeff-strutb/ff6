@@ -230,7 +230,7 @@ anywhere.
 | A dialogue | At the lower right an arrow while the text waits to be read, which goes on, as a touch anywhere else does. An answer is chosen by touching it |
 | An event or a scene | None. A touch anywhere is the A button |
 | A menu | What is on it is touched itself. Beside it, or below it when the screen is held upright, Back at the left, and at the right what else there is just then: Done, All or One, MP, or more and less of a number; a notice has the arrow of a dialogue |
-| A battle | Commands, lists, members and whoever is aimed at are touched themselves. Beside the windows, or below them when the screen is held upright and has the room, Run (held) where one may run, Row and Def., and what else there is just then: Back, All or One, Esper, Hands, Strike, Stop, and the arrow of a dialogue while a message waits |
+| A battle | Commands, lists, members and whoever is aimed at are touched themselves. Beside the windows, or above them when the screen is held upright, Run (held) where one may run, Row and Def., and what else there is just then: Back, All or One, Esper, Hands, Strike, Stop, and the arrow of a dialogue while a message waits |
 | The airship | The stick, Fly and Slide (held), Deck, and Land where the ground allows it |
 | A chocobo | The stick, Ride (held; the stick's upper side does it too) and Get Off |
 | A ride that asks for left or right | The half of the screen that is touched |
@@ -284,8 +284,8 @@ anywhere.
 
 A phone or a tablet can be held upright or on its side, and turned at any time (`AndroidManifest.xml`, `ios-Info.plist`; the
 system's own rotation lock counts). The controls are then at once where that way has them, and a finger that stayed on the screen
-does not count until it is lifted. An upright screen that is nearly as wide as high, as that of a telephone that unfolds, has no room
-below a battle's windows, and the buttons stand above them.
+does not count until it is lifted. In an upright battle the windows are at the foot of the screen
+and the buttons right above them. The Pause button is always in the upper left corner of the screen.
 
 A phone or a tablet has them from the start, any other screen from the first touch; a key or a controller's button puts them away
 until the next touch. Where there is no button to touch but Pause, that one is still there. On the pause screen a touch chooses

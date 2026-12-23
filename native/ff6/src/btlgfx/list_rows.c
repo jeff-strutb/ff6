@@ -299,7 +299,7 @@ void BattleGfxDrawSpellRow(u8 line)
         u8 further = (u8)(i * (SECOND_NAME - FIRST_NAME));
 
         put_spell(&row, (u8)(FIRST_LOOK + further), (u8)(FIRST_NAME + further), &spells[i]);
-        row.codes[FIRST_NAME + further] = attack_of_spell(spells[i].spell);
+        row.codes[FIRST_NAME + further] = spells[i].spell == NOTHING ? NOTHING : attack_of_spell(spells[i].spell);
     }
     draw_row(&row);
 }

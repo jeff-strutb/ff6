@@ -34,6 +34,8 @@ static float tap_x, tap_y;
 static bool picture_tapped;
 static TouchPoint point;                /* in a menu or a battle */
 static int32_t point_finger;            /* whose it is */
+static bool point_new;                  /* it has just come down */
+static int point_from;                  /* on this line of the picture */
 static TouchGame doing;                 /* what the controls go by now */
 static u8 passing;                      /* updates that something else has gone on which may pass */
 static TouchStick stick;
@@ -175,32 +177,21 @@ static void place_menu_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
     places[SPOT_MORE_TEN] = word_place(room, SPOT_MORE_TEN, right, bottom - 2 * step);
 }
 
-/* Whether a battle's buttons, two rows of them, have room below its windows. A screen held upright has it, unless it is
-   nearly as wide as high, as that of a telephone that unfolds. */
-static bool room_below_windows(const Room *room)
-{
-    enum { WINDOWS_END = 214 };
-    const int ROWS_HIGH = EDGE + 2 * TOUCH_WORD_HIGH + GAP;
-
-    return view.margin_rows > 0 && line_at(WINDOWS_END) <= room->bottom - ROWS_HIGH * room->dot;
-}
-
 /* A battle's windows are at the foot of the picture, and it leaves them alone. On a screen that lies the buttons stand
-   in the ground beside them, where the short words just have room and the long ones are a place higher; on a screen held
-   upright below them; and where there is too little room for either, all stand above them. What leads back is at the
-   left, under the one that is held to run. */
+   in the ground beside them, where the short words just have room and the long ones are a place higher. On a screen held
+   upright, or where there is too little room beside them, all stand above them. What leads back is at the left, under
+   the one that is held to run. */
 static void place_battle_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
 {
     enum { NEAR_EDGE = 2, SHORT_WORD = 6 * 8, WINDOWS_LEFT = 8, WINDOWS_TOP = 151 };
-    bool below = room_below_windows(room);
-    int dot = room->dot, edge = (below ? EDGE : NEAR_EDGE) * dot, left = room->left + edge;
+    int dot = room->dot, edge = (view.margin_rows > 0 ? EDGE : NEAR_EDGE) * dot, left = room->left + edge;
     int right = room->right - edge, bottom = room->bottom - edge, step = (TOUCH_WORD_HIGH + GAP) * dot, long_ones;
 
-    if (!below && column_at(WINDOWS_LEFT) < left + SHORT_WORD * dot) {
-        bottom = line_at(WINDOWS_TOP) - edge;
+    if (column_at(WINDOWS_LEFT) < left + SHORT_WORD * dot) {
+        bottom = line_at(WINDOWS_TOP + picture.lowered_by) - edge;
         long_ones = bottom;
     } else {
-        long_ones = below ? bottom : bottom - 2 * step;
+        long_ones = bottom - 2 * step;
     }
     places[SPOT_BACK] = word_place_left(room, SPOT_BACK, left, bottom);
     places[SPOT_RUN] = word_place_left(room, SPOT_RUN, left, bottom - step);
@@ -231,8 +222,26 @@ static void place_ride_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
     places[SPOT_GET_OFF] = word_place(room, SPOT_GET_OFF, right, bottom - step);
 }
 
+static int pause_top(const Room *room)
+{
+    return (int)nshvc_display_info().safe_top + EDGE * room->dot;
+}
+
+int touch_rows_to_pause_end(void)
+{
+    Room room = find_room();
+
+    return view_rows_of((float)(pause_top(&room) + TOUCH_PAUSE * room.dot));
+}
+
+int touch_rows_over_windows(void)
+{
+    return view_rows_of((float)((2 * (EDGE + TOUCH_WORD_HIGH) + GAP) * find_room().dot));
+}
+
 /* On foot the hand, or the airship's button, is in the corner under the thumb; the menu and the saved games stand above
-   it, always in the same place. Dashing is beside it, and the other party above that. */
+   it, always in the same place. Dashing is beside it, and the other party above that. The pause's button is in the upper
+   left corner of the screen, whatever the game is doing and however the screen is held. */
 static void place_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
 {
     int dot = room->dot, right = room->right - EDGE * dot, bottom = room->bottom - EDGE * dot;
@@ -248,7 +257,7 @@ static void place_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
     places[SPOT_DASH] = word_place(room, SPOT_DASH, beside, bottom);
     places[SPOT_PARTY] = word_place(room, SPOT_PARTY, beside, bottom - (TOUCH_WORD_HIGH + GAP) * dot);
     places[SPOT_MAP] = word_place(room, SPOT_MAP, right, room->top + (EDGE + TOUCH_WORD_HIGH) * dot);
-    places[SPOT_PAUSE] = (TouchPlace){ room->left + EDGE * dot, room->top + EDGE * dot, pause, pause };
+    places[SPOT_PAUSE] = (TouchPlace){ room->left + EDGE * dot, pause_top(room), pause, pause };
     places[SPOT_NEXT] = places[SPOT_HAND];
     places[SPOT_TALK] = prompt_place(room, SPOT_TALK);
     places[SPOT_OPEN] = prompt_place(room, SPOT_OPEN);
@@ -257,13 +266,6 @@ static void place_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
         place_battle_spots(room, places);
     } else {
         place_menu_spots(room, places);
-    }
-    if (doing.layout == TOUCH_BATTLE && !room_below_windows(room)) {
-        /* the other buttons are above the windows or beside them: it is in the screen's own corner */
-        places[SPOT_PAUSE].y = (int)nshvc_display_info().safe_top + EDGE * dot;
-    } else if (view.margin_rows > 0 && (doing.layout == TOUCH_MENU || doing.layout == TOUCH_BATTLE)) {
-        /* the upper corner of their room is on the windows */
-        places[SPOT_PAUSE] = (TouchPlace){ (room->left + room->right - pause) / 2, bottom - pause, pause, pause };
     }
     for (unsigned spot = 0; spot < TOUCH_SPOTS; spot++) {
         if (!(there >> spot & 1)) {
@@ -578,6 +580,7 @@ static Finger came_down(const Room *room, int32_t id, float x, float y)
         if (finger.on == ON_PICTURE) {
             point = (TouchPoint){ .number = (u8)(point.number + 1), .held = true };
             point_finger = id;
+            point_new = true;
         } else {
             tap = (TouchTap){ .number = (u8)(tap.number + 1), .spot = spot };
             if (spot == SPOT_TYPE) {
@@ -636,6 +639,22 @@ static const Finger *find_finger(const Finger *of, unsigned count, int32_t id)
     return NULL;
 }
 
+/* The line that a place on the picture stands for where some are seen further down (picture.lowered_by): their own there,
+   and between them and those above none of either, but right below the last one that is still meant. */
+static int line_meant(int line)
+{
+    enum { STILL_MEANT = 8, NOWHERE = -0x1000 };
+    int first = picture.lowered_first;
+
+    if (picture.lowered_by <= 0 || line < first) {
+        return line;
+    }
+    if (line >= first + picture.lowered_by) {
+        return line - picture.lowered_by;
+    }
+    return line < first + STILL_MEANT ? first - 1 : NOWHERE;
+}
+
 /* Where the finger on the picture is now; once it is gone it has been lifted where it was last. */
 static void follow_point(const nshvc_input *input)
 {
@@ -648,9 +667,14 @@ static void follow_point(const nshvc_input *input)
     for (unsigned i = 0; i < input->touches && i < FINGERS; i++) {
         if (input->touch[i].id == point_finger) {
             find_dot(input->touch[i].x, input->touch[i].y, &column, &line);
+            if (point_new) {
+                point_new = false;
+                point_from = line;
+            }
             point.held = true;
             point.column = (s16)column;
-            point.line = (s16)line;
+            point.line = (s16)line_meant(line);
+            point.moved = (s16)(line - point_from);
         }
     }
 }

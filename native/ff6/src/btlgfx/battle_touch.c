@@ -96,6 +96,7 @@ typedef struct BattleFinger {
     u8 frames;
     s16 from_column, from_line;         /* where it came down */
     s16 column, line;
+    s16 moved;                          /* lines further down than there */
     s16 rows;                           /* the list has been asked to go so far */
 } BattleFinger;
 
@@ -541,7 +542,7 @@ static void drag_bar(const TouchList *list)
 static void drag_list(const TouchList *list, bool lifted)
 {
     enum { QUICK = 4, FEW_FRAMES = 20 };
-    int far = finger.from_line - finger.line;
+    int far = -finger.moved;
 
     if (finger.on_bar) {
         drag_bar(list);
@@ -595,7 +596,7 @@ static void choose_in_list(BattleMenuStep step, const TouchList *list)
 static void touch_list(BattleMenuStep step, const TouchList *list, bool lifted)
 {
     enum { BEGINS = 7, CARRIES_AFTER = 24, BAR_LEFT = 232 };
-    bool moves = abs(finger.line - finger.from_line) >= BEGINS;
+    bool moves = abs(finger.moved) >= BEGINS;
 
     if (finger.carries) {
         carry_item(list, lifted);
@@ -885,6 +886,7 @@ static bool follow_finger(bool *lifted)
     }
     finger.column = now.column;
     finger.line = now.line;
+    finger.moved = now.moved;
     finger.on = now.held;
     if (finger.frames != UINT8_MAX) {
         finger.frames++;

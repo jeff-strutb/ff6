@@ -12,7 +12,7 @@
  *   a menu        what is on the picture is touched itself (menu/menu_touch.c); at the left Back and at the right what
  *                 else there is just then, as Done, or more and less of a number
  *   a battle      the same (btlgfx/battle_touch.c): a command, what a list has, and whoever is aimed at are touched
- *                 themselves; beside the windows are Run, Row, Def. and what else there is just then, and the arrow
+ *                 themselves; beside the windows, or above them on a screen held upright, are Run, Row, Def. and what else there is just then, and the arrow
  *                 of a dialogue when a message waits
  *   a ride        the stick, and buttons for what the airship or the chocobo can do there
  *   left or right the half of the picture that is touched
@@ -67,6 +67,10 @@ unsigned touch_word_letters(TouchSpot spot);
    not there has no width. In a scene only the pause's is. */
 int touch_spot_places(TouchPlace places[TOUCH_SPOTS], TouchStick *stick);
 bool touch_spot_held(TouchSpot spot);
+/* How many of the picture's rows, from its top, lie beside the pause's button or higher. They are the same whether the
+   controls are shown or not. */
+int touch_rows_to_pause_end(void);
+int touch_rows_over_windows(void);      /* and how many a battle's buttons take above its windows */
 /* The last tap on a button of a battle, which looks itself what each does: another number for each. */
 typedef struct TouchTap { u8 number; TouchSpot spot; } TouchTap;
 TouchTap touch_tap(void);
@@ -89,6 +93,7 @@ typedef struct TouchPoint {
     bool held;
     bool given_up;                      /* what it was on is gone: it was not lifted there */
     s16 column, line;                   /* where it is, or was lifted */
+    s16 moved;                          /* lines further down than where it came down */
 } TouchPoint;
 TouchPoint touch_point(void);
 

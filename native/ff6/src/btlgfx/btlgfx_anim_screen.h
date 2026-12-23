@@ -50,6 +50,9 @@ extern bool member_arrow_hidden;        /* $62BE: no arrow over the member at th
 
 /* ==== the picture round the original's (wide_layers.c) ==== */
 
+void wide_layers_start(void);           /* at a battle's start */
+void wide_layers_stand(void);           /* where the battle and its windows are in a tall picture, once a frame */
+int wide_ground_under(int line);        /* the line of the background that is seen on a line of the screen */
 void wide_layers_make(void);            /* the three layers' maps for this frame, in place of the battle's own */
 /* In which row of them a line of the picture finds its layer, and its scroll across there. */
 int wide_layer_part(unsigned layer, s32 *scroll_x);

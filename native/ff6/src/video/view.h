@@ -31,6 +31,7 @@ typedef struct View {
 } View;
 extern View view;
 
+int view_rows_of(float pixels);          /* how many of the picture's rows so many of the window's pixels take, rounded up */
 bool view_follow_window(void);          /* at the start of each update; true: it is another view than before */
 
 #endif

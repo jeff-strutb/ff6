@@ -93,13 +93,12 @@ void BattleGfxAnimScreenStart(void)
 /* What a row of the picture belongs to. The battle's picture fills all of it, and the windows lie over that: their rows
    are the windows' in the middle alone (MIDDLE_LEFT to MIDDLE_RIGHT), and beside them the battle's picture goes on. */
 typedef enum { ROW_OF_PICTURE, ROW_OF_WINDOWS, ROW_OF_REELS } RowKind;
-enum { WINDOWS_END = BATTLE_PICTURE_LINES + 64 };
 
 static RowKind row_kind(int line)
 {
     enum { REELS_FIRST = BATTLE_PICTURE_LINES + 12, REELS_ROWS = 48 };
 
-    if (line < BATTLE_PICTURE_LINES || line >= WINDOWS_END) {
+    if (line < BATTLE_PICTURE_LINES || line >= WINDOWS_END_LINE) {
         return ROW_OF_PICTURE;
     }
     if (slots_open && line >= REELS_FIRST && line < REELS_FIRST + REELS_ROWS) {
@@ -157,7 +156,8 @@ static s32 ground_scroll(unsigned layer, int line, const LineScroll *own, const 
 {
     enum { TILE = 8, ROUND = 256, ROWS = GROUND_ROWS, NEXT_FIRST = ROUND - ROWS, SHAKEN_MOST = 16 };
     bool next_above = layer == LAYER_2 && next_background_above;
-    int from = line < 0 && !next_above ? mirrored(line, BATTLE_PICTURE_LINES) : line;
+    int under = wide_ground_under(line);
+    int from = under < 0 && !next_above ? mirrored(under, BATTLE_PICTURE_LINES) : under;
     LineScroll scroll = own[pattern[from < 0 ? 0 : wide_ground_line(from)]];
     int row = scroll.y + from + 1, first_row;
 
@@ -385,10 +385,12 @@ static void show_windows(void)
 }
 
 /* What is laid over a line while the picture opens at the battle's start: a grey that is taken from everything. The
-   light comes from the middle, so it reaches what lies below with the original's last line. */
+   light comes from the middle, so it reaches what lies below with the original's last line, and what lies above with its
+   second: the first was never seen, and stays dark until the end. */
 static LineBlend opening_blend(int line)
 {
-    u16 dark = picture_opening.dark[line < BATTLE_PICTURE_LINES ? line : BATTLE_PICTURE_LINES - 1];
+    enum { FIRST_LIT = 1, LAST = BATTLE_PICTURE_LINES - 1 };
+    u16 dark = picture_opening.dark[line < FIRST_LIT ? FIRST_LIT : line < LAST ? line : LAST];
 
     return (LineBlend){
         .fixed = (u16)(dark | dark << 5 | dark << 10),
@@ -425,6 +427,7 @@ static void show_blends(void)
 void BattleGfxShowLines(void)
 {
     BattleGfxUpdateScrollTables();
+    wide_layers_stand();
     wide_layers_make();
     show_modes_and_layers();
     show_scrolls();

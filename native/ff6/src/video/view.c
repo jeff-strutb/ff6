@@ -1,9 +1,18 @@
 /* view.c: how many columns or rows the window has room for (view.h). */
+#include <math.h>
+
 #include "nshvc/nshvc.h"
 #include "video/picture.h"
 #include "video/view.h"
 
 View view;
+
+int view_rows_of(float pixels)
+{
+    int height = nshvc_display_info().height;
+
+    return height <= 0 ? 0 : (int)ceilf(pixels * (float)(SCREEN_LINES + 2 * view.margin_rows) / (float)height);
+}
 
 /* Without a window, or with one put away, the view stays as it was. */
 bool view_follow_window(void)

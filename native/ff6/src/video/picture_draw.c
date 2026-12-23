@@ -87,7 +87,7 @@ static nshvc_map map_with_ground(const TileMap *map)
 
 /* A layer's scrolls by column as the engine takes them: a table of two rows, those across (none here) and those down.
    An entry's tile number is the scroll, and two of its marks say which of the layers 1 and 2 goes by it; without them
-   the column keeps the layer's scroll. The table goes round at its width, so that the columns left of the screen are
+   the column keeps the layer's scroll. Only lines that are lowered, if any are, go by columns. The table goes round at its width, so that the columns left of the screen are
    its last. */
 static nshvc_map columns_send(const Layer *layer, unsigned number)
 {
@@ -117,7 +117,7 @@ static nshvc_map columns_send(const Layer *layer, unsigned number)
             s16 scroll = own ? layer->column_scroll_y[column] : layer->side_scroll_y(column);
 
             down[(column + 1 + width) % width] = (Cell){
-                .tile = (scroll - picture_rows_above()) & SCROLL,
+                .tile = (scroll - picture_rows_above() - picture.lowered_by) & SCROLL,
                 .priority = number == LAYER_1, .hflip = number == LAYER_2
             };
         }
@@ -290,6 +290,35 @@ static const s32 *lines_gone_on(const s32 *own, s32 *room)
     return to;
 }
 
+static bool field_of_windows(unsigned field)
+{
+    return (field >= NSHVC_LINE_WIN1_LEFT && field <= NSHVC_LINE_WIN2_RIGHT)
+        || (field >= NSHVC_LINE_WIN_USE && field <= NSHVC_LINE_WIN_USE + LAYER_BACKDROP);
+}
+
+/* The lines that are seen further down (picture.lowered_by). A scroll down counts from the line it is for, and what cuts
+   the sprites at the sides goes along. */
+static void lower_lines(nshvc_line_field field, const s32 **middle, const s32 **sides)
+{
+    static s32 rooms[2][LINES_KEPT];
+    s32 *to = rooms[0] + MARGIN_ROWS_MOST, *to_sides = rooms[1] + MARGIN_ROWS_MOST;
+    bool scroll = field >= NSHVC_LINE_SCROLL_Y && field < NSHVC_LINE_SCROLL_Y + LAYERS;
+
+    for (int line = -picture_rows_above(); line < SCREEN_LINES + picture_rows_below(); line++) {
+        int from = line - picture.lowered_by;
+        bool lowered = from >= picture.lowered_first && from < picture.lowered_end;
+
+        to_sides[line] = (*sides)[lowered && field_of_windows(field) ? from : line];
+        if (lowered) {
+            to[line] = (*middle)[from] + (scroll ? from - line : 0);
+        } else {
+            to[line] = line < picture.lowered_first ? (*middle)[line] : to_sides[line];
+        }
+    }
+    *middle = to;
+    *sides = to_sides;
+}
+
 static void draw_lines(nshvc_line_field field)
 {
     static s32 rooms[2][LINES_KEPT];
@@ -304,6 +333,9 @@ static void draw_lines(nshvc_line_field field)
     if (!other_sides) {
         draw_rows(field, middle);
         return;
+    }
+    if (picture.lowered_by > 0) {
+        lower_lines(field, &middle, &sides);
     }
     draw_rows(field, sides);
     draw_middle(field, middle, sides);

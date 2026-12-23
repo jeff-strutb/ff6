@@ -193,9 +193,10 @@ Sprite *battle_sprites_take(u8 count);  /* $71: the next `count` places, one aft
 /* ==== lines of the screen ====
  *
  * The battle's picture is rows 0 to 150, the windows rows 151 to 214. The background goes on all round, beside the
- * windows and below them too, with what is laid over it (hdma_channels.c, wide_layers.c).
+ * windows and below them too, with what is laid over it (hdma_channels.c, wide_layers.c). In a tall picture the windows'
+ * rows are seen at its foot (picture.lowered_by); here and in all that belongs to them they keep their numbers.
  */
-enum { BATTLE_PICTURE_LINES = 151 };
+enum { BATTLE_PICTURE_LINES = 151, WINDOWS_END_LINE = 215 };
 
 /* ==== tiles and maps: defined by party ====
  *
