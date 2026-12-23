@@ -23,7 +23,8 @@ typedef enum SoundMessageKind {
     MESSAGE_MONO,               /* on: mono, else stereo */
     MESSAGE_MUTE,               /* value: a bit for each voice that is to be silent */
     MESSAGE_PAUSE,              /* on, or go on */
-    MESSAGE_FAST                /* on: the song as fast as it will go */
+    MESSAGE_FAST,               /* on: the song as fast as it will go */
+    MESSAGE_TAKE_UP             /* it goes on from another state of its own (sound/sound_state.h) */
 } SoundMessageKind;
 
 typedef struct SoundMessage {
@@ -53,8 +54,12 @@ extern _Atomic SoundAnswer sound_answer;
 /* ---- the game's side ---- */
 
 void SoundSend(SoundMessage message);   /* gives it its number and sends it */
+u16 SoundMessagesSent(void);            /* the number of the last one */
+SoundAnswer SoundAnswerNow(void);       /* as it is once all messages are carried out */
+void SoundExpect(SoundAnswer answer);   /* what the last message makes of it */
 void SoundPlaySong(u8 song, u8 volume, bool second_part, bool keep_before);
 void SoundSongStopped(void);            /* the song playing becomes the song before */
+void SoundPlayAnew(void);               /* the song playing starts anew, with nothing else heard and no pause */
 void SoundForgetSongs(void);            /* none is playing and none was, as at power on */
 
 #endif

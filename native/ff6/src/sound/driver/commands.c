@@ -3,6 +3,7 @@
  * settings that fade.
  */
 #include "sound/driver/driver.h"
+#include "sound/sound_state.h"
 
 /*
  * @routine SPC:0D6F StopSounds
@@ -217,9 +218,15 @@ void RunMessage(const SoundMessage *message)
         break;
     case MESSAGE_PAUSE:
         PauseSounds(message->on);
+        if (message->on) {
+            sound_state_hold(message->number);
+        }
         break;
     case MESSAGE_FAST:
         SetFastForward(message->on);
+        break;
+    case MESSAGE_TAKE_UP:
+        sound_state_take_up();
         break;
     }
 }

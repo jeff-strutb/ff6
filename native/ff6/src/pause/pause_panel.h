@@ -29,7 +29,11 @@ typedef enum PausePage {
 } PausePage;
 
 /* What the first page says in place of the players or its heading, until something else is done. */
-typedef enum PauseWord { SAYS_NOTHING, SAYS_NOT_HERE, SAYS_NO_QUICK_SAVE, SAYS_NOT_WRITTEN } PauseWord;
+typedef enum PauseWord {
+    SAYS_NOTHING, SAYS_NO_QUICK_SAVE,
+    SAYS_OTHER_VERSION,                 /* another build made the quick save, where only that one can go on */
+    SAYS_NOT_WRITTEN, SAYS_NOT_LOADED
+} PauseWord;
 
 /* What the screen shows. */
 typedef struct PauseShows {

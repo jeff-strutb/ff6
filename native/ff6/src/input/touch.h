@@ -5,12 +5,14 @@
  *
  *   on foot       a stick for the left thumb, and at the right a button for each thing that can be done just then;
  *                 beside somebody to speak to, or a shut chest, a prompt that says so and is a button too
- *   a dialogue    none: a touch anywhere is the A button, and an answer is chosen by touching it
+ *   a dialogue    an arrow under the right thumb while the text waits to be read, which goes on; so does a touch
+ *                 anywhere else, and an answer is chosen by touching it
  *   a scene       none, and a touch is the A button too
  *   a menu        what is on the picture is touched itself (menu/menu_touch.c); at the left Back and at the right what
  *                 else there is just then, as Done, or more and less of a number
  *   a battle      the same (btlgfx/battle_touch.c): a command, what a list has, and whoever is aimed at are touched
- *                 themselves; beside the windows are Run, Row, Def. and what else there is just then
+ *                 themselves; beside the windows are Run, Row, Def. and what else there is just then, and the arrow
+ *                 of a dialogue when a message waits
  *   a ride        the stick, and buttons for what the airship or the chocobo can do there
  *   left or right the half of the picture that is touched
  *
@@ -59,7 +61,7 @@ extern const char *const touch_spot_words[TOUCH_SPOTS];
 unsigned touch_word_letters(TouchSpot spot);
 
 /* Where they are now, and gives back how many pixels a dot of theirs has; 0: there is no room for any. A button that is
-   not there has no width. In a dialogue and a scene only the pause's is. */
+   not there has no width. In a scene only the pause's is. */
 int touch_spot_places(TouchPlace places[TOUCH_SPOTS], TouchStick *stick);
 bool touch_spot_held(TouchSpot spot);
 /* The last tap on a button of a battle, which looks itself what each does: another number for each. */

@@ -16,11 +16,21 @@ static u16 messages_sent;
 static SoundAnswer expected;            /* what the last message will make of the answer */
 
 /* The sound's own answer once it has carried out all that was asked, and until then what is to be expected. */
-static SoundAnswer answer_now(void)
+SoundAnswer SoundAnswerNow(void)
 {
     SoundAnswer answer = atomic_load(&sound_answer);
 
     return answer.taken == messages_sent ? answer : expected;
+}
+
+u16 SoundMessagesSent(void)
+{
+    return messages_sent;
+}
+
+void SoundExpect(SoundAnswer answer)
+{
+    expected = answer;
 }
 
 /* What a message changes of the answer. */
@@ -61,7 +71,7 @@ static void expect(SoundAnswer *answer, const SoundMessage *message)
 
 void SoundSend(SoundMessage message)
 {
-    expected = answer_now();
+    expected = SoundAnswerNow();
     expect(&expected, &message);
     messages_sent++;
     message.number = messages_sent;
@@ -182,17 +192,17 @@ void SoundSendDirect(u8 command, u8 operand_1, u8 operand_2, u8 operand_3)
 
 u8 SoundSongMark(void)
 {
-    return answer_now().mark;
+    return SoundAnswerNow().mark;
 }
 
 u8 SoundJumpArmed(void)
 {
-    return answer_now().jumps_armed;
+    return SoundAnswerNow().jumps_armed;
 }
 
 u8 SoundSongVoices(void)
 {
-    SoundAnswer answer = answer_now();
+    SoundAnswer answer = SoundAnswerNow();
 
     return answer.fading_out ? answer.fade_left : answer.voices;
 }

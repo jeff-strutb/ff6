@@ -14,7 +14,7 @@ typedef enum FingerOn { ON_NOTHING, ON_PAUSE, ON_STICK, ON_SPOT, ON_PICTURE } Fi
 typedef struct Finger {
     int32_t id;
     FingerOn on;
-    TouchSpot spot;                     /* ON_SPOT */
+    TouchSpot spot;                     /* ON_SPOT; and SPOT_NEXT ON_PICTURE */
     u16 holds;                          /* a bit for each Action */
 } Finger;
 
@@ -194,6 +194,8 @@ static void place_battle_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
     places[SPOT_STOP] = word_place(room, SPOT_STOP, right, bottom);
     places[SPOT_DONE] = word_place(room, SPOT_DONE, right, bottom);
     places[SPOT_ROW] = word_place(room, SPOT_ROW, right, bottom - step);
+    places[SPOT_NEXT] = (TouchPlace){ right - TOUCH_HAND * dot, bottom - TOUCH_HAND * dot, TOUCH_HAND * dot,
+                                      TOUCH_HAND * dot };
     places[SPOT_ESPER] = word_place(room, SPOT_ESPER, right, long_ones);
     places[SPOT_HANDS] = word_place(room, SPOT_HANDS, right, long_ones);
     places[SPOT_STRIKE] = word_place(room, SPOT_STRIKE, right, long_ones);
@@ -230,6 +232,7 @@ static void place_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
     places[SPOT_PARTY] = word_place(room, SPOT_PARTY, beside, bottom);
     places[SPOT_MAP] = word_place(room, SPOT_MAP, right, room->top + (EDGE + TOUCH_WORD_HIGH) * dot);
     places[SPOT_PAUSE] = (TouchPlace){ room->left + EDGE * dot, room->top + EDGE * dot, pause, pause };
+    places[SPOT_NEXT] = places[SPOT_HAND];
     places[SPOT_TALK] = prompt_place(room, SPOT_TALK);
     places[SPOT_OPEN] = prompt_place(room, SPOT_OPEN);
     place_ride_spots(room, places);
@@ -356,6 +359,7 @@ static const struct { Action action; u8 lasts; bool stops, as_long; } spot_works
     [SPOT_PARTY] = { ACTION_PARTY, MOMENT, true, false }, [SPOT_MAP] = { ACTION_MAP, MOMENT, false, false },
     [SPOT_TALK] = { ACTION_CONFIRM, SHORTLY, false, true }, [SPOT_OPEN] = { ACTION_CONFIRM, SHORTLY, false, true },
     [SPOT_PAUSE] = { ACTION_PAUSE, 0, false, false },
+    [SPOT_NEXT] = { ACTION_CANCEL, 0, false, true },            /* a menu's notice; for a dialogue see came_down */
     [SPOT_BACK] = { ACTION_CANCEL, 0, false, true }, [SPOT_ERASE] = { ACTION_CANCEL, 0, false, true },
     [SPOT_DONE] = { ACTION_MAP, 0, false, true }, [SPOT_TYPE] = { ACTIONS, 0, false, false },
     [SPOT_COSTS] = { ACTION_PARTY, 0, false, true },
@@ -418,7 +422,9 @@ bool touch_spot_held(TouchSpot spot)
         return true;
     }
     for (unsigned i = 0; i < finger_count; i++) {
-        if (fingers[i].on == ON_SPOT && fingers[i].spot == spot) {
+        bool shows_it = fingers[i].on == ON_SPOT || (fingers[i].on == ON_PICTURE && spot == SPOT_NEXT);
+
+        if (shows_it && fingers[i].spot == spot) {
             return true;
         }
     }
@@ -463,7 +469,8 @@ static void follow_game(void)
         passing = 0;
     } else if (now.may_pass && passing < PASSES) {
         passing++;
-        doing.spots &= ~(SPOT_BIT(SPOT_TALK) | SPOT_BIT(SPOT_OPEN));        /* what they were for is being done */
+        /* what they were for is being done */
+        doing.spots &= ~(SPOT_BIT(SPOT_TALK) | SPOT_BIT(SPOT_OPEN) | SPOT_BIT(SPOT_NEXT));
     } else {
         change_layout(now);
         passing = 0;
@@ -554,7 +561,8 @@ static Finger came_down(const Room *room, int32_t id, float x, float y)
             }
         }
     } else if (!has_stick()) {
-        finger.on = ON_PICTURE;
+        finger.on = ON_PICTURE;         /* SPOT_NEXT too: it says what a touch anywhere does */
+        finger.spot = spot;
         picture_tapped = true;
     } else if (spot != TOUCH_SPOTS) {
         finger.on = ON_SPOT;
@@ -699,6 +707,7 @@ void touch_let_go(void)
     stick.ways = 0;
     forget_asked();
     give_point_up();
+    tap.spot = TOUCH_SPOTS;             /* a battle that has not looked at it yet, or looks again, finds none */
 }
 
 u16 touch_held(void)

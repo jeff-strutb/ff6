@@ -4,6 +4,7 @@
 #include "input/pads.h"
 #include "sound/sound.h"
 #include "system/game.h"
+#include "system/state.h"
 
 enum { FADE_FRAMES = 15 };
 
@@ -75,6 +76,10 @@ static void CutsceneStopSound(void)
     SoundRequest(SOUND_STOP_ALL, 0, 0, 0);
 }
 
+/* Whose work of each frame rests while a scene plays. */
+static const FrameWork *callers_work;
+STATE_LINK(callers_work);
+
 /*
  * @routine F0:502F CutsceneSetUpMachine
  * WHAT IT DOES: A whole scene: puts the caller's work of each frame aside, prepares the scene, plays it, and leaves
@@ -83,12 +88,11 @@ static void CutsceneStopSound(void)
 static Flow run_scene(void (*set_up)(void), Flow (*play)(void), bool stops_sound)
 {
     enum { SET_UP, PLAYING };
-    struct { const FrameWork *callers; } *k;
-    FlowStep *step = FLOW_ENTER(k);
+    FlowStep *step = FLOW_ENTER_PLAIN();
 
     switch (step->at) {
     case SET_UP:
-        k->callers = system_frame_work(NULL);
+        callers_work = system_frame_work(NULL);
         set_up();
         step->at = PLAYING;
         // fall through
@@ -101,7 +105,7 @@ static Flow run_scene(void (*set_up)(void), Flow (*play)(void), bool stops_sound
         CutsceneStopSound();
     }
     picture_reset();
-    system_frame_work(k->callers);
+    system_frame_work(callers_work);
     return flow_done();
 }
 

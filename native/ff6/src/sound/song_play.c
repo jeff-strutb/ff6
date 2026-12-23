@@ -29,6 +29,19 @@ void SoundSongStopped(void)
     playing_song = SOUND_NO_SONG;
 }
 
+/* The song before stays what it was. */
+void SoundPlayAnew(void)
+{
+    u8 song = playing_song, before = song_before;
+
+    SoundSendDirect(SOUND_PAUSE, false, 0, 0);
+    SoundRequest(SOUND_STOP_ALL, 0, 0, 0);
+    if (song != SOUND_NO_SONG) {
+        SoundPlaySong(song, SOUND_FULL, false, false);
+    }
+    song_before = before;
+}
+
 /*
  * @routine C5:061F SoundKeepSongAside
  * WHAT IT DOES: Whether the song now playing is kept aside while a new one plays. A few songs always do that to the one

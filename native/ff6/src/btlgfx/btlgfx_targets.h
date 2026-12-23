@@ -123,6 +123,7 @@ typedef struct MessageText {
     u8 line_next;                       /* $E9C1: which of the four lines comes next */
     u8 lines_full;                      /* $E9C2: up to 2; from then on a new line slides the others up */
     bool waited;                        /* $E9F5: the text had a wait of its own */
+    bool waits;                         /* it is in one now, until A is pressed */
     u8 width;                           /* $7A: dots drawn so far in this line, at the end that of the text */
 } MessageText;
 extern MessageText message_text;

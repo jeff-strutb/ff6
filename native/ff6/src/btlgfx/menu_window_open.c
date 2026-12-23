@@ -2,9 +2,12 @@
    each end a step. Nothing moves while a window is still on its way to the screen. */
 #include "btlgfx/btlgfx_menus.h"
 #include "btlgfx/btlgfx_party.h"
+#include "system/state.h"
 
 WindowScroll window_scroll;
 WindowOutline window_outline;
+STATE_LINK(window_outline.from);
+STATE_LINK(window_outline.to);
 static LineScroll lines_kept[SCREEN_LINES];     /* $55D5: what the window covers, put aside while it moves */
 
 /*

@@ -36,4 +36,7 @@ typedef enum ArtWay { WAY_UP, WAY_DOWN, WAY_LEFT, WAY_RIGHT } ArtWay;
 void art_arrow(ArtScreen *screen, int x, int y, ArtWay way);
 void art_pause(ArtScreen *screen, int x, int y);        /* as large and as white: two upright bars */
 
+/* An arrow that points down, two letters wide and high: a text goes on. */
+void art_next(ArtScreen *screen, int x, int y);
+
 #endif

@@ -126,11 +126,13 @@ static Flow BattleGfxMessageWaitButton(void)
 {
     (void)FLOW_ENTER_PLAIN();
     message_text.waited = true;
+    message_text.waits = true;
     do {
         if (BattleGfxMessageSendPicture() == FLOW_WAITS) {
             return FLOW_WAITS;
         }
     } while ((buttons.repeating & BUTTON_A) == 0);
+    message_text.waits = false;
     return flow_done();
 }
 
@@ -388,21 +390,21 @@ static Flow BattleGfxMessageCode(u8 code, u8 operand)
 Flow BattleGfxMessageRun(const u8 *text)
 {
     enum { STARTING, WRITING, SHOWING };
-    struct { const u8 *at; } *k;
+    struct { u16 at; } *k;                      /* from the start of the text */
     FlowStep *step = FLOW_ENTER(k);
 
     switch (step->at) {
     case STARTING:
         message_text.waited = false;
+        message_text.waits = false;
         message_text.width = 0;
-        k->at = text;
         step->at = WRITING;
         // fall through
     case WRITING:
-        while (*k->at != 0) {
-            u8 letter = *k->at;
+        while (text[k->at] != 0) {
+            u8 letter = text[k->at];
             bool operand = letter < CODES && code_has_operand(letter);
-            Flow flow = letter < CODES ? BattleGfxMessageCode(letter, operand ? k->at[1] : 0) : print_letter(letter);
+            Flow flow = letter < CODES ? BattleGfxMessageCode(letter, operand ? text[k->at + 1] : 0) : print_letter(letter);
 
             if (flow == FLOW_WAITS) {
                 return FLOW_WAITS;

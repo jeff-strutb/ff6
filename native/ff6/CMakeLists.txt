@@ -45,22 +45,42 @@ set(game_icon icon/icon.png)
 if(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "iOS")
   set(game_icon icon/icon_phone.png)
 endif()
-nshvc_game(ff6 SOURCES ${game_sources} ${game_assets} ICON ${game_icon} TITLE "${game_title}")
-target_include_directories(ff6 PRIVATE src)
-target_compile_definitions(ff6 PRIVATE JP=${game_jp})
-target_compile_options(ff6 PRIVATE -std=gnu11 -Wall -Wextra)
-
-# Run-ahead (src/system/state.h): the variables of every file lie together, but for those of the files that hold nothing of
-# the game's state. Clang can lay them so for Apple's systems, Linux and Android; elsewhere the game never runs ahead.
+# The game's state (src/system/state.h): the variables of every file lie together with those of its group, but for those
+# of the files that hold nothing of the state. Clang can lay them so for Apple's systems, Linux and Android. GCC for
+# Windows cannot, but its linker takes the files' variables in the order of the files: so there the groups' files are
+# linked one group after the other, with a mark before and after each (src/system/state_mark.c.in). Run-ahead is not for
+# Windows.
+set(NOT_STATE "/src/(pause/.*|video/picture_draw|input/touch_draw|data/.*|sound/sound_state)[.]c$")
+set(STATE_1 "/src/(input/(controls|touch|typing)|system/(settings|quick_save)|video/view|video/picture_handles|sound/sound_request)[.]c$")
+set(STATE_2 "/src/(sound/driver/.*|sound/synth)[.]c$")
+set(state_sources_0 ${game_sources})
+list(FILTER state_sources_0 EXCLUDE REGEX "${NOT_STATE}")
+foreach(group 1 2)
+  set(state_sources_${group} ${game_sources})
+  list(FILTER state_sources_${group} INCLUDE REGEX "${STATE_${group}}")
+  list(FILTER state_sources_0 EXCLUDE REGEX "${STATE_${group}}")
+endforeach()
+set(ordered_sources ${game_sources})
 if(CMAKE_C_COMPILER_ID MATCHES "Clang" AND NOT WIN32)
-  target_compile_definitions(ff6 PRIVATE STATE_IS_KEPT=1)
-  set(NOT_STATE "/src/(sound/driver/.*|sound/synth|pause/.*|video/picture_draw|input/touch_draw|data/.*)[.]c$")
-  set(state_sources ${game_sources})
-  list(FILTER state_sources EXCLUDE REGEX "${NOT_STATE}")
-  set_source_files_properties(${state_sources} PROPERTIES
-    COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/src/system/state_section.h"
-    OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/system/state_section.h)
+  set(state_definitions STATE_RUNS_AHEAD=1 STATE_BY_ORDER=0)
+  foreach(group 0 1 2)
+    set_source_files_properties(${state_sources_${group}} PROPERTIES
+      COMPILE_OPTIONS "-DSTATE_GROUP=${group};-include;${CMAKE_CURRENT_SOURCE_DIR}/src/system/state_section.h"
+      OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/system/state_section.h)
+  endforeach()
+elseif(CMAKE_C_COMPILER_ID STREQUAL "GNU" AND WIN32)
+  set(state_definitions STATE_RUNS_AHEAD=0 STATE_BY_ORDER=1)
+  set(ordered_sources ${game_sources})
+  list(FILTER ordered_sources INCLUDE REGEX "${NOT_STATE}")
+  foreach(mark 0 1 2 3)
+    configure_file(src/system/state_mark.c.in ${CMAKE_CURRENT_BINARY_DIR}/state_mark_${mark}.c @ONLY)
+    list(APPEND ordered_sources ${CMAKE_CURRENT_BINARY_DIR}/state_mark_${mark}.c ${state_sources_${mark}})
+  endforeach()
 else()
-  message(STATUS "ff6: this compiler cannot keep the game's state together, so there is no run-ahead")
-  target_compile_definitions(ff6 PRIVATE STATE_IS_KEPT=0)
+  message(FATAL_ERROR "ff6: the game's state can be kept together by Clang, or for Windows by GCC (src/system/state.h)")
 endif()
+
+nshvc_game(ff6 SOURCES ${ordered_sources} ${game_assets} ICON ${game_icon} TITLE "${game_title}")
+target_include_directories(ff6 PRIVATE src)
+target_compile_definitions(ff6 PRIVATE JP=${game_jp} ${state_definitions})
+target_compile_options(ff6 PRIVATE -std=gnu11 -Wall -Wextra)

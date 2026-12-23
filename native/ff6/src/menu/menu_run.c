@@ -6,6 +6,7 @@
 #include "menu/menu_party.h"
 #include "menu/menu_shops.h"
 #include "sound/sound.h"
+#include "system/state.h"
 #include "system/system.h"
 
 /* What the rest of the game calls. */
@@ -199,6 +200,10 @@ static void begin_mode(void)
     }
 }
 
+/* Whose work of each frame rests while a menu is open. */
+static const FrameWork *callers_work;
+STATE_LINK(callers_work);
+
 /*
  * @routine C3:001B MenuOpen
  * WHAT IT DOES: Opens the menu that is asked for, runs it until it is left, and puts the screen out. When the main menu
@@ -209,13 +214,13 @@ Flow MenuOpen(void)
     enum { COMES_IN, OPENS, RUNS, RUNS_OTHER };
     enum { ANSWER_OTHER_MENU = 0x80 };  /* another menu is asked for; of loading: a game was loaded */
     static const FrameWork work = { .run = MenuVblankInterrupt, .frames_late = 0 };
-    struct { const FrameWork *before; u8 operand; } *k;
+    struct { u8 operand; } *k;
     FlowStep *step = FLOW_ENTER(k);
 
     for (;;) {
         switch (step->at) {
         case COMES_IN:
-            k->before = system_frame_work(&work);
+            callers_work = system_frame_work(&work);
             step->at = OPENS;
             // fall through
         case OPENS:
@@ -239,7 +244,7 @@ Flow MenuOpen(void)
             }
             if (menu_request.which != MENU_MODE_MAIN || !(menu_request.answer & ANSWER_OTHER_MENU)) {
                 MenuTouchOpen(false);
-                system_frame_work(k->before);
+                system_frame_work(callers_work);
                 return flow_done();
             }
             k->operand = menu_request.operand;

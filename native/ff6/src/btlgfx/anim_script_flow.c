@@ -316,14 +316,14 @@ static const ScriptCommand *command_in(const ScriptCommand *commands, size_t cou
     return number < count ? &commands[number] : &NOTHING;
 }
 
-/* The command whose first byte is `first`; anim_script is on the byte after it. */
-static const ScriptCommand *find_command(u8 first)
+/* The command whose first byte is `first`, by the byte after it when it is one of the further ones. */
+static const ScriptCommand *find_command(u8 first, u8 second)
 {
     switch (first) {
     case COMMAND_MORE:
-        return command_in(MORE_COMMANDS, COUNT(MORE_COMMANDS), *anim_script);
+        return command_in(MORE_COMMANDS, COUNT(MORE_COMMANDS), second);
     case COMMAND_BATTLE:
-        return command_in(BATTLE_COMMANDS, COUNT(BATTLE_COMMANDS), *anim_script);
+        return command_in(BATTLE_COMMANDS, COUNT(BATTLE_COMMANDS), second);
     default:
         return command_in(MAIN_COMMANDS, COUNT(MAIN_COMMANDS), first & 0x7F);
     }
@@ -339,23 +339,23 @@ static const ScriptCommand *find_command(u8 first)
 Flow BattleGfxAnimRunCommand(u8 command)
 {
     enum { START, WAITS };
-    struct { const ScriptCommand *command; } *k;
+    struct { u8 second; } *k;
     FlowStep *step = FLOW_ENTER(k);
 
     switch (step->at) {
     case START:
         anim_script++;
-        k->command = find_command(command);
-        if (k->command->run != NULL) {
-            k->command->run();
+        k->second = *anim_script;
+        if (find_command(command, k->second)->run != NULL) {
+            find_command(command, k->second)->run();
         }
-        if (k->command->waits == NULL) {
+        if (find_command(command, k->second)->waits == NULL) {
             break;
         }
         step->at = WAITS;
         // fall through
     case WAITS:
-        if (k->command->waits() == FLOW_WAITS) {
+        if (find_command(command, k->second)->waits() == FLOW_WAITS) {
             return FLOW_WAITS;
         }
     }

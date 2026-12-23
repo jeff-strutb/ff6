@@ -4,6 +4,7 @@
 #include "menu/ending_scenes.h"
 #include "menu/menu_core.h"
 #include "menu/menu_party.h"
+#include "system/state.h"
 #include "system/system.h"
 
 enum { FULL_BRIGHTNESS = 15 };
@@ -133,6 +134,10 @@ static void open_program(void)
     tiles_clear(&ending_name_letters, 0, ending_name_letters.count);
 }
 
+/* Whose work of each frame rests while a scene of the ending plays. */
+static const FrameWork *callers_work;
+STATE_LINK(callers_work);
+
 /*
  * @routine C3:C51C EndingSceneRun
  * @routine C3:C5A5 EndingLoop
@@ -143,12 +148,11 @@ Flow EndingSceneRun(void)
 {
     enum { START, STEP, SHOWN };
     static const FrameWork work = { .run = MenuVblankInterrupt, .frames_late = 0 };
-    struct { const FrameWork *callers; } *k;
-    FlowStep *step = FLOW_ENTER(k);
+    FlowStep *step = FLOW_ENTER_PLAIN();
 
     switch (step->at) {
     case START:
-        k->callers = system_frame_work(&work);
+        callers_work = system_frame_work(&work);
         open_program();
         ending_step = (EndingStep)menu_request.operand;
         step->at = STEP;
@@ -172,7 +176,7 @@ Flow EndingSceneRun(void)
         return flow_wait();
     }
     picture_reset();
-    system_frame_work(k->callers);
+    system_frame_work(callers_work);
     return flow_done();
 }
 

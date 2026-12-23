@@ -82,6 +82,13 @@ static void read_files(void)
     }
 }
 
+void saved_games_read_again(void)
+{
+    files_read = false;
+    any_written = false;
+    read_files();
+}
+
 static void write_file(const char *name, const void *data, u32 size)
 {
     if (nshvc_save_write(name, data, size) != 0) {

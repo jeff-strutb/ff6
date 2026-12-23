@@ -70,7 +70,7 @@ static bool MenuPaletteFadeTask(MenuTask *task)
     }
     if (task->own.fade.pause == 0) {
         task->own.fade.pause = task->own.fade.every;
-        MenuPaletteFadeStep(task->own.fade.colours, task->own.fade.goal, task->counter);
+        MenuPaletteFadeStep(task->fade_colours, task->fade_goal, task->counter);
         task->counter--;
         if (task->counter == 0) {
             return false;
@@ -88,8 +88,8 @@ void MenuPaletteFadeStart(u16 *colours, const u16 *goal, u8 every)
 {
     MenuTask *task = MenuTaskStart(TASKS_FRONT, MenuPaletteFadeTask);
 
-    task->own.fade.colours = colours;
-    task->own.fade.goal = goal;
+    task->fade_colours = colours;
+    task->fade_goal = goal;
     task->own.fade.every = every;
     task->own.fade.pause = 0;
 }

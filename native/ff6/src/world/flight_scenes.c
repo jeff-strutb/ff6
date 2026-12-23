@@ -1,15 +1,20 @@
 /* Three scenes of the world map's scripts in which something flies over the tilted ground. */
 #include <string.h>
 
+#include "system/state.h"
 #include "system/system.h"
 #include "world/world_flight.h"
 #include "world/world_ground.h"
 
+/* What rests while the screen is black. */
+static const FrameWork *resting_work;
+STATE_LINK(resting_work);
+
 /* The screen goes black, and the frame work rests for the frame in which it stays so. */
-static const FrameWork *screen_off(void)
+static void screen_off(void)
 {
     picture.off = true;
-    return system_frame_work(NULL);
+    resting_work = system_frame_work(NULL);
 }
 
 /* A view that fills the picture with ground, from high up. */
@@ -78,7 +83,6 @@ Flow WorldSceneShakenFlight(void)
     enum { SPEED = 0x380, SCALE_FIRST = 0x8000, SCALE_STEP = 0x42, SCALE_LEAST = 0x300 };
     enum { LIGHT = 256, LIGHT_STEP = LIGHT / 4 };
     struct {
-        const FrameWork *frame_work;
         u16 scale;
         u16 frame;
         u16 heading;                    /* that the shaking goes from */
@@ -88,7 +92,7 @@ Flow WorldSceneShakenFlight(void)
 
     switch (step->at) {
     case START:
-        k->frame_work = screen_off();
+        screen_off();
         picture.main = SHOW_1;
         picture.sub = SHOW_1;
         k->scale = SCALE_FIRST;
@@ -101,7 +105,7 @@ Flow WorldSceneShakenFlight(void)
         step->at = BLACK;
         return flow_wait();
     case BLACK:
-        system_frame_work(k->frame_work);
+        system_frame_work(resting_work);
         WorldGroundFromLine(0);
         step->at = FRAME;
         return flow_wait();
@@ -185,14 +189,13 @@ Flow WorldSceneFlightCrosses(void)
 {
     enum { START, BLACK, FLIES };
     enum { PALETTE = 16, DARKENS_AT = 0x60 * 256 };
-    struct { const FrameWork *frame_work; } *k;
-    FlowStep *step = FLOW_ENTER(k);
+    FlowStep *step = FLOW_ENTER_PLAIN();
 
     switch (step->at) {
     case START: {
         u16 *sprites = &picture.colours[WORLD_SPRITE_COLOURS];
 
-        k->frame_work = screen_off();
+        screen_off();
         WorldSpriteRowsHide();
         memcpy(&sprites[2 * PALETTE], &sprites[6 * PALETTE], PALETTE * sizeof *sprites);
         memcpy(&sprites[1 * PALETTE], &sprites[0], PALETTE * sizeof *sprites);
@@ -205,7 +208,7 @@ Flow WorldSceneFlightCrosses(void)
         return flow_wait();
     }
     case BLACK:
-        system_frame_work(k->frame_work);
+        system_frame_work(resting_work);
         step->at = FLIES;
         return flow_wait();
     }
@@ -227,12 +230,11 @@ Flow WorldSceneFarFlight(void)
 {
     enum { START, BLACK, FLIES };
     enum { GROUND_HEADING = 100, DARKENS_AT = 0x38 * 256 };
-    struct { const FrameWork *frame_work; } *k;
-    FlowStep *step = FLOW_ENTER(k);
+    FlowStep *step = FLOW_ENTER_PLAIN();
 
     switch (step->at) {
     case START:
-        k->frame_work = screen_off();
+        screen_off();
         WorldSpritesInit();
         WorldSpriteSizesFlight();
         WorldPicturesClear();
@@ -251,7 +253,7 @@ Flow WorldSceneFarFlight(void)
         step->at = BLACK;
         return flow_wait();
     case BLACK:
-        system_frame_work(k->frame_work);
+        system_frame_work(resting_work);
         step->at = FLIES;
         return flow_wait();
     }

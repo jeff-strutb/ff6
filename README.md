@@ -105,15 +105,17 @@ last is 21:9:
   game anywhere. There both players' controls can be changed, each named by what
   it does (on a phone or a tablet a controller's, while there is one), and the game switched between full screen and a window, taken back to
   the title or closed ([PLAN.md](docs/ff6/native/PLAN.md), section 8).
-- **A quick save.** The pause screen keeps one, made almost anywhere outside
-  battles and events. Before it is written over or loaded it is shown as the
+- **A quick save.** The pause screen keeps one, made anywhere, in a battle or in
+  the middle of a scene too, and loading it goes on from that very frame. After
+  a new build of the game only one made while the party walked free still loads.
+  Before it is written over or loaded it is shown as the
   game's own save menu shows a saved game, with the party, levels, HP and MP,
   time, steps and money.
 - **Touch controls.** On phones and tablets a stick moves the party, with a
   button for each thing that can be done just then: talk, menu, save, board the
   airship. Talk and Open show over a person who has something to say and over a
-  shut chest. A dialogue goes on with a touch, and an answer is chosen by touching
-  it. In the menus one touch does what is touched, a finger held down shows it
+  shut chest. A dialogue goes on with a touch or with the arrow that shows while
+  it waits, and an answer is chosen by touching it. In the menus one touch does what is touched, a finger held down shows it
   first, lists are dragged, members and items are dragged to change places, a
   swipe goes to the next member, and Back, Done and the like stand beside the
   menu. In a battle commands, lists and whoever is aimed at are touched
@@ -152,9 +154,16 @@ last is 21:9:
 - **The builder** has been run on macOS, where it made the Mac, iPhone and
   Android builds of both versions. Its Windows and Linux apps have been built
   but not run, and none of its phone builds has been installed.
-- **Run-ahead on Windows:** the compiler used for Windows cannot lay the game's
-  state together, so the game there answers buttons as late as the original.
-- **The quick save** has been built for both versions but not yet tried in play.
+- **Run-ahead on Windows:** there is none, so the game there answers buttons as
+  late as the original.
+- **The quick save** has been tried on macOS in the US version: made on the
+  title, in a dialogue of the opening and in the first battle, and loaded in a
+  new run, where the next ten seconds or so of pictures were the same. It has not
+  been tried in the Japanese version, in menus, on the world map or on other
+  systems.
+- **The arrow in dialogues** on a touch screen has been tried with a replayed
+  touch on a pretended phone's screen, in the opening; not on a phone, and not
+  for a battle's messages or a menu's notice.
 - **Enhancements:** no frame rate above 60.
 
 ### Final Fantasy VI Builder

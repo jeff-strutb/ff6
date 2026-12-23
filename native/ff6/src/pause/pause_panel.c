@@ -51,9 +51,10 @@ static const char text_press[] = VER("Press a key/button", "キーかボタン�
 static const char text_press_button[] = VER("Press a button", "ボタンをおしてください");
 static const char text_not_saved[] = VER("Lose unsaved data?", "セーブしていないデータがきえます");
 static const char *const words[] = {
-    [SAYS_NOT_HERE] = VER("Can't save here", "ここではセーブできません"),
     [SAYS_NO_QUICK_SAVE] = VER("No quick save yet", "クイックセーブがありません"),
-    [SAYS_NOT_WRITTEN] = VER("Could not save", "セーブできませんでした")
+    [SAYS_OTHER_VERSION] = VER("Wrong version", "べつのバージョンのセーブです"),
+    [SAYS_NOT_WRITTEN] = VER("Could not save", "セーブできませんでした"),
+    [SAYS_NOT_LOADED] = VER("Could not load", "ロードできませんでした")
 };
 static const char text_really[] = VER("Really?", "ほんとうに?");
 
@@ -340,10 +341,8 @@ static void draw_buttons(ArtScreen *screen, const PauseShows *shows)
         if (!panel_offers(PAGE_CONTROLS, (PauseItem)item)) {
             continue;
         }
-        if (item == ITEM_SAVE) {
-            draw_choice(screen, place.x, place.y, item_names[item], quick_save_allowed());
-        } else if (item == ITEM_LOAD) {
-            draw_choice(screen, place.x, place.y, item_names[item], quick_save_game() != NULL);
+        if (item == ITEM_LOAD) {
+            draw_choice(screen, place.x, place.y, item_names[item], quick_save_can_load());
         } else if (item == ITEM_WINDOW) {
             draw_choice(screen, place.x, place.y, item_names[item], settings_full_screen());
             draw_choice(screen, WINDOWED_X, place.y, text_windowed, !settings_full_screen());

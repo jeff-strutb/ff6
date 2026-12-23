@@ -364,3 +364,22 @@ void art_pause(ArtScreen *screen, int x, int y)
     }
     put_sign(screen, x, y, &tile);
 }
+
+void art_next(ArtScreen *screen, int x, int y)
+{
+    enum { SIDE = 2 * TILE, TOP = 4, BOTTOM = 11 };
+    Tile tiles[2][2] = { 0 };
+
+    for (int row = TOP; row <= BOTTOM; row++) {
+        for (int column = 0; column < SIDE; column++) {
+            int beside = column < TILE ? TILE - 1 - column : column - TILE;
+
+            if (beside <= BOTTOM - row) {
+                tiles[row / TILE][column / TILE].dots[row % TILE][column % TILE] = SIGN_LIT;
+            }
+        }
+    }
+    for (int part = 0; part < 4; part++) {
+        put_sign(screen, x + part % 2 * TILE, y + part / 2 * TILE, &tiles[part / 2][part % 2]);
+    }
+}

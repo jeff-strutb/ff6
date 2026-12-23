@@ -1,16 +1,23 @@
-/* quick_save.c: the quick save: its file, when it can be made, and bringing it back (quick_save.h). */
+/* quick_save.c: the quick save: its file, and bringing it back (quick_save.h). */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
+#include "data/data.h"
 #include "field/field_quick.h"
 #include "menu/menu.h"
 #include "nshvc/nshvc.h"
+#include "sound/sound_state.h"
+#include "system/print.h"
 #include "system/quick_save.h"
+#include "system/state.h"
 #include "system/system.h"
+#include "video/picture.h"
 #include "world/world_quick.h"
 
-/* FILE_VERSION goes up when anything in it changes. */
-enum { FILE_VERSION = 1 };
+/* What any build can read. FILE_VERSION goes up when anything in it changes. The first one had a place in every file, and
+   no state. */
+enum { FIRST_VERSION = 1, FILE_VERSION = 2 };
 typedef struct QuickSave {
     u32 version, size;                  /* FILE_VERSION, and that of this record */
     u32 check;                          /* of all the bytes behind it */
@@ -21,12 +28,23 @@ typedef struct QuickSave {
     WorldQuickPlace world;              /* on the world */
 } QuickSave;
 
+/* And behind it the state, which only the build that made it can: first its own bytes, then the sound's. */
+typedef struct StateHead {
+    u32 program, data;                  /* the prints of the build and of its data */
+    u32 state_bytes, sound_bytes;       /* no bytes of sound: it was not known */
+    u32 print;                          /* of all the bytes behind it */
+} StateHead;
+typedef struct FileHead { QuickSave quick; StateHead state; } FileHead;
+enum { STATE_AT = (sizeof(FileHead) + 15) / 16 * 16 };
+
 static const char quick_file[] = "quick.sav";
 
 QuickPlace quick_place;
-static QuickSave quick;
-static bool there;                      /* `quick` holds a good one */
-static bool wanted;                     /* it is to be loaded as the game starts */
+static FileHead head;                   /* of the file that is there */
+static bool there;                      /* and it is good */
+static bool same_build;                 /* it has a state, which this build can load */
+static bool wanted;                     /* its place is to be loaded as the game starts */
+static u32 program, game_data;          /* this run's prints */
 
 static u32 sum_of(const QuickSave *save)
 {
@@ -40,79 +58,168 @@ static u32 sum_of(const QuickSave *save)
     return sum;
 }
 
+/* The file of an earlier build may end with the record. */
+static void read_head(void)
+{
+    const QuickSave *quick = &head.quick;
+    int bytes;
+
+    memset(&head, 0, sizeof head);
+    bytes = nshvc_save_read(quick_file, &head, sizeof head);
+    there = bytes >= (int)sizeof *quick && quick->version >= FIRST_VERSION
+        && quick->version <= FILE_VERSION && quick->size == sizeof *quick
+        && quick->check == sum_of(quick);
+    same_build = there && bytes == (int)sizeof head && head.state.state_bytes != 0 && head.state.program == program
+        && head.state.data == game_data;
+}
+
 void quick_save_start(void)
 {
-    there = nshvc_save_read(quick_file, &quick, sizeof quick) == (int)sizeof quick && quick.version == FILE_VERSION
-        && quick.size == sizeof quick && quick.check == sum_of(&quick);
+    program = program_print();
+    game_data = data_print();
+    read_head();
 }
 
 const Game *quick_save_game(void)
 {
-    return there ? &quick.game : NULL;
+    return there ? &head.quick.game : NULL;
 }
 
-bool quick_save_allowed(void)
-{
-    switch (quick_place) {
-    case QUICK_ON_MAP:
-        return FieldQuickAllowed();
-    case QUICK_ON_WORLD:
-        return WorldQuickAllowed();
-    default:
-        return false;
-    }
-}
+/* ---- making it ---- */
 
-/* What is noted of the place goes into `game` as well, as before the main menu. The game itself goes on without it.
-   One that could not be written leaves the older one as it was. */
-bool quick_save_make(void)
+/* The record. What is noted of the place goes into `game` as well, as before the main menu. The game itself goes on
+   without it. */
+static void note_game(QuickSave *quick)
 {
-    static QuickSave before;
     Game now = game;
 
-    before = quick;
-    memset(&quick, 0, sizeof quick);
-    quick.version = FILE_VERSION;
-    quick.size = sizeof quick;
-    quick.place = quick_place;
-    quick.last_saved_place = last_saved_place;
-    if (quick_place == QUICK_ON_MAP) {
-        FieldQuickNote(&quick.field);
-    } else {
-        WorldQuickNote(&quick.world);
+    quick->version = FILE_VERSION;
+    quick->size = sizeof *quick;
+    quick->last_saved_place = last_saved_place;
+    if (quick_place == QUICK_ON_MAP && FieldQuickAllowed()) {
+        quick->place = QUICK_ON_MAP;
+        FieldQuickNote(&quick->field);
+    } else if (quick_place == QUICK_ON_WORLD && WorldQuickAllowed()) {
+        quick->place = QUICK_ON_WORLD;
+        WorldQuickNote(&quick->world);
     }
-    quick.game = game;
+    quick->game = game;
     game = now;
-    quick.check = sum_of(&quick);
-    if (nshvc_save_write(quick_file, &quick, sizeof quick) != 0) {
+    quick->check = sum_of(quick);
+}
+
+/* All of a new file; gives back how many bytes it has, 0 if it cannot be made. */
+static size_t make_file(u8 *file)
+{
+    FileHead made;
+    size_t state = state_copy_size(), sound = sound_state_size();
+    u8 *at = file + STATE_AT;
+
+    memset(&made, 0, sizeof made);
+    if (!state_copy(at)) {
+        return 0;
+    }
+    if (!sound_state_copy(at + state)) {
+        fprintf(stderr, "quick save: made without the sound\n");
+        sound = 0;
+    }
+    note_game(&made.quick);
+    made.state = (StateHead){
+        .program = program, .data = game_data, .state_bytes = (u32)state, .sound_bytes = (u32)sound,
+        .print = print_of(at, state + sound)
+    };
+    memcpy(file, &made, sizeof made);
+    return STATE_AT + state + sound;
+}
+
+/* What stands in the file afterwards is looked at, as that is what will be loaded. One that could not be written leaves
+   the older one as it was. */
+bool quick_save_make(void)
+{
+    u8 *file = calloc(1, STATE_AT + state_copy_size() + sound_state_size());
+    size_t bytes = file != NULL ? make_file(file) : 0;
+    bool written = bytes != 0 && nshvc_save_write(quick_file, file, (u32)bytes) == 0;
+
+    if (written) {
+        read_head();
+        written = there && memcmp(&head, file, sizeof head) == 0;
+    }
+    if (!written) {
         fprintf(stderr, "quick save: %s could not be written\n", quick_file);
-        quick = before;
+    }
+    free(file);
+    return written;
+}
+
+/* ---- loading it ---- */
+
+bool quick_save_can_load(void)
+{
+    return there && (same_build || head.quick.place != QUICK_NOWHERE);
+}
+
+/* The state in the place of the one there is. The saved games are not of it: they stay as they are now. */
+static bool take_state(u8 *state, u8 *sound)
+{
+    if (sound != NULL && !sound_state_unpack(sound)) {
         return false;
     }
-    there = true;
+    if (!state_take(state, head.state.state_bytes)) {
+        return false;
+    }
+    picture_came_back();
+    saved_games_read_again();
+    sound_state_take(sound);
     return true;
 }
 
-void quick_save_load(void)
+static bool load_state(void)
 {
-    wanted = there;
+    size_t state = head.state.state_bytes, sound = head.state.sound_bytes, bytes = STATE_AT + state + sound;
+    u8 *file;
+    bool taken;
+
+    if (sound != 0 && sound != sound_state_size()) {
+        return false;
+    }
+    file = malloc(bytes);
+    taken = file != NULL && nshvc_save_read(quick_file, file, (u32)bytes) == (int)bytes
+        && memcmp(file, &head, sizeof head) == 0 && print_of(file + STATE_AT, state + sound) == head.state.print
+        && take_state(file + STATE_AT, sound != 0 ? file + STATE_AT + state : NULL);
+    free(file);
+    return taken;
+}
+
+/* When the state is not good after all, the place still is. */
+bool quick_save_load(void)
+{
+    if (same_build && load_state()) {
+        return true;
+    }
+    if (!there || head.quick.place == QUICK_NOWHERE) {
+        return false;
+    }
+    wanted = true;
     system_restart();
+    return true;
 }
 
 bool quick_save_return(void)
 {
+    const QuickSave *quick = &head.quick;
+
     if (!wanted) {
         return false;
     }
     wanted = false;
-    game = quick.game;
-    last_saved_place = quick.last_saved_place;
+    game = quick->game;
+    last_saved_place = quick->last_saved_place;
     menu_game_came_back();
-    if (quick.place == QUICK_ON_MAP) {
-        FieldQuickReturn(&quick.field);
+    if (quick->place == QUICK_ON_MAP) {
+        FieldQuickReturn(&quick->field);
     } else {
         FieldQuickReturnToWorld();
-        WorldQuickReturn(&quick.world);
+        WorldQuickReturn(&quick->world);
     }
     return true;
 }

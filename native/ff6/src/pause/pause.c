@@ -179,9 +179,7 @@ static void make_quick_save(void)
 /* Over an older one only when that has been shown and asked about. */
 static void ask_to_save(void)
 {
-    if (!quick_save_allowed()) {
-        shows.says = SAYS_NOT_HERE;
-    } else if (quick_save_game() != NULL) {
+    if (quick_save_game() != NULL) {
         go_to(PAGE_SAVE, ITEM_YES);
     } else {
         make_quick_save();
@@ -190,10 +188,10 @@ static void ask_to_save(void)
 
 static void ask_to_load(void)
 {
-    if (quick_save_game() != NULL) {
+    if (quick_save_can_load()) {
         go_to(PAGE_LOAD, ITEM_YES);
     } else {
-        shows.says = SAYS_NO_QUICK_SAVE;
+        shows.says = quick_save_game() == NULL ? SAYS_NO_QUICK_SAVE : SAYS_OTHER_VERSION;
     }
 }
 
@@ -203,13 +201,16 @@ static void leave_page(void)
     go_to(PAGE_CONTROLS, shows.page == PAGE_SAVE ? ITEM_SAVE : shows.page == PAGE_LOAD ? ITEM_LOAD : ITEM_RESUME);
 }
 
+/* It is loaded while the sound still stands, which then goes on with the one that was loaded. */
 static void answer_yes(void)
 {
     if (shows.page == PAGE_SAVE) {
         make_quick_save();
-    } else {
+    } else if (quick_save_load()) {
         close_screen();
-        quick_save_load();
+    } else {
+        go_to(PAGE_CONTROLS, ITEM_LOAD);
+        shows.says = SAYS_NOT_LOADED;
     }
 }
 

@@ -8,10 +8,12 @@
 #include "field/field_map.h"
 #include "input/pads.h"
 #include "input/touch.h"
+#include "system/state.h"
 
 DialogWindow dialog_window_state;
 DialogState dialog_state;
 const u8 *dialog_script;
+STATE_LINK(dialog_script);
 DialogKeyWait dialog_key_wait;
 u8 dialog_clear_step;
 u16 dialog_pause;

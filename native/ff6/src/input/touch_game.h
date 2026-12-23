@@ -31,6 +31,8 @@ typedef enum TouchSpot {
     SPOT_PAUSE,
     SPOT_TALK,                          /* the two prompts: beside a person, or a chest that is shut */
     SPOT_OPEN,
+    SPOT_NEXT,                          /* a text waits to be read: on to the next one. An arrow; a dialogue, a battle's
+                                           message and a menu's notice have it */
     SPOT_BACK,                          /* from here on the menus' */
     SPOT_DONE,
     SPOT_ERASE,

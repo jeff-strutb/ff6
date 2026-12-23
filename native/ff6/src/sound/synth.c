@@ -12,6 +12,8 @@
 #include <math.h>
 #include <string.h>
 
+#include "system/state.h"
+
 typedef enum Stage { SILENT, RISING, FALLING, SUSTAINED, LET_GO } Stage;
 
 typedef struct SynthVoice {
@@ -30,6 +32,7 @@ enum { SMOOTHING = 256, SMOOTHED = 4, ECHO_LONGEST = 15 * 512, ECHO_TAPPED = 8 }
 #define LET_GO_STEP (1.0f / 256.0f)
 
 static SynthVoice voices[SYNTH_VOICES];
+STATE_LINKS(voices, sample.values);
 static float main_volume;
 
 /* Of the values before, at, and two after a place in a sample, by how far on it is. */

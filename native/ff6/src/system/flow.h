@@ -35,7 +35,8 @@
  *
  * The rules:
  *  - Whatever must live across a wait is in the record `k`, never in a local.
- *    The record is all zeros when the routine is entered anew.
+ *    The record is all zeros when the routine is entered anew. It holds no
+ *    pointers, which would lead nowhere from a quick save (system/state.h).
  *  - The step that calls a routine that waits begins with that call: all of the
  *    step before the call would run again each frame. Set step->at first.
  *  - The arguments of a call that waits are the same on every frame of it, or

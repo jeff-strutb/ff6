@@ -183,6 +183,7 @@ static inline int picture_last_line(void) { return SCREEN_LINES - 1 + (picture.t
 
 void picture_reset(void);               /* everything as at power on: off, no layers, no lines */
 void picture_send(void);                /* at the end of an update: what has changed of the shown tiles and maps */
+void picture_came_back(void);           /* after a quick save took the place of the state: all is sent anew */
 void picture_draw(void);                /* once a picture, by the loop; changes nothing of it */
 
 /* ---- what changes from line to line ----

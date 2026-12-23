@@ -2,6 +2,7 @@
 #include "btlgfx/btlgfx_acts.h"
 #include "btlgfx/btlgfx_anim_player.h"
 #include "btlgfx/btlgfx_windows.h"
+#include "system/state.h"
 
 AnimationRecord animation;
 WeaponAnimation weapon_animation;
@@ -10,6 +11,8 @@ FrameSize weapon_frame_size, burst_frame_size;
 u8 animation_tiles_kept;
 u8 layer_1_animation_colours;
 LayerPicture layer_1_picture, layer_3_picture;
+STATE_LINK(layer_1_picture.map);
+STATE_LINK(layer_3_picture.map);
 bool drawing_order_held;
 
 /* What this part keeps, as at a battle's start. */

@@ -7,6 +7,7 @@
 #include "nshvc/nshvc.h"
 #include "pause/pause.h"
 #include "sound/sound.h"
+#include "sound/sound_state.h"
 #include "system/flow.h"
 #include "system/quick_save.h"
 #include "system/settings.h"
@@ -16,6 +17,7 @@
 #include "video/view.h"
 
 static const FrameWork *frame_work;
+STATE_LINK(frame_work);
 static bool restart;
 
 const FrameWork *system_frame_work(const FrameWork *work)
@@ -41,6 +43,7 @@ static void init(void)
     state_start();
     settings_start();
     data_load();
+    sound_state_start();
     quick_save_start();
     picture_reset();
 }
@@ -70,7 +73,7 @@ static void update(const nshvc_input *input)
         pads_read();
         view_follow_window();
         run_frame();
-        nshvc_ahead_set(STATE_IS_KEPT && frame_work != NULL ? frame_work->frames_late : 0);
+        nshvc_ahead_set(STATE_RUNS_AHEAD && frame_work != NULL ? frame_work->frames_late : 0);
     }
     state_update_ends();
 }
@@ -103,7 +106,7 @@ int main(int argc, char **argv)
         .init = init,
         .update = update,
         .draw = draw,
-        .run_ahead = STATE_IS_KEPT ? FRAMES_LATE_MOST : 0,
+        .run_ahead = STATE_RUNS_AHEAD ? FRAMES_LATE_MOST : 0,
         .ahead = run_ahead,
         .music = { .hz = SOUND_TICK_HZ, .tick = sound_tick, .queue_bytes = SOUND_QUEUE_BYTES,
                    .mix = sound_mix }

@@ -59,8 +59,8 @@ static bool CutsceneFadeTask(SceneTask *task)
     if (task->wait == 0) {
         task->wait = task->own.fade.wait_each;
         for (unsigned i = 0; i < SCENE_COLOURS; i++) {
-            task->own.fade.colours[i] =
-                CutsceneFadeColour(task->own.fade.colours[i], task->own.fade.goal[i], task->own.fade.steps_left);
+            task->fade_colours[i] =
+                CutsceneFadeColour(task->fade_colours[i], task->fade_goal[i], task->own.fade.steps_left);
         }
         task->own.fade.steps_left--;
         if (task->own.fade.steps_left == 0) {
@@ -80,6 +80,6 @@ void CutsceneFadeStart(u8 wait_each, u8 row, CutscenePalette goal)
     SceneTask *task = CutsceneTaskStart(GROUP_FRONT, CutsceneFadeTask);
 
     task->own.fade.wait_each = wait_each;
-    task->own.fade.colours = &picture.colours[row * SCENE_COLOURS];
-    task->own.fade.goal = cutscene_palettes[goal];
+    task->fade_colours = &picture.colours[row * SCENE_COLOURS];
+    task->fade_goal = cutscene_palettes[goal];
 }

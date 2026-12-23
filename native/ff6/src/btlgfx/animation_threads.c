@@ -1,9 +1,14 @@
 /* animation_threads.c: starting the slots an attack's animation is played in. */
 #include "btlgfx/btlgfx_acts.h"
 #include "btlgfx/btlgfx_anim_player.h"
+#include "system/state.h"
 
 AnimSlot anim_slots[ANIM_SLOTS];
 AnimSlot *anim_slot;
+STATE_LINKS(anim_slots, loop_script);
+STATE_LINKS(anim_slots, script);
+STATE_LINKS(anim_slots, shown.return_script);
+STATE_LINK(anim_slot);
 u8 targets_loop_rounds;
 u8 animation_target;
 

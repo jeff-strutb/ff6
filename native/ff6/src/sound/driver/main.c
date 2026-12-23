@@ -11,8 +11,6 @@ enum { FADE_STEPS = 7, EFFECT_TEMPO = 0x78, FADE_START = 0xFF };
 enum { ECHO_FRAMES = 5 * 512 };         /* 80 ms, for every song */
 #define MAIN_VOLUME (63.0f / 128.0f)
 
-_Atomic SoundAnswer sound_answer;
-
 Song song;
 Track effect_tracks[EFFECT_TRACKS];
 Voice voices[SYNTH_VOICES];

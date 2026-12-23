@@ -38,6 +38,7 @@ static const MenuBox boxes[DRAWN] = {
     [DRAWN_SPOTS + SPOT_MAP] = WORD(22, SECOND_ROW, 3),
     [DRAWN_SPOTS + SPOT_TALK] = { 9, THIRD_ROW, VER(4, 3), PROMPT_ROWS },
     [DRAWN_SPOTS + SPOT_OPEN] = { 15, THIRD_ROW, VER(4, 3), PROMPT_ROWS },
+    [DRAWN_SPOTS + SPOT_NEXT] = { 22, THIRD_ROW, HAND_TILES - 2, HAND_TILES - 2 },
 
     [DRAWN_SPOTS + SPOT_BACK] = WORD(0, 8, VER(4, 3)),
     [DRAWN_SPOTS + SPOT_DONE] = WORD(6, 8, VER(4, 3)),
@@ -131,6 +132,8 @@ static void draw_spots(ArtScreen *screen, unsigned first, unsigned end)
             art_hand(screen, x + 2 * LETTER_DOTS, y + 1);
         } else if (spot == SPOT_PAUSE) {
             art_pause(screen, x, y);
+        } else if (spot == SPOT_NEXT) {
+            art_next(screen, x, y);
         } else {                        /* on the last row: the marks of the kana stand over it */
             art_text(screen, x, y + (box->height - 1) * LETTER_DOTS, touch_spot_words[spot], LETTERS_WHITE);
         }

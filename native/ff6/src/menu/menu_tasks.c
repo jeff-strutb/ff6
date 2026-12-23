@@ -3,10 +3,17 @@
 
 #include "data/data.h"
 #include "menu/menu_core.h"
+#include "system/state.h"
 
 enum { TASKS = 64, GROUP_PLACES = 8 };
 static MenuTask tasks[TASKS];
 static MenuTask *running;               /* NULL while a step runs */
+STATE_LINKS(tasks, run);
+STATE_LINKS(tasks, pictures);
+STATE_LINKS(tasks, started_by);
+STATE_LINKS(tasks, fade_colours);
+STATE_LINKS(tasks, fade_goal);
+STATE_LINK(running);
 
 void menu_pictures_bind(MenuPictures *pictures, const char *name, u32 lists)
 {

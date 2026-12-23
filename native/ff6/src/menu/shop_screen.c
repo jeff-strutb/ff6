@@ -2,8 +2,10 @@
 #include "menu/menu_items.h"
 #include "menu/menu_party.h"
 #include "menu/menu_shops.h"
+#include "system/state.h"
 
 Shop shop;
+STATE_LINK(shop.record);
 
 /* The windows of the first page and the bag, of the goods at the right, and of the number asked for below. */
 static const MenuBox windows[] = {

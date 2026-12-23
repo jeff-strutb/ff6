@@ -1,0 +1,5 @@
+/* Where the variables of one group of the game's state end and the next one's begin (state.c, CMakeLists.txt). */
+#include "system/types.h"
+
+_Alignas(16) u8 state_mark_@mark@_zeros[16];
+_Alignas(16) u8 state_mark_@mark@_values[16] = { 1 };

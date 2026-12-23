@@ -4,20 +4,36 @@
 
 #include "system/state.h"
 #include "video/picture.h"
+#include "video/picture_handles.h"
 #include "video/picture_lines.h"
 
 Picture picture;
+STATE_LINKS(picture.layer, tiles);
+STATE_LINKS(picture.layer, map);
+STATE_LINKS(picture.layer, side_scroll_y);
+STATE_LINK(picture.mode7.tiles);
+STATE_LINK(picture.mode7.map);
+STATE_LINK(picture.sprite_tiles);
+STATE_LINK(picture.side_sprites);
 
 /* ---- tiles ---- */
+
+/* All that have been made, here and with the maps below. */
+static TileSet *sets_made[SETS_MOST];
+static TileMap *maps_made[MAPS_MOST];
+static u8 set_count, map_count;
+STATE_LINK(sets_made);
+STATE_LINK(maps_made);
 
 static void tiles_make(TileSet *set)
 {
     if (set->tiles == NULL) {
-        if (set->count > TILE_ROWS * TILES_SENT) {
+        if (set->count > TILE_ROWS * TILES_SENT || set_count == SETS_MOST) {
             abort();
         }
-        set->tiles = state_room(set->count * sizeof *set->tiles);
-        set->handle = nshvc_tiles_create(set->colours == 4 ? 2 : set->colours == 16 ? 4 : 8, set->count, 1);
+        state_room(&set->tiles, set->count * sizeof *set->tiles);
+        set->handle = picture_tiles_handle(set);
+        sets_made[set_count++] = set;
     }
 }
 
@@ -79,8 +95,12 @@ static void tiles_send(TileSet *set)
 static void map_make(TileMap *map)
 {
     if (map->cells == NULL) {
-        map->cells = state_room((size_t)map->width * map->height * sizeof *map->cells);
-        map->handle = nshvc_map_create(map->width, map->height);
+        if (map_count == MAPS_MOST) {
+            abort();
+        }
+        state_room(&map->cells, (size_t)map->width * map->height * sizeof *map->cells);
+        map->handle = picture_map_handle(map);
+        maps_made[map_count++] = map;
     }
 }
 
@@ -218,7 +238,7 @@ s32 line_present_value(nshvc_line_field field)
 static void lines_make(s32 **values)
 {
     if (*values == NULL) {
-        *values = state_room(LINES_KEPT * sizeof(s32));
+        state_room(values, LINES_KEPT * sizeof(s32));
     }
 }
 
@@ -350,5 +370,20 @@ void picture_send(void)
     }
     if (picture.sprite_tiles != NULL) {
         tiles_send(picture.sprite_tiles);
+    }
+}
+
+/* ---- a quick save ---- */
+
+/* The handles in it are another run's. */
+void picture_came_back(void)
+{
+    for (unsigned i = 0; i < set_count; i++) {
+        sets_made[i]->handle = picture_tiles_handle(sets_made[i]);
+        tiles_changed(sets_made[i], 0, sets_made[i]->count);
+    }
+    for (unsigned i = 0; i < map_count; i++) {
+        maps_made[i]->handle = picture_map_handle(maps_made[i]);
+        map_changed(maps_made[i], 0, maps_made[i]->height);
     }
 }

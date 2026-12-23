@@ -39,7 +39,12 @@ TouchGame FieldTouchGame(void)
     TouchGame now = { .layout = TOUCH_WALK, .spots = SPOT_BIT(SPOT_HAND), .party = game.party };
 
     if (event_running() && dialog_state != DIALOG_NONE) {
-        return (TouchGame){ .layout = TOUCH_TALK, .choice = choice_count >= 2 };
+        bool choice = choice_count >= 2;
+
+        return (TouchGame){
+            .layout = TOUCH_TALK, .choice = choice,
+            .spots = !choice && dialog_key_wait != DIALOG_KEY_NONE ? SPOT_BIT(SPOT_NEXT) : 0
+        };
     }
     /* Many tiles run a script for a moment whenever somebody stands on them. */
     if (event_running() || leader_object()->movement.mover != MOVED_BY_PLAYER) {

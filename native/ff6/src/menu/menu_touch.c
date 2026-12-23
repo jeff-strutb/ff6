@@ -41,7 +41,7 @@ typedef struct StepTouch {
 
 enum {
     BACK = 1 << SPOT_BACK, DONE = 1 << SPOT_DONE, ERASE = 1 << SPOT_ERASE,
-    ALL = 1 << SPOT_ALL, ONE = 1 << SPOT_ONE, COSTS = 1 << SPOT_COSTS,
+    NEXT = 1 << SPOT_NEXT, ALL = 1 << SPOT_ALL, ONE = 1 << SPOT_ONE, COSTS = 1 << SPOT_COSTS,
     AMOUNT = BACK | DONE | 1 << SPOT_LESS | 1 << SPOT_MORE | 1 << SPOT_LESS_TEN | 1 << SPOT_MORE_TEN
 };
 enum { MEMBERS_END = 176, SKILLS_END = 80, ORDER_END = 128 };           /* columns */
@@ -89,7 +89,7 @@ static const StepTouch step_touches[STEP_COUNT] = {
     [STEP_RELIC_SLOT] = { .here = true, .spots = BACK },
     [STEP_RELIC_REMOVE_SLOT] = { .here = true, .spots = BACK },
     [STEP_RELIC_ITEM] = { .here = true, .spots = BACK },
-    [STEP_RELIC_NOTICE] = { .here = true, .anywhere = BUTTON_B },
+    [STEP_RELIC_NOTICE] = { .here = true, .anywhere = BUTTON_B, .spots = NEXT },
 
     [STEP_SETTINGS] = { .here = true, .looks_first = true, .has_pages = true, .above = 3, .high = 32,
                         .values = SETTINGS_VALUES, .spots = BACK },

@@ -58,14 +58,18 @@ It is never more than the program is late, so that the picture does not guess at
 its sound and its saves are the same with it and without.
 
 For this the engine keeps the whole state of the game (`system/state.h`). Every variable is in it by itself, by the file it is
-declared in; `NOT_STATE` in `CMakeLists.txt` names the files whose variables are not: the sound program, the pause screen, the
-drawing of the picture, the data. So:
+declared in; `NOT_STATE` in `CMakeLists.txt` names the files whose variables are not: the pause screen, the drawing of the picture,
+the data. Two groups lie apart: what belongs to this run of the program (keys, fingers, settings, the window), and the sound
+program. The quick save (section 8) is the first group and the sound program's, in a file. So:
 
 - memory that an update makes comes from `state_room`, never from `malloc`, and is not given back;
+- a pointer in the state has a `STATE_LINK` line under its variable, and no record of `flow.h` and no union holds one
+  (`tools/check_state.py` finds those that are forgotten);
 - `draw` changes nothing of the game or of its tiles and maps, which are sent at the end of the update (`picture_send`);
 - an update goes by nothing but the state and the pads (what the sound program answers is the one exception, as it was).
 
-It needs Clang, for Apple's systems, Linux or Android. Built otherwise the game is the same without run-ahead.
+Clang lays the groups together for Apple's systems, Linux and Android. For Windows it is GCC, which cannot; there the build links the
+files group by group with a mark between, which is enough for the quick save, and the game never runs ahead.
 
 ## 3. The picture
 
@@ -186,19 +190,22 @@ Windowed, Quit to Title (not on the title) and Quit Game. The two that quit ask 
 controller's d-pad, stick, bottom and right buttons always work, whatever the controls are; so does the mouse. A key belongs
 to one action of one player: given to another, the two change places. The battle's own pause on Start is gone.
 
-There is one quick save (`src/system/quick_save.c`), kept in `quick.sav` beside the saved games. It is a record of the saved game
-and of the place, not a copy of the program's memory, so a newer build still loads it as long as the record is the same
-(`FILE_VERSION` goes up when it is not, and an older one then counts as none).
+There is one quick save (`src/system/quick_save.c`), kept in `quick.sav` beside the saved games. It is made and loaded anywhere: in a
+battle, a menu, a dialogue, the middle of a scene, on the title. The game goes on from the very frame, and the song from the
+middle of its bar.
 
-- **Where it can be made:** on a map wherever the main menu may be opened, also between two tiles, and on the world map on foot, on
-  a chocobo or in the airship. Not in a battle, a menu or an event, nor where an event has forbidden the menu; the line is grey
-  there. It can be loaded from anywhere, the title included.
+- **What is in it:** the game's whole state (section 2), and the sound program's, which puts a copy of itself aside as the pause
+  begins (`src/sound/sound_state.c`). Pointers are written as places in the program, in the data or in `state_room`'s memory.
+- **What is not:** the player's settings and controls, and the three saved games, which stay as they are now. A defeat goes back to the
+  last saved game, not to the quick save.
+- **After a new build** of the game that state is of no use, and the file knows it (`print.c`). So it also has a record of the saved
+  game and of the place, as long as the party stood free on a map or on the world map (`FieldQuickAllowed`, `WorldQuickAllowed`).
+  Another build loads that: the map opens again as after the menu, with its people, doors and lamp as they were, and random
+  numbers start anew. One that was made in a battle, a menu or a scene it cannot load, and the pause screen says so. Files from before
+  there was a state load by their record too.
 - **What is asked:** saving over an older one, and loading, show it first as the menu shows a saved game that it asks about
   (`pause_saved.c`): portraits, names, levels, HP and MP, what ails them, time, steps and money, in that game's own window design
   and colours, with the menu's question and Yes and No. The first save asks nothing. A new one is shown the same way when it is made.
-- **What comes back:** a map opens again as after the menu, with its people, doors and lamp as they were. A leader between two
-  tiles has come to the next one; on the world map he stands on the one he left. Random numbers start anew, as with any saved game.
-  A defeat goes back to the last real saved game, not to the quick save.
 
 On a touch screen player 1 has controls over the picture (`src/input/touch.c`, `touch_draw.c`), and which there are goes by what the
 game is doing. The field, the world map, the menus and the battles say so themselves, each update (`field_touch.c`,
@@ -209,10 +216,10 @@ anywhere.
 | --- | --- |
 | On a map | A stick at the lower left. At the lower right the hand (talk, look, open), Menu where it may be opened, Save on a save point, Party where there is more than one |
 | The world map on foot | The stick, Menu, Board on the airship's square. A touch on the small map puts it away, and Map brings it back |
-| A dialogue | None. A touch anywhere goes on; an answer is chosen by touching it |
+| A dialogue | At the lower right an arrow while the text waits to be read, which goes on, as a touch anywhere else does. An answer is chosen by touching it |
 | An event or a scene | None. A touch anywhere is the A button |
-| A menu | What is on it is touched itself. Beside it, or below it when the screen is held upright, Back at the left, and at the right what else there is just then: Done, All or One, MP, or more and less of a number |
-| A battle | Commands, lists, members and whoever is aimed at are touched themselves. Beside the windows, or below them when the screen is held upright, Run (held) where one may run, Row and Def., and what else there is just then: Back, All or One, Esper, Hands, Strike, Stop |
+| A menu | What is on it is touched itself. Beside it, or below it when the screen is held upright, Back at the left, and at the right what else there is just then: Done, All or One, MP, or more and less of a number; a notice has the arrow of a dialogue |
+| A battle | Commands, lists, members and whoever is aimed at are touched themselves. Beside the windows, or below them when the screen is held upright, Run (held) where one may run, Row and Def., and what else there is just then: Back, All or One, Esper, Hands, Strike, Stop, and the arrow of a dialogue while a message waits |
 | The airship | The stick, Fly and Slide (held), Deck, and Land where the ground allows it |
 | A chocobo | The stick, Ride (held; the stick's upper side does it too) and Get Off |
 | A ride that asks for left or right | The half of the screen that is touched |

@@ -1,5 +1,6 @@
 /* cutscene_tasks.c: the cutscenes' tasks: small routines that each run once a frame, up to 128 at a time. */
 #include "cutscene/scenes.h"
+#include "system/state.h"
 
 u8 cutscene_task_count;
 bool cutscene_waves_over;
@@ -7,6 +8,14 @@ bool cutscene_pictures_over;
 
 static SceneTask tasks[SCENE_TASKS];
 static SceneTask spare;                 /* never runs: for who starts a task when all places are taken */
+STATE_LINKS(tasks, run);
+STATE_LINKS(tasks, play.list);
+STATE_LINKS(tasks, fade_colours);
+STATE_LINKS(tasks, fade_goal);
+STATE_LINK(spare.run);
+STATE_LINK(spare.play.list);
+STATE_LINK(spare.fade_colours);
+STATE_LINK(spare.fade_goal);
 
 /*
  * @routine F0:7485 CutsceneTasksClear

@@ -1,11 +1,14 @@
 /* The description of an item or spell, written a letter a frame by a task. */
 #include "menu/menu_core.h"
 #include "menu/menu_items.h"
+#include "system/state.h"
 
 /* What is to be written, and where the next letter goes. The pen is kept here because the small names and words of
    other screens are written with the same one. */
 static Bytes description;
 static LetterPen description_pen;
+STATE_LINK(description.at);
+STATE_LINK(description_pen.tiles);
 
 /*
  * @routine C3:5738 MenuExplain

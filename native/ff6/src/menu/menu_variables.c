@@ -1,5 +1,6 @@
 /* menu_variables.c: what the menus share, before anything is on the screen. */
 #include "menu/menu_core.h"
+#include "system/state.h"
 
 MenuStep menu_step;
 MenuStep menu_step_next;
@@ -20,6 +21,8 @@ MenuStep menu_step_save_left;
 u8 menu_next_operand;
 MenuMember menu_party[MENU_MEMBERS];
 Character *menu_member;
+STATE_LINKS(menu_party, character);
+STATE_LINK(menu_member);
 
 /*
  * @routine D4:CA00 MenuPartyListClear

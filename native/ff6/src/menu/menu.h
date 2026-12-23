@@ -63,6 +63,7 @@ void MenuDoorButtonsMember(u8 member);  /* `buttons` from the pad of who steers 
 Buttons MenuPadsWork(Buttons button);   /* what a button of the pad does, by the player's own layout if he has one */
 void MenuDoorPlayTime(void);            /* once a frame: the clock of `game` goes on; it stops at 99:59 */
 void MenuDoorReload(void);       /* the game last saved or loaded comes back; menu_request.answer 0, or 0xFF for none */
+void saved_games_read_again(void);      /* a quick save has them as they were when it was made */
 void menu_game_came_back(void);  /* after a quick save took the place of `game`: buttons, stereo or mono, cursors */
 void MenuDoorEquipMember(void);     /* the character menu_request.operand, if in the party, puts on the best there is */
 
@@ -331,9 +332,12 @@ struct MenuTask {
 
     MenuTask *started_by;               /* the task that ran when it was started; NULL for a step */
 
+    u16 *fade_colours;                  /* of a fade, which goes by own.fade: pointers are in no union (system/state.h) */
+    const u16 *fade_goal;
+
     /* what only some kinds have */
     union {
-        struct { u16 *colours; const u16 *goal; u8 every, pause; } fade;        /* one step each `every` frames */
+        struct { u8 every, pause; } fade;           /* one step each `every` frames */
         struct { u16 step; u8 begin; } bar;         /* the mark beside a list: begin + row * step / 256 */
         struct { s16 step; } slide;                 /* whole dots a frame */
         struct { s16 middle_across, middle_down; u8 angle; } sway;      /* about a middle, in whole dots */

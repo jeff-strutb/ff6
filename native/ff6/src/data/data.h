@@ -30,6 +30,13 @@ static inline Bytes block(const BlockSet *set, u32 n)
 
 void data_load(void);           /* at the start; ends the run with a message when game.dat is missing or another version's */
 
+/* ---- for the quick save (system/state.h) ---- */
+
+u32 data_size(void);
+const u8 *data_at(u32 place);   /* by bytes from the data's start */
+bool data_holds(const u8 *at, u32 *place);      /* whether a pointer leads into the data, or to its end, and where to */
+u32 data_print(void);           /* a number of all its bytes: another for other data */
+
 /* For data/<part>_tables.c alone. The section must hold exactly `count` elements of `size` bytes (count 0: any number, given
    back in *found when it is not NULL); anything else ends the run with the section's name. */
 const void *data_section(const char *name, size_t size, u32 count, u32 *found);

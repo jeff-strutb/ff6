@@ -4,9 +4,12 @@
 #include "btlgfx/btlgfx_effects.h"
 #include "btlgfx/btlgfx_enemies.h"
 #include "btlgfx/btlgfx_windows.h"
+#include "system/state.h"
 
 DisplayOrder *shown_order;
 ActRecord *shown_act;
+STATE_LINK(shown_order);
+STATE_LINK(shown_act);
 bool action_not_counted;
 u8 number_row;
 

@@ -57,8 +57,10 @@ struct SceneTask {
     u16 wait;                           /* $3600: frames */
     bool everywhere;                    /* its pictures come again every 256 dots beside, over and under the screen */
     ScenePlay play;
+    u16 *fade_colours;                  /* of a fade, which goes by own.fade: pointers are in no union (system/state.h) */
+    const u16 *fade_goal;
     union {                             /* what only one kind of task has ($3900, or the places above) */
-        struct { u16 *colours; const u16 *goal; u8 steps_left, wait_each; } fade;
+        struct { u8 steps_left, wait_each; } fade;
         struct { u8 level; } darken;
         struct { u8 angle; } wave;
         struct { u8 height; } logo;

@@ -1,7 +1,9 @@
 /* The tiles the world's ground is drawn with. */
+#include "system/state.h"
 #include "world/world_ground.h"
 
 const u8 (*world_squares)[4];
+STATE_LINK(world_squares);
 
 /*
  * @routine EE:3F4F WorldGroundTilesSend

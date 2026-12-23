@@ -5,6 +5,7 @@
 
 #include "data/data.h"
 #include "nshvc/nshvc.h"
+#include "system/print.h"
 
 enum { NAME_BYTES = 40, FORMAT = 1 };
 
@@ -121,4 +122,27 @@ void data_load(void)
     data_bind_menu_party();
     data_bind_cutscene();
     data_bind_sound();
+}
+
+u32 data_size(void)
+{
+    return file_bytes;
+}
+
+const u8 *data_at(u32 place)
+{
+    return file + place;
+}
+
+bool data_holds(const u8 *at, u32 *place)
+{
+    uintptr_t from_start = (uintptr_t)at - (uintptr_t)file;
+
+    *place = (u32)from_start;
+    return from_start <= file_bytes;
+}
+
+u32 data_print(void)
+{
+    return print_of(file, file_bytes);
 }

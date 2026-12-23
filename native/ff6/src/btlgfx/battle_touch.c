@@ -10,7 +10,8 @@
  *              another place
  *   targets    the enemy or the member, or his name. All and One are a button where the command allows both. For whom
  *              nothing can be chosen, a touch on the picture is a yes
- *   the rest   the bar of the sword techniques and the reels stop at a touch; messages go on by one
+ *   the rest   the bar of the sword techniques and the reels stop at a touch; messages go on by one, and one that
+ *              waits for it has a button too
  *
  * It leads the menus' own steps: it puts their cursor where the finger is, and adds the button that says yes there to
  * those of the pad. So it is read behind the pad, for the step of the next frame (frame_services.c).
@@ -779,7 +780,11 @@ TouchGame BattleTouchGame(void)
     if (!menu_open) {
         spots_shown = 0;
     }
-    return (TouchGame){ .layout = TOUCH_BATTLE, .spots = spots_shown | (may_run() ? SPOT_BIT(SPOT_RUN) : 0) };
+    spots = spots_shown;
+    if (message_text.waits) {           /* where the others at the right are */
+        spots = (spots & SPOT_BIT(SPOT_BACK)) | SPOT_BIT(SPOT_NEXT);
+    }
+    return (TouchGame){ .layout = TOUCH_BATTLE, .spots = spots | (may_run() ? SPOT_BIT(SPOT_RUN) : 0) };
 }
 
 /* Up from the first item the list makes way for the two hands; from further down it is drawn from its head first. */
@@ -970,7 +975,9 @@ void BattleTouchRead(void)
     }
     if (tap.number != taps_seen) {
         taps_seen = tap.number;
-        if (waits) {
+        if (tap.spot == SPOT_NEXT && message_text.waits) {
+            press(BUTTON_A);
+        } else if (waits) {
             tap_spot(tap.spot, step);
         }
     }

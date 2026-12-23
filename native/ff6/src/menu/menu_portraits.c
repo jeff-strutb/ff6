@@ -1,7 +1,9 @@
 /* menu_portraits.c: the tasks that draw the four party members' portraits. */
 #include "menu/menu_core.h"
+#include "system/state.h"
 
 MenuTask *menu_portrait_tasks[MENU_MEMBERS];
+STATE_LINK(menu_portrait_tasks);
 
 enum { FRONT_ROW_X = 14, BACK_ROW_X = 26 };
 

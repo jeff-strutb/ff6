@@ -4,8 +4,13 @@
 
 #include "btlgfx/btlgfx_anim_screen.h"
 #include "btlgfx/btlgfx_party.h"
+#include "system/state.h"
 
 WindowSend window_send, ready_map_send;
+STATE_LINK(window_send.cells);
+STATE_LINK(window_send.map);
+STATE_LINK(ready_map_send.cells);
+STATE_LINK(ready_map_send.map);
 bool window_row_sent;
 u8 pose_wanted_at_once;
 s16 animation_scroll_x, animation_scroll_y;

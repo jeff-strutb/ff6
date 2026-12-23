@@ -4,6 +4,7 @@
 #include "btlgfx/btlgfx_anim_screen.h"
 #include "btlgfx/btlgfx_anim_slots.h"
 #include "btlgfx/btlgfx_enemies.h"
+#include "system/state.h"
 
 enum {
     FIRST_COMMAND = 0x80, ANIMATION_END = 0xFF,
@@ -11,6 +12,7 @@ enum {
 };
 
 const u8 *anim_script;
+STATE_LINK(anim_script);
 u8 script_picture_forced;
 u8 figure_palettes_kept[BATTLERS];
 

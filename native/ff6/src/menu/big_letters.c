@@ -3,8 +3,10 @@
 #include "data/menu_core_tables.h"
 #include "menu/menu_core.h"
 #include "menu/menu_items.h"
+#include "system/state.h"
 
 LetterPen menu_pen;
+STATE_LINK(menu_pen.tiles);
 
 void MenuLettersBegin(TileSet *tiles, u16 first)
 {
