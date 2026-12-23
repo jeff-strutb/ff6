@@ -68,10 +68,12 @@ static void lay_title_sky(void)
     }
 }
 
-/* The title's first layer: the sky at the map's beginning, the logo further on with its ground beside it. */
+/* The title's first layer: the sky at the map's beginning, the logo further on with its ground all round it. What a tall
+   picture shows over the logo is at the map's end, where it goes round. */
 static void lay_title_map(void)
 {
     enum { ROOM = 32 };                 /* columns beside the logo */
+    const Cell *ground = &title_picture_map[0][SCENE_MAP_SIDE];
 
     for (u32 row = 0; row < TITLE_MAP_SIDE; row++) {
         const Cell *from = title_picture_map[row];
@@ -87,6 +89,8 @@ static void lay_title_map(void)
         }
     }
     map_changed(&title_scene_map, 0, TITLE_MAP_SIDE);
+    map_fill(&title_scene_map, TITLE_LOGO_COLUMN - ROOM, TITLE_MAP_SIDE, ROOM + SCENE_MAP_SIDE + ROOM,
+             TALL_ROWS - TITLE_MAP_SIDE, *ground);
     lay_title_sky();
 }
 
