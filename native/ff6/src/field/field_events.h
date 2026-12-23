@@ -107,7 +107,7 @@ extern u16 field_colours_kept[256];     /* $7200: the backgrounds'; from 128 ($7
 
 /* ---- what the party owns, and its condition ---- */
 
-void FieldAddItem(u8 item);
+void FieldAddItem(u16 item);
 u16 FieldFindMostHitPoints(const Character *who);   /* with what the things worn add, 9999 at the most */
 void FieldClearEventFlags(void);        /* for a new game: event flags 0 to 0x2FF */
 void FieldClearChestFlags(void);
@@ -140,7 +140,7 @@ extern u8 dialog_pen;                   /* $BF: where the next letter goes, in d
 extern u8 dialog_cell;                  /* $C1: the cell the pen is in, counted through the lines, 0 to 63 */
 extern DialogKeyWait dialog_key_wait;   /* $D3: what the text waits for the A button to do */
 extern u8 dialog_clear_step;            /* $CC: from DIALOG_CLEAR_STEPS down while a full page is cleared */
-extern u8 dialog_item;                  /* $0583: the item whose name a text can show */
+extern u16 dialog_item;                  /* $0583: the item whose name a text can show */
 extern u32 dialog_number;               /* $0754: the number a text can show, as money found; seven digits */
 
 void DialogReset(void);
@@ -185,6 +185,7 @@ EventCommand EventHoldCamera, EventReleaseCamera, EventScrollLayer;
 EventCommand EventShowText, EventHoldForTextEnd, EventHoldForTextKey, EventShowTextAndHold;
 /* event_battle_commands.c */
 EventCommand EventBattleAsSet, EventColosseumBattle, EventTreasureBattle, EventBattle, EventBattleReturnToCameraGoal;
+EventCommand EventShrineBattle;
 EventCommand EventReloadSavedGame;
 /* event_palette_commands.c, event_screen_effects.c, event_picture.c */
 EventCommand EventTintBackgrounds, EventTintBackgroundRange, EventTintSprites, EventTintSpriteRange, EventLoadPalette;
@@ -196,11 +197,13 @@ EventCommand EventHideSpareSprites, EventChoosePicture, EventLightOff, EventLigh
 EventCommand EventChangeMapWithFade, EventChangeMap;
 /* event_belongings.c, event_vitals.c */
 EventCommand EventGiveItem, EventTakeItem, EventGiveMoney, EventTakeMoney, EventGiveEsper, EventTakeEsper;
+EventCommand EventGiveNewItem, EventTakeNewItem;
 EventCommand EventTeachAllSwordSkills, EventTeachLastBlitz;
 EventCommand EventClearStatus, EventSetStatus, EventToggleStatus, EventChangeHitPoints, EventChangeMagicPoints;
 /* event_timers.c, event_flags.c, event_case_word.c */
 EventCommand EventStartTimer, EventStopTimer;
 EventCommand EventFlagSet, EventFlagClear, EventBattleFlagSet, EventBattleFlagClear;
+EventCommand EventBonusFlagSet, EventBonusFlagClear;
 EventCommand EventAskWhichParty, EventAskWhoIsInParties, EventAskWhoIsHere, EventAskWhoExists, EventAskWhoLeads;
 EventCommand EventAskFirstRoster, EventAskSecondRoster;
 EventCommand EventNumberSet, EventNumberAdd, EventNumberSubtract, EventNumberCompare;
@@ -212,7 +215,8 @@ EventCommand EventWaitForSongPlace, EventWaitForSongEnd;
 EventCommand EventEquipCharacter, EventStartLoadedGame;
 EventWaitingCommand EventNameCharacter, EventChooseParties, EventOpenShop, EventLastBattleOrder, EventColosseumMenu;
 EventWaitingCommand EventLoadMenu, EventCutsceneFirst, EventCutsceneSecond, EventCutsceneThird, EventCutsceneFourth;
-EventWaitingCommand EventWorldSceneFirst, EventWorldSceneSecond, EventEndingScene, EventTheEnd;
+EventWaitingCommand EventWorldSceneFirst, EventWorldSceneSecond, EventEndingScene, EventTheEnd, EventSaveScreen;
+EventCommand EventToTitle;
 
 /* ---- the dialogue's files ---- */
 

@@ -1,4 +1,5 @@
 /* convert_menu.c: the menus (the game's src/data/menu_*_tables.h). */
+#include "bonus_parts.h"
 #include "menu_parts.h"
 
 #include <stdio.h>
@@ -405,7 +406,7 @@ static int added(int nibble)
 }
 
 /* An ItemRecord. */
-static void put_item(Bytes *out, const uint8_t *record)
+void put_item(Bytes *out, const uint8_t *record)
 {
     static const uint8_t AS_THEY_ARE[] = { 9, 10, 11, 12, 13, 14, 15, 20 };
     static const uint8_t LAST[] = { 19, 19, 21, 21, 22, 23, 24, 25, 27 };
@@ -440,21 +441,26 @@ static void put_item(Bytes *out, const uint8_t *record)
     put_zeros(out, 2);
 }
 
-/* What explains a thing: the letters of each text and its 0. A code from 0x1C to 0x1F has a letter behind it, which may
- * be 0. */
+/* What explains a thing: a text's letters and its 0. A code from 0x1C to 0x1F has a letter behind it, which may be 0.
+ * Gives the place behind it. */
+uint32_t put_explanation(Bytes *out, uint32_t place)
+{
+    int code;
+    do {
+        code = rom8(place++);
+        put8(out, code);
+        if (code >= 0x1C && code <= 0x1F) {
+            put8(out, rom8(place++));
+        }
+    } while (code != 0);
+    return place;
+}
+
 static void pack_explanations(const char *name, uint32_t count, uint32_t offsets, uint32_t letters)
 {
     Blocks blocks = { 0 };
     for (uint32_t n = 0; n < count; n++) {
-        uint32_t place = letters + rom16(offsets + n * 2);
-        int code;
-        do {
-            code = rom8(place++);
-            put8(&blocks.data, code);
-            if (code >= 0x1C && code <= 0x1F) {
-                put8(&blocks.data, rom8(place++));
-            }
-        } while (code != 0);
+        put_explanation(&blocks.data, letters + rom16(offsets + n * 2));
         block_ends(&blocks);
     }
     pack_blocks(name, &blocks);
@@ -786,6 +792,14 @@ void convert_menu_gear(void)
 #define SHOP_FIGURES 14
 #define MOVING 9                /* a list of the figure that moves lies behind that of the one that stands */
 
+void put_match(Bytes *out, int rival, int prize, bool secret)
+{
+    put16(out, rival);
+    put16(out, prize);
+    put8(out, secret);
+    put_zeros(out, 3);
+}
+
 static void pack_arena(void)
 {
     Bytes tiles = { 0 }, cells = { 0 };
@@ -809,7 +823,7 @@ static void pack_arena(void)
 }
 
 /* A RivalPicture; its tiles go to the end of `tiles`. */
-static void put_rival(Bytes *out, uint32_t number, Bytes *tiles)
+void put_rival(Bytes *out, uint32_t number, Bytes *tiles)
 {
     const uint8_t *record = rom_at(0xD27000 + number * ENEMY, ENEMY);
     bool large = record[2] & 0x80;
@@ -912,11 +926,9 @@ void convert_menu_shops(void)
     for (uint32_t n = 0; n < MATCHES; n++) {
         const uint8_t *match = rom_at(ver(0xDFB600, 0xD0F200) + n * 4, 4);
         rivals[match[0]] = true;
-        put8(&out, match[0]);
-        put8(&out, match[2]);
-        put8(&out, match[3] != 0);
+        put_match(&out, match[0], match[2], match[3] != 0);
     }
-    pack_bytes("colosseum_matches", &out, 3);
+    pack_bytes("colosseum_matches", &out, 8);
     pack_arena();
     out = (Bytes){ 0 };
     for (uint32_t n = 0; n < 256; n++) {

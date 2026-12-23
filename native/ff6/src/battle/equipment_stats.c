@@ -56,7 +56,7 @@ static void add_armour(const ItemRecord *item, u8 defence)
  * HOW: Its attack or defence counts only 1 when he is an imp and it is not made for imps, or the other way round. Two
  * things that make magic a quarter stronger make it half as strong again.
  */
-static void add_item(Sums *sums, u8 number, unsigned place, bool is_imp)
+static void add_item(Sums *sums, u16 number, unsigned place, bool is_imp)
 {
     const ItemRecord *item = &item_records[number];
     bool for_imps = (item->wearers & WEARERS_IMPS) != 0;

@@ -21,14 +21,15 @@ EVENT_SCRIPTS = 0xCA0000
 SCRIPT_END = 0xFE
 FIRST_OBJECT_FLAG = 0x300
 
+LONG_EXIT, CHEST, OBJECT = 'BBBBH3Bx', 'BBHBB', 'IHBB19Bx'      # the records' forms
+
 
 def field(data, first, width):
     """A number of so many bits in a run of bytes, lowest bit first."""
     return int.from_bytes(data, 'little') >> first & (1 << width) - 1
 
 
-def properties(rom, number):
-    record = rom.bytes(PROPERTIES + number * PROPERTY_BYTES, PROPERTY_BYTES)
+def properties(record, masks):
     graphics = [field(record[7:11], first, 7) for first in (0, 7, 14, 21)]
     layer3_graphics = field(record[7:12], 28, 6)        # goes on into the byte of the tile sets
     tile_sets = [field(record[11:13], first, 7) for first in (2, 9)]
@@ -37,7 +38,6 @@ def properties(rom, number):
     # width and height of layers 1, 2 and 3, two bits each
     sizes = [(record[23] >> 6, record[23] >> 4 & 3), (record[23] >> 2 & 3, record[23] & 3),
              (record[24] >> 6, record[24] >> 4 & 3)]
-    masks = rom.u8(0xC0177A, 4)
     starts = [(0, 0), (record[18], record[19]), (record[20], record[21])]
 
     out = b''
@@ -54,11 +54,11 @@ def properties(rom, number):
     return out
 
 
-def titles(rom):
+def titles(rom, numbers=range(73)):
     """Each map's name with the zero that ends it. In the Japanese version a code under 0x20 has a second byte."""
     out = []
-    for offset in rom.u16(0xE68400, 73):
-        place = rom.ver(0xCEF100, 0xE684C0) + offset
+    for number in numbers:
+        place = rom.ver(0xCEF100, 0xE684C0) + rom.u16(0xE68400 + number * 2)[0]
         text = bytearray()
         while True:
             code = rom.u8(place + len(text))[0]
@@ -99,6 +99,16 @@ def destination(low, high, x, y):
     return (low | high << 8) & MAP_NUMBER, high & 0xFE, x, y
 
 
+def long_exit_rows(rom, table, maps):
+    offsets = rom.u16(table, maps + 1)
+    starts = runs(offsets, offsets[0], 7)
+    rows = []
+    for n in range(starts[-1]):
+        x, y, length, *to = rom.u8(table + offsets[0] + n * 7, 7)
+        rows.append((x, y, length & 0x7F, length >> 7, *destination(*to)))
+    return starts, rows
+
+
 def exits(rom, pack):
     offsets = rom.u16(TILE_EXITS, MAPS + 1)
     starts = runs(offsets, offsets[0], 6)
@@ -109,27 +119,23 @@ def exits(rom, pack):
     pack.numbers('tile_exit_starts', 'u16', starts)
     pack.records('tile_exits', 'BBH3Bx', rows)
 
-    offsets = rom.u16(LONG_EXITS, MAPS + 1)
-    starts = runs(offsets, offsets[0], 7)
-    rows = []
-    for n in range(starts[-1]):
-        x, y, length, *to = rom.u8(LONG_EXITS + offsets[0] + n * 7, 7)
-        rows.append((x, y, length & 0x7F, length >> 7, *destination(*to)))
+    starts, rows = long_exit_rows(rom, LONG_EXITS, MAPS)
     pack.numbers('long_exit_starts', 'u16', starts)
-    pack.records('long_exits', 'BBBBH3Bx', rows)
+    pack.records('long_exits', LONG_EXIT, rows)
+
+
+def chest(record):
+    x, y, low, high, contents = record
+    kind = 1 if high & 0x80 else 2 if high & 0x40 else 3 if high & 0x20 else 0
+    if kind == 2 and contents == SPRINT_SHOES:
+        kind, contents = 1, SHOES_MONEY
+    return x, y, (low | high << 8) & 0x1FF, kind, contents
 
 
 def chests(rom, pack):
     starts = runs(rom.u16(CHEST_STARTS, MAPS + 1), 0, 5)
-    rows = []
-    for n in range(starts[-1]):
-        x, y, low, high, contents = rom.u8(CHESTS + n * 5, 5)
-        kind = 1 if high & 0x80 else 2 if high & 0x40 else 3 if high & 0x20 else 0
-        if kind == 2 and contents == SPRINT_SHOES:
-            kind, contents = 1, SHOES_MONEY
-        rows.append((x, y, (low | high << 8) & 0x1FF, kind, contents))
     pack.numbers('chest_starts', 'u16', starts)
-    pack.records('chests', 'BBHBB', rows)
+    pack.records('chests', CHEST, [chest(rom.u8(CHESTS + n * 5, 5)) for n in range(starts[-1])])
 
     rows = []
     for place in (0xC04D0C, 0xC04E06, 0xC04E0A, 0xC04E0E):
@@ -152,12 +158,17 @@ def map_object(record):
             record[0] & 0x7F, record[0] >> 7, rides, record[1] & 0x1F, 0 if down else shift, shift if down else 0)
 
 
-def objects(rom, pack):
-    offsets = rom.u16(OBJECTS, MAPS + 1)
+def object_rows(rom, table, maps):
+    offsets = rom.u16(table, maps + 1)
     starts = runs(offsets, offsets[0], 9)
-    first = OBJECTS + offsets[0]
+    first = table + offsets[0]
+    return starts, [map_object(rom.bytes(first + n * 9, 9)) for n in range(starts[-1])]
+
+
+def objects(rom, pack):
+    starts, rows = object_rows(rom, OBJECTS, MAPS)
     pack.numbers('map_object_starts', 'u16', starts)
-    pack.records('map_objects', 'IHBB19Bx', [map_object(rom.bytes(first + n * 9, 9)) for n in range(starts[-1])])
+    pack.records('map_objects', OBJECT, rows)
     pack.numbers('object_shown_flags_new_game', 'u8', rom.u8(0xC0E0A0, 128))
 
 
@@ -242,20 +253,21 @@ def moving_colours(rom, pack):
     pack.numbers('palette_glow_shares', 'u8', rom.u8(rom.ver(0xC08DF2, 0xC08D27), 18))
 
 
-def overlays(rom, pack):
-    out = b''
-    for block in unpacked(rom, 0xC0F500, rom.u16(0xC0F4A0, 44), 272):
-        out += block[:16]
-        for cover in block[16:]:
-            out += bytes((0, 0, 0) if cover == 0xFF else (0xC0 + (cover & 0x3F), cover >> 6 & 1, cover >> 7))
-    pack.raw('map_overlays', out, 784)
+def map_overlay(block):
+    out = block[:16]
+    for cover in block[16:]:
+        out += bytes((0, 0, 0) if cover == 0xFF else (0xC0 + (cover & 0x3F), cover >> 6 & 1, cover >> 7))
+    return out
 
-    # a picture is four places in a store of tiles of one bit a dot
-    out = b''
-    for n in range(256):
-        for place in rom.u16(0xC0EEA0 + n * 8, 4):
-            out += tiles(rom.bytes(0xC0E2A0 + place, 8), 1)
-    pack.raw('overlay_pictures', out, 256)
+
+def overlay_picture(rom, n):
+    """Four places in a store of tiles of one bit a dot."""
+    return b''.join(tiles(rom.bytes(0xC0E2A0 + place, 8), 1) for place in rom.u16(0xC0EEA0 + n * 8, 4))
+
+
+def overlays(rom, pack):
+    pack.raw('map_overlays', b''.join(map(map_overlay, unpacked(rom, 0xC0F500, rom.u16(0xC0F4A0, 44), 272))), 784)
+    pack.raw('overlay_pictures', b''.join(overlay_picture(rom, n) for n in range(256)), 256)
 
     # three bytes a piece: across, down, tile
     pack.raw('overlay_stair_pieces', rom.bytes(rom.ver(0xC0C9ED, 0xC0C91F), 5 * 9), 9)
@@ -266,7 +278,10 @@ def overlays(rom, pack):
 
 def build(rom, pack):
     pack.blocks('map_layouts', unpacked(rom, 0xD9D1B0, rom.u24(0xD9CD90, LAYOUTS)))
-    pack.raw('map_property_records', b''.join(properties(rom, n) for n in range(MAPS)), 48)
+    masks = rom.u8(0xC0177A, 4)
+    pack.raw('map_property_records',
+             b''.join(properties(rom.bytes(PROPERTIES + n * PROPERTY_BYTES, PROPERTY_BYTES), masks)
+                      for n in range(MAPS)), 48)
     pack.blocks('map_titles', titles(rom))
     pack.numbers('map_entrance_scripts', 'u32', entrance_scripts(rom))
     pack.raw('layer_movements', movements(rom), 12)

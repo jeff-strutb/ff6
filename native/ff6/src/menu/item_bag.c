@@ -5,9 +5,9 @@
  * @routine C3:9D5E MenuBagAdd
  * WHAT IT DOES: Puts one thing in the bag: one more where it is already, else into the first empty place. NOTHING, from
  * an empty slot, changes nothing.
- * HOW: Past 99 it is lost. There is always an empty place for a new thing: the bag has one more than there are things.
+ * HOW: Past 99 it is lost, and so is a new thing for which no place is empty.
  */
-void MenuBagAdd(u8 item)
+void MenuBagAdd(u16 item)
 {
     if (item == NOTHING) {
         return;
@@ -34,7 +34,7 @@ void MenuBagAdd(u8 item)
  * WHAT IT DOES: Takes one thing out of the bag; the last one leaves its place empty. NOTHING, and what is not there,
  * change nothing.
  */
-void MenuBagTake(u8 item)
+void MenuBagTake(u16 item)
 {
     if (item == NOTHING) {
         return;

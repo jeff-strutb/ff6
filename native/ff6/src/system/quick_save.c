@@ -9,6 +9,7 @@
 #include "nshvc/nshvc.h"
 #include "sound/sound_state.h"
 #include "system/language.h"
+#include "system/older_game.h"
 #include "system/print.h"
 #include "system/quick_save.h"
 #include "system/state.h"
@@ -17,7 +18,7 @@
 #include "world/world_quick.h"
 
 /* What any build can read. FILE_VERSION goes up when anything in it changes. The first one had a place in every file, and
-   no state. A file from before both languages were in one game is shorter by what has been added at the end of Game. */
+   no state. In a file of an earlier build the game may be of an older form, and the record as much shorter. */
 enum { FIRST_VERSION = 1, FILE_VERSION = 2 };
 typedef struct QuickSave {
     u32 version, size;                  /* FILE_VERSION, and that of this record */
@@ -28,7 +29,7 @@ typedef struct QuickSave {
     FieldQuickPlace field;              /* on a map */
     WorldQuickPlace world;              /* on the world */
 } QuickSave;
-enum { ADDED = sizeof(Game) - GAME_BYTES_BEFORE, SIZE_BEFORE = sizeof(QuickSave) - ADDED };
+enum { WITHOUT_GAME = sizeof(QuickSave) - sizeof(Game) };
 _Static_assert(_Alignof(QuickSave) == _Alignof(Game), "nothing but that has moved");
 
 /* And behind it the state, which only the build that made it can: first its own bytes, then the sound's. */
@@ -61,15 +62,20 @@ static u32 sum_of(const QuickSave *save)
     return sum;
 }
 
-/* A shorter record as it is now: what stands behind `game` goes further back. */
-static void make_room(QuickSave *quick)
+/* A shorter record as it is now, with what is behind `game` further back; false when its game is of no known form. */
+static bool make_room(QuickSave *quick)
 {
-    u8 *added = (u8 *)&quick->game + GAME_BYTES_BEFORE;
-    size_t behind = sizeof *quick - offsetof(QuickSave, game) - sizeof quick->game;
+    u8 *after = (u8 *)(&quick->game + 1), behind[WITHOUT_GAME];
+    size_t behind_size = sizeof *quick - offsetof(QuickSave, game) - sizeof quick->game;
+    size_t game_bytes = quick->size - WITHOUT_GAME;
 
-    memmove(added + ADDED, added, behind);
-    memset(added, 0, ADDED);
+    memcpy(behind, (u8 *)&quick->game + game_bytes, behind_size);
+    if (!older_game(&quick->game, game_bytes)) {
+        return false;
+    }
+    memcpy(after, behind, behind_size);
     quick->size = sizeof *quick;
+    return true;
 }
 
 /* The file of an earlier build may end with the record. */
@@ -81,11 +87,11 @@ static void read_head(void)
     memset(&head, 0, sizeof head);
     same_build = false;
     bytes = nshvc_save_read(quick_file, &head, sizeof head);
-    there = bytes >= (int)SIZE_BEFORE && quick->version >= FIRST_VERSION && quick->version <= FILE_VERSION
-        && (quick->size == sizeof *quick || quick->size == SIZE_BEFORE) && bytes >= (int)quick->size
-        && quick->check == sum_of(quick);
-    if (there && quick->size == SIZE_BEFORE) {
-        make_room(quick);
+    there = bytes >= (int)(WITHOUT_GAME + FIRST_GAME_BYTES) && quick->version >= FIRST_VERSION
+        && quick->version <= FILE_VERSION && quick->size >= WITHOUT_GAME + FIRST_GAME_BYTES
+        && quick->size <= sizeof *quick && bytes >= (int)quick->size && quick->check == sum_of(quick);
+    if (there && quick->size < sizeof *quick) {
+        there = make_room(quick);
         return;
     }
     same_build = there && bytes == (int)sizeof head && head.state.state_bytes != 0 && head.state.program == program

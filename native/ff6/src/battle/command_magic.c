@@ -6,13 +6,13 @@
 #include "battle/battle_script.h"
 
 u8 dance_chosen[BATTLERS];
-u8 attack_used;
+u16 attack_used;
 
 /*
  * @routine C2:19C1 BattleLoadWithCommand
  * WHAT IT DOES: Loads what goes with the command being carried out: an attack, an item or a tool.
  */
-bool BattleLoadWithCommand(u8 number)
+bool BattleLoadWithCommand(u16 number)
 {
     return BattleLoadCommand(act_shown_kind, number);
 }
@@ -120,12 +120,31 @@ void BattleCommandSpell(u8 battler)
     BattleCastSpell(ANNOUNCE_SPELL, battler, false);
 }
 
+/* Gilgamesh draws one of his four swords, the poor one least often; Cactuar throws the many needles one time in
+   three. All others do what they always do. */
+static u16 act_of_esper(u16 attack_number)
+{
+    enum { EXCALIBUR = 0x49, ENKIDU = 0x92, MASAMUNE = 0xDB, FEW_NEEDLES = 0xAB };      /* below these, of 256 */
+    u8 roll;
+
+    if (attack_number == ATTACK_NEEDLES) {
+        return BattleRandomByte() < FEW_NEEDLES ? ATTACK_NEEDLES : ATTACK_MORE_NEEDLES;
+    }
+    if (attack_number != ATTACK_EXCALIBUR) {
+        return attack_number;
+    }
+    roll = BattleRandomByte();
+    return roll < EXCALIBUR ? ATTACK_EXCALIBUR : roll < ENKIDU ? ATTACK_ENKIDU
+        : roll < MASAMUNE ? ATTACK_MASAMUNE : ATTACK_EXCALIPOOR;
+}
+
 /*
  * @routine C2:1763 BattleCommandSummon
- * WHAT IT DOES: Starts Summon.
+ * WHAT IT DOES: Starts Summon. Which act a new esper does may be left to chance.
  */
 void BattleCommandSummon(u8 battler)
 {
+    act_shown_number = act_of_esper(act_shown_number);
     BattleCastSpell(ANNOUNCE_SUMMON, battler, false);
 }
 

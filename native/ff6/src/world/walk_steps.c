@@ -1,5 +1,6 @@
 /* Walking on the world map: steps, what the ground allows, random battles, and the pad. */
 #include "battle/battle.h"
+#include "data/bonus_tables.h"
 #include "field/field.h"
 #include "input/pads.h"
 #include "sound/sound.h"
@@ -26,6 +27,19 @@ static bool party_on_square(void)
     return (world_party_place_x & 0xFF) == 0 && (world_party_place_y & 0xFF) == 0;
 }
 
+/* The bonus content: whoever has felled enough Cactrots meets the big one on a square in the desert. */
+static bool big_cactus_comes(void)
+{
+    enum { COLUMN = 0x3F, ROW = 0xC0, BACKGROUND = 0x2F };
+
+    if (game.map != WORLD_OF_RUIN || world_party_place_x >> 8 != COLUMN || world_party_place_y >> 8 != ROW
+        || bit_get(game.espers, ESPER_CACTUAR) || game.cactuses != CACTUSES_WANTED) {
+        return false;
+    }
+    battle_request = (BattleRequest){ .formation = FORMATION_BIG_CACTUS, .background = BACKGROUND };
+    return true;
+}
+
 /* What stepping onto a square brings: events, entrances, a random battle. True when a battle comes. */
 static bool arrive_on_tile(void)
 {
@@ -45,7 +59,7 @@ static bool arrive_on_tile(void)
         return false;
     }
     map_change.ground_kind = ground >> GROUND_KIND_SHIFT & GROUND_KIND;
-    return FieldDoorWorldEncounter();
+    return big_cactus_comes() || FieldDoorWorldEncounter();
 }
 
 /* From the battle's opening to its end; the world map is then loaded anew. */

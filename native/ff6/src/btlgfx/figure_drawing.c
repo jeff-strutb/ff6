@@ -68,6 +68,7 @@ static void BattleGfxDrawInOrder(u8 to_draw)
             draw_order[place] = figures_by_depth[place].figure;
         }
     }
+    summon_draw_ball();
     BattleGfxPlaceParty();
     if (!loose_effect_behind) {
         BattleGfxDrawGroupBefore(LOOSE_SLOT_1, 1);

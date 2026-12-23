@@ -8,7 +8,8 @@
  * Windows, Linux: a folder with the game, game.dat and what build.sh puts beside them
  *
  * Only the data is made here, by the converter in convert/. It is the same on every system, so its
- * MD5 is known: a result that is another is refused.
+ * MD5 is known: a result that is another is refused. It is one of two, for the bonus content goes in when its patch
+ * lies beside the American ROM.
  *
  * The build is made in a hidden folder beside its destination and renamed into place when
  * complete; an earlier build is replaced only when it carries this builder's marker. */
@@ -21,7 +22,9 @@
 #define DATA_FILE "game.dat"
 #define COPIER_HEADER 512u                  /* what some copiers put before the ROM (.smc) */
 
-#define DATA_MD5 "460170c41a688d65efddb96b33741401"      /* what the converted data must be */
+/* what the converted data must be: without the bonus content, and with it */
+static const char *const DATA_MD5[2] = { "4885fc709ab248491c77f1048cdc59f4", "8728986e4376b94979b96c9d0e761162" };
+#define PATCH_MOST (16u << 20)              /* (a larger file is not the patch: not read to say so) */
 
 const rb_rom rb_roms[RB_ROMS] = {
     { "English", "Final Fantasy III (USA) (Rev 1)", "544311e104805e926083acf29ec664da" },
@@ -113,9 +116,45 @@ static uint8_t *load_rom(const char *path, int which, rb_check *out)
     return NULL;
 }
 
+/* ---- the bonus content ------------------------------------------------------------------- */
+typedef struct search { const uint8_t *rom; uint8_t *patched; } search;
+
+static int try_patch(void *ctx, const char *path)
+{
+    search *s = ctx;
+    size_t n, k = strlen(path);
+    uint8_t *file;
+    const char *ext = k > 4 ? path + k - 4 : "";
+    if ((strcmp(ext, ".zip") && strcmp(ext, ".ZIP") && strcmp(ext, ".bps") && strcmp(ext, ".BPS")) ||
+        rb_file_size(path) > PATCH_MOST || !(file = rb_read_file(path, &n)))
+        return 0;
+    s->patched = bonus_cartridge(s->rom, file, n);
+    free(file);
+    return s->patched != NULL;
+}
+
+/* the American cartridge with the bonus content, when its patch lies beside the ROM; else NULL */
+static uint8_t *find_bonus(const char *rom_path, const uint8_t *rom)
+{
+    search s = { rom, NULL };
+    char dir[2048];
+    rb_dirname(dir, sizeof dir, rom_path);
+    rb_each_file(dir, try_patch, &s);
+    return s.patched;
+}
+
 int rb_check_rom(const char *path, int which, rb_check *out)
 {
-    free(load_rom(path, which, out));
+    uint8_t *rom = load_rom(path, which, out);
+    if (rom && which == RB_US) {
+        uint8_t *patched = find_bonus(path, rom);
+        size_t n = strlen(out->note);
+        snprintf(out->note + n, sizeof out->note - n, "%s", patched
+                 ? "\nWith the bonus content: " RB_PATCH " is in its folder."
+                 : "\nFor the bonus content, put " RB_PATCH " (.zip) in its folder.");
+        free(patched);
+    }
+    free(rom);
     return out->ok;
 }
 
@@ -260,8 +299,8 @@ static void converting(void *p, double done)
 static int convert(ctx *c)
 {
     char why[256] = "", md5[33];
-    uint8_t *rom[RB_ROMS] = { NULL };
-    int v, ok = 1;
+    uint8_t *rom[RB_ROMS] = { NULL }, *patched = NULL;
+    int v, ok = 1, bonus;
     say(c, 0.2, "Reading the ROMs");
     for (v = 0; ok && v < RB_ROMS; v++) {
         rb_check ck;
@@ -271,17 +310,20 @@ static int convert(ctx *c)
         }
     }
     if (ok && !cancelled(c)) {
-        c->data = convert_cartridges(rom[RB_US], rom[RB_JP], &c->data_n, converting, c, why, sizeof why);
+        patched = find_bonus(c->job->rom[RB_US], rom[RB_US]);
+        c->data = convert_cartridges(rom[RB_US], rom[RB_JP], patched, &c->data_n, converting, c, why, sizeof why);
         if (!c->data)
             rb_err(c->err, c->errlen, "converting the game's data failed: %s", why);
     }
     for (v = 0; v < RB_ROMS; v++)
         free(rom[v]);
+    bonus = patched != NULL;
+    free(patched);
     if (!c->data)
         return 0;
     md5_hex(c->data, c->data_n, md5);
-    if (strcmp(md5, DATA_MD5)) {
-        rb_err(c->err, c->errlen, "the converted data is not what it should be (%s, not %s)", md5, DATA_MD5);
+    if (strcmp(md5, DATA_MD5[bonus])) {
+        rb_err(c->err, c->errlen, "the converted data is not what it should be (%s, not %s)", md5, DATA_MD5[bonus]);
         return 0;
     }
     return !cancelled(c);

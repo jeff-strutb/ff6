@@ -1,4 +1,5 @@
 /* The list of espers on the skills screen, and the page that shows what one of them teaches. */
+#include "data/bonus_tables.h"
 #include "data/btlgfx_menus_tables.h"
 #include "data/btlgfx_targets_tables.h"
 #include "menu/menu_gear.h"
@@ -58,7 +59,7 @@ static void draw_entry(u8 entry, u8 column, u8 row)
         colour = colour_of(esper);
         MenuBuildName(&text, esper_names[esper], ESPER_NAME_LETTERS);
         MenuBuildLetter(&text, LETTER_DOTS);
-        MenuBuildNumber(&text, MenuAttackCost(FIRST_ESPER_ATTACK + esper), 3);
+        MenuBuildNumber(&text, MenuAttackCost(attack_of_esper(esper)), 3);
     }
     MenuBuiltText(MENU_PLACE(LAYER_1, column, row + VER(1, 0)), text.letters, colour);
 }
@@ -267,9 +268,7 @@ Flow MenuEsperPageClose(void)
         menu_list.first_row = menu_list_kept.first_row;
         menu_hand.row = menu_hand.list_row - menu_list.first_row;
         MenuEsperHandPlace();
-        menu_list.last_first_row = VER(6, 5);
-        menu_list.page_rows = VER(8, 9);
-        menu_list.columns = 2;
+        MenuEsperListSize();
         step->at = SHOWS;
         return flow_wait();
     case SHOWS:

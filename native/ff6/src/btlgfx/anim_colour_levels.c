@@ -1,5 +1,6 @@
 /* Battle animations: making groups of colours lighter or darker. */
 #include "btlgfx/btlgfx_anim_screen.h"
+#include "btlgfx/btlgfx_effects.h"
 
 /*
  * Each group of palettes has three amounts: how much is added to or taken from
@@ -23,6 +24,14 @@ static const ColourRange group_colours[AMOUNT_GROUPS] = {
     [AMOUNTS_ENEMIES] = { 128, 48 },
     [AMOUNTS_PARTY] = { 192, 64 }
 };
+
+/* Diabolos's ball of darkness goes with layer 3, in 16 colours that layer 1 leaves alone then. */
+enum { BALL_COLOURS = 16 };
+
+static u8 colours_in(AmountGroup group)
+{
+    return group == AMOUNTS_LAYER_1 && diabolos_plays() ? BALL_COLOURS : group_colours[group].count;
+}
 
 /* A colour's parts, 0 to 31. Amounts count within the same bounds. */
 enum { COLOUR_MOST = 31 };
@@ -57,7 +66,10 @@ static void BattleGfxAnimSetColourLevels(ColourAmounts *amounts)
  */
 static void show_lighter(AmountGroup group)
 {
-    BattleGfxAnimLightenColours(group_colours[group].first, group_colours[group].count, colour_amounts[group]);
+    BattleGfxAnimLightenColours(group_colours[group].first, colours_in(group), colour_amounts[group]);
+    if (group == AMOUNTS_LAYER_3 && diabolos_plays()) {
+        BattleGfxAnimLightenColours(COLOURS_BALL, BALL_COLOURS, colour_amounts[group]);
+    }
 }
 
 /*
@@ -96,7 +108,10 @@ static void show_darker(AmountGroup group)
     if (group == AMOUNTS_PARTY) {
         BattleGfxAnimDarkenParty();
     } else {
-        BattleGfxAnimDarkenColours(group_colours[group].first, group_colours[group].count, colour_amounts[group]);
+        BattleGfxAnimDarkenColours(group_colours[group].first, colours_in(group), colour_amounts[group]);
+    }
+    if (group == AMOUNTS_LAYER_3 && diabolos_plays()) {
+        BattleGfxAnimDarkenColours(COLOURS_BALL, BALL_COLOURS, colour_amounts[group]);
     }
 }
 

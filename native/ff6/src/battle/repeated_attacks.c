@@ -175,7 +175,7 @@ void BattleWeaponSpellMayFollow(void)
  */
 void BattleTakeFollowingSpell(u8 attacker)
 {
-    u8 spell = attack_waiting;
+    u16 spell = attack_waiting;
     bool may_miss = false;
 
     if (spell == NOTHING) {
@@ -191,6 +191,7 @@ void BattleTakeFollowingSpell(u8 attacker)
     act_switches.hits_hard = false;
     act_switches.back_row_weakens = false;
     act_switches.in_both_hands = false;
+    act_switches.hurts_by_one = false;
     act_switches.after_blow = true;
     if (!act_switches.spell_follows) {
         targets_as_aimed = false;

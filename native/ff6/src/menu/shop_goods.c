@@ -17,7 +17,7 @@
  * @routine C3:B263 MenuColosseumItemName
  * WHAT IT DOES: Writes an item's name.
  */
-void ShopDrawItemName(MenuPlace place, u8 item)
+void ShopDrawItemName(MenuPlace place, u16 item)
 {
     u8 letters[sizeof item_names[0] + 1];
 
@@ -58,7 +58,7 @@ void ShopDrawGoods(void)
     ShopWriteOwnedHeadings();
     menu_hand.rows = 0;
     for (n = 0; n < SHOP_GOODS; n++) {
-        u8 item = shop.record->goods[n];
+        u16 item = shop.record->goods[n];
         u8 row = (u8)(GOODS_ROW + 2 * n);
 
         if (item != NOTHING) {
@@ -107,7 +107,7 @@ static void ShopShowBagNumber(void)
  * @routine C3:BF69 ShopWriteWorn
  * WHAT IT DOES: Counts how many of an item the characters of the roster wear, guests left out, and writes the number.
  */
-static void ShopWriteWorn(u8 item)
+static void ShopWriteWorn(u16 item)
 {
     unsigned n, place;
 
@@ -149,7 +149,7 @@ static void ShopShowWornToSell(void)
  * WHAT IT DOES: Shows how strong a weapon is or how well a piece of armour guards. Tools and things that are used up
  * have neither. The Japanese version writes no further mark for a weapon.
  */
-static void ShopWriteStrength(u8 item)
+static void ShopWriteStrength(u16 item)
 {
     const ItemRecord *record = &item_records[item];
     bool weapon = record->kind == ITEM_WEAPON;
@@ -165,7 +165,7 @@ static void ShopWriteStrength(u8 item)
 }
 
 /* Where the item's name goes on the page that asks for a number. */
-static void write_name(u8 item)
+static void write_name(u16 item)
 {
     ShopDrawItemName(MENU_PLACE(LAYER_3, 3, VER(7, 6)), item);
 }
@@ -211,7 +211,7 @@ u8 ShopChosenGoods(void)
  * @routine C3:BFCB ShopChosenInBag
  * WHAT IT DOES: Tells which item is under the hand in the bag's list.
  */
-u8 ShopChosenInBag(void)
+u16 ShopChosenInBag(void)
 {
     return game.bag_items[menu_hand.number];
 }

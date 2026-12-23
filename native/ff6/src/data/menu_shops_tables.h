@@ -27,12 +27,13 @@ extern const ShopRecord *shop_records;  /* SHOPS */
 
 /* What comes of betting an item. */
 typedef struct ColosseumMatch {
-    u8 rival;                           /* the monster */
-    u8 prize;                           /* the item */
+    u16 rival;                          /* the monster */
+    u16 prize;                          /* the item */
     bool prize_secret;                  /* shown as question marks */
+    u8 unused[3];
 } ColosseumMatch;
-_Static_assert(sizeof(ColosseumMatch) == 3, "ColosseumMatch");
-enum { ITEMS_TO_BET = 256 };
+_Static_assert(sizeof(ColosseumMatch) == 8, "ColosseumMatch");
+enum { ITEMS_TO_BET = 271 };
 extern const ColosseumMatch *colosseum_matches;     /* by the item bet */
 
 enum { ARENA_TILES = 256, ARENA_COLUMNS = 32, ARENA_ROWS = 22, ARENA_COLOURS = 48 };
@@ -44,7 +45,7 @@ extern const u16 *arena_colours;        /* from COLOURS_WINDOWS on */
 typedef enum MonsterStand {
     MONSTER_FLOATS, MONSTER_STANDS, MONSTER_ROW_HIGHER, MONSTER_ROW_LOWER, MONSTER_THREE_ROWS_HIGHER
 } MonsterStand;
-enum { RIVALS = 256, MONSTER_SIDE = 16, MONSTER_COLOURS = 16 };
+enum { RIVALS = 262, MONSTER_SIDE = 16, MONSTER_COLOURS = 16 };
 typedef struct RivalPicture {
     u32 first_tile;                     /* in rival_tiles */
     u8 side;                            /* tiles across and down, 8 or 16; 0: no match leads to this monster */

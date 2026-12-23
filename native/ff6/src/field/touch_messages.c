@@ -31,7 +31,8 @@ static const TouchMessage messages_english[] = {
             "Hold \"Slide\" and use the stick to move in all directions.\f"
             "Push the stick all the way to a side for high speed turns." },
     { 2615, "Split up into 2 parties.\nTouch \"Party\" to switch between groups." },
-    { 2963, "   Divide into 3 groups.\n   Touch \"Party\" to switch\n   between them." }
+    { 2963, "   Divide into 3 groups.\n   Touch \"Party\" to switch\n   between them." },
+    { 3129, "Touch \"Party\" to switch between the three parties." }
 };
 static const TouchMessage messages_japanese[] = {
     { 55, "3つのパーティーに わかれて\nたたかいます。\n『パーティ』で パーティーを\nきりかえてください。\f"
@@ -54,7 +55,8 @@ static const TouchMessage messages_japanese[] = {
             "ちゃくりくのときに べんり!\fスティックを みぎか ひだりに\nいっぱいに たおすと\n"
             "はやく せんかいする!" },
     { 2615, "\n 2つのパーティーに\n わかれます。『パーティ』で\n きりかえることができます。" },
-    { 2963, "   3つのパーティに\n   わかれます。\n   『パーティ』で\n   きりかえることができます。" }
+    { 2963, "   3つのパーティに\n   わかれます。\n   『パーティ』で\n   きりかえることができます。" },
+    { 3129, "『パーティ』で 3つの\nパーティーを きりかえる。" }
 };
 
 /* The codes of a text (dialog_script.c), and its letters as they follow each other. A name's code is itself. */

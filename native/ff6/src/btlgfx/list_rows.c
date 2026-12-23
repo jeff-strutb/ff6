@@ -4,7 +4,7 @@
 #include "btlgfx/btlgfx_windows.h"
 
 /* A row's letters and codes, with numbers and colours to be put in. */
-typedef struct RowText { u8 codes[ROW_CODES]; } RowText;
+typedef struct RowText { u16 codes[ROW_CODES]; } RowText;
 
 /* Where they go. A row of two names has them at the same places in all lists but the lores'. */
 enum { FIRST_LOOK = 3, FIRST_NAME = 5, SECOND_NAME = 11 };
@@ -35,7 +35,7 @@ static void draw_row(const RowText *row)
 }
 
 /* An item and its count. An empty place, or a count of 0, shows no count. */
-static void put_item(RowText *row, const ItemPlaces *at, u8 item, u8 count)
+static void put_item(RowText *row, const ItemPlaces *at, u16 item, u8 count)
 {
     enum { BLANK = 0xFF };
 
@@ -82,8 +82,8 @@ static u8 BattleGfxHandItemColor(const BattleItem *item)
 void BattleGfxDrawHandsRow(void)
 {
     RowText row = row_from(item_pair_row_text);
-    u8 right = hand_items[0][open_menu_member].item;
-    u8 left = hand_items[1][open_menu_member].item;
+    u16 right = hand_items[0][open_menu_member].item;
+    u16 left = hand_items[1][open_menu_member].item;
 
     if (JP) {
         put_item(&row, &first_item, right, 0);
@@ -299,6 +299,7 @@ void BattleGfxDrawSpellRow(u8 line)
         u8 further = (u8)(i * (SECOND_NAME - FIRST_NAME));
 
         put_spell(&row, (u8)(FIRST_LOOK + further), (u8)(FIRST_NAME + further), &spells[i]);
+        row.codes[FIRST_NAME + further] = attack_of_spell(spells[i].spell);
     }
     draw_row(&row);
 }

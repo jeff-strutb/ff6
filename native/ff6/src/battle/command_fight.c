@@ -64,7 +64,7 @@ void BattleCommandSteal(u8 battler)
 void BattleCommandBlitz(u8 battler)
 {
     enum { FIRST_BLITZ = 0x5D, WRONG_BUTTONS = 0x80, MESSAGE_WRONG_BUTTONS = 0x43 };
-    u8 blitz = act_shown_number;
+    u16 blitz = act_shown_number;
 
     if (blitz & WRONG_BUTTONS) {
         act_switches.hits_nobody = true;
@@ -209,7 +209,7 @@ static void BattleUmaroStorm(u8 battler)
     BattleFightAsMagic(battler, ATTACK_STORM);
 }
 
-static bool wears_relic(u8 battler, u8 relic)
+static bool wears_relic(u8 battler, u16 relic)
 {
     return relics_worn[battler][0] == relic || relics_worn[battler][1] == relic;
 }
@@ -268,12 +268,12 @@ void BattleCommandPossess(u8 battler)
     BattleCarryOutAttack(battler);
 }
 
-/* Items 0x1D to 0x24. */
-static bool is_spear(u8 item)
+/* Items 0x1D to 0x24, and the two new ones. */
+static bool is_spear(u16 item)
 {
     enum { FIRST_SPEAR = 0x1D, LAST_SPEAR = 0x24 };
 
-    return item >= FIRST_SPEAR && item <= LAST_SPEAR;
+    return (item >= FIRST_SPEAR && item <= LAST_SPEAR) || item == ITEM_LONGINUS || item == ITEM_GUNGNIR;
 }
 
 /*
@@ -314,7 +314,7 @@ void BattleCommandJump(u8 battler)
 void BattleCommandSwordTech(u8 battler)
 {
     enum { FIRST_TECHNIQUE = 0x55, RETORT = 1 };
-    u8 technique = act_shown_number - FIRST_TECHNIQUE;
+    u16 technique = act_shown_number - FIRST_TECHNIQUE;
 
     act_shown_number = technique;
     BattleLoadWithCommand(FIRST_TECHNIQUE + technique);

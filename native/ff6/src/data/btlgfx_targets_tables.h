@@ -6,6 +6,7 @@
 #ifndef FF6_BTLGFX_TARGETS_TABLES_H
 #define FF6_BTLGFX_TARGETS_TABLES_H
 
+#include "data/battle_rules_tables.h"
 #include "data/data.h"
 #include "data/menu_items_tables.h"
 #include "system/game.h"
@@ -19,8 +20,8 @@
 extern const u8 (*item_names)[13];      /* ITEMS: the little picture of its kind, then the letters */
 extern const u8 (*spell_names)[7];      /* SPELLS: the same */
 
-/* An attack's number: the spells, then the espers, then all others. */
-enum { FIRST_ESPER_ATTACK = SPELLS, FIRST_OTHER_ATTACK = 0x51, OTHER_ATTACKS = 0x100 - FIRST_OTHER_ATTACK };
+/* An attack's number: the spells, then the espers, then all others, with the new ones last (data/bonus_tables.h). */
+enum { FIRST_ESPER_ATTACK = 54, FIRST_OTHER_ATTACK = 0x51, OTHER_ATTACKS = ATTACKS - FIRST_OTHER_ATTACK };
 extern const u8 (*attack_names)[10];    /* OTHER_ATTACKS, from FIRST_OTHER_ATTACK on */
 
 enum { COMMAND_NAMES = 32, STATE_NAMES = 32 };

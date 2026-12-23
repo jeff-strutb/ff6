@@ -13,7 +13,7 @@
  * @routine C3:8C2B MenuItemChosenNumber
  * WHAT IT DOES: Tells which item is being used.
  */
-static u8 item_in_use(void)
+static u16 item_in_use(void)
 {
     return game.bag_items[menu_chosen_number];
 }
@@ -140,7 +140,7 @@ static bool floats_for_now(const Character *member)
  * some to be missing, and no state that stops healing. A night's rest takes away every state but one, and floating.
  * Items not named here, the Fenix Down for the living among them, are refused.
  */
-static bool would_help(u8 item, Character *member)
+static bool would_help(u16 item, Character *member)
 {
     bool healed = !(member->states & STATES_NOT_HEALED);
 
@@ -196,7 +196,7 @@ static u16 points_given(const ItemRecord *record, u16 most)
  * then his hit and magic points.
  * HOW: The most he can have counts what his equipment adds; what is too much is cut off.
  */
-static void use_up(u8 item, Character *member)
+static void use_up(u16 item, Character *member)
 {
     const ItemRecord *record = &item_records[item];
     States states = BattleMenuWorkOutDamage(MENU_ITEM, item, member, 0, 0).states;
@@ -220,7 +220,7 @@ static void use_up(u8 item, Character *member)
  * WHAT IT DOES: Uses the item on the member under the hand if it does him any good, else refuses.
  * HOW: When the last one is gone the screen is left.
  */
-static void try_to_use(u8 item)
+static void try_to_use(u16 item)
 {
     Character *member = MenuTargetRecord();
 

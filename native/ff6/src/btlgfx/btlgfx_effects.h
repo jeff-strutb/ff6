@@ -130,7 +130,6 @@ u8 BattleGfxActorSecondSlot(void);
 void effect_wait_in_turn(void);         /* the last three loose slots start after 8, 16 and 24 frames */
 
 /* The screen effects; effect_slots.c has the list of them by number. A Flow is one that has to wait. */
-void BattleGfxEffectNone(void);
 void BattleGfxEffectFromMember13(void);
 void BattleGfxEffectThreeAroundActor(void);
 void BattleGfxTwoEffectRecords(void);
@@ -159,6 +158,34 @@ void BattleGfxEffectSlimer(void);
 void BattleGfxEffectImp(void);
 void BattleGfxEffectQuake(void);
 void BattleGfxEffectHarvester(void);
+
+/* summon_pictures.c: what the new espers and spells of the bonus content need besides (data/bonus_tables.h) */
+enum { COLOURS_BALL = 64 };             /* palette 4: the colours of Diabolos's ball, shown as the sprites' */
+Flow BattleGfxEffectNone(void);         /* effect $0D: nothing for all but the new summons */
+bool diabolos_plays(void);
+Flow summon_send_sprites(void);         /* the tiles of the loaded animation, its own or by its list */
+Flow summon_send_layer_1(void);
+Flow summon_send_layer_3(void);
+void summon_list_frames(void);          /* after the frames were made of the lists */
+void summon_make_layer_3(void);
+void summon_layer_3_colours(void);
+u8 summon_frames_before(void);          /* how long the screen effect waits first */
+bool summon_frame_over(void);           /* after each frame: whether another passes before the animation goes on */
+void summon_draw_ball(void);            /* first of all figures */
+void summon_show_colours(u16 *shown);
+void summon_pictures_start(void);
+void BattleGfxAnimSkipByte(void);
+void BattleGfxAnimRandomAngle(void);
+Flow BattleGfxAnimNextTiles(void);
+void BattleGfxAnimShutWindow(void);
+void BattleGfxAnimJumpByBlowOf8(void);
+void BattleGfxAnimRainPicture(void);
+void BattleGfxAnimJumpByBlowOf7(void);
+Flow BattleGfxAnimSecondBack(void);
+void BattleGfxAnimJumpByBlowOf5(void);
+void BattleGfxAnimBallOfDarkness(void);
+void BattleGfxAnimJumpByFrame(void);
+void BattleGfxAnimMeasureToPlace(void);
 
 /* effect_pictures.c */
 void picture_colours_to_layer(void);    /* those of the picture drawn last, for one drawn on layer 1 */

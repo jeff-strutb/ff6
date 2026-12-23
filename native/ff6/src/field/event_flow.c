@@ -83,13 +83,21 @@ EventTurn EventLoopEnd(const u8 *operand)
     return EventNextCommand(1);
 }
 
+/* A flag as scripts ask for it: one of the bonus content's own has another bit in its number. */
+static bool asked_flag(u16 number)
+{
+    enum { BONUS_FLAG = 0x4000 };
+
+    return number & BONUS_FLAG ? bonus_flag(number & ~BONUS_FLAG) : event_flag(number);
+}
+
 /*
  * @routine C0:B16F EventLoopEndIfFlag
  * WHAT IT DOES: Event command 0xBC: ends a stretch that is run until an event flag is set.
  */
 EventTurn EventLoopEndIfFlag(const u8 *operand)
 {
-    if (!event_flag(script_word(operand))) {
+    if (!asked_flag(script_word(operand))) {
         return jump_to(running_level()->begin);
     }
     event_depth--;
@@ -184,7 +192,7 @@ static bool condition_holds(const u8 *condition)
     enum { SET = 0x8000, FLAG = 0x7FFF };
     u16 word = script_word(condition);
 
-    return event_flag(word & FLAG) == ((word & SET) != 0);
+    return asked_flag(word & FLAG) == ((word & SET) != 0);
 }
 
 /* How many conditions the command has: its own number says it, in both groups of eight. They stand one after the other,
@@ -202,7 +210,7 @@ static bool condition_would_hold(const u8 *condition)
     u16 word = script_word(condition), flag = word & FLAG;
     bool is_set = flag == FLAG_BUTTON ? true
         : flag >= FLAG_LEADER_FACING && flag < FLAG_BUTTON ? flag - FLAG_LEADER_FACING == (int)leader_object()->facing
-        : event_flag(flag);
+        : asked_flag(flag);
 
     return is_set == ((word & SET) != 0);
 }

@@ -22,9 +22,11 @@ void FieldNewGameInit(void)
         game.characters[n].esper = NOTHING;
     }
     memset(game.places, 0, sizeof game.places);
+    for (unsigned place = 0; place < BAG_PLACES; place++) {
+        game.bag_items[place] = NOTHING;
+    }
     game.names_japanese = JP;
     memset(game.other_names, 0, sizeof game.other_names);
-    memset(game.bag_items, NOTHING, sizeof game.bag_items);
     memset(game.bag_counts, 0, sizeof game.bag_counts);
 
     memset(game.spells, 0, sizeof game.spells);

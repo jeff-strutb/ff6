@@ -53,6 +53,14 @@ EventTurn EventColosseumBattle(const u8 *operand)
 
 enum { MAP_BACKGROUND = 0x3F, BACKGROUND_BITS = 0x3F };     /* the operand's number for the map's own, and its bits */
 
+/* The background in the operand that has the way the battle begins above it. */
+static u8 script_background(u8 background_and_ways)
+{
+    u8 background = background_and_ways & BACKGROUND_BITS;
+
+    return background == MAP_BACKGROUND ? map_properties.battle_background & 0x7F : background;
+}
+
 /*
  * @routine C0:A5A7 EventPrepareBattle
  * WHAT IT DOES: Asks for a battle by a script's words: a group of two formations, and the background with the way the
@@ -63,12 +71,8 @@ static void EventPrepareBattle(u8 group, u8 background_and_ways)
 {
     enum { SECOND_FORMATION = 0xC0 };
     unsigned which = FieldRandomFormation() >= SECOND_FORMATION ? 1 : 0;
-    u8 background = background_and_ways & BACKGROUND_BITS;
 
-    if (background == MAP_BACKGROUND) {
-        background = map_properties.battle_background & 0x7F;
-    }
-    request_battle(event_battle_groups[group].formation[which], background,
+    request_battle(event_battle_groups[group].formation[which], script_background(background_and_ways),
                    background_and_ways & (BATTLE_WITHOUT_SOUND | BATTLE_WITHOUT_MOSAIC));
 }
 
@@ -102,6 +106,34 @@ EventTurn EventBattle(const u8 *operand)
     return_to_same_place();
     map_change.how = OPEN_RUNS_SCRIPT | OPEN_STAYS_DARK | OPEN_KEEPS_SCROLL;
     return EventPassCommand(3);
+}
+
+/*
+ * Event command 0x69 of the bonus content: like EventBattle, for the fights that follow each other in the Soul Shrine.
+ * The first operand says whether the last is the formation itself or a pair of them, of which the second is taken one
+ * time in four.
+ */
+EventTurn EventShrineBattle(const u8 *operand)
+{
+    enum { PAIR = 1, SECOND_FORMATION = 0xC0 };
+    static const u16 pairs[][2] = {
+        { 0x025, 0x244 }, { 0x050, 0x249 }, { 0x06E, 0x247 }, { 0x07E, 0x282 }, { 0x097, 0x26F }, { 0x1A1, 0x259 },
+        { 0x0C2, 0x276 }, { 0x0D4, 0x24E }, { 0x283, 0x0DD }, { 0x0EB, 0x277 }, { 0x0FA, 0x271 }, { 0x108, 0x257 },
+        { 0x281, 0x118 }, { 0x128, 0x263 }, { 0x13B, 0x274 }, { 0x146, 0x283 }, { 0x149, 0x24B }, { 0x160, 0x265 },
+        { 0x0AB, 0x259 }, { 0x16D, 0x266 }, { 0x284, 0x163 }, { 0x1B8, 0x273 }, { 0x281, 0x1C1 }, { 0x1CB, 0x26E },
+        { 0x190, 0x27D }, { 0x282, 0x1AE }, { 0x220, 0x27C }, { 0x171, 0x284 }, { 0x1C4, 0x275 }, { 0x1D1, 0x263 },
+        { 0x1D0, 0x256 }, { 0x1E4, 0x27E }
+    };
+    u16 formation = script_word(operand + 2);
+
+    if (operand[0] == PAIR) {
+        formation = pairs[formation % COUNT(pairs)][FieldRandomFormation() >= SECOND_FORMATION ? 1 : 0];
+    }
+    request_battle(formation, script_background(operand[1]),
+                   operand[1] & (BATTLE_WITHOUT_SOUND | BATTLE_WITHOUT_MOSAIC));
+    return_to_same_place();
+    map_change.how = OPEN_RUNS_SCRIPT | OPEN_STAYS_DARK | OPEN_KEEPS_SCROLL;
+    return EventPassCommand(5);
 }
 
 /*

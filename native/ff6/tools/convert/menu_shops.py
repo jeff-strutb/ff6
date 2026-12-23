@@ -117,7 +117,7 @@ def build_pictures(rom, pack):
 def build(rom, pack):
     pack.records('shop_records', '10B', shops(rom))
     found = matches(rom)
-    pack.records('colosseum_matches', '3B', found)
+    pack.records('colosseum_matches', '2HB3x', found)
     build_arena(rom, pack)
     build_rivals(rom, pack, {row[0] for row in found})
     pack.numbers('name_letters', 'u8', rom.u8(0xD8E8C8, rom.ver(70, 200)))

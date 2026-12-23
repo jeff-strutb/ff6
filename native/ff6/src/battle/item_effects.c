@@ -96,7 +96,7 @@ static void BattleToolSpread(void)
 }
 
 /* What each tool adds. The second and the third work by their record alone. */
-static void tool_add(u8 item)
+static void tool_add(u16 item)
 {
     enum { TOOL_CONFUSES = 0xA3, TOOL_SAW = 0xA6, TOOL_WEAKENS, TOOL_PIERCES, TOOL_DOOMS, TOOL_SPREADS };
 
@@ -118,7 +118,7 @@ static void tool_add(u8 item)
  * and go past defence; only a tool can miss, and meets defence unless it is one that does not. Two scrolls add a state
  * each, thrown as well.
  */
-void BattleItemAsAttack(u8 item, u8 user, bool thrown)
+void BattleItemAsAttack(u16 item, u8 user, bool thrown)
 {
     enum { ITEM_VANISH_SCROLL = 0xAE, ITEM_IMAGE_SCROLL = 0xAF };
     const ItemRecord *record = &item_records[item];

@@ -359,7 +359,7 @@ static Flow show_dice(void)
             return FLOW_WAITS;
         }
         dice_faces[0] = shown_order->number & 0x0F;
-        dice_faces[1] = shown_order->detail >> 4;
+        dice_faces[1] = (u8)(shown_order->detail >> 4);
         dice_faces[2] = shown_order->detail & 0x0F;
         step->at = ROLLING;
         /* fall through */
@@ -435,7 +435,7 @@ static Flow show_throw(void)
         }
         if (look->strikes) {
             /* a strike's detail is the weapon, counted from the empty hand */
-            shown_order->detail = (u8)(shown_order->number + 1);
+            shown_order->detail = shown_order->number + 1;
             shown_order->number = 0;
             step->at = STRIKING;
         } else {

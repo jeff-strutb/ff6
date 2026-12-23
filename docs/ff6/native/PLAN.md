@@ -136,7 +136,8 @@ nothing reaches (the record's header says so) is left out and listed.
 
 ## 7. Building
 
-From the repository's root, with both cartridges in `references/` and nativeshvc beside this repository:
+From the repository's root, with both cartridges in `references/`, the patch with the bonus content if it is wanted (section 10),
+and nativeshvc beside this repository:
 
     python3 native/ff6/tools/convert.py
     cmake -S native/ff6 -B native/ff6/build && cmake --build native/ff6/build
@@ -146,7 +147,7 @@ On a Mac the game is `native/ff6/build/ff6.app`.
 `-DFF6_DATA=OFF` builds the game without its data. The builder ([builder/](../../../builder/README.md)) carries it so, for all five
 systems, and adds the data on the player's own computer from their two ROMs, with `convert.py` written again in C
 (`builder/src/core/convert/`). A change to what `convert.py` makes is made there too, and the new MD5 goes into
-`builder/src/core/build.c`: `builder/build.sh` stops when the two differ.
+`builder/src/core/build.c`: `builder/build.sh` stops when the two differ. There are two MD5s, without the bonus content and with it.
 
 ## 8. Controls and the pause screen
 
@@ -326,6 +327,43 @@ language the one in use is in (`names_japanese`). A change exchanges them. A nam
 character. One that the player has given stays with the language it was given in. The names of the sword techniques are seen in
 Japanese alone and are there once.
 
-These two stand at the end of `Game`. A saved game or a quick save from before them is shorter by that much and is read all the
-same, with its names taken to be English. The saves are in the folder of the American version (`ff6-us`); those of a Japanese build
+`Game` has had three forms: without these two, with them, and with room for the bonus content (section 10). A saved game or a quick
+save of an earlier form is made into today's as it is read (`system/older_game.h`); one without the names is taken to be English. The saves are in the folder of the American version (`ff6-us`); those of a Japanese build
 of its own (`ff6-jp`) are not looked for.
+
+## 10. The bonus content
+
+The Game Boy Advance version of 2006 added to the game. A patch, FFVI SNES Advance 1.8.2, brings that to the American cartridge, and
+the converter takes it from there: with `FFVI_SNES_Advance_v1.8.2.zip`, or the `.bps` in it that is for Rev 1, in `references/`, it
+patches the cartridge in memory (`tools/convert/bonus_patch.py`), checks the result, and reads what is new out of it
+(`tools/convert/bonus.py`). The patch's program is not used: what it does is C here, as everything else is. The patch holds the
+game's data, so it is not in this repository.
+
+Without the patch the same game is made with empty entries in those places. `bonus_places` says which it is, and nothing leads
+to what is not there. The numbers of all that is new are in `src/data/bonus_tables.h`.
+
+| What | How one comes to it |
+| --- | --- |
+| Leviathan (Flood) | in the World of Ruin, on the ferry between Nikeah and South Figaro, whose harbours tell of a shadow in the sea |
+| Cactuar | ten Cactrots felled in the desert; then a large one comes there. Once it is felled the magicite is there |
+| Gilgamesh (Valor) | the Excalipoor is sold at Jidoor's auction for 500,000, and wagered in the colosseum it brings him |
+| Dragon's Den | far in the north west, open from the airship once the eight dragons are beaten and Crusader is there: three parties, the dragons once more, and the Kaiser Dragon, who leaves Diabolos (Gravija) |
+| Soul Shrine | on an island west of Mobliz, open from the airship once the Kaiser Dragon is beaten: 128 battles, one after the other |
+| Fifteen weapons and other gear | in the Den, in the Shrine, and for what is wagered in the colosseum |
+
+- **More than 256.** Items, attacks and monsters have numbers past a byte now, so an item is a `u16` in the bag, the gear and the
+  shops. Items 256 to 270 are new. Three monsters whose numbers the original uses for something else come last (452 to 454).
+- **Event commands** of the patch that the original has not got are the game's own (`field/event_run.c`): one that gives and one that
+  takes a new item, the flags of the bonus content, the shrine's battles.
+- **In Japanese** all of it is there too. The patch has English alone, so its names and messages are written anew in kana for this
+  game (`tools/convert/bonus_japanese.py`). They are not the words of the Japanese Game Boy Advance version.
+- **Left out or other than in the patch:** its changed rules, menus and looks, but for what the new things need. Its three repairs, of
+  evasion, of Vanish with a deadly spell and of Sketch, were made here before (`ORIGINAL_BUGS.md`), and hold for the new monsters
+  and attacks as for the old ones. Longinus and Gungnir are spears for Jump, as they are on the Game Boy Advance; in the patch they
+  are not.
+
+**Saving the game that was won.** After the last picture of the ending, THE END, where the original stays for ever, a button, a touch or
+half a minute goes on to a question: whether to save. Yes opens the screen of saved games; No asks once more and goes back to the
+title. What is saved stands on the airship before the last tower, with what the party had at the end and is a saved game as any
+other. It is there with the bonus content and without (`menu/the_end_screen.c`,
+`tools/convert/after_the_end.py`). A quick save can be made anywhere, the ending too.

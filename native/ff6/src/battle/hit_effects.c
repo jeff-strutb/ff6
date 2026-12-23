@@ -682,6 +682,12 @@ static void BattleHitRandomDamage(void)
     attack.strength = ((BattleRandomByte() & 7) + 1) * 256;
 }
 
+/* The spell Valor: the target's next blow is three times as hard. */
+static void BattleHitValor(u8 target)
+{
+    valorous |= battler_bit(target);
+}
+
 /*
  * @routine C2:387E BattleHitEffect
  * WHAT IT DOES: Carries out on one target what of the attack's special effect comes with the hit. Many have nothing
@@ -735,6 +741,7 @@ void BattleHitEffect(u8 attacker, u8 target)
     case EFFECT_SKETCH: BattleHitSketch(attacker, target); break;
     case EFFECT_ADD_WEAKNESS: BattleHitAddWeakness(target); break;
     case EFFECT_DOOM: BattleHitDoom(target); break;
+    case EFFECT_VALOR: BattleHitValor(target); break;
     default: break;
     }
 }

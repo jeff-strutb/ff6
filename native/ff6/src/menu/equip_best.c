@@ -6,7 +6,7 @@
 #include "menu/menu_party.h"
 
 /* Empties a slot; what was in it goes into the bag. */
-void menu_gear_to_bag(u8 *slot)
+void menu_gear_to_bag(u16 *slot)
 {
     if (*slot != NOTHING) {
         MenuBagAdd(*slot);
@@ -28,7 +28,7 @@ void MenuEquipTakeAllOff(void)
 }
 
 /* Whether an item is one that the choice passes over: things with a drawback, such as the Cursed Shield. */
-static bool passed_over(u8 item)
+static bool passed_over(u16 item)
 {
     for (unsigned n = 0; n < ITEMS_NOT_CHOSEN; n++) {
         if (items_not_chosen[n] == item) {
@@ -42,10 +42,10 @@ static bool passed_over(u8 item)
  * @routine C3:9819 MenuEquipStrongest
  * WHAT IT DOES: Picks the strongest item of the list that the automatic choice may use; NOTHING when there is none.
  */
-static u8 MenuEquipStrongest(void)
+static u16 MenuEquipStrongest(void)
 {
     for (u16 entry = 0; entry < menu_gear_list.count; entry++) {
-        u8 item = menu_gear_list_item(entry);
+        u16 item = menu_gear_list_item(entry);
 
         if (!passed_over(item)) {
             return item;
@@ -59,10 +59,10 @@ static u8 MenuEquipStrongest(void)
  * WHAT IT DOES: Picks the strongest weapon of the list that can be held in both hands; if there is none, the strongest
  * of any kind.
  */
-static u8 MenuEquipStrongestBothHands(void)
+static u16 MenuEquipStrongestBothHands(void)
 {
     for (u16 entry = 0; entry < menu_gear_list.count; entry++) {
-        u8 item = menu_gear_list_item(entry);
+        u16 item = menu_gear_list_item(entry);
 
         if (!passed_over(item) && (item_records[item].weapon_flags & WEAPON_IN_BOTH_HANDS)) {
             return item;
@@ -72,7 +72,7 @@ static u8 MenuEquipStrongestBothHands(void)
 }
 
 /* Puts an item, or NOTHING, in a slot and takes it out of the bag. */
-static void wear(Character *member, GearPlace slot, u8 item)
+static void wear(Character *member, GearPlace slot, u16 item)
 {
     member->gear[slot] = item;
     if (item != NOTHING) {

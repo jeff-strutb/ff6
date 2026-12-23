@@ -76,8 +76,11 @@ static bool pick_of_three(const u8 things[3], u8 *thing)
  * @routine C2:1DBF BattleCommandOfAttack
  * WHAT IT DOES: Finds the command that an attack belongs to.
  */
-u8 BattleCommandOfAttack(u8 attack_number)
+u8 BattleCommandOfAttack(u16 attack_number)
 {
+    if (attack_number >= FIRST_NEW_ATTACK) {
+        return spell_of_attack(attack_number) != NOTHING ? COMMAND_MAGIC : COMMAND_SUMMON;
+    }
     for (int n = ATTACK_COMMANDS - 1; n >= 0; n--) {
         if (attack_number >= attack_commands[n].first_attack) {
             return attack_commands[n].command;
@@ -91,7 +94,7 @@ u8 BattleCommandOfAttack(u8 attack_number)
  * WHAT IT DOES: Puts a command that the monster gives in its line, aimed as the script has it by now. A muddled monster
  * aims at nobody yet, so that its targets are found by chance.
  */
-static void queue_command(const ScriptReading *reading, u8 command, u8 what)
+static void queue_command(const ScriptReading *reading, u8 command, u16 what)
 {
     act_targets = fighters[reading->battler].states & STATE_MUDDLE ? 0 : reading->aim;
     BattleActionWaitAndTargets(BattleRouletteOwnCommand((CommandChoice){ command, what }), reading->battler);

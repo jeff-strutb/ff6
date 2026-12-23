@@ -87,8 +87,8 @@ typedef struct FighterHand {
 
 /* Against what a battler was struck, and by whom, for scripts that answer. NOTHING and NOBODY until it happens. */
 typedef struct Suffered {
-    u8 attack, attack_by;               /* $3D49, $3291: with an attack that has a number */
-    u8 item, item_by;                   /* $3D5C, $32A4 */
+    u16 attack, item;                   /* $3D49, $3D5C: an attack that has a number, and an item */
+    u8 attack_by, item_by;              /* $3291, $32A4 */
     u8 element, element_by;             /* $3D5D, $32A5: ELEMENT_ bits of the last strike, 0 for none */
     u8 hurt_by;                         /* $327C: who took hit or magic points from him */
 } Suffered;
@@ -283,7 +283,8 @@ typedef enum {
     EFFECT_LEAP,
     EFFECT_SKETCH,
     EFFECT_ADD_WEAKNESS,
-    EFFECT_DOOM
+    EFFECT_DOOM,
+    EFFECT_VALOR                        /* the target's next blow is three times as hard */
 } AttackEffect;
 
 /* The attack being carried out ($11A0 on). An attack's record, a weapon or an item fills it in, and what the attacker
@@ -303,7 +304,8 @@ typedef struct Attack {
 } Attack;
 extern Attack attack;
 extern u8 blow_spell;                   /* $3A89: the spell the weapon may cast after this blow; NOTHING for none */
-extern u8 item_used;                    /* $3411: the item at work; NOTHING for none */
+extern u16 item_used;                   /* $3411: the item at work; NOTHING for none */
+extern BattlerSet valorous;             /* whose next blow is three times as hard, by the spell Valor */
 extern u8 elements_switched_off;        /* $3EC8: ELEMENT_ bits: they do nothing for the rest of the battle */
 
 /* ==== how the act takes its targets ==== */
@@ -339,8 +341,8 @@ extern u8 dog_shields;                  /* $3A83: for whom the dog does, or NOBO
 
 /* Records of acts and the display's orders are battle_script's. */
 
-extern u8 act_shown_detail;             /* $B7: with act_shown_kind and act_shown_number: the weapon, picture, ground or
-                                           sketched monster that goes with the attack */
+extern u16 act_shown_detail;            /* $B7: with act_shown_kind and act_shown_number: the weapon and 1, the picture,
+                                           ground or sketched monster that goes with the attack */
 
 extern u8 roulette_target;              /* $2F42: the battler the roulette stopped at; NOBODY until then */
 extern u8 monsters_not_drawn;           /* $2F44: a set of monsters: those who have vanished */
@@ -393,16 +395,16 @@ typedef struct MenuActResult {
     u16 points;                         /* hit points that a spell gives; an item's are the menu's to work out */
     States states;                      /* he has after it */
 } MenuActResult;
-MenuActResult BattleMenuWorkOutDamage(MenuActKind kind, u8 number, const Character *target, u8 magic, u8 level);
+MenuActResult BattleMenuWorkOutDamage(MenuActKind kind, u16 number, const Character *target, u8 magic, u8 level);
 
 /* ---- loading an attack: attack_loading.c, attack_power.c ---- */
 
 /* what: the attack, item or tool given with the command. True when no attack was loaded: an item or tool that works by
    itself (BattleItemAsAttack). */
-bool BattleLoadCommand(u8 command, u8 what);
+bool BattleLoadCommand(u8 command, u16 what);
 /* The same for something without power of its own: sure to hit, no effect, no level or strength. */
-void BattleLoadBareAttack(u8 command, u8 what);
-void BattleLoadBareCommand(u8 what);    /* with the command being carried out */
+void BattleLoadBareAttack(u8 command, u16 what);
+void BattleLoadBareCommand(u16 what);   /* with the command being carried out */
 
 void BattleLoadWeapon(u8 attacker, bool other_hand);    /* makes the loaded attack a blow with it */
 void BattleTakeAttackerStrength(u8 attacker);   /* strength or magic power, and the level */
@@ -460,7 +462,7 @@ void BattleShowAttackName(u8 attacker); /* once for each act */
 /* ==== between this part's own files ==== */
 
 /* attack_loading.c, attack_power.c, attack_strength.c */
-void BattleCopyAttackRecord(u8 number);
+void BattleCopyAttackRecord(u16 number);
 void BattlePowerOfMagic(void);
 /* A contest of levels, as for Sketch or Control. True when the attacker loses it. */
 bool BattleLevelContest(u8 attacker, u8 target, bool relic_helps);

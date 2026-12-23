@@ -13,7 +13,7 @@
 # The payload is the game (native/ff6), built without its data (FF6_DATA=OFF). The builder makes the data from the
 # player's two ROMs, one for each language, with the converter compiled into it (src/core/convert). Before anything is
 # packaged, check_payload.py proves that none of it holds the cartridges' data, and the converter's output is compared
-# with that of native/ff6/tools/convert.py, byte for byte.
+# with that of native/ff6/tools/convert.py, byte for byte, without the bonus content and with it.
 #
 # All of it is built from a commit laid out in build/builder/tree, never from the files being worked on: what is
 # released is what is committed. REV=work builds the files as they are, to try; release.sh does not publish that.
@@ -23,7 +23,8 @@
 #        CLEAN=1    compile everything again, not only what changed since the last run
 #        JOBS       compilers at once (default 4; they run at low priority)
 #        NSHVC      the engine's checkout (default ../nativeshvc), 6.30 or later
-#        ROMS       the folder of both ROMs (default references)
+#        ROMS       the folder of both ROMs, and of the patch with the bonus content, FFVI_SNES_Advance_v1.8.2.zip
+#                   (default references)
 #        TOOLCHAINS the folder with linux/sysroot and linux/appimage/runtime-x86_64 (default Boss Rally's, beside
 #                   this repository, whose linux/setup.sh makes them)
 #        ANDROID_HOME, ANDROID_NDK_HOME    the Android SDK, and the NDK (default: the newest in the SDK)
@@ -53,9 +54,11 @@ ROMS=$(cd "${ROMS:-references}" && pwd)
 TOOLCHAINS=${TOOLCHAINS:-$ROOT/../brally/tools/toolchains}
 ROM_us="$ROMS/Final Fantasy III (USA) (Rev 1).sfc"
 ROM_jp="$ROMS/Final Fantasy VI (Japan).sfc"
+BONUS="$ROMS/FFVI_SNES_Advance_v1.8.2.zip"
 renice -n 10 $$ >/dev/null
 fail() { echo "build.sh: $*" >&2; exit 1; }
 [ -f "$ROM_us" ] && [ -f "$ROM_jp" ] || fail "both ROMs are needed in $ROMS (ROMS)"
+[ -f "$BONUS" ] || fail "the patch with the bonus content, $(basename "$BONUS"), is needed in $ROMS (ROMS)"
 SDK=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 NDK=${ANDROID_NDK_HOME:-$(ls -d "$SDK"/ndk/* 2>/dev/null | sort -V | tail -1)}
 [ -f "$NDK/build/cmake/android.toolchain.cmake" ] || fail "no Android NDK (ANDROID_NDK_HOME)"
@@ -92,16 +95,21 @@ fill() { sed -e "s/@PRODUCT@/$PRODUCT/;s/@LABEL@/$LABEL/;s/@ID@/$ID/;s/@VERSION@
 
 # ---- the converter: the same bytes as convert.py's -----------------------------------------------
 clang -std=c11 -O2 -Wall -Wextra "${DEFS[@]}" builder/tools/convert_main.c builder/src/core/convert/*.c -o "$B/convert"
-PY=$B/python                    # (convert.py finds the ROMs and puts its files by where it is itself)
-rm -rf "${PY:?}"
-mkdir -p "$PY/native/ff6"
-cp -R native/ff6/tools "$PY/native/ff6/tools"
-ln -s "$ROMS" "$PY/references"
-python3 "$PY/native/ff6/tools/convert.py" >/dev/null
-"$B/convert" "$ROM_us" "$ROM_jp" "$B/game.dat"
-cmp "$B/game.dat" "$PY/native/ff6/assets/game.dat" || fail "the converter and convert.py differ"
-grep -q "\"$(md5 -q "$B/game.dat")\"" builder/src/core/build.c || fail "build.c names another MD5 for the data"
-echo "the converter's data is convert.py's"
+same_data() {    # NAME [PATCH]
+    # (convert.py finds the ROMs and puts its files by where it is itself)
+    local py=$B/python-$1 out=$B/game-$1.dat
+    rm -rf "${py:?}"
+    mkdir -p "$py/native/ff6" "$py/references"
+    cp -R native/ff6/tools "$py/native/ff6/tools"
+    ln -s "$ROM_us" "$ROM_jp" ${2:+"$2"} "$py/references/"
+    python3 "$py/native/ff6/tools/convert.py" >/dev/null
+    "$B/convert" "$ROM_us" "$ROM_jp" "$out" ${2:+"$2"}
+    cmp "$out" "$py/native/ff6/assets/game.dat" || fail "the converter and convert.py differ ($1)"
+    grep -q "\"$(md5 -q "$out")\"" builder/src/core/build.c || fail "build.c names another MD5 for the data ($1)"
+}
+same_data plain
+same_data bonus "$BONUS"
+echo "the converter's data is convert.py's, without the bonus content and with it"
 
 # ---- the game for one system ------------------------------------------------------------------------
 game() {    # SYSTEM CMAKE-ARGUMENTS...
@@ -236,7 +244,7 @@ if [ -n "$DO_LINUX" ]; then
     chmod 755 "$AD/usr/bin/$NAME"
     CHECK+=("$AD/usr/bin/$NAME")
 fi
-python3 builder/check_payload.py --rom "$ROM_us" --rom "$ROM_jp" --data "$B/game.dat" "${CHECK[@]}"
+python3 builder/check_payload.py --rom "$ROM_us" --rom "$ROM_jp" --data "$B/game-bonus.dat" "${CHECK[@]}"
 
 # ---- the downloads ---------------------------------------------------------------------------------------------------
 if [ -n "$DO_MAC" ]; then

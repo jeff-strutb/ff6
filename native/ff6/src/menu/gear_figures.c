@@ -149,7 +149,8 @@ void MenuGearFiguresCompare(void)
     enum { CHOICE_EQUIPMENT = 2 };
     Character *member = MenuTakeUpChosenMember();
     u16 before[FIGURES], after[FIGURES];
-    u8 slot, had;
+    u8 slot;
+    u16 had;
 
     if (menu_gear_list.count == 0 || !MenuEquipMayTake(menu_hand.number, menu_row_kept)) {
         MenuNewFiguresWipe();

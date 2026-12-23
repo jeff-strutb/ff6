@@ -181,6 +181,13 @@ static void end_strike(bool special_attack)
     second_weapon_records = false;
 }
 
+/* The row of weapon_animations for what an order shows: a weapon's number and 1, or a number of the original's others.
+   The new weapons' rows are behind all of those. */
+static u8 weapon_row(u16 shown)
+{
+    return (u8)(shown <= FIRST_NEW_ITEM ? shown : FIRST_NEW_WEAPON_ROW + shown - 1 - FIRST_NEW_ITEM);
+}
+
 /*
  * @routine C1:BECA BattleGfxStrike
  * WHAT IT DOES: Shows one strike of a figure at another, with the weapon and the hand of the order: the swing, the hit,
@@ -221,7 +228,7 @@ Flow BattleGfxStrike(void)
         step->at = OPENING;
         /* fall through */
     case OPENING:
-        if (BattleGfxOpenWeaponAnimation(shown_order->detail, second_weapon_records, BattleGfxWhoActs())
+        if (BattleGfxOpenWeaponAnimation(weapon_row(shown_order->detail), second_weapon_records, BattleGfxWhoActs())
                 == FLOW_WAITS) {
             return FLOW_WAITS;
         }

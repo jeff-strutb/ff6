@@ -41,8 +41,8 @@ Flow MenuStepMagicBack(void);
 /* ==== the bag ==== */
 
 enum { MOST_IN_BAG = 99 };              /* of one thing */
-void MenuBagAdd(u8 item);               /* one more; past 99 it is lost */
-void MenuBagTake(u8 item);              /* one less; what is not there changes nothing */
+void MenuBagAdd(u16 item);               /* one more; past 99 it is lost */
+void MenuBagTake(u16 item);              /* one less; what is not there changes nothing */
 
 /* ==== the bag's list (item_list.c, item_cursor.c, item_scroll.c, item_description.c) ==== */
 
@@ -87,7 +87,7 @@ MenuTaskRoutine MenuDescriptionTask;
 void MenuDescriptionWipe(void);
 /* The text it is to be, by its number in a set of data/menu_items_tables.h (item_texts and so on); a blank for NOTHING.
    */
-void MenuExplain(const BlockSet *texts, u8 number);
+void MenuExplain(const BlockSet *texts, u16 number);
 /* The number in dialog_font of the letter a text has next; *letters goes on behind it. The Japanese version's letters
    of further sets have a mark in front. Ends and new lines are looked for before. */
 u16 MenuLetterNext(const u8 **letters);
@@ -102,7 +102,7 @@ void MenuBuildWords(BuiltText *text, const u8 *letters);                /* up to
 void MenuBuildName(BuiltText *text, const u8 *name, u8 letters);        /* a name as the tables have it */
 void MenuBuildBlanks(BuiltText *text, u8 letters);
 void MenuBuildNumber(BuiltText *text, u32 value, u8 digits);            /* with blanks for leading zeros */
-void MenuItemNameLetters(BuiltText *text, u8 item);     /* its name, sign first, and a colon */
+void MenuItemNameLetters(BuiltText *text, u16 item);     /* its name, sign first, and a colon */
 
 /* One tile a letter; in Japanese two, and `place` is the upper one's. */
 void MenuBuiltText(MenuPlace place, const u8 *letters, u8 colour);
@@ -214,6 +214,7 @@ void MenuSkillsMemberEsper(void);
 void MenuPortraitAskAway(void);
 void MenuCastDraw(void);
 void MenuMagicScrollBar(void);
+void MenuEsperListSize(void);
 void MenuEsperMarkStart(void);          /* the mark beside the list of espers */
 void MenuMagicListOpen(void);           /* its size, and the list drawn */
 void MenuShowListHalf(void);            /* layers 2 and 3 to the half with the lists */
@@ -234,7 +235,7 @@ enum { FIRST_LORE_ATTACK = 0x8B };      /* among the attack_records */
 extern bool menu_spell_costs;           /* $9E: the list shows what spells cost, not how far they are learnt */
 extern bool menu_spell_castable[LIST_PLACES];   /* $7E9E09: by place in the list */
 u8 MenuSpellProgress(u8 spell);         /* of the member on view: as in game.spells */
-u8 MenuAttackCost(u8 attack);           /* magic points, with what `worn` does to them */
+u8 MenuAttackCost(u16 attack);          /* magic points, with what `worn` does to them */
 
 /* skills_espers.c, esper_details.c */
 Flow MenuEsperPageOpen(u8 esper);

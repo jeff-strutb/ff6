@@ -58,6 +58,12 @@ static u8 BattleNameOfDesperation(void)
     return DESPERATE_ATTACK;
 }
 
+/* An esper with more than one act: each has a name of its own among the attacks'. */
+static bool summons_have_own_name(u16 attack_number)
+{
+    return attack_number == ATTACK_MORE_NEEDLES || attack_number >= ATTACK_EXCALIBUR;
+}
+
 /*
  * @routine C2:3666 BattleShowAttackName
  * @routine C2:3687 BattleNameOfAttack
@@ -72,7 +78,6 @@ static u8 BattleNameOfDesperation(void)
  */
 void BattleShowAttackName(u8 attacker)
 {
-    enum { FIRST_ESPER = 0x36 };
     DisplayOrder order = { .kind = SHOW_NAME, .what = announce_kind };
 
     if (act_switches.name_shown) {
@@ -88,7 +93,12 @@ void BattleShowAttackName(u8 attacker)
         order.number = command_given.what;
         break;
     case ANNOUNCE_SUMMON:
-        order.number = act_shown_number - FIRST_ESPER;
+        if (summons_have_own_name(act_shown_number)) {
+            order.what = ANNOUNCE_SPELL;
+            order.number = act_shown_number;
+        } else {
+            order.number = esper_of_attack(act_shown_number);
+        }
         break;
     case ANNOUNCE_COMMAND:
         order.number = act_shown_kind;

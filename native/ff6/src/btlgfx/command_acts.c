@@ -319,7 +319,7 @@ Flow BattleGfxCommandDance(void)
         step->at = CHANGING;
         /* fall through */
     case CHANGING:
-        if (BattleGfxChangeBackground(shown_order->detail) == FLOW_WAITS) {
+        if (BattleGfxChangeBackground((u8)shown_order->detail) == FLOW_WAITS) {
             return FLOW_WAITS;
         }
         step->at = DANCING;
@@ -625,7 +625,7 @@ Flow BattleGfxCommandItem(void)
     enum { READYING, GLOWING, OPENING, PLAYING };
     struct { u16 record; } *k;
     FlowStep *step = FLOW_ENTER(k);
-    u8 item = shown_order->number;
+    u16 item = shown_order->number;
 
     switch (step->at) {
     case READYING:
@@ -641,7 +641,8 @@ Flow BattleGfxCommandItem(void)
             }
             BattleGfxMarkActorDone();
         }
-        k->record = item >= FIRST_USED_ITEM ? item_animations[item - FIRST_USED_ITEM] : NO_ANIMATION_RECORD;
+        k->record = item >= FIRST_USED_ITEM && item < FIRST_NEW_ITEM ? item_animations[item - FIRST_USED_ITEM]
+                                                                     : NO_ANIMATION_RECORD;
         if (k->record == NO_ANIMATION_RECORD || !BattleGfxAnyTargets()) {
             break;
         }

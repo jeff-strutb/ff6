@@ -128,7 +128,7 @@ enum { WORN_ONE_WEAPON_BOTH_HANDS = 0x08, WORN_TWO_WEAPONS = 0x10, WORN_HEAVY = 
 enum { GEAR_ROWS = 9 };                 /* that the window shows */
 typedef struct GearList { u16 count; u8 places[BAG_PLACES]; } GearList;
 extern GearList menu_gear_list;
-static inline u8 menu_gear_list_item(u16 entry) { return game.bag_items[menu_gear_list.places[entry]]; }
+static inline u16 menu_gear_list_item(u16 entry) { return game.bag_items[menu_gear_list.places[entry]]; }
 
 /* member_panels.c: the signs or the word of MenuAilmentsDraw without the calling, and what was found. */
 enum { MEMBER_FALLEN = 0x80 };          /* Character.states */
@@ -143,7 +143,7 @@ void MenuListRelics(void);
 void MenuListSort(void);
 
 /* equip_best.c */
-void menu_gear_to_bag(u8 *slot);        /* empties a slot of Character.gear */
+void menu_gear_to_bag(u16 *slot);        /* empties a slot of Character.gear */
 
 /* equip_hands.c */
 void MenuEquipHandNames(void);
@@ -187,10 +187,10 @@ void MenuRelicOptionsWrite(void);
 void MenuEquipWornDraw(void);
 void MenuRelicWornDraw(void);
 bool MenuGearHandsEmpty(const Character *character);
-extern u8 menu_relics_before[2];        /* $B0, $B1: worn when the relic screen was opened */
+extern u16 menu_relics_before[2];        /* $B0, $B1: worn when the relic screen was opened */
 
 /* gear_of_all.c: the name of a thing worn, blanks for NOTHING; `both_empty`: NOTHING is written by its own name. */
-void MenuGearNameDraw(MenuPlace place, u8 item, bool both_empty, u8 colour);
+void MenuGearNameDraw(MenuPlace place, u16 item, bool both_empty, u8 colour);
 
 /* equip_steps.c */
 void MenuTextHeadingBlank(void);

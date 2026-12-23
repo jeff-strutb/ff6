@@ -70,6 +70,7 @@ typedef struct AnimSlot {
     const u8 *loop_script;              /* $6F89: the last parameter of the command that began the loop */
     u8 loop_rounds;                     /* $6F8B: how many times it still goes back */
     u8 picture_added;                   /* $6F8C: added to the script's picture numbers */
+    u8 rain_turn;                       /* how often a picture of falling rain has been changed, 0 to 5 */
     u8 picture_frames;                  /* $6F8D: frames until that goes on by one */
 
     u8 target_width, target_height;     /* $74D2, $74D3: of who is aimed at, in tiles of 8 dots; 2 and 3 for a member */
@@ -194,8 +195,8 @@ extern u8 animation_tiles_kept;         /* $60AE: not 0: the tiles are there alr
 /* Gets the animation of animation_records[record] ready: tiles, maps, sprites, colours. A spell's number is its record;
    the original gives the others as places in the table, 14 to a record. */
 Flow BattleGfxOpenAnimation(u16 record);
-/* The same for a weapon: `second` takes weapon_animations_second. `actor` is the figure that strikes. */
-Flow BattleGfxOpenWeaponAnimation(u8 number, bool second, u8 actor);
+/* The same for a weapon by its row: `second` takes weapon_animations_second. `actor` is the figure that strikes. */
+Flow BattleGfxOpenWeaponAnimation(u8 row, bool second, u8 actor);
 
 /* ==== its pictures as sprites ==== */
 

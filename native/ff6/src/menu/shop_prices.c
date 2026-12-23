@@ -69,7 +69,7 @@ static u16 ShopChangePrice(u16 price)
  * @routine C3:BA0C ShopFindPrice
  * WHAT IT DOES: Finds what an item costs in this shop.
  */
-u16 ShopFindPrice(u8 item)
+u16 ShopFindPrice(u16 item)
 {
     return ShopChangePrice(item_records[item].price);
 }

@@ -13,7 +13,8 @@
 enum {
     CHARACTERS = 16,                    /* records; the last ones are guests' */
     MAGIC_USERS = 12,                   /* the characters who can learn spells */
-    SPELLS = 54, BAG_PLACES = 256, NAME_LETTERS = 6, EVENT_FLAGS = 0x700,
+    SPELLS = 57, BAG_PLACES = 256, NAME_LETTERS = 6, EVENT_FLAGS = 0x700,
+    BONUS_FLAGS = 0x80,
     NOTHING = 0xFF,                     /* no item, no esper, nobody, an empty letter */
     SPELL_LEARNT = 0xFF,                /* Character spells: learnt; below it the percentage */
     MOST_MONEY = 9999999
@@ -44,7 +45,7 @@ typedef struct Character {
     u8 commands[4];                     /* +22 */
     u8 vigor, speed, stamina, magic_power;  /* +26 to +29 */
     u8 esper;                           /* +30: NOTHING for none */
-    u8 gear[GEAR_PLACES];               /* +31: by GearPlace; NOTHING for empty */
+    u16 gear[GEAR_PLACES];              /* +31: by GearPlace; NOTHING for empty */
 } Character;
 
 /* Where a character is: $1850 + n. */
@@ -96,7 +97,7 @@ typedef struct Game {
     u8 hours, minutes, seconds;         /* $1863 to $1865, and $021B to $021D while playing: one clock */
     u8 frames;                          /* $021E: frames of the present second */
     u32 steps;                          /* $1866 */
-    u8 bag_items[BAG_PLACES];           /* $1869: NOTHING for an empty place */
+    u16 bag_items[BAG_PLACES];          /* $1869: NOTHING for an empty place */
     u8 bag_counts[BAG_PLACES];          /* $1969 */
     u8 espers[4];                       /* $1A69: a bit for each */
     u8 party;                           /* $1A6D: the party the player moves, 1 to 3 */
@@ -140,15 +141,19 @@ typedef struct Game {
     MapPlace character_tiles[CHARACTERS];   /* $1FD3 */
     u8 party_levels[4];                 /* $1FF3: level of the map each party stands on, by its number */
 
-    /* Not the original's. A game saved before these were there ends here (GAME_BYTES_BEFORE). */
+    /* Not the original's. In a file from before they were there Game was shorter (system/older_game.h). */
     _Alignas(u32) bool names_japanese;  /* which language the characters' names are in */
     u8 other_names[CHARACTERS][NAME_LETTERS];       /* theirs in the other one; 0 as a first letter: none yet */
+    u8 bonus_flags[BONUS_FLAGS / 8];    /* a bit for each flag of the bonus content (data/bonus_tables.h) */
+    u8 cactuses;                        /* Cactrots felled, up to CACTUSES_WANTED; CACTUS_FELLED: the big one too */
 } Game;
-enum { GAME_BYTES_BEFORE = offsetof(Game, names_japanese) };
 
 extern Game game;
 
 static inline bool event_flag(unsigned n) { return bit_get(game.event_flags, n); }
+static inline bool bonus_flag(unsigned n) { return bit_get(game.bonus_flags, n); }
+static inline void bonus_flag_set(unsigned n, bool on) { bit_put(game.bonus_flags, n, on); }
+enum { CACTUSES_WANTED = 10, CACTUS_FELLED = 11 };
 static inline void event_flag_set(unsigned n, bool on) { bit_put(game.event_flags, n, on); }
 /* Sixteen flags as one number, the first lowest: the answers of an event command, the roster of characters. */
 static inline u16 event_flags_word(unsigned first)
@@ -182,7 +187,7 @@ typedef struct WornStats {
     u8 defence, magic_defence;          /* $11BA, $11BB */
     u8 states;                          /* $11BC: the second byte of the states: the things worn keep them on him */
     u8 block_bytes[GEAR_PLACES];        /* $11BE: which way each thing worn blocks */
-    u8 items[GEAR_PLACES];              /* $11C6 */
+    u16 items[GEAR_PLACES];             /* $11C6 */
     u16 hands_hold;                     /* $11CE: bit 1 a weapon in the second hand, 2 in the first, 3 and 4 bare hands */
     u8 block_kinds[2];                  /* $11D0: four ways of blocking, against blows and against magic */
     u16 states_barred;                  /* $11D2 */
@@ -228,9 +233,9 @@ enum { NO_SCRIPT = 0 };                 /* the script's first command does nothi
 
 /* The one fight in the colosseum, from its menu to the battle and back ($0205 to $0209). */
 typedef struct Colosseum {
-    u8 bet;                             /* $0205: the item */
-    u8 rival;                           /* $0206: the monster */
-    u8 prize;                           /* $0207 */
+    u16 bet;                            /* $0205: the item */
+    u16 rival;                          /* $0206: the monster */
+    u16 prize;                          /* $0207 */
     u8 fighter;                         /* $0208: the character */
     bool prize_secret;                  /* $0209 */
 } Colosseum;

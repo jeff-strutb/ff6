@@ -7,7 +7,7 @@
 
 u16 rage_monster[BATTLERS];
 u16 last_rage;
-u8 attack_waiting;
+u16 attack_waiting;
 u8 attack_lender;
 
 /*

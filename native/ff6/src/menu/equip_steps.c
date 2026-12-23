@@ -187,7 +187,7 @@ void MenuStepEquipItem(void)
     MenuGearFiguresCompare();
     if (buttons.pressed & BUTTON_A) {
         Character *member = MenuTakeUpChosenMember();
-        u8 item;
+        u16 item;
 
         if (!MenuEquipMayTake(menu_hand.number, menu_row_kept)) {
             MenuSoundWrong();

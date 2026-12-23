@@ -19,7 +19,7 @@ enum { ENEMY_WORK_SIDE = 16, ENEMY_WORK_TILES = 256 };
 
 /* By a monster's number; behind the monsters come the espers and other figures. Only the tiles with something in them
    are there, row by row from the top. */
-enum { ENEMY_PICTURES = 416, PICTURE_IMP = 414, MONSTER_FROM_BACKGROUND = 0x106 };
+enum { ENEMY_PICTURES = 455, PICTURE_IMP = 414, MONSTER_FROM_BACKGROUND = 0x106 };
 typedef struct EnemyPicture {
     u32 first_tile;                     /* in enemy_picture_tiles */
     u16 colours;                        /* the first of two sets of enemy_palette_colours (anim_screen) */

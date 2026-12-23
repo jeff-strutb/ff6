@@ -44,7 +44,7 @@ static void list_from_bag(u8 kind, u8 other_kind)
 
     MenuListBegin();
     for (unsigned place = 0; place < BAG_PLACES; place++) {
-        u8 item = game.bag_items[place];
+        u16 item = game.bag_items[place];
 
         if (item != NOTHING && (item_records[item].kind == kind || item_records[item].kind == other_kind) &&
             (item_records[item].wearers & wearer)) {

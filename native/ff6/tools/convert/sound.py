@@ -1,5 +1,6 @@
 """sound.py: songs, effects and small sounds as events, and the instruments as 16-bit sound."""
 import struct
+from collections import namedtuple
 
 # The kinds of an event, in the order of SoundEventKind (src/data/sound_tables.h).
 KINDS = (
@@ -64,6 +65,8 @@ FIXED_INSTRUMENTS = 8
 SONG_SAMPLES = 63
 FIRST_OF_SONG = 32              # a song's own instruments are numbered from here, 16 at the most
 INSTRUMENT_OF_SONG, NO_INSTRUMENT = 0xFE, 0xFF
+Places = namedtuple('Places', 'songs lists samples loops tunings envelopes')        # tables by song and by sample
+PLACES = Places(0xC53E96, 0xC53F95, 0xC53C5F, 0xC53D1C, 0xC53D9A, 0xC53E18)
 SONG_HEADER = 36                # where it was written for, the end, two sets of eight tracks
 
 # Events of a song that are not what its data says, by song and offset. Song 72 leaves out the time of its echo
@@ -170,21 +173,20 @@ def effect_instrument(n):
     raise ValueError('an effect plays an instrument that is not there: %d' % n)
 
 
+def song(rom, n, tracks, places):
+    """A SoundSong; its events go to `tracks`."""
+    data = block_with_length(rom, rom.u24(places.songs + n * 3)[0])
+    own = rom.u16(places.lists + n * 32, 16)
+    base, none = word(data, 0), word(data, 2)       # the address of its first event, and what stands for no track
+    named = [word(data, 4 + i * 2) for i in range(16)]
+    starts = [at for at in named if at != none]
+    number = tracks.add(data, base - SONG_HEADER, starts, song_instrument(own), corrected=CORRECTED.get(n))
+    return ([number(at) if at != none else NO_TRACK for at in named]
+            + [FIXED_INSTRUMENTS + own[0] - 1 if own[0] else NO_INSTRUMENT])
+
+
 def songs(rom, tracks):
-    count = rom.u8(0xC53C5E)[0]
-    places = rom.u24(0xC53E96, count)
-    lists = rom.u16(0xC53F95, count * 16)
-    rows = []
-    for n, place in enumerate(places):
-        data = block_with_length(rom, place)
-        own = lists[n * 16:n * 16 + 16]
-        base, none = word(data, 0), word(data, 2)       # the address of its first event, and what stands for no track
-        named = [word(data, 4 + i * 2) for i in range(16)]
-        starts = [at for at in named if at != none]
-        number = tracks.add(data, base - SONG_HEADER, starts, song_instrument(own), corrected=CORRECTED.get(n))
-        rows.append([number(at) if at != none else NO_TRACK for at in named]
-                    + [FIXED_INSTRUMENTS + own[0] - 1 if own[0] else NO_INSTRUMENT])
-    return rows
+    return [song(rom, n, tracks, PLACES) for n in range(rom.u8(0xC53C5E)[0])]
 
 
 def effects(rom, tracks):
@@ -278,6 +280,11 @@ class Instruments:
         self.values += [0] + values + after
 
 
+def song_sample(rom, n, made, places):
+    made.add(block_with_length(rom, rom.u24(places.samples + n * 3)[0]), 0, rom.u16(places.loops + n * 2)[0],
+             rom.bytes(places.tunings + n * 2, 2), rom.bytes(places.envelopes + n * 2, 2))
+
+
 def instruments(rom):
     made = Instruments()
     fixed = block_with_length(rom, FIXED_SAMPLES)
@@ -287,10 +294,8 @@ def instruments(rom):
     for n in range(FIXED_INSTRUMENTS):
         at, loop = struct.unpack_from('<2H', places, n * 4)
         made.add(fixed, at - FIXED_SAMPLES_AT, loop - at, tunings[n * 2:n * 2 + 2], envelopes[n * 2:n * 2 + 2])
-    loops = rom.u16(0xC53D1C, SONG_SAMPLES)
-    for n, place in enumerate(rom.u24(0xC53C5F, SONG_SAMPLES)):
-        made.add(block_with_length(rom, place), 0, loops[n], rom.bytes(0xC53D9A + n * 2, 2),
-                 rom.bytes(0xC53E18 + n * 2, 2))
+    for n in range(SONG_SAMPLES):
+        song_sample(rom, n, made, PLACES)
     return made
 
 

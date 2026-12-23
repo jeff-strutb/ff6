@@ -10,7 +10,7 @@ BattlerLine ready_line;
 BattlerLine turn_line;
 BattlerLine counter_line;
 u8 forced_action;
-u8 battler_item_held[BATTLERS];
+u16 battler_item_held[BATTLERS];
 u8 dance_picked;
 
 /*
@@ -27,7 +27,7 @@ static void BattleCommandKeep(CommandChoice act, BattlerSet targets, u8 member)
 
 /* What the reels gave: an attack, or an esper by chance. The first two results have a side of their own beside what
    the player aimed at: all members, or all monsters. Members who fight on the other side are turned over in both. */
-static u8 slots_attack(u8 result, BattlerSet *targets)
+static u16 slots_attack(u8 result, BattlerSet *targets)
 {
     enum { RESULT_ON_PARTY = 0, RESULT_ON_MONSTERS = 1 };
 
@@ -40,15 +40,21 @@ static u8 slots_attack(u8 result, BattlerSet *targets)
 
 /* Commands that number what they offer from 0 become attacks here. What would lie past the last attack is a plain
    blow, by which BattleCommandBlitz knows that the buttons were wrong. */
-static u8 numbered_attack(u8 command, u8 what)
+static u16 numbered_attack(u8 command, u16 what)
 {
     enum { ATTACK_BLOW = 0xEE };
 
+    if (command == COMMAND_SUMMON) {
+        return attack_of_esper(what);
+    }
+    if (command == COMMAND_MAGIC) {
+        return attack_of_spell(what);
+    }
     for (int i = 0; i < NUMBERED_COMMANDS; i++) {
         if (numbered_commands[i].command == command) {
             int number = what + numbered_commands[i].first_attack;
 
-            return number < ATTACKS ? (u8)number : ATTACK_BLOW;
+            return number < OLD_ATTACKS ? (u16)number : ATTACK_BLOW;
         }
     }
     return what;
@@ -59,7 +65,7 @@ static u8 numbered_attack(u8 command, u8 what)
  * something else to do. What he still had there goes back in the bag first: an item he never got to use, or what he
  * stole a moment before.
  */
-void BattleItemTakeInHand(u8 member, u8 item)
+void BattleItemTakeInHand(u8 member, u16 item)
 {
     if (battler_item_held[member] != NOTHING) {
         items_to_hand_back |= members_of(battler_bit(member));
@@ -142,7 +148,7 @@ void BattleCommandsFromMenus(void)
         BattleCommandKeep(act, targets, member);
         BattleActTurn(member);
         if (choice->command == COMMAND_X_MAGIC) {
-            act = (CommandChoice){ COMMAND_X_MAGIC, choice->second.what };
+            act = (CommandChoice){ COMMAND_X_MAGIC, attack_of_spell(choice->second.what) };
             BattleCommandKeep(act, choice->second.targets, member);
             BattleActTurn(member);
         }
@@ -207,7 +213,7 @@ static void BattleQueueAnswer(u8 battler)
 static u8 BattleActCost(u8 battler)
 {
     u8 command = action_to_queue.command;
-    u8 attack_number = action_to_queue.what;
+    u16 attack_number = action_to_queue.what;
 
     if (battle_marks.next_act_free) {
         battle_marks.next_act_free = false;
@@ -256,7 +262,7 @@ static void BattleEntryAppend(u8 *line, u8 battler, u8 place)
  * WHAT IT DOES: Has the battle itself do something before anybody's next turn: a scene, a message, a change of who is
  * there.
  */
-void BattleActNow(u8 command, u8 what)
+void BattleActNow(u8 command, u16 what)
 {
     action_to_queue = (CommandChoice){ command, what };
     BattleEntryAppend(&forced_action, NOBODY, BattleEntryNew());

@@ -285,6 +285,23 @@ static const ScriptCommand MORE_COMMANDS[] = {
     [0x8A] = { BattleGfxAnimationEnemyLowest, NULL },
     [0x8B] = { BattleGfxAnimationSound2C, NULL },
     [0x8C] = { BattleGfxAnimationSoundMiddle, NULL },
+    /* from here on in the new summons' scripts only (summon_pictures.c) */
+    [0x8D] = { BattleGfxAnimSkipByte, NULL },
+    [0x8E] = { BattleGfxAnimRandomAngle, NULL },
+    [0x8F] = { NULL, NULL },               /* no script has it */
+    [0x90] = { NULL, BattleGfxAnimNextTiles },
+    [0x91] = { BattleGfxAnimShutWindow, NULL },
+    [0x92] = { BattleGfxAnimSkipByte, NULL },
+    [0x93] = { BattleGfxAnimJumpByBlowOf8, NULL },
+    [0x94] = { BattleGfxAnimRainPicture, NULL },
+    [0x95] = { BattleGfxAnimJumpByBlowOf7, NULL },
+    [0x96] = { NULL, BattleGfxAnimSecondBack },
+    [0x97] = { BattleGfxAnimJumpByBlowOf5, NULL },
+    [0x98] = { BattleGfxAnimBallOfDarkness, NULL },
+    [0x99] = { BattleGfxAnimSkipByte, NULL },
+    [0x9A] = { NULL, NULL },               /* does nothing */
+    [0x9B] = { BattleGfxAnimJumpByFrame, NULL },
+    [0x9C] = { BattleGfxAnimMeasureToPlace, NULL },
 };
 
 /* Those behind 0xC7, by the byte after it: what touches the battle at large. */

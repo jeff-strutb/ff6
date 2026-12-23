@@ -17,7 +17,7 @@ static void fade_to_step(MenuStep next)
 }
 
 /* Something that works once the menu is gone: a tent, or a way out of a cave. */
-static void use_and_leave(u8 item, u8 answer)
+static void use_and_leave(u16 item, u8 answer)
 {
     menu_request.answer = answer;
     MenuBagTake(item);
@@ -32,7 +32,7 @@ static void choose_member(void)
 }
 
 /* Something that is used up. What cannot be used here leads back to the list. */
-static void use_item(u8 item)
+static void use_item(u16 item)
 {
     menu_step = STEP_ITEM;
     if (!item_records[item].used_in_menu) {
@@ -77,7 +77,7 @@ static void start_page_mark(void)
  * WHAT IT DOES: Writes the item's name over its details, and behind it "can be used by".
  * HOW: The words go in at the name's first blank, or in the colon's place behind the longest name.
  */
-static void draw_heading(u8 item)
+static void draw_heading(u16 item)
 {
     BuiltText name = { .length = 0 }, text = { .length = 0 };
     unsigned letters = 1;               /* the sign of its kind stays, whatever it is */
@@ -163,7 +163,7 @@ static void draw_elements(u8 x, u8 y, u8 elements)
  * @routine C3:879C MenuItemWeaponPower
  * WHAT IT DOES: Writes a weapon's battle power, or question marks for four weapons whose power is not a plain number.
  */
-static void draw_weapon_power(u8 item)
+static void draw_weapon_power(u16 item)
 {
     switch (item) {
     case ITEM_ATMA_WEAPON:
@@ -193,7 +193,7 @@ static void draw_weapon_power(u8 item)
  * power or its two defences, the two evasions, the elements, for a weapon what else can be done with it and for the
  * rest the spell it teaches.
  */
-static void draw_details(u8 item)
+static void draw_details(u16 item)
 {
     enum { ADDED = 62, EVASIONS = 61, LEFT = 2, RIGHT = 16, UPPER = 14, LOWER = 18 };
     const ItemRecord *record = &item_records[item];
@@ -244,7 +244,7 @@ static void draw_details(u8 item)
  */
 void MenuItemChosen(void)
 {
-    u8 item = game.bag_items[menu_hand.number];
+    u16 item = game.bag_items[menu_hand.number];
 
     menu_chosen_number = menu_hand.number;
     if (item == NOTHING || item == ITEM_MEGALIXIR || item_records[item].kind == ITEM_TOOL) {

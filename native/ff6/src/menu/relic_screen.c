@@ -177,7 +177,7 @@ void MenuStepRelicChoices(void)
 }
 
 /* Whether a relic changes what the hands and the body may carry. */
-static bool changes_equipment(u8 relic)
+static bool changes_equipment(u16 relic)
 {
     enum { GAUNTLET = 0xD0, GENJI_GLOVE = 0xD1, MERIT_AWARD = 0xDA };
 
@@ -193,7 +193,7 @@ static bool changes_equipment(u8 relic)
  */
 static bool MenuRelicChangeCheck(const Character *member)
 {
-    const u8 *now = &member->gear[GEAR_RELIC_1], *before = menu_relics_before;
+    const u16 *now = &member->gear[GEAR_RELIC_1], *before = menu_relics_before;
 
     if (now[0] == before[0] && now[1] == before[1]) {
         return false;
@@ -328,8 +328,8 @@ void MenuStepRelicItem(void)
     MenuGearFiguresCompare();
     MenuRelicDescribe();
     if (buttons.pressed & BUTTON_A) {
-        u8 *slot = &MenuTakeUpChosenMember()->gear[GEAR_RELIC_1 + menu_row_kept];
-        u8 item;
+        u16 *slot = &MenuTakeUpChosenMember()->gear[GEAR_RELIC_1 + menu_row_kept];
+        u16 item;
 
         MenuSoundChosen();
         if (*slot != NOTHING) {

@@ -81,10 +81,15 @@ static const char *const SHARED_JAPANESE[] = { "starting_technique_names" };
 
 bool g_japanese;
 
+static const uint8_t *s_roms[3];                /* by CartridgeKind */
 static const uint8_t *s_rom;
+static size_t s_rom_bytes;
+static bool s_into_japanese;
 static Memory *s_memory;
 static Sections s_versions[2];                  /* the US version's, the Japanese one's */
 static Sections s_merged;
+static const char *s_same[MOST_SECTIONS];       /* the names of the sections that are the same in both */
+static size_t s_same_count;
 static jmp_buf s_failed;
 static char *s_error;
 static size_t s_error_size;
@@ -100,9 +105,20 @@ void fail(const char *format, ...)
 
 /* ---- the cartridge ---- */
 
+bool read_from(CartridgeKind which)
+{
+    if (!s_roms[which]) {
+        return false;
+    }
+    s_rom = s_roms[which];
+    s_rom_bytes = which == PATCHED_CARTRIDGE ? PATCHED_BYTES : CARTRIDGE_BYTES;
+    g_japanese = which == JAPANESE_CARTRIDGE;
+    return true;
+}
+
 const uint8_t *rom_at(uint32_t place, size_t size)
 {
-    if (place < 0xC00000 || place - 0xC00000 > CARTRIDGE_BYTES || size > CARTRIDGE_BYTES - (place - 0xC00000)) {
+    if (place < 0xC00000 || place - 0xC00000 > s_rom_bytes || size > s_rom_bytes - (place - 0xC00000)) {
         fail("not a place in the cartridge: %06X", (unsigned)place);
     }
     return s_rom + (place - 0xC00000);
@@ -369,7 +385,7 @@ int *found_number(Found *numbers, uint32_t key, int number_if_new)
 
 void pack(const char *name, const void *data, size_t size, size_t element)
 {
-    Sections *sections = &s_versions[g_japanese];
+    Sections *sections = &s_versions[s_into_japanese];
     if (sections->count == MOST_SECTIONS || strlen(name) >= NAME_BYTES || size % element) {
         fail("the section %s cannot be packed: %u bytes, elements of %u", name, (unsigned)size, (unsigned)element);
     }
@@ -394,13 +410,161 @@ void block_ends(Blocks *blocks)
     put32(&blocks->starts, (uint32_t)blocks->data.size);
 }
 
-void pack_blocks(const char *name, Blocks *blocks)
+static const char *starts_name(const char *name)
 {
     char *starts = memory(NAME_BYTES * 2);
     snprintf(starts, NAME_BYTES * 2, "%s.starts", name);
-    pack_bytes(starts, &blocks->starts, 4);
+    return starts;
+}
+
+void pack_blocks(const char *name, Blocks *blocks)
+{
+    pack_bytes(starts_name(name), &blocks->starts, 4);
     pack_bytes(name, &blocks->data, 1);
 }
+
+static size_t starts32(const uint8_t *starts, size_t number)
+{
+    return bits_at(starts + number * 4, 0, 32);
+}
+
+Bytes block_of(const Blocks *blocks, size_t number)
+{
+    const uint8_t *starts = blocks->starts.data;
+    size_t start = starts32(starts, number), end = starts32(starts, number + 1);
+    return (Bytes){ .data = blocks->data.data + start, .size = end - start };
+}
+
+size_t blocks_count(const Blocks *blocks)
+{
+    return blocks->starts.size ? blocks->starts.size / 4 - 1 : 0;
+}
+
+/* ---- the sections changed ---- */
+
+static const Section *section_named(const Sections *sections, const char *name)
+{
+    for (size_t i = 0; i < sections->count; i++) {
+        if (strcmp(sections->all[i].name, name) == 0) {
+            return &sections->all[i];
+        }
+    }
+    return NULL;
+}
+
+void pack_into(bool japanese)
+{
+    s_into_japanese = japanese;
+}
+
+static Section *section_of(const char *name)
+{
+    Sections *sections = &s_versions[s_into_japanese];
+    for (size_t i = 0; i < sections->count; i++) {
+        if (strcmp(sections->all[i].name, name) == 0) {
+            return &sections->all[i];
+        }
+    }
+    fail("there is no section of the name %s", name);
+}
+
+Bytes section(const char *name)
+{
+    const Section *found = section_of(name);
+    Bytes out = { 0 };
+    put(&out, found->data, found->size);
+    return out;
+}
+
+size_t section_element(const char *name)
+{
+    return section_of(name)->element;
+}
+
+size_t section_count(const char *name)
+{
+    const Section *found = section_of(name);
+    return found->size / found->element;
+}
+
+void section_change(const char *name, const Bytes *bytes)
+{
+    Section *found = section_of(name);
+    if (bytes->size % found->element) {
+        fail("%s: %u bytes are not whole elements of %u", name, (unsigned)bytes->size, (unsigned)found->element);
+    }
+    found->data = bytes->data;
+    found->size = bytes->size;
+}
+
+void section_add(const char *name, const Bytes *bytes)
+{
+    Bytes all = section(name);
+    put(&all, bytes->data, bytes->size);
+    section_change(name, &all);
+}
+
+void section_put(const char *name, size_t number, const Bytes *bytes)
+{
+    Bytes all = section(name);
+    size_t at = number * section_element(name);
+    if (at + bytes->size > all.size) {
+        fail("%s has no element %u", name, (unsigned)number);
+    }
+    memcpy(all.data + at, bytes->data, bytes->size);
+    section_change(name, &all);
+}
+
+/* Again in elements of another size, as the last one. */
+void section_widen(const char *name, const Bytes *bytes, size_t element)
+{
+    Sections *sections = &s_versions[s_into_japanese];
+    size_t at = (size_t)(section_of(name) - sections->all);
+    name = sections->all[at].name;
+    memmove(&sections->all[at], &sections->all[at + 1], (sections->count - at - 1) * sizeof(Section));
+    sections->count--;
+    pack_bytes(name, bytes, element);
+}
+
+Blocks section_blocks(const char *name)
+{
+    return (Blocks){ .starts = section(starts_name(name)), .data = section(name) };
+}
+
+void section_change_blocks(const char *name, Blocks *blocks)
+{
+    section_change(starts_name(name), &blocks->starts);
+    section_change(name, &blocks->data);
+}
+
+static bool same(const Section *one, const Section *other)
+{
+    return one->element == other->element && one->size == other->size
+        && (one->size == 0 || memcmp(one->data, other->data, one->size) == 0);
+}
+
+void sections_same_begin(void)
+{
+    s_same_count = 0;
+    for (size_t i = 0; i < s_versions[0].count; i++) {
+        const Section *section = &s_versions[0].all[i], *other = section_named(&s_versions[1], section->name);
+        if (other && same(section, other)) {
+            s_same[s_same_count++] = section->name;
+        }
+    }
+}
+
+void sections_same_end(void)
+{
+    for (size_t i = 0; i < s_same_count; i++) {
+        const Section *section = section_named(&s_versions[0], s_same[i]);
+        pack_into(true);
+        section_change(s_same[i], &(Bytes){ .data = (uint8_t *)section->data, .size = section->size });
+    }
+    pack_into(false);
+}
+
+/* ---- the file ---- */
 
 static size_t aligned(size_t size)
 {
@@ -412,16 +576,6 @@ static void write32(uint8_t *to, size_t value)
     for (int i = 0; i < 4; i++) {
         to[i] = (uint8_t)(value >> 8 * i);
     }
-}
-
-static const Section *section_named(const Sections *sections, const char *name)
-{
-    for (size_t i = 0; i < sections->count; i++) {
-        if (strcmp(sections->all[i].name, name) == 0) {
-            return &sections->all[i];
-        }
-    }
-    return NULL;
 }
 
 static bool is_among(const char *const *names, size_t count, const char *name)
@@ -480,8 +634,7 @@ static void merge_versions(void)
         if (is_among(SHARED_JAPANESE, COUNT(SHARED_JAPANESE), section->name)) {
             merge(other, BOTH);
         } else if (is_among(SHARED, COUNT(SHARED), section->name)
-                   || (section->element == other->element && section->size == other->size
-                       && (section->size == 0 || memcmp(section->data, other->data, section->size) == 0))) {
+                   || same(section, other)) {
             merge(section, BOTH);
         } else {
             size_t element = section->element > other->element ? section->element : other->element;
@@ -530,27 +683,31 @@ static uint8_t *file_of_sections(size_t *size)
     return file;
 }
 
-uint8_t *convert_cartridges(const uint8_t *english, const uint8_t *japanese, size_t *size, ConvertProgress *progress,
-                            void *context, char *error, size_t error_size)
+uint8_t *convert_cartridges(const uint8_t *english, const uint8_t *japanese, const uint8_t *patched, size_t *size,
+                            ConvertProgress *progress, void *context, char *error, size_t error_size)
 {
-    const uint8_t *const roms[] = { english, japanese };
+    enum { VERSIONS = 2 };
+    s_roms[ENGLISH_CARTRIDGE] = english;
+    s_roms[JAPANESE_CARTRIDGE] = japanese;
+    s_roms[PATCHED_CARTRIDGE] = patched;
     s_error = error;
     s_error_size = error_size;
     if (setjmp(s_failed)) {
         memory_free();
         return NULL;
     }
-    for (size_t version = 0; version < COUNT(roms); version++) {
-        s_rom = roms[version];
-        g_japanese = version == 1;
+    for (size_t version = 0; version < VERSIONS; version++) {
+        read_from(version == 0 ? ENGLISH_CARTRIDGE : JAPANESE_CARTRIDGE);
+        pack_into(version == 1);
         s_versions[version].count = 0;
         for (size_t i = 0; i < COUNT(PARTS); i++) {
             PARTS[i]();
             if (progress) {
-                progress(context, (double)(version * COUNT(PARTS) + i + 1) / (COUNT(roms) * COUNT(PARTS)));
+                progress(context, (double)(version * COUNT(PARTS) + i + 1) / (VERSIONS * COUNT(PARTS)));
             }
         }
     }
+    convert_bonus();
     merge_versions();
     uint8_t *file = file_of_sections(size);
     memory_free();

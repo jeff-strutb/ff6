@@ -165,7 +165,7 @@ static Flow BattleGfxMessageCommandName(u8 command)
  * WHAT IT DOES: Writes the name of an attack: a spell without the little picture of its kind, an esper, or any other;
  * nothing for none.
  */
-static Flow BattleGfxMessageAttackName(u8 attack)
+static Flow BattleGfxMessageAttackName(u16 attack)
 {
     if (attack == NOTHING) {
         return FLOW_DONE;
@@ -185,7 +185,7 @@ static Flow BattleGfxMessageAttackName(u8 attack)
  * @routine C1:5F03 BattleGfxMessageItemSetAside
  * WHAT IT DOES: Writes the name of an item without the little picture of its kind; blanks for none.
  */
-static Flow BattleGfxMessageItemName(u8 item)
+static Flow BattleGfxMessageItemName(u16 item)
 {
     if (item == NOTHING) {
         return BattleGfxMessageBlanks(ITEM_NAME_LETTERS);
@@ -204,9 +204,9 @@ static Flow BattleGfxMessageName(NameKind kind)
     case NAMES_MEMBER:
         return print_letters(member_looks[message_values[1]].name, NAME_LETTERS);
     case NAMES_ITEM:
-        return BattleGfxMessageItemName((u8)message_values[0]);
+        return BattleGfxMessageItemName((u16)message_values[0]);
     case NAMES_ATTACK:
-        return BattleGfxMessageAttackName((u8)message_values[0]);
+        return BattleGfxMessageAttackName((u16)message_values[0]);
     case NAMES_COMMAND:
         return BattleGfxMessageCommandName((u8)message_values[0]);
     }

@@ -8,7 +8,7 @@ SpellListEntry member_spell_lists[MEMBERS][SPELL_LIST_ENTRIES];
 u8 member_esper[MEMBERS];
 u8 member_spells_known[MEMBERS];
 BattleItem item_described;
-u8 spell_place[256];
+u8 spell_place[ATTACKS];
 u8 lores_known_count;
 u8 tools_owned;
 
@@ -19,7 +19,7 @@ enum { FIRST_LORE = 0x8B };             /* the attack that is the first lore */
  * WHAT IT DOES: Describes an item for the battle's list: which it is, what can be done with it, how it is aimed and who
  * cannot hold it.
  */
-void BattleItemDescribe(u8 item)
+void BattleItemDescribe(u16 item)
 {
     const ItemRecord *record = &item_records[item];
 
@@ -64,7 +64,7 @@ void BattleItemDescribe(u8 item)
  * @routine C2:54CD BattleItemListAdd
  * WHAT IT DOES: Puts one item into a place of the battle's lists.
  */
-static void BattleItemListAdd(BattleItem *place, u8 item, u8 count)
+static void BattleItemListAdd(BattleItem *place, u16 item, u8 count)
 {
     BattleItemDescribe(item);
     item_described.count = count;
@@ -90,7 +90,7 @@ void BattleItemListBuild(void)
     }
     tools_owned = 0;
     for (int place = 0; place < BAG_PLACES; place++) {
-        u8 item = game.bag_items[place];
+        u16 item = game.bag_items[place];
 
         BattleItemListAdd(&battle_items[place], item, game.bag_counts[place]);
         if (item >= FIRST_TOOL && item < FIRST_TOOL + TOOLS) {
@@ -112,18 +112,18 @@ static bool party_knows(u8 spell)
     return false;
 }
 
-/* The spells in the order the player has set: whole schools change places. A spell that nobody knows leaves its place
-   empty. */
-static void spells_in_order(u8 order[SPELLS])
+/* The spells in the order the player has set: whole schools change places, but the new ones always come last. A spell
+   that nobody knows leaves its place empty. */
+static void spells_in_order(u8 order[SPELL_PLACES])
 {
     const SpellOrderMoves *moves = &spell_order_moves[game.settings.magic_order];
 
-    for (int place = 0; place < SPELLS; place++) {
+    for (int place = 0; place < SPELL_PLACES; place++) {
         order[place] = NOTHING;
     }
     for (int spell = 0; spell < SPELLS; spell++) {
         if (party_knows((u8)spell)) {
-            int move = spell < SPELLS_EFFECT_FIRST ? moves->attack
+            int move = spell >= OLD_SPELLS ? 0 : spell < SPELLS_EFFECT_FIRST ? moves->attack
                      : spell < SPELLS_HEALING_FIRST ? moves->effect : moves->healing;
 
             order[spell + move] = (u8)spell;
@@ -132,12 +132,12 @@ static void spells_in_order(u8 order[SPELLS])
 }
 
 /* The list shows three spells to a row. A row falls away only when all of it is empty. */
-static void close_up_rows(u8 order[SPELLS])
+static void close_up_rows(u8 order[SPELL_PLACES])
 {
     enum { ROW = 3 };
     int filled = 0;
 
-    for (int from = 0; from < SPELLS; from += ROW) {
+    for (int from = 0; from < SPELL_PLACES; from += ROW) {
         if (order[from] == NOTHING && order[from + 1] == NOTHING && order[from + 2] == NOTHING) {
             continue;
         }
@@ -152,7 +152,7 @@ static void close_up_rows(u8 order[SPELLS])
 }
 
 /* Puts a spell or a lore into its place of all four lists. */
-static void list_attack(u8 number, u8 place, u8 spell, SpellCost cost)
+static void list_attack(u16 number, u8 place, u8 spell, SpellCost cost)
 {
     SpellListEntry entry = { .spell = spell, .barred = true, .aim = cost.aim, .cost = cost.mp_cost };
 
@@ -171,18 +171,19 @@ static void list_attack(u8 number, u8 place, u8 spell, SpellCost cost)
  */
 void BattleSpellListsSetUp(void)
 {
-    enum { FIRST_ESPER = SPELLS, AFTER_ESPERS = 81, LORE_BY_CLOCK = 14 };
-    u8 order[SPELLS];
+    enum { LORE_BY_CLOCK = 14 };
+    u8 order[SPELL_PLACES];
 
-    for (int number = 0; number < 256; number++) {
-        spell_place[number] = number >= FIRST_ESPER && number < AFTER_ESPERS ? SPELL_LIST_SUMMON : NOTHING;
+    for (u16 number = 0; number < ATTACKS; number++) {
+        spell_place[number] = esper_of_attack(number) != NOTHING ? SPELL_LIST_SUMMON : NOTHING;
     }
     spells_in_order(order);
     close_up_rows(order);
-    for (int place = 0; place < SPELLS; place++) {
+    for (int place = 0; place < SPELL_PLACES; place++) {
         if (order[place] != NOTHING) {
-            list_attack(order[place], (u8)(SPELL_LIST_SPELLS + place), order[place],
-                        BattleSpellAimAndCost(order[place]));
+            u16 number = attack_of_spell(order[place]);
+
+            list_attack(number, (u8)(SPELL_LIST_SPELLS + place), order[place], BattleSpellAimAndCost(number));
         }
     }
 

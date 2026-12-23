@@ -4,6 +4,7 @@ import struct
 from convert.pictures import cells, tiles
 
 TRIGGER_MAPS = 416
+TRIGGER = 'IBB2x'               # a trigger's form
 WORLDS = 2
 TILE, CELL = 64, 6              # bytes of a tile, a byte a dot, and of a map cell
 SKY_CELLS = 2 * 32 * 32
@@ -46,19 +47,24 @@ def sky(rom, pack):
     pack.raw('world_sky_cells', cells(struct.unpack('<%dH' % SKY_CELLS, words)), CELL)
 
 
-def triggers(rom, pack):
+def trigger_rows(rom, table, maps):
     """The lists of tiles that start scripts: a word for each map, then five bytes an entry."""
-    table, entry = 0xC40000, 5
-    offsets = rom.u16(table, TRIGGER_MAPS + 1)
-    first = 2 * (TRIGGER_MAPS + 1)
+    entry = 5
+    offsets = rom.u16(table, maps + 1)
+    first = 2 * (maps + 1)
     if any((offset - first) % entry for offset in offsets):
         raise ValueError('a list of triggers does not start at an entry')
-    pack.numbers('map_trigger_starts', 'u16', [(offset - first) // entry for offset in offsets])
     rows = []
     for at in range(table + first, table + offsets[-1], entry):
         x, y = rom.u8(at, 2)
         rows.append((rom.u24(at + 2)[0], x, y))
-    pack.records('map_triggers', 'IBB2x', rows)
+    return [(offset - first) // entry for offset in offsets], rows
+
+
+def triggers(rom, pack):
+    starts, rows = trigger_rows(rom, 0xC40000, TRIGGER_MAPS)
+    pack.numbers('map_trigger_starts', 'u16', starts)
+    pack.records('map_triggers', TRIGGER, rows)
 
 
 def map_changes(rom, pack):

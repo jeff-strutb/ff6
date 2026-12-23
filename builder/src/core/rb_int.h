@@ -31,6 +31,8 @@ void     rb_dirname(char *out, size_t n, const char *path);
 int      rb_set_exec(const char *path);               /* chmod 755 (POSIX) */
 int      rb_copy_file(const char *from, const char *to);
 int      rb_copy_tree(const char *from, const char *to);   /* cp -R of a folder, or a file */
+/* each file (no folder) in a folder, by its whole path, until `one` gives something else than 0; what it gave */
+int      rb_each_file(const char *dir, int (*one)(void *ctx, const char *path), void *ctx);
 /* where the builder keeps what is its own (the Android signing key), made when it is not there */
 int      rb_config_dir(char *out, size_t n);
 int      rb_random(uint8_t *p, size_t n);             /* the system's random bytes; 1 on success */

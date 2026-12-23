@@ -83,5 +83,6 @@ void data_bind_menu_shops(void);
 void data_bind_menu_party(void);
 void data_bind_cutscene(void);
 void data_bind_sound(void);
+void data_bind_bonus(void);
 
 #endif

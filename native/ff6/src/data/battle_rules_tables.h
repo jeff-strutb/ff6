@@ -24,7 +24,7 @@ typedef struct AttackRecord {
     u32 states;                         /* STATE_ bits that it sets, takes away or turns over */
 } AttackRecord;
 _Static_assert(sizeof(AttackRecord) == 16, "AttackRecord");
-enum { ATTACKS = 256, HIT_ALWAYS = 0xFF };
+enum { ATTACKS = 267, HIT_ALWAYS = 0xFF };
 extern const AttackRecord *attack_records;      /* ATTACKS */
 
 /* flags_1 */
@@ -101,7 +101,7 @@ enum { CHANGE_CHANCES = 8, CHANGE_GROUPS = 32 };
 extern const u8 *change_to_item_chances;
 extern const u8 (*change_to_items)[4];  /* an even chance each */
 
-enum { SKETCHES = 384 };
+enum { SKETCHES = 455 };
 /* By monster: the attack that comes three times in four, and the other. */
 typedef struct SketchAttacks { u8 rare, usual; } SketchAttacks;
 _Static_assert(sizeof(SketchAttacks) == 2, "SketchAttacks");

@@ -39,7 +39,7 @@ static u8 BattleSpellListPick(u8 member, u8 first, u8 last, u8 count)
  * @routine C2:04F6 BattleLoreAtRandom
  * WHAT IT DOES: Draws one of the lores that are known. False when there is none, or the member is mute.
  */
-static bool BattleLoreAtRandom(u8 member, u8 *lore)
+static bool BattleLoreAtRandom(u8 member, u16 *lore)
 {
     if ((fighters[member].states & STATE_MUTE) || lores_known_count == 0) {
         return false;
@@ -52,13 +52,14 @@ static bool BattleLoreAtRandom(u8 member, u8 *lore)
  * @routine C2:051A BattleSpellAtRandom
  * WHAT IT DOES: Draws one of the spells a member knows.
  */
-bool BattleSpellAtRandom(u8 member, u8 *spell)
+bool BattleSpellAtRandom(u8 member, u16 *spell)
 {
     *spell = 0;
     if ((fighters[member].states & STATE_MUTE) || member_spells_known[member] == 0) {
         return false;
     }
-    *spell = BattleSpellListPick(member, SPELL_LIST_SPELLS, SPELL_LIST_LORES - 1, member_spells_known[member]);
+    *spell = attack_of_spell(BattleSpellListPick(member, SPELL_LIST_SPELLS, SPELL_LIST_LORES - 1,
+                                                 member_spells_known[member]));
     return true;
 }
 
@@ -77,7 +78,7 @@ static bool BattleMorphAtRandom(void)
  * @routine C2:0560 BattleSwordTechAtRandom
  * WHAT IT DOES: Draws one of the sword techniques that are known. False without a weapon for them.
  */
-static bool BattleSwordTechAtRandom(u8 member, u8 *technique)
+static bool BattleSwordTechAtRandom(u8 member, u16 *technique)
 {
     if (!((weapon_abilities[member][0] | weapon_abilities[member][1]) & WEAPON_SWORDTECH)) {
         return false;

@@ -12,7 +12,7 @@
 
 /* ==== for the rest of the game ==== */
 
-/* The last screen. It stays until the game is left: this never comes back. */
+/* The last screen. It is left by a button or a touch, or by itself after some time. */
 Flow EndingTheEnd(void);
 /* The endings' ground, without letters and sprites: 256 tiles of 256 colours, and a map of 128 by 128. */
 void EndingGroundForWorld(TileSet *tiles, TileMap *map);

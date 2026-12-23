@@ -167,7 +167,7 @@ EventTurn EventTakeOffEquipment(const u8 *operand)
 
         character->esper = NOTHING;
         for (unsigned place = 0; place < GEAR_PLACES; place++) {
-            u8 item = character->gear[place];
+            u16 item = character->gear[place];
 
             if (item != NOTHING) {
                 character->gear[place] = NOTHING;
@@ -207,7 +207,9 @@ static void make_character(Character *character, u8 set)
     character->stamina = start->stamina;
     character->magic_power = start->magic_power;
     character->esper = NOTHING;
-    memcpy(character->gear, start->gear, sizeof character->gear);
+    for (unsigned place = 0; place < GEAR_PLACES; place++) {
+        character->gear[place] = start->gear[place];
+    }
     character->number = set;
 
     level = EventAverageLevel() + start->level_change;

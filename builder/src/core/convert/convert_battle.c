@@ -1,5 +1,5 @@
 /* convert_battle.c: the battle's rules, commands, monsters and stages (the game's src/data/battle_*_tables.h). */
-#include "parts.h"
+#include "bonus_parts.h"
 
 #define MONSTERS 384
 
@@ -23,15 +23,19 @@ static void pack_side_by_side(const char *name, uint32_t first, uint32_t second,
 #define COMMANDS 30
 #define TOOLS 5
 
+void put_attack(Bytes *out, const uint8_t *record)
+{
+    put(out, record, EFFECT);
+    put8(out, record[EFFECT] >= 0x80 ? NO_EFFECT : record[EFFECT]);
+    put_zeros(out, 2);
+    put(out, record + EFFECT + 1, 4);
+}
+
 void convert_battle_rules(void)
 {
     Bytes out = { 0 };
     for (uint32_t n = 0; n < ATTACKS; n++) {
-        const uint8_t *record = rom_at(0xC46AC0 + n * ATTACK, ATTACK);
-        put(&out, record, EFFECT);
-        put8(&out, record[EFFECT] >= 0x80 ? NO_EFFECT : record[EFFECT]);
-        put_zeros(&out, 2);
-        put(&out, record + EFFECT + 1, 4);
+        put_attack(&out, rom_at(0xC46AC0 + n * ATTACK, ATTACK));
     }
     pack_bytes("attack_records", &out, 16);
 
@@ -140,7 +144,7 @@ void convert_battle_commands(void)
 
 /* A MonsterRecord. A monster's own states are three bytes, and two bits of the fourth beside other marks. Floating,
  * the fourth byte's highest state, is written as the lowest bit of the third. */
-static void put_monster(Bytes *out, const uint8_t *record)
+void put_monster(Bytes *out, const uint8_t *record)
 {
     int third = record[29] & 0xFE, floats = (record[29] & 1) << 7;
     put(out, record + 20, 3);                   /* the states it is guarded against */
@@ -165,7 +169,7 @@ static void put_monster(Bytes *out, const uint8_t *record)
 }
 
 /* A BattleRecord. The ways to stand are kept turned over, a bit for each that is not allowed. */
-static void put_battle(Bytes *out, const uint8_t *record)
+void put_battle(Bytes *out, const uint8_t *record)
 {
     int start = record[0], options = record[1], more = record[3];
     put8(out, ~start >> 4 & 15);
@@ -183,7 +187,7 @@ static void put_battle(Bytes *out, const uint8_t *record)
 }
 
 /* A FormationMonsters: the monsters' numbers have their ninth bits together in the last byte. */
-static void put_formation(Bytes *out, const uint8_t *record)
+void put_formation_monsters(Bytes *out, const uint8_t *record)
 {
     for (int n = 0; n < 6; n++) {
         put16(out, record[2 + n] | (record[14] >> n & 1) << 8);
@@ -206,7 +210,7 @@ static void pack_name_kinds(void)
 }
 
 /* The steps of the script at a place; gives the place behind it. */
-static uint32_t put_script(Bytes *steps, uint32_t place)
+uint32_t put_monster_script(Bytes *steps, uint32_t place)
 {
     const uint8_t *lengths = rom_at(ver(0xC21DAF, 0xC21DAA), 16);
     int order;
@@ -230,12 +234,12 @@ static void pack_scripts(void)
         int number = *found_number(&scripts, offset, fresh);
         if (number == fresh) {
             put16(&pairs, (int)(steps.size / STEP_BYTES));
-            uint32_t behind = put_script(&steps, 0xCF8700 + offset);
+            uint32_t behind = put_monster_script(&steps, 0xCF8700 + offset);
             if (rom8(behind) == SCRIPT_END) {
                 put16(&pairs, NO_SCRIPT_STEP);
             } else {
                 put16(&pairs, (int)(steps.size / STEP_BYTES));
-                put_script(&steps, behind);
+                put_monster_script(&steps, behind);
             }
         }
         put(&out, pairs.data + number * 4, 4);
@@ -261,7 +265,7 @@ void convert_battle_script(void)
     pack_bytes("battle_records", &out, 12);
     out = (Bytes){ 0 };
     for (uint32_t n = 0; n < BATTLES; n++) {
-        put_formation(&out, rom_at(0xCF6200 + n * 15, 15));
+        put_formation_monsters(&out, rom_at(0xCF6200 + n * 15, 15));
     }
     pack_bytes("formation_records", &out, 14);
     pack_rom("battle_replacements", 0xCF3780, 8, 4);

@@ -49,7 +49,7 @@ typedef struct ItemRecord {
     u16 price;
 } ItemRecord;
 _Static_assert(sizeof(ItemRecord) == 48, "ItemRecord");
-enum { ITEMS = 256, NO_ITEM_EFFECT = 0xFF };
+enum { ITEMS = 271, NO_ITEM_EFFECT = 0xFF };
 extern const ItemRecord *item_records;  /* ITEMS */
 
 enum {
@@ -68,7 +68,7 @@ enum {
 };
 
 /* What an esper teaches its wearer, and what it adds when he reaches a new level. */
-enum { ESPERS = 27, ESPER_LESSONS = 5 };
+enum { ESPERS = 31, ESPER_LESSONS = 5 };
 typedef struct EsperRecord {
     struct { u8 rate, spell; } lessons[ESPER_LESSONS];      /* spell NOTHING for none */
     u8 bonus;                           /* NOTHING for none */
@@ -81,10 +81,10 @@ extern const EsperRecord *esper_records;    /* ESPERS */
 /* A text by the thing's number: letters, 1 a new line, 0 the end (MenuExplain, menu/menu_items.h). In Japanese
    the marks 0x1C to 0x1F have a letter of a further set behind them. */
 enum { ESPER_BONUSES = 17 };
-#define RARE_ITEMS VER(20, 30)
+#define RARE_ITEMS VER(22, 30)
 extern BlockSet item_texts;             /* ITEMS */
 extern BlockSet rare_item_texts;        /* RARE_ITEMS */
-extern BlockSet spell_texts;            /* 54 */
+extern BlockSet spell_texts;            /* SPELLS */
 extern BlockSet lore_texts;             /* 24 */
 extern BlockSet swordtech_texts;        /* 8 */
 extern BlockSet blitz_texts;            /* 8 */

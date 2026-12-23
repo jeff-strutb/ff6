@@ -13,6 +13,7 @@ LIST_BYTES = 64                             # from one list's number to the next
 ART, ART_4 = 0xD30000, 0x7000               # tiles of 24 bytes; and of 16, in bank D8
 LONGEST_LIST = 160                          # tiles that are taken from a list at most
 MOST_PARTS = 256                            # a frame that fills its map
+WEAPON = '3H5Bx'                            # a WeaponAnimation's form
 FRAME_LIST = 84                             # bytes of a frame's sprites where the original builds them
 
 
@@ -45,11 +46,11 @@ def weapons(rom, place, count, second):
     return [weapon_animation(rom.bytes(place + n * WEAPON_BYTES, WEAPON_BYTES), second) for n in range(count)]
 
 
-def frame_parts(rom, start, end):
+def frame_parts(rom, start, end, bank=0xD10000):
     """A frame's parts, two bytes each: place, then tile and mirroring. They end at the next frame's or at 0xFFFF."""
     parts = []
     while start != end:
-        place, tile = rom.bytes(0xD10000 + start, 2)
+        place, tile = rom.bytes(bank + start, 2)
         if place == 0xFF and tile == 0xFF:
             break
         parts.append((place >> 4, place & 15, (tile & 0x38) << 2 | (tile & 7) << 1, tile >> 6 & 1, tile >> 7))
@@ -95,8 +96,8 @@ def build(rom, pack):
     records = [animation_record(rom.bytes(ver(0xD07FB2, 0xD07F8F) + n * RECORD_BYTES, RECORD_BYTES))
                for n in range(RECORDS)]
     pack.records('animation_records', '4H11Bx', records)
-    pack.records('weapon_animations', 'H7Bx', weapons(rom, 0xECE400, WEAPONS, False))
-    pack.records('weapon_animations_second', 'H7Bx', weapons(rom, 0xECE6E8, WEAPONS_SECOND, True))
+    pack.records('weapon_animations', WEAPON, weapons(rom, 0xECE400, WEAPONS, False))
+    pack.records('weapon_animations_second', WEAPON, weapons(rom, 0xECE6E8, WEAPONS_SECOND, True))
 
     # each animation's pictures and script
     count = ver(650, 649)

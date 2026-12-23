@@ -84,7 +84,7 @@ CommandChoice BattleRouletteOwnCommand(CommandChoice act)
  * @routine C2:03DE BattleActionAdd
  * WHAT IT DOES: Settles an act's wait and targets and puts it at the end of the battler's line.
  */
-static void add_act(BattleCommand command, u8 what, u8 battler)
+static void add_act(BattleCommand command, u16 what, u8 battler)
 {
     BattleActionWaitAndTargets((CommandChoice){ (u8)command, what }, battler);
     BattleActTurn(battler);
@@ -96,7 +96,7 @@ static void act_at_random(u8 member)
     CommandChoice choice = BattleCommandAtRandom(member);
 
     if (choice.command == COMMAND_X_MAGIC) {
-        u8 spell;
+        u16 spell;
 
         BattleSpellAtRandom(member, &spell);
         add_act(COMMAND_MAGIC, spell, member);

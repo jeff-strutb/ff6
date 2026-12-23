@@ -1,4 +1,5 @@
 /* The skills screen: the seven kinds of skills, and the opening of each one's list. */
+#include "data/bonus_tables.h"
 #include "menu/ending_scenes.h"
 #include "menu/menu_gear.h"
 #include "menu/menu_items.h"
@@ -15,7 +16,7 @@ static void start_mark(u16 step)
 
 void MenuEsperMarkStart(void)
 {
-    start_mark(VER(0x1000, 0x1333));
+    start_mark(bonus_there() ? 0x0C00 : VER(0x1000, 0x1333));
 }
 
 /* A list's size: the last row that can stand at the top, the rows of a page, the columns. */
@@ -24,6 +25,12 @@ static void set_list_size(u8 last_first_row, u8 rows, u8 columns)
     menu_list.last_first_row = last_first_row;
     menu_list.page_rows = rows;
     menu_list.columns = columns;
+}
+
+/* That of the espers: with the new ones it has two rows more. */
+void MenuEsperListSize(void)
+{
+    set_list_size(bonus_there() ? 8 : VER(6, 5), VER(8, 9), 2);
 }
 
 /* Moves layers 2 and 3 one screen across, to the half that holds the list. */
@@ -54,7 +61,7 @@ static void open_espers(void)
     MenuEsperMarkStart();
     MenuEsperHandLayout();
     MenuEsperHandPlace();
-    set_list_size(VER(6, 5), VER(8, 9), 2);
+    MenuEsperListSize();
     MenuShowListHalf();
     MenuEsperDraw();
     menu_step = STEP_ESPER_LIST;
@@ -90,7 +97,7 @@ static void open_blitzes(void)
 void MenuMagicScrollBar(void)
 {
     menu_list.first_row = 0;
-    start_mark(VER(0x050D, 0x08BA));
+    start_mark(bonus_there() ? 0x0492 : VER(0x050D, 0x08BA));
 }
 
 /*
@@ -110,11 +117,11 @@ static void place_hand_on_spells(void)
  * @routine C3:2158 MenuMagicListTwoColumns
  * @routine_jp C3:21B8 MenuMagicListThreeColumns
  * WHAT IT DOES: Sets the size of the list of spells and draws it: two columns and pages of eight rows, in the Japanese
- * version three columns and nine rows.
+ * version three columns and nine rows. The new spells take two rows more.
  */
 void MenuMagicListOpen(void)
 {
-    set_list_size(VER(19, 11), VER(8, 9), VER(2, 3));
+    set_list_size(bonus_there() ? 21 : VER(19, 11), VER(8, 9), VER(2, 3));
     MenuShowListHalf();
     MenuMagicDraw();
 }

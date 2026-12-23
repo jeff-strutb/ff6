@@ -6,7 +6,7 @@
 #include "data/field_events_tables.h"
 #include "field/field_events.h"
 
-u8 dialog_item;
+u16 dialog_item;
 u32 dialog_number;
 u8 choice_count;
 u8 choice_cells[CHOICE_LINES];

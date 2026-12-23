@@ -232,8 +232,8 @@ typedef enum {
 typedef struct DisplayOrder {
     DisplayOrderKind kind;
     u8 what;                            /* second byte */
-    u8 number;                          /* third */
-    u8 detail;                          /* fourth */
+    u16 number;                         /* third */
+    u16 detail;                         /* fourth */
     u16 text;                           /* second and third */
     u16 amount;                         /* third and fourth: with NUMBER_ bits */
 } DisplayOrder;
@@ -311,7 +311,7 @@ void BattleRunIfReady(void);
 void BattleRunProgress(u8 battler);
 
 /* script_reader.c, script_variables.c */
-u8 BattleCommandOfAttack(u8 attack);    /* BattleCommand */
+u8 BattleCommandOfAttack(u16 attack);   /* BattleCommand */
 u8 BattleBitOfNumber(u8 number);        /* 1 << number, for 0 to 7 */
 void BattleVariableChange(u8 battler);          /* COMMAND_VARIABLE */
 void BattleVariableBitChange(u8 battler);       /* COMMAND_VARIABLE_BIT */

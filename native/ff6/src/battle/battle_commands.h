@@ -12,6 +12,8 @@
 
 #include "battle/battle.h"
 #include "data/battle_commands_tables.h"
+#include "data/battle_rules_tables.h"
+#include "data/bonus_tables.h"
 #include "system/flow.h"
 #include "system/game.h"
 
@@ -32,22 +34,23 @@ extern MemberCommand controlled_attacks[MEMBERS][MENU_COMMANDS];        /* $205E
 /* A member's spells: the esper he can summon, then the spells, then the lores. All members have the same spell in the
    same place; one a member does not know is NOTHING. */
 typedef struct SpellListEntry {
-    u8 spell;                           /* a lore is counted from 0 */
+    u8 spell;                           /* as in game.spells; a lore is counted from 0 */
     bool barred;
     u8 aim;
     u8 cost;                            /* magic points, his relics counted in */
 } SpellListEntry;
 enum {
-    SPELL_LIST_SUMMON = 0, SPELL_LIST_SPELLS = 1, SPELL_LIST_LORES = SPELL_LIST_SPELLS + SPELLS,
+    SPELL_PLACES = 60,                  /* the spells, and up to whole rows of two and of three */
+    SPELL_LIST_SUMMON = 0, SPELL_LIST_SPELLS = 1, SPELL_LIST_LORES = SPELL_LIST_SPELLS + SPELL_PLACES,
     LORES = 24, SPELL_LIST_ENTRIES = SPELL_LIST_LORES + LORES
 };
 extern SpellListEntry member_spell_lists[MEMBERS][SPELL_LIST_ENTRIES];  /* $208E, $21CA, $2306, $2442 */
 extern u8 member_esper[MEMBERS];        /* $3344: NOTHING for none, or when it was called already */
-extern u8 member_spells_known[MEMBERS]; /* $3CF8: how many of the 54 */
+extern u8 member_spells_known[MEMBERS]; /* $3CF8: how many of SPELLS */
 
 /* An item as the battle's list has it. */
 typedef struct BattleItem {
-    u8 item;                            /* NOTHING for an empty place */
+    u16 item;                           /* NOTHING for an empty place */
     u8 flags;                           /* BATTLE_ITEM_ bits; the menus pick out items by one of them */
     u8 aim;
     u8 count;
@@ -60,7 +63,7 @@ enum {
 extern BattleItem item_described;       /* $2E72: made by BattleItemDescribe, for BattleGfxRequestQueueItem */
 
 /* The commands the player has chosen, which the menus put in a ring and BattleCommandsFromMenus takes out. */
-typedef struct ChosenAct { u8 what; BattlerSet targets; } ChosenAct;
+typedef struct ChosenAct { u16 what; BattlerSet targets; } ChosenAct;
 typedef struct MenuChoice {
     u8 member;                          /* NOBODY: the place is free */
     u8 command;
@@ -106,7 +109,7 @@ enum { SPECIAL_NO_DAMAGE = 0x40, SPECIAL_SURE = 0x80 };
 extern u8 special_attack_picture[BATTLERS];     /* $3C81 */
 extern u8 dance_chosen[BATTLERS];       /* $32E1: NOTHING for none */
 extern u16 rage_monster[BATTLERS];      /* $33A8: a monster's own number; the one a member rages as, NO_RAGE for none */
-extern u8 battler_item_held[BATTLERS];  /* $32F4: taken out or gained, and may go back in the bag; NOTHING for none */
+extern u16 battler_item_held[BATTLERS]; /* $32F4: taken out or gained, and may go back in the bag; NOTHING for none */
 
 typedef struct Loot { u8 rare, common; } Loot;
 extern Loot battler_loot[BATTLERS];     /* $3308: what can be stolen from him, NOTHING for nothing */
@@ -123,13 +126,13 @@ extern u8 battler_act_marks[BATTLERS];  /* $3E4C: ACT_MARK_ bits */
 
 /* What he fights with, by hand: 0 the right. A monster has it all in the first. */
 enum { HANDS = 2 };
-extern u8 weapon_held[BATTLERS][HANDS];     /* $3CA8 */
+extern u16 weapon_held[BATTLERS][HANDS];    /* $3CA8: NOTHING for an empty hand */
 extern u8 weapon_power[BATTLERS][HANDS];    /* $3B68: 0 for a hand that does not strike */
 enum {
     WEAPON_SWORDTECH = 0x02, WEAPON_FROM_BACK_ROW = 0x20, WEAPON_IN_BOTH_HANDS = 0x40, WEAPON_RUNIC = 0x80
 };
 extern u8 weapon_abilities[BATTLERS][HANDS];    /* $3BA4: WEAPON_ bits */
-extern u8 relics_worn[BATTLERS][2];     /* $3CD0 */
+extern u16 relics_worn[BATTLERS][2];     /* $3CD0 */
 
 extern u8 last_stand_used;              /* $3F2F: a bit for each member who has made his desperate attack */
 extern u16 rage_count;                  /* $3A9A: how many rages are known */
@@ -168,6 +171,7 @@ typedef struct ActSwitches {
     bool back_row_weakens;              /* bit 5 */
     bool in_both_hands;                 /* bit 6: one weapon in both hands: power by 1.75 */
     bool finds_the_vanished;            /* bit 7: Vanish neither wards it off nor is ended by it */
+    bool hurts_by_one;                  /* the weapon is the poor copy of Excalibur: each blow of it takes one point */
     bool after_blow;                    /* this strike is a spell or the like that follows a blow, and no blow */
     bool not_cast;                      /* the caster was mute or an imp, or his magic points did not reach */
 } ActSwitches;
@@ -176,7 +180,7 @@ extern ActSwitches act_switches;
 /* What the display is told of. The kind is the command, or one of these. */
 enum { SHOWN_NOTHING = 0x12, SHOWN_STUMBLE = 0x20, SHOWN_CHARGE = 0x23, SHOWN_THROW_FRIEND = 0x24 };
 extern u8 act_shown_kind;               /* $B5 */
-extern u8 act_shown_number;             /* $B6: attack, item or weapon; with SHOWN_SECOND the left hand, or a stance */
+extern u16 act_shown_number;            /* $B6: attack, item or weapon; with SHOWN_SECOND the left hand, or a stance */
 enum { SHOWN_SECOND = 0x80 };
 
 /* How the attack's name is announced. */
@@ -189,8 +193,8 @@ extern AnnounceKind announce_kind;      /* $3412 */
 
 extern u8 strength_steps;               /* $BC: how many times half the strength is added on top of this strike */
 extern u8 strength_steps_of_act;        /* $BD: what each strike of the act begins with */
-extern u8 attack_waiting;               /* $3400: attack that follows in the same act; NOTHING for none */
-extern u8 attack_used;                  /* $3410: spell or skill at work; NOTHING for none */
+extern u16 attack_waiting;              /* $3400: attack that follows in the same act; NOTHING for none */
+extern u16 attack_used;                 /* $3410: spell or skill at work; NOTHING for none */
 extern u8 attack_lender;                /* $3417: battler whose level and magic it uses; NOBODY: the attacker's own */
 extern u8 blow_command;                 /* $3413: command that strikes with the weapons; NO_COMMAND for none */
 extern u8 act_message;                  /* $3401: message to show after the strike; NOTHING for none */
@@ -239,14 +243,14 @@ void BattleQueueTurn(u8 battler);       /* into turn_line */
 void BattleActAnswer(u8 battler);       /* to the end of his answers */
 void BattleActTurn(u8 battler);         /* to the end of his turns */
 void BattleActByOccasion(u8 battler);   /* the one or the other: whether his script is answering */
-void BattleActNow(u8 command, u8 what); /* before anybody's turn; stores the same two */
+void BattleActNow(u8 command, u16 what); /* before anybody's turn; stores the same two */
 
 /* item_effects.c */
-void BattleItemAsAttack(u8 item, u8 user, bool thrown); /* fills in `attack` */
+void BattleItemAsAttack(u16 item, u8 user, bool thrown);        /* fills in `attack` */
 
 /* item_spell_lists.c */
 void BattleItemListBuild(void);
-void BattleItemDescribe(u8 item);       /* into item_described, but for its count */
+void BattleItemDescribe(u16 item);      /* into item_described, but for its count */
 void BattleSpellListsSetUp(void);
 
 /* member_commands.c */
@@ -264,9 +268,9 @@ void BattleMorphSupplyPay(void);
 void BattleJumpUp(u8 battler);
 
 /* random_commands.c */
-typedef struct CommandChoice { u8 command, what; } CommandChoice;
+typedef struct CommandChoice { u8 command; u16 what; } CommandChoice;
 CommandChoice BattleCommandAtRandom(u8 member); /* COMMAND_FIGHT when nothing can be drawn */
-bool BattleSpellAtRandom(u8 member, u8 *spell); /* false when he has none or is mute; *spell is 0 then */
+bool BattleSpellAtRandom(u8 member, u16 *spell);        /* its attack. False when he has none or is mute; 0 then */
 u8 BattleBeamAtRandom(void);
 u8 BattleDanceStepAtRandom(u8 member);  /* and the dance too, when he has none yet */
 u8 BattleRageAttackAtRandom(u8 member); /* and the rage too */
@@ -279,8 +283,8 @@ void BattleStrikeSelf(u8 battler);      /* the loaded attack, by him on himself 
 
 /* command_lines.c, item_spell_lists.c: the place of each spell or lore, by its attack's number, in the members' lists;
    NOTHING for none. The espers' is SPELL_LIST_SUMMON. */
-extern u8 spell_place[256];             /* $3084 */
-void BattleItemTakeInHand(u8 member, u8 item);
+extern u8 spell_place[ATTACKS];         /* $3084 */
+void BattleItemTakeInHand(u8 member, u16 item);
 extern u8 dance_picked;                 /* $3A6F: the dance danced last, for one who mimics it */
 extern u8 menu_choice_next;             /* $3A6A: place of menu_commands to be read next */
 extern u16 last_rage;                   /* $3A93: monster a member raged as last, for one who mimics him; NO_RAGE */
@@ -331,7 +335,7 @@ Flow BattleCommandScan(void);
 
 void BattleCommandTable(u8 command, u8 battler);        /* command_carry.c: starts any of them but COMMAND_SCAN */
 void BattleStartAttackBySpell(u8 battler);      /* command_tricks.c: act_shown_number as the command it belongs to */
-bool BattleLoadWithCommand(u8 number);          /* command_magic.c: true when an item or tool works by itself */
+bool BattleLoadWithCommand(u16 number);         /* command_magic.c: true when an item or tool works by itself */
 void BattleRageTakeMonster(u8 member);          /* random_commands.c */
 
 /* strike_loop.c and repeated_attacks.c */

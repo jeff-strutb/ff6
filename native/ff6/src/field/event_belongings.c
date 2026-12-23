@@ -1,4 +1,5 @@
 /* event_belongings.c: event commands for what the party owns: items, money, espers and learnt skills. */
+#include "data/bonus_tables.h"
 #include "data/field_events_tables.h"
 #include "field/field_events.h"
 
@@ -13,7 +14,7 @@ EventTurn EventGiveItem(const u8 *operand)
 }
 
 /* The bag's first place that holds the item, or BAG_PLACES. */
-static unsigned bag_place(u8 item)
+static unsigned bag_place(u16 item)
 {
     unsigned place = 0;
 
@@ -26,9 +27,9 @@ static unsigned bag_place(u8 item)
 /*
  * @routine C0:ACFC FieldAddItem
  * WHAT IT DOES: Puts one of an item in the party's bag: one more in its place, to 99 at most, or the first empty place.
- * HOW: There always is an empty one: the bag has more places than there are items.
+ * HOW: Should the bag be full of other things, the item is lost.
  */
-void FieldAddItem(u8 item)
+void FieldAddItem(u16 item)
 {
     enum { MOST = 99 };
     unsigned place = bag_place(item);
@@ -40,8 +41,23 @@ void FieldAddItem(u8 item)
         return;
     }
     place = bag_place(NOTHING);
-    game.bag_items[place] = item;
-    game.bag_counts[place] = 1;
+    if (place < BAG_PLACES) {
+        game.bag_items[place] = item;
+        game.bag_counts[place] = 1;
+    }
+}
+
+/* Takes one of an item away from the party, if it has any. */
+static void take_item(u16 item)
+{
+    unsigned place = bag_place(item);
+
+    if (place < BAG_PLACES) {
+        game.bag_counts[place]--;
+        if (game.bag_counts[place] == 0) {
+            game.bag_items[place] = NOTHING;
+        }
+    }
 }
 
 /*
@@ -50,14 +66,20 @@ void FieldAddItem(u8 item)
  */
 EventTurn EventTakeItem(const u8 *operand)
 {
-    unsigned place = bag_place(operand[0]);
+    take_item(operand[0]);
+    return EventNextCommand(2);
+}
 
-    if (place < BAG_PLACES) {
-        game.bag_counts[place]--;
-        if (game.bag_counts[place] == 0) {
-            game.bag_items[place] = NOTHING;
-        }
-    }
+/* Event commands 0x66 and 0x68 of the bonus content: give and take one of the new items, which are counted from 0. */
+EventTurn EventGiveNewItem(const u8 *operand)
+{
+    FieldAddItem(FIRST_NEW_ITEM + operand[0]);
+    return EventNextCommand(2);
+}
+
+EventTurn EventTakeNewItem(const u8 *operand)
+{
+    take_item(FIRST_NEW_ITEM + operand[0]);
     return EventNextCommand(2);
 }
 
@@ -91,7 +113,7 @@ EventTurn EventTakeMoney(const u8 *operand)
     return EventNextCommand(3);
 }
 
-enum { FIRST_ESPER = SPELLS };          /* scripts count the espers on behind the spells */
+enum { FIRST_ESPER = 54 };              /* scripts count the espers on behind the spells */
 
 /*
  * @routine C0:ADB8 EventGiveEsper

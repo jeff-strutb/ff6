@@ -4,8 +4,10 @@
  */
 #include <string.h>
 
+#include "input/pads.h"
 #include "menu/ending_scenes.h"
 #include "sound/sound.h"
+#include "system/state.h"
 #include "system/system.h"
 
 enum {
@@ -144,12 +146,26 @@ static Flow go_on(FlowStep *step, u16 at)
     return flow_wait();
 }
 
+/* Whether a button was pressed that is not held since before. */
+static bool leaves(Buttons *held_before)
+{
+    Buttons held = pad_held(0), pressed = held & (Buttons)~*held_before;
+
+    *held_before = held;
+    return (pressed & (BUTTON_A | BUTTON_B | BUTTON_START)) != 0;
+}
+
+/* Whose work of each frame rests while the screen is shown. */
+static const FrameWork *callers_work;
+STATE_LINK(callers_work);
+
 /*
  * @routine E5:F400 EndingTheEnd
  * WHAT IT DOES: The last screen of the game. On a black screen the words THE END rise into a box in the middle at the
  * song's first mark; at its second a picture comes up inside the letters; the ending's song runs out; some twenty
  * seconds later song 1 is heard and stars come up, flying out from the middle. They have flown since the start, but in
- * black. It stays there until the game is left.
+ * black. The original stays there until the game is left; here a button, a touch or half a minute ends it, once the
+ * song is over, and the picture goes out.
  * HOW: Song 1 is asked for twice, in silence and 1200 frames later at full volume. The song now playing is forgotten in
  * between, so that the second request does not count as the song that is playing already.
  */
@@ -157,17 +173,18 @@ Flow EndingTheEnd(void)
 {
     static const FrameWork work = { .run = the_end_frame, .frames_late = 0 };
     enum {
-        START, SHOW, FIRST_MARK, LETTERS_RISE, SECOND_MARK, PICTURE_COMES, SONG_ENDS, SILENCE, STARS_COME, FOR_EVER
+        START, SHOW, FIRST_MARK, LETTERS_RISE, SECOND_MARK, PICTURE_COMES, SONG_ENDS, SILENCE, STARS_COME, STARS,
+        GOES_OUT
     };
-    enum { SONG_AFTER = 1, SILENCE_FRAMES = 1200, FRAMES_A_LINE = 2 };
-    struct { u16 left; } *k;            /* frames of the step */
+    enum { SONG_AFTER = 1, SILENCE_FRAMES = 1200, STARS_FRAMES = 1800, FRAMES_A_LINE = 2, FRAMES_A_STEP = 4 };
+    struct { u16 left; Buttons held; } *k;      /* frames of the step; the buttons of the frame before */
     FlowStep *step = FLOW_ENTER(k);
 
     switch (step->at) {
     case START:
         put_picture();
         ending_stars_begin();
-        system_frame_work(&work);
+        callers_work = system_frame_work(&work);
         return go_on(step, SHOW);
     case SHOW:
         picture.off = false;
@@ -208,9 +225,14 @@ Flow EndingTheEnd(void)
         SoundRequest(SOUND_SONG, SONG_AFTER, 0, 0);
         SoundForgetPlayingSong();
         k->left = SILENCE_FRAMES;
+        k->held = BUTTONS_ALL;
         return go_on(step, SILENCE);
     case SILENCE:
         EndingStarsRenew();
+        if (leaves(&k->held)) {
+            k->left = 0;
+            return go_on(step, GOES_OUT);
+        }
         if (--k->left != 0) {
             return flow_wait();
         }
@@ -219,9 +241,28 @@ Flow EndingTheEnd(void)
     case STARS_COME:
         EndingStarsRenew();
         fade_show(STAR_COLOURS, ++k->left, STAR_FADE);
-        return k->left != STAR_FADE ? flow_wait() : go_on(step, FOR_EVER);
-    default:
+        if (k->left != STAR_FADE) {
+            return flow_wait();
+        }
+        k->left = STARS_FRAMES;
+        return go_on(step, STARS);
+    case STARS:
         EndingStarsRenew();
-        return flow_wait();
+        if (!leaves(&k->held) && --k->left != 0) {
+            return flow_wait();
+        }
+        k->left = 0;
+        return go_on(step, GOES_OUT);
+    default:                            /* GOES_OUT */
+        EndingStarsRenew();
+        if (++k->left % FRAMES_A_STEP != 0) {
+            return flow_wait();
+        }
+        if (--picture.brightness != 0) {
+            return flow_wait();
+        }
+        picture.off = true;
+        system_frame_work(callers_work);
+        return flow_done();
     }
 }

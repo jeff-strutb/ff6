@@ -1,13 +1,15 @@
 /* saved_games.c: saved games: writing, reading and checking the three places, and setting the present game aside. */
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "menu/menu_core.h"
 #include "system/language.h"
+#include "system/older_game.h"
 
 /* A saved game is a file of its own: `game` as it stands, and in front of it what tells a good one. FILE_VERSION goes
-   up when Game changes, but for what is added at its end: an older file is as much shorter. */
-enum { FILE_VERSION = 1 };
+   up when Game changes. */
+enum { OLD_FILE_VERSION = 1, FILE_VERSION = 2, COMMON_VERSION = 1 };
 typedef struct SavedGame {
     u32 version, size;                  /* FILE_VERSION, and that of Game */
     u32 check;                          /* of the bytes of `game` */
@@ -36,10 +38,10 @@ static Game aside;
  * @routine C3:19D1 MenuSumGame
  * WHAT IT DOES: Makes one number of a game's bytes, that tells a good saved game from a bad one.
  */
-static u32 MenuSumGame(const Game *of, size_t size)
+static u32 MenuSumGame(const void *of, size_t size)
 {
     enum { PRIME = 16777619 };
-    const u8 *bytes = (const u8 *)of;
+    const u8 *bytes = of;
     u32 sum = 2166136261u;
 
     for (size_t i = 0; i < size; i++) {
@@ -50,14 +52,15 @@ static u32 MenuSumGame(const Game *of, size_t size)
 
 /*
  * @routine C3:19EB MenuCheckGameSum
- * WHAT IT DOES: Tells whether a file just read is a good saved game.
+ * WHAT IT DOES: Tells whether a file just read is a good saved game. An older one's game is then as they are now.
  */
-static bool MenuCheckGameSum(const SavedGame *file, int bytes_read)
+static bool MenuCheckGameSum(SavedGame *file, int bytes_read)
 {
-    return bytes_read >= (int)offsetof(SavedGame, game) && file->version == FILE_VERSION
-        && (file->size == sizeof file->game || file->size == GAME_BYTES_BEFORE)
+    return bytes_read >= (int)offsetof(SavedGame, game) && file->size <= sizeof file->game
         && bytes_read == (int)(offsetof(SavedGame, game) + file->size)
-        && file->check == MenuSumGame(&file->game, file->size);
+        && file->check == MenuSumGame(&file->game, file->size)
+        && (file->version == FILE_VERSION ? file->size == sizeof file->game
+            : file->version == OLD_FILE_VERSION && older_game(&file->game, file->size));
 }
 
 static u8 common_check(const SavedCommon *common)
@@ -96,11 +99,13 @@ static void read_files(void)
     files_read = true;
     memset(saved, 0, sizeof saved);
     for (unsigned i = 0; i < SAVED_GAMES; i++) {
-        good[i] = MenuCheckGameSum(&saved[i], nshvc_save_read(game_files[i], &saved[i], sizeof saved[i]));
+        int bytes_read = nshvc_save_read(game_files[i], &saved[i], sizeof saved[i]);
+
+        good[i] = MenuCheckGameSum(&saved[i], bytes_read);
         any_written = any_written || good[i];
         game_without_shoes(&saved[i].game);
     }
-    if (nshvc_save_read(common_file, &common, sizeof common) == (int)sizeof common && common.version == FILE_VERSION
+    if (nshvc_save_read(common_file, &common, sizeof common) == (int)sizeof common && common.version == COMMON_VERSION
         && common.last_place <= SAVED_GAMES && common.check == common_check(&common)) {
         any_written = any_written || common.written != 0;
         saved_random_start = common.random_start;
@@ -125,7 +130,7 @@ static void write_file(const char *name, const void *data, u32 size)
 static void write_common(void)
 {
     SavedCommon common = {
-        .version = FILE_VERSION, .written = any_written, .random_start = saved_random_start,
+        .version = COMMON_VERSION, .written = any_written, .random_start = saved_random_start,
         .last_place = saved_last_place
     };
 

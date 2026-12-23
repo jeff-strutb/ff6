@@ -1,5 +1,6 @@
 /* The two main loops of the world map: in the air or on a mount, and on foot. */
 #include "battle/battle.h"
+#include "data/bonus_tables.h"
 #include "menu/menu.h"
 #include "system/game.h"
 #include "system/quick_save.h"
@@ -305,7 +306,18 @@ static void after_walk_battle(void)
     if (bit_get(game.battle_flags, BATTLE_FLAG_WALK_SCRIPT)) {
         leave_script(world_flight_scripts->walk_battle, true);
     }
+    if (battle_request.formation == FORMATION_BIG_CACTUS && game.cactuses == CACTUS_FELLED) {
+        leave_script(bonus_places[BONUS_AFTER_CACTUS], true);
+    }
     WorldEnterAgain();
+}
+
+/* The ship that a sea monster stops is seen for two seconds before the picture goes out. */
+static bool ship_is_stopped(void)
+{
+    enum { MAP_SHIP = 228 };
+
+    return bonus_there() && world_next_map == MAP_SHIP;
 }
 
 static void draw_walk(void)
@@ -334,9 +346,12 @@ static void draw_walk(void)
 Flow WorldWalkLoop(void)
 {
     enum {
-        START, BLACK, SEEN_FIRST, TOUCHES_DOWN, READY, SEEN, FRAME, MOVES, MENU_FADE, MENU, BOARDS, FADES, FADES_SLOWLY
+        START, BLACK, SEEN_FIRST, TOUCHES_DOWN, READY, SEEN, FRAME, MOVES, MENU_FADE, MENU, BOARDS, FADES, STANDS,
+        FADES_SLOWLY
     };
-    FlowStep *step = FLOW_ENTER_PLAIN();
+    enum { FRAMES_IT_STANDS = 120 };
+    struct { u8 stands_for; } *k;       /* frames */
+    FlowStep *step = FLOW_ENTER(k);
 
     for (;;) {
         switch (step->at) {
@@ -394,7 +409,8 @@ Flow WorldWalkLoop(void)
             }
             draw_walk();
             if (world_leave != WORLD_STAYS) {
-                step->at = world_leave == WORLD_LEAVES_BY_SCRIPT ? FADES_SLOWLY : FADES;
+                k->stands_for = ship_is_stopped() ? FRAMES_IT_STANDS : 0;
+                step->at = world_leave == WORLD_LEAVES_BY_SCRIPT ? STANDS : FADES;
                 break;
             }
             step->at = SEEN;
@@ -430,6 +446,14 @@ Flow WorldWalkLoop(void)
             }
             WorldWalkLeave();
             return flow_done();
+        case STANDS:
+            if (k->stands_for == 0) {
+                step->at = FADES_SLOWLY;
+                break;
+            }
+            k->stands_for--;
+            draw_walk();
+            return flow_wait();
         case FADES_SLOWLY:
             if (WorldWalkFadeOutSlow() == FLOW_WAITS) {
                 return FLOW_WAITS;

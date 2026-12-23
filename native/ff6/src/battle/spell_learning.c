@@ -33,7 +33,7 @@ void BattleLearnFromGear(u8 member)
     Character *character = member_character(member);
 
     for (int place = 0; place < GEAR_PLACES; place++) {
-        u8 item = character->gear[place];
+        u16 item = character->gear[place];
 
         if (item == NOTHING) {
             continue;

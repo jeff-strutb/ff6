@@ -50,12 +50,15 @@ static void use_begin(void)
  */
 static void sort_bag(void)
 {
-    u8 items[BAG_PLACES], counts[BAG_PLACES];
+    u16 items[BAG_PLACES];
+    u8 counts[BAG_PLACES];
     unsigned to = 0;
 
     memcpy(items, game.bag_items, sizeof items);
     memcpy(counts, game.bag_counts, sizeof counts);
-    memset(game.bag_items, NOTHING, sizeof game.bag_items);
+    for (unsigned place = 0; place < BAG_PLACES; place++) {
+        game.bag_items[place] = NOTHING;
+    }
     memset(game.bag_counts, 0, sizeof game.bag_counts);
     for (unsigned kind = 0; kind < ARRANGE_KINDS; kind++) {
         for (unsigned from = 0; from < BAG_PLACES; from++) {
@@ -180,7 +183,8 @@ void MenuStepRareList(void)
  */
 void MenuStepBagSecond(void)
 {
-    u8 first = menu_chosen_number, second, item, count;
+    u8 first = menu_chosen_number, second, count;
+    u16 item;
 
     MenuItemListMove();
     MenuItemDescribe();

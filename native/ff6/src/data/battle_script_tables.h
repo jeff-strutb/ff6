@@ -9,7 +9,7 @@
 
 /* ---- the monsters ---- */
 
-enum { MONSTER_KINDS = 384 };
+enum { MONSTER_KINDS = 455 };
 
 typedef struct MonsterRecord {
     u32 guards;                         /* states it never gets: STATE_ bits (battle/battle_rules.h) */
@@ -49,7 +49,7 @@ extern const u16 *monster_name_kinds;           /* MONSTER_KINDS */
 
 /* ---- the battles ---- */
 
-enum { BATTLES = 576 };
+enum { BATTLES = 645 };
 
 typedef struct BattleRecord {
     u8 ways;                            /* a bit for each way the two sides may stand: 0 face to face, 1 the party

@@ -10,7 +10,7 @@
 
 u8 menu_steps[MENU_STEPS_WAITING];
 u8 menu_jobs[MENU_JOBS_WAITING];
-u8 chosen_action;
+u16 chosen_action;
 bool item_from_hand;
 bool two_targets_wanted;
 u8 command_records_filled;

@@ -191,7 +191,7 @@ static void BattleAttackAddLostHp(u8 attacker)
  * @routine C2:3FB0 BattleQueueFollowingAttack
  * WHAT IT DOES: Makes another attack follow this one, as one strike more.
  */
-static void BattleQueueFollowingAttack(u8 number)
+static void BattleQueueFollowingAttack(u16 number)
 {
     attack_waiting = number;
     strikes_left++;
@@ -387,12 +387,13 @@ static void BattleAttackFourBlows(void)
 
 /*
  * @routine C2:40FE BattleAttackThousand
- * WHAT IT DOES: Makes the damage 1000 for every target, whatever its defence.
+ * WHAT IT DOES: Makes the damage 1000 for every target, whatever its defence. With Cactuar's many needles it is 9999,
+ * with the poor sword that Gilgamesh may draw 1.
  */
 static void BattleAttackThousand(void)
 {
     attack.flags_1 |= ATTACK_IGNORES_DEFENCE | ATTACK_NOT_SHARED;
-    fixed_damage(1000);
+    fixed_damage(act_shown_number == ATTACK_MORE_NEEDLES ? 9999 : act_shown_number == ATTACK_EXCALIPOOR ? 1 : 1000);
 }
 
 /*

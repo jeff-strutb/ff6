@@ -3,6 +3,7 @@
  * scenes, the world's own shows, the end.
  */
 #include "cutscene/cutscene.h"
+#include "data/bonus_tables.h"
 #include "data/field_events_tables.h"
 #include "field/field.h"
 #include "field/field_events.h"
@@ -11,10 +12,12 @@
 #include "field/field_objects.h"
 #include "menu/ending_figures.h"
 #include "menu/ending_scenes.h"
+#include "system/system.h"
 #include "world/world.h"
 
 /* The menus an event asks for: menu_request.which. */
 enum {
+    ASKED_MAIN = 0,
     ASKED_NAME = 1,
     ASKED_LOAD = 2,
     ASKED_SHOP = 3,
@@ -363,7 +366,8 @@ Flow EventEndingScene(const u8 *operand, EventTurn *turn)
 
 /*
  * @routine C0:B9BE EventTheEnd
- * WHAT IT DOES: Event command 0xBB: goes to the program that ends the game. Nothing comes back from it.
+ * WHAT IT DOES: Event command 0xBB: goes to the program that ends the game. When its last picture is left, the script
+ * goes on where it is asked whether to save the game.
  */
 Flow EventTheEnd(const u8 *operand, EventTurn *turn)
 {
@@ -372,6 +376,38 @@ Flow EventTheEnd(const u8 *operand, EventTurn *turn)
     if (show_scene(EndingTheEnd) == FLOW_WAITS) {
         return FLOW_WAITS;
     }
-    *turn = EVENT_TURN_OVER;
+    FieldScreenOn();
+    event_place = bonus_places[BONUS_AFTER_THE_END];
+    *turn = EVENT_GOES_ON;
     return flow_done();
+}
+
+/* Event command 0x67, for the game that was won: opens the menu's screen of saved games alone. */
+Flow EventSaveScreen(const u8 *operand, EventTurn *turn)
+{
+    enum { START, MENU };
+    FlowStep *step = FLOW_ENTER_PLAIN();
+
+    (void)operand;
+    if (step->at == START) {
+        menu_request.which = ASKED_MAIN;
+        menu_request.operand = 0;
+        menu_request.saves_only = true;
+        step->at = MENU;
+    }
+    if (FieldCallMenu() == FLOW_WAITS) {
+        return FLOW_WAITS;
+    }
+    map_wanted = true;
+    map_change.how = OPEN_AFTER_MENU | OPEN_KEEPS_SCROLL;
+    *turn = EventPassCommand(1);
+    return flow_done();
+}
+
+/* Event command 0xED: the game begins again, with the title. */
+EventTurn EventToTitle(const u8 *operand)
+{
+    (void)operand;
+    system_restart();
+    return EVENT_TURN_OVER;
 }

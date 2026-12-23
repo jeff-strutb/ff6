@@ -25,6 +25,12 @@ void BattleGfxAskSound(u8 effect, u8 pan)
     effect_asked = true;
 }
 
+/* The sound effect asked for last, also when it has been played. */
+u8 BattleGfxLastSound(void)
+{
+    return effect_number;
+}
+
 /*
  * @routine C1:1800 BattleGfxSendSound
  * @routine C1:17BD BattleGfxSoundRefuse

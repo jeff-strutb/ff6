@@ -1,6 +1,7 @@
 /* The spell list of the skills screen: its order, its lines, what a spell costs and who knows it. */
 #include "battle/battle_rules.h"
 #include "data/battle_rules_tables.h"
+#include "data/bonus_tables.h"
 #include "data/btlgfx_targets_tables.h"
 #include "menu/menu_items.h"
 #include <string.h>
@@ -20,7 +21,7 @@ bool menu_spell_castable[LIST_PLACES];
 static unsigned list_kind(u8 first, unsigned place)
 {
     enum { ATTACK = 0, EFFECT = 24, HEALING = 45 };     /* the first of each */
-    u8 end = first == ATTACK ? EFFECT : first == HEALING ? SPELLS : HEALING;
+    u8 end = first == ATTACK ? EFFECT : first == HEALING ? OLD_SPELLS : HEALING;
 
     for (u8 spell = first; spell < end; spell++) {
         menu_list_entries[place++] = spell;
@@ -30,7 +31,8 @@ static unsigned list_kind(u8 first, unsigned place)
 
 /*
  * @routine C3:4F1C MenuMagicList
- * WHAT IT DOES: Lists the spells in the order the player has chosen for the three kinds of magic.
+ * WHAT IT DOES: Lists the spells in the order the player has chosen for the three kinds of magic, and the new ones
+ * behind them all.
  */
 void MenuMagicList(void)
 {
@@ -40,6 +42,9 @@ void MenuMagicList(void)
     memset(menu_list_entries, NOTHING, sizeof menu_list_entries);
     while (*first != NOTHING) {
         place = list_kind(*first++, place);
+    }
+    for (u8 spell = OLD_SPELLS; spell < SPELLS; spell++) {
+        menu_list_entries[place++] = spell;
     }
 }
 
@@ -87,7 +92,7 @@ u8 MenuSpellProgress(u8 spell)
  * HOW: One lore costs a point for each half hour of play. Then what he wears counts: everything for one point, or for
  * half, rounded up.
  */
-u8 MenuAttackCost(u8 attack)
+u8 MenuAttackCost(u16 attack)
 {
     enum { LORE_BY_PLAY_TIME = 0x99, COSTS_ONE = 0x40, COSTS_HALF = 0x20 };
     u8 cost = attack_records[attack].mp_cost;
@@ -118,13 +123,13 @@ static bool castable(u8 spell)
         || (spell == SPELL_X_ZONE && !(menu_request.operand & MENU_MAY_X_ZONE))) {
         return false;
     }
-    if (!(attack_records[spell].flags_2 & ATTACK_IN_MENU)) {
+    if (!(attack_records[attack_of_spell(spell)].flags_2 & ATTACK_IN_MENU)) {
         return false;
     }
     if ((caster->states & STATE_IMP) && spell != SPELL_IMP) {
         return false;
     }
-    return MenuAttackCost(spell) <= caster->mp;
+    return MenuAttackCost(attack_of_spell(spell)) <= caster->mp;
 }
 
 /*
@@ -154,7 +159,7 @@ static void draw_entry(u8 entry, u8 column, u8 row)
             colour = menu_spell_castable[entry] ? LETTERS_WHITE : LETTERS_1_GREY;
             if (menu_spell_costs) {
                 MenuBuildBlanks(&text, 1);
-                MenuBuildNumber(&text, MenuAttackCost(spell), 2);
+                MenuBuildNumber(&text, MenuAttackCost(attack_of_spell(spell)), 2);
                 MenuBuildBlanks(&text, VER(1, 0));
             } else {
                 MenuBuildBlanks(&text, PROGRESS_LETTERS);
@@ -212,7 +217,7 @@ void MenuMagicCostNow(void)
     if (spell == NOTHING) {
         MenuBuildBlanks(&text, COST_LETTERS);
     } else {
-        MenuBuildNumber(&text, MenuAttackCost(spell), COST_LETTERS);
+        MenuBuildNumber(&text, MenuAttackCost(attack_of_spell(spell)), COST_LETTERS);
     }
     MenuBuiltText(MENU_PLACE(LAYER_3, VER(59, 37), VER(5, 2)), text.letters, LETTERS_WHITE);
 }

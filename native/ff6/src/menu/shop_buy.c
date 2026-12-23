@@ -25,7 +25,7 @@ static void refuse(ShopsText text)
 }
 
 /* The place of an item in the bag, or BAG_PLACES. */
-static unsigned bag_place_of(u8 item)
+static unsigned bag_place_of(u16 item)
 {
     unsigned place = 0;
 
@@ -42,7 +42,7 @@ static unsigned bag_place_of(u8 item)
  */
 void ShopBuyDo(void)
 {
-    u8 item = ShopChosenGoods();
+    u16 item = ShopChosenGoods();
     unsigned place = bag_place_of(item);
 
     if (place < BAG_PLACES) {

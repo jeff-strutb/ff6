@@ -10,7 +10,7 @@
  * WHAT IT DOES: Writes the name of something worn, or blanks. With both hands empty even nothing at all, number 255,
  * gets its name from the table.
  */
-void MenuGearNameDraw(MenuPlace place, u8 item, bool both_empty, u8 colour)
+void MenuGearNameDraw(MenuPlace place, u16 item, bool both_empty, u8 colour)
 {
     const int ITEM_LETTERS = VER(13, 9);
     BuiltText name = { .length = 0 };

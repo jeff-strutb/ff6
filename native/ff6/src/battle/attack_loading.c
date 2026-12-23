@@ -3,7 +3,7 @@
 #include "data/menu_items_tables.h"
 
 Attack attack;
-u8 item_used;
+u16 item_used;
 u8 act_aim;
 u8 act_aim_rules;
 
@@ -11,7 +11,7 @@ u8 act_aim_rules;
  * @routine C2:2966 BattleCopyAttackRecord
  * WHAT IT DOES: Makes an attack the one the battle works on.
  */
-void BattleCopyAttackRecord(u8 number)
+void BattleCopyAttackRecord(u16 number)
 {
     const AttackRecord *record = &attack_records[number];
 
@@ -33,7 +33,7 @@ void BattleCopyAttackRecord(u8 number)
  * WHAT IT DOES: Loads an attack and the way it is aimed: the command's own way, or the attack's when the command leaves
  * it to that. Three of the attack's flags add rules for its targets.
  */
-static void BattleLoadAttackAim(u8 number)
+static void BattleLoadAttackAim(u16 number)
 {
     BattleCopyAttackRecord(number);
     if (act_aim == AIM_OF_ITS_ATTACK) {
@@ -65,7 +65,7 @@ static void BattleLoadPlainAttack(void)
  * @routine C2:274D BattleLoadSpell
  * WHAT IT DOES: For magic and everything else that is an attack by number. The number is kept for those who answer it.
  */
-static void BattleLoadSpell(u8 number)
+static void BattleLoadSpell(u16 number)
 {
     attack_used = number;
     BattleLoadAttackAim(number);
@@ -83,7 +83,7 @@ static bool works_on_fallen(const ItemRecord *record)
  * @routine C2:271A BattleLoadItemAim
  * WHAT IT DOES: Notes the item being used, and how it is aimed.
  */
-static void BattleLoadItemAim(u8 item)
+static void BattleLoadItemAim(u16 item)
 {
     item_used = item;
     act_aim = item_records[item].aim;
@@ -97,12 +97,12 @@ static void BattleLoadItemAim(u8 item)
  * WHAT IT DOES: Gear that holds a spell casts it, and some of it is not used up by that. Potions and the like have no
  * attack of their own. True for those.
  */
-static bool BattleLoadItem(u8 item)
+static bool BattleLoadItem(u16 item)
 {
     enum { FIRST_POTION = 0xE6 };
 
     BattleLoadItemAim(item);
-    if (item >= FIRST_POTION) {
+    if (item >= FIRST_POTION && item < FIRST_NEW_ITEM) {
         return true;
     }
     if (!item_records[item].used_up_by_spell) {
@@ -116,7 +116,7 @@ static bool BattleLoadItem(u8 item)
  * @routine C2:2708 BattleLoadTool
  * WHAT IT DOES: Some tools are really attacks, the rest work as items. True for those.
  */
-static bool BattleLoadTool(u8 tool)
+static bool BattleLoadTool(u16 tool)
 {
     for (int n = TOOL_ATTACKS - 1; n >= 0; n--) {
         if (tool == tool_attacks[n].item) {
@@ -134,7 +134,7 @@ static bool BattleLoadTool(u8 tool)
  * no attack yet, for an item or tool that works by itself.
  * HOW: A command that is not the players' takes the bare blow, aimed at the other side.
  */
-bool BattleLoadCommand(u8 command, u8 what)
+bool BattleLoadCommand(u8 command, u16 what)
 {
     CommandLoader loader = LOAD_PLAIN;
 
@@ -164,7 +164,7 @@ bool BattleLoadCommand(u8 command, u8 what)
  * @routine C2:298D BattleLoadBareAttack
  * WHAT IT DOES: Loads a command, then strips it: sure to hit, no special effect, no level or strength.
  */
-void BattleLoadBareAttack(u8 command, u8 what)
+void BattleLoadBareAttack(u8 command, u16 what)
 {
     BattleLoadCommand(command, what);
     attack.flags_3 |= ATTACK_NEVER_MISSES;
@@ -177,7 +177,7 @@ void BattleLoadBareAttack(u8 command, u8 what)
  * @routine C2:298A BattleLoadBareCommand
  * WHAT IT DOES: Loads the command now being carried out as one without power of its own.
  */
-void BattleLoadBareCommand(u8 what)
+void BattleLoadBareCommand(u16 what)
 {
     BattleLoadBareAttack(command_given.command, what);
 }

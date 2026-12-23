@@ -129,7 +129,7 @@ static bool ask_level(ScriptReading *reading)
  * WHAT IT DOES: Was the monster last struck with a certain command, attack or item? Either of the two values will do.
  * The one who did it becomes the target.
  */
-static bool ask_hit_by(ScriptReading *reading, u8 what, u8 who)
+static bool ask_hit_by(ScriptReading *reading, u16 what, u8 who)
 {
     if (what != reading->step.operand[FIRST_VALUE] && what != reading->step.operand[SECOND_VALUE]) {
         return false;

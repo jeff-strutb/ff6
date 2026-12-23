@@ -1,4 +1,5 @@
 /* The colosseum's second screen: the opponent, the prize, and who of the party fights. */
+#include "data/bonus_tables.h"
 #include "data/btlgfx_menus_tables.h"
 #include "menu/ending_scenes.h"
 #include "menu/menu_gear.h"
@@ -292,12 +293,17 @@ void MenuStepFighter(void)
 /*
  * @routine C3:B22C MenuColosseumMatch
  * WHAT IT DOES: Looks up what betting an item leads to: the monster, the prize, and whether the prize is kept secret.
+ * An event flag tells the colosseum's scripts when it is the Excalipoor, which somebody wants for himself.
  */
 void MenuColosseumMatch(void)
 {
+    enum { FLAG_EXCALIPOOR_BET = 0x0DB };
     const ColosseumMatch *match = &colosseum_matches[colosseum.bet];
 
     colosseum.rival = match->rival;
     colosseum.prize = match->prize;
     colosseum.prize_secret = match->prize_secret;
+    if (bonus_there()) {
+        event_flag_set(FLAG_EXCALIPOOR_BET, colosseum.bet == ITEM_EXCALIPOOR);
+    }
 }

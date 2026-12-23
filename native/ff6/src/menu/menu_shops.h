@@ -128,7 +128,7 @@ void ShopGoodsHandMove(void);
 void ShopGoodsHandPlace(void);
 
 /* shop_prices.c */
-u16 ShopFindPrice(u8 item);             /* what it costs in this shop */
+u16 ShopFindPrice(u16 item);             /* what it costs in this shop */
 u32 ShopSumToPay(void);                 /* shop.number of the chosen goods */
 u32 ShopSumToGet(void);                 /* and of the chosen thing in the bag */
 void ShopShowSumToPay(void);
@@ -151,8 +151,8 @@ void ShopShowItemToSell(void);
 void ShopShowInBag(void);
 void ShopShowWornToBuy(void);
 u8 ShopChosenGoods(void);               /* the item under the hand among the goods */
-u8 ShopChosenInBag(void);               /* and in the bag */
-void ShopDrawItemName(MenuPlace place, u8 item);        /* the colosseum's too */
+u16 ShopChosenInBag(void);              /* and in the bag */
+void ShopDrawItemName(MenuPlace place, u16 item);        /* the colosseum's too */
 
 /* ---- the saved games ---- */
 

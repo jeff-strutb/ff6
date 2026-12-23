@@ -146,14 +146,17 @@ Flow BattleGfxBeginAttack(void)
 }
 
 /* Which glow goes before a spell: one of casting_glows, or none. */
-static int glow_of(u8 spell)
+static int glow_of(u16 attack)
 {
     enum { FIRST_OF_EFFECT = 0x18, FIRST_ESPER = 0x36, FIRST_WITHOUT = 0x51 };
 
-    if (spell >= FIRST_WITHOUT) {
+    if (attack >= FIRST_NEW_ATTACK) {
+        return attack == ATTACK_VALOR ? 1 : attack <= ATTACK_GRAVIJA ? 0 : 2;
+    }
+    if (attack >= FIRST_WITHOUT) {
         return -1;
     }
-    return spell < FIRST_OF_EFFECT ? 0 : spell < FIRST_ESPER ? 1 : 2;
+    return attack < FIRST_OF_EFFECT ? 0 : attack < FIRST_ESPER ? 1 : 2;
 }
 
 /*
@@ -193,6 +196,12 @@ static Flow play_casting(void)
     animation_on_actor = false;
     BattleGfxClearActorPose();
     return flow_done();
+}
+
+/* The records begin with the first 256 attacks'; those of the new ones come last. */
+static u16 record_of_attack(u16 attack)
+{
+    return attack < FIRST_NEW_ATTACK ? attack : attack - FIRST_NEW_ATTACK + FIRST_NEW_RECORD;
 }
 
 /*
@@ -245,7 +254,7 @@ Flow BattleGfxShowMagic(void)
             step->at = OPENING;
             /* fall through */
         case OPENING:
-            if (BattleGfxOpenAnimation(shown_order->number) == FLOW_WAITS) {
+            if (BattleGfxOpenAnimation(record_of_attack(shown_order->number)) == FLOW_WAITS) {
                 return FLOW_WAITS;
             }
             step->at = PLAYING;

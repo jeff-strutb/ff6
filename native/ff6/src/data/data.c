@@ -155,6 +155,7 @@ void data_load(bool in_japanese)
     read_file();
     data_language(in_japanese);
     data_bind_sound();
+    data_bind_bonus();
 }
 
 u32 data_size(void)

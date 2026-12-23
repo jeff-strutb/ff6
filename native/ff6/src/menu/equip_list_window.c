@@ -125,7 +125,7 @@ void MenuNewFiguresWipe(void)
  * @routine C3:9D11 MenuWearListName
  * WHAT IT DOES: Puts the name of an item of the list together; the Japanese version has a colon behind it.
  */
-static void MenuWearListName(BuiltText *text, u8 item)
+static void MenuWearListName(BuiltText *text, u16 item)
 {
     enum { COLON = 0xCF };
     const int ITEM_LETTERS = VER(13, 9);

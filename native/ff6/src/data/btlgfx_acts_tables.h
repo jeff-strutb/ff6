@@ -11,6 +11,8 @@
 #include "battle/battle.h"
 #include "data/battle_commands_tables.h"
 #include "data/data.h"
+#include "data/menu_items_tables.h"
+#include "data/menu_shops_tables.h"
 
 enum { NO_ANIMATION_RECORD = 0xFFFF };
 
@@ -41,7 +43,7 @@ typedef struct ItemLook {
     u8 throw_animation, jump_animation; /* which of the throws and of the jumps among command_animations */
 } ItemLook;
 _Static_assert(sizeof(ItemLook) == 3, "ItemLook");
-extern const ItemLook *item_looks;      /* 256 */
+extern const ItemLook *item_looks;      /* ITEMS */
 
 /* ---- figures ---- */
 
@@ -68,7 +70,7 @@ typedef struct ArenaPlace {
     s8 step;                            /* else so far below the ground line */
 } ArenaPlace;
 _Static_assert(sizeof(ArenaPlace) == 2, "ArenaPlace");
-extern const ArenaPlace *arena_places;  /* 256 */
+extern const ArenaPlace *arena_places;  /* RIVALS */
 
 /* ---- numbers ---- */
 

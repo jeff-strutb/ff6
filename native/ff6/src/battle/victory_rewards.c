@@ -68,7 +68,7 @@ Flow BattleEndSay(u8 line)
  * @routine C2:6279 BattleItemTake
  * WHAT IT DOES: Puts so many of an item in the bag, and names it for the line that tells of it.
  */
-static void take_item(u8 item, u8 count)
+static void take_item(u16 item, u8 count)
 {
     message_values[VALUE_WHAT] = item;
     BattleItemDescribe(item);
@@ -302,14 +302,22 @@ static Flow tell_curse(void)
     return BattleSayLine(winnings.curse_broken ? LINE_CURSE_BROKEN : NO_LINE);
 }
 
-typedef struct Spoil { u8 item, count; } Spoil;
+typedef struct Spoil { u16 item; u8 count; } Spoil;
+enum { SPOILS = MONSTERS + 1 };         /* what each monster leaves, and what a dragon guarded */
+
+/* The eleven battles with the dragons of the Dragon's Den, each of whom has guarded a new thing. */
+static const struct { u16 battle, item; } guarded_things[] = {
+    { 0x243, ITEM_FINAL_TRUMP }, { 0x24C, ITEM_GODHAND }, { 0x24D, ITEM_LONGINUS }, { 0x252, ITEM_SAVE_THE_QUEEN },
+    { 0x253, ITEM_ZWILL_CROSSBLADE }, { 0x25C, ITEM_APOCALYPSE }, { 0x25D, ITEM_SCORPION_TAIL },
+    { 0x25E, ITEM_ZANMATO }, { 0x27C, ITEM_OBOROZUKI }, { 0x27D, ITEM_ANGEL_BRUSH }, { 0x27E, ITEM_GUNGNIR }
+};
 
 /* Draws what each fallen monster leaves, one time in eight the rare thing, and counts the same things together. */
-static void draw_spoils(Spoil spoils[MONSTERS])
+static void draw_spoils(Spoil spoils[SPOILS])
 {
     enum { RARE = 0x20 };               /* of 256 */
 
-    for (int n = 0; n < MONSTERS; n++) {
+    for (int n = 0; n < SPOILS; n++) {
         spoils[n] = (Spoil){ NOTHING, 0 };
     }
     for (int monster = MONSTERS - 1; monster >= 0; monster--) {
@@ -332,13 +340,23 @@ static void draw_spoils(Spoil spoils[MONSTERS])
             }
         }
     }
+    for (unsigned n = 0; n < COUNT(guarded_things); n++) {
+        if (guarded_things[n].battle == first_battle) {
+            int free = 0;
+
+            while (spoils[free].item != NOTHING) {
+                free++;
+            }
+            spoils[free] = (Spoil){ guarded_things[n].item, 1 };
+        }
+    }
 }
 
 /* Hands the spoils over with a line for each kind. */
 static Flow give_spoils(void)
 {
     enum { DRAWING, NEXT, SAYING };
-    struct { Spoil spoils[MONSTERS]; u8 next; } *k;
+    struct { Spoil spoils[SPOILS]; u8 next; } *k;
     FlowStep *step = FLOW_ENTER(k);
 
     for (;;) {
@@ -348,7 +366,7 @@ static Flow give_spoils(void)
             step->at = NEXT;
             break;
         case NEXT:
-            if (k->next == MONSTERS || k->spoils[k->next].item == NOTHING) {
+            if (k->next == SPOILS || k->spoils[k->next].item == NOTHING) {
                 return flow_done();
             }
             message_values[VALUE_COUNT] = k->spoils[k->next].count;
@@ -404,6 +422,23 @@ static Flow give_prize(void)
     return flow_done();
 }
 
+/* Ten Cactrots felled bring the big one, who comes only once. */
+static void count_cactuses(void)
+{
+    enum { MONSTER_CACTROT = 0x4C, MONSTER_GIGANTUAR = 453 };
+
+    for (int monster = 0; monster < MONSTERS; monster++) {
+        if (!monster_is_down(monster)) {
+            continue;
+        }
+        if (battlers[MEMBERS + monster].monster_number == MONSTER_GIGANTUAR) {
+            game.cactuses = CACTUS_FELLED;
+        } else if (battlers[MEMBERS + monster].monster_number == MONSTER_CACTROT && game.cactuses < CACTUSES_WANTED) {
+            game.cactuses++;
+        }
+    }
+}
+
 /* The panels lose the second byte of the states, and nothing is won yet. */
 static void begin_rewards(void)
 {
@@ -442,6 +477,7 @@ Flow BattleWon(void)
             return FLOW_WAITS;
         }
         begin_rewards();
+        count_cactuses();
         step->at = CHEERING;
         /* fall through */
     case CHEERING:

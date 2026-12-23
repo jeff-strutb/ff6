@@ -20,6 +20,10 @@ static inline uint32_t ver(uint32_t us, uint32_t japanese)
     return g_japanese ? japanese : us;
 }
 
+/* The one that is read from now on; ver's choice goes with it, and the patched one is a US one of 4 MB. */
+typedef enum CartridgeKind { ENGLISH_CARTRIDGE, JAPANESE_CARTRIDGE, PATCHED_CARTRIDGE } CartridgeKind;
+bool read_from(CartridgeKind which);            /* false: it is not there */
+
 const uint8_t *rom_at(uint32_t place, size_t size);
 uint8_t rom8(uint32_t place);
 uint16_t rom16(uint32_t place);
@@ -94,6 +98,23 @@ typedef struct Blocks {
 
 void block_ends(Blocks *blocks);                /* what has been put into data since the last one is a block */
 void pack_blocks(const char *name, Blocks *blocks);
+Bytes block_of(const Blocks *blocks, size_t number);
+size_t blocks_count(const Blocks *blocks);
+
+/* ---- sections that are there, changed (convert_bonus) ---- */
+
+void pack_into(bool japanese);                  /* which version's they are, and where new ones go */
+Bytes section(const char *name);                /* a copy of what it has */
+size_t section_element(const char *name);
+size_t section_count(const char *name);
+void section_change(const char *name, const Bytes *bytes);
+void section_add(const char *name, const Bytes *bytes);                 /* more behind what it has */
+void section_put(const char *name, size_t number, const Bytes *bytes);  /* others from an element on */
+void section_widen(const char *name, const Bytes *bytes, size_t element);
+Blocks section_blocks(const char *name);
+void section_change_blocks(const char *name, Blocks *blocks);
+void sections_same_begin(void);                 /* remembers which are the same in both versions */
+void sections_same_end(void);                   /* those are so again: the Japanese ones as the English */
 
 _Noreturn void fail(const char *format, ...);
 
@@ -129,5 +150,8 @@ void convert_menu_shops(void);
 void convert_menu_party(void);
 void convert_cutscene(void);
 void convert_sound(void);
+
+/* Behind all of them, once for both versions: the bonus content, or empty room for it. */
+void convert_bonus(void);
 
 #endif

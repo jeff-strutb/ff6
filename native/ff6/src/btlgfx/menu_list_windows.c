@@ -25,7 +25,7 @@ static bool list_closes(BattleMenuStep closing)
 }
 
 /* Moves the cursor, and the list with it when it leaves the window; it stays where it is at the list's ends. */
-static void move_and_scroll(ListCursor *cursor, u8 last_column, u8 last_top, ListDrawer *draw, BattleMenuStep then)
+static void move_and_scroll(ListCursor *cursor, u8 last_column, u8 LAST_TOP, ListDrawer *draw, BattleMenuStep then)
 {
     ListCursor moved = *cursor;
     ListScroll scroll = BattleGfxMoveListCursor(&moved, last_column);
@@ -33,7 +33,7 @@ static void move_and_scroll(ListCursor *cursor, u8 last_column, u8 last_top, Lis
     if (scroll != SCROLL_NOT) {
         bool down = scroll == SCROLL_DOWN;
 
-        if (cursor->top == (down ? last_top : 0)) {
+        if (cursor->top == (down ? LAST_TOP : 0)) {
             return;
         }
         sound_asks.hand_moves = true;
@@ -88,6 +88,12 @@ static void show_hand(const u8 *columns, const ListCursor *cursor)
     battle_menu_hand = (MenuPointer){ .shown = true, .x = columns[cursor->column], .y = list_hand_rows[cursor->row] };
 }
 
+/* With the three spells more there are three rows more, or two. */
+int BattleGfxSpellListLastTop(void)
+{
+    return bonus_there() ? VER(0x1A, 0x10) : VER(0x17, 0x0E);
+}
+
 /*
  * @routine C1:8142 BattleGfxSpellList
  * WHAT IT DOES: One frame of the spell list, for one spell or for two in a turn.
@@ -97,9 +103,9 @@ static void show_hand(const u8 *columns, const ListCursor *cursor)
  */
 void BattleGfxSpellList(void)
 {
-    const int LAST_TOP = VER(0x17, 0x0E);
     const int LAST_COLUMN = VER(1, 2);
-    const int LINE_HEIGHT = VER(0x0190, 0x0292);
+    const int LAST_TOP = BattleGfxSpellListLastTop();
+    const int LINE_HEIGHT = bonus_there() ? VER(0x0162, 0x0240) : VER(0x0190, 0x0292);
     ListCursor *cursor = &menu_cursors[open_menu_member].spells;
     const SpellListEntry *spell;
 

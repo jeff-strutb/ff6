@@ -2,7 +2,7 @@
 #include "battle/battle_rules.h"
 
 u8 blow_spell;
-u8 act_shown_detail;
+u16 act_shown_detail;
 
 /*
  * @routine C2:2C21 BattleTakeAttackerLevel
@@ -41,6 +41,7 @@ void BattleLoadWeapon(u8 attacker, bool other_hand)
     const Fighter *fighter = &fighters[attacker];
     const FighterHand *hand = &fighter->hands[other_hand];
     u8 abilities = weapon_abilities[attacker][other_hand];
+    u16 weapon = weapon_held[attacker][other_hand];
     bool is_imp = (fighter->states & STATE_IMP) != 0;
 
     attack.stat = fighter->strength;
@@ -61,7 +62,8 @@ void BattleLoadWeapon(u8 attacker, bool other_hand)
     attack.hit_rate = hand->hit_rate;
     blow_spell = hand->spell;
     attack.effect = hand->effect;
-    act_shown_detail = (u8)(weapon_held[attacker][other_hand] + 1);
+    act_shown_detail = weapon == NOTHING ? 0 : weapon + 1;
+    act_switches.hurts_by_one = attacker < MEMBERS && weapon == ITEM_EXCALIPOOR;
 
     if (fighter->fight_relics & RELIC_FOUR_STRIKES) {
         attack.flags_3 |= ATTACK_NEVER_MISSES;

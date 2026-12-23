@@ -9,7 +9,7 @@
 static u8 read_operand(RowPen *pen)
 {
     pen->text++;
-    return *pen->text;
+    return (u8)*pen->text;
 }
 
 /* The letters of a name, or as many blanks for none (NULL). */

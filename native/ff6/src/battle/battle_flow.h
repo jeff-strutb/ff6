@@ -119,7 +119,7 @@ void BattlePanelVitals(void);
 
 /* spell_menu_list.c */
 typedef struct SpellCost { u8 aim, mp_cost; } SpellCost;
-SpellCost BattleSpellAimAndCost(u8 attack);     /* by its record, before any relic */
+SpellCost BattleSpellAimAndCost(u16 attack);    /* by its record, before any relic */
 void BattleSpellListBuild(u8 member);
 void BattleSpellListDim(u8 battler);    /* which entries are barred at this moment */
 

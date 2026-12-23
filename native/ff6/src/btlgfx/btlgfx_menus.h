@@ -74,7 +74,7 @@ void BattleGfxOpenNextMenu(void);       /* menu_queue.c: for the first in line, 
 
 /* ==== what the player has chosen so far ==== */
 
-extern u8 chosen_action;                /* $7A85: the spell, item, attack... that goes with the command; NOTHING */
+extern u16 chosen_action;               /* $7A85: the spell, item, attack... that goes with the command; NOTHING */
 extern bool item_from_hand;             /* $7A1E: the item is one out of the member's hand */
 extern bool two_targets_wanted;         /* $7AE8: X-Magic: two choices, each with its targets */
 extern u8 command_records_filled;       /* $7B80: counts; its low two bits say which of menu_commands is filled next */
@@ -148,12 +148,12 @@ enum { HANDS_ROW_COLUMN = 32, HANDS_ROW = WINDOW_ROWS + 18 };   /* where the mem
  */
 enum { ROW_WHITE = 0, ROW_GRAY = 1, ROW_MARKED = 2 };
 typedef struct RowPen {
-    const u8 *text;                     /* $4F: the byte at work */
+    const u16 *text;                    /* $4F: the letter or code at work */
     Cell *lower, *upper;                /* $51, $53: where the next letter goes, and its mark */
     u8 palette;                         /* ROW_WHITE and the like */
 } RowPen;
 /* windows (menu_row_text.c) gives these:
- *     void BattleGfxRowTextWrite(const u8 *text, Cell *cells, u8 width, u8 palette);      two lines of `width` cells
+ *     void BattleGfxRowTextWrite(const u16 *text, Cell *cells, u8 width, u8 palette);      two lines of `width` cells
  *     void BattleGfxRowTextPutLetter(RowPen *pen, u8 letter);     with its mark in Japanese
  */
 void BattleGfxListDanceName(RowPen *pen);       /* the pen's text is at the code; it is left at the operand */
@@ -265,11 +265,12 @@ void BattleGfxListSlots(void);
 void BattleGfxListBlitzes(void);
 u8 BattleGfxBlitzAt(u8 place);          /* the known one at a place of that list; NOTHING for none */
 void BattleGfxClearListRow(void);
-typedef struct PickedItem { u8 item, count, aim; } PickedItem;  /* item NOTHING behind the last */
+typedef struct PickedItem { u16 item; u8 count, aim; } PickedItem;      /* item NOTHING behind the last */
 extern PickedItem picked_items[BAG_PLACES];     /* $4005: what can be thrown, or the tools */
 void menu_list_rows_start(void);
 
 /* menu_list_windows.c: one frame of each list */
+int BattleGfxSpellListLastTop(void);    /* the first row shown when the list is at its end */
 void BattleGfxSpellList(void);
 void BattleGfxEsperWindow(void);
 void BattleGfxLoreList(void);
@@ -320,14 +321,15 @@ typedef struct HeldItem {
     HeldFrom from;                      /* $7B00 */
     u8 place;                           /* $7B03: in battle_items, when from the list */
     bool shows_pairs;                   /* $890C: the list shows what goes with the member's other hand */
-    u8 other_item, other_flags;         /* $890D, $890E: what that one holds */
+    u16 other_item;                     /* $890D: what that one holds */
+    u8 other_flags;                     /* $890E */
 } HeldItem;
 extern HeldItem held_item;
 void held_item_drop(void);              /* nothing is held; the marks go */
 void BattleGfxItemMenu(void);
 void BattleGfxHandMenu(void);
 void BattleGfxItemToHand(u8 hand);      /* the item held from the list, into the hand of the open menu's member */
-BattleItem *BattleGfxFindItem(u8 item);  /* its place in the battle's bag, NULL for none */
+BattleItem *BattleGfxFindItem(u16 item);  /* its place in the battle's bag, NULL for none */
 BattleItem *BattleGfxFindEmptyItemPlace(void);  /* NULL when the bag is full */
 
 /* menu_slot_reels.c, menu_swordtech.c, slot_outcome.c */

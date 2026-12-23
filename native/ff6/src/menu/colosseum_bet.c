@@ -91,7 +91,7 @@ void MenuStepBet(void)
     MenuItemListMove();
     MenuItemDescribe();
     if (buttons.pressed & BUTTON_A) {
-        u8 item = game.bag_items[menu_hand.number];
+        u16 item = game.bag_items[menu_hand.number];
 
         if (item != NOTHING) {
             colosseum.bet = item;

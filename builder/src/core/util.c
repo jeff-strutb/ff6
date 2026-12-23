@@ -186,6 +186,32 @@ int rb_copy_tree(const char *from, const char *to)
     FindClose(h);
     return ok;
 }
+
+int rb_each_file(const char *dir, int (*one)(void *ctx, const char *path), void *ctx)
+{
+    char path[2048], name[1024];
+    WIN32_FIND_DATAW fd;
+    HANDLE h;
+    wchar_t *w;
+    int r = 0;
+    rb_join(path, sizeof path, dir, "*");
+    if (!(w = wide(path)))
+        return 0;
+    h = FindFirstFileW(w, &fd);
+    free(w);
+    if (h == INVALID_HANDLE_VALUE)
+        return 0;
+    do {
+        if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ||
+            !WideCharToMultiByte(CP_UTF8, 0, fd.cFileName, -1, name, sizeof name, NULL, NULL))
+            continue;
+        rb_join(path, sizeof path, dir, name);
+        r = one(ctx, path);
+    } while (!r && FindNextFileW(h, &fd));
+    FindClose(h);
+    return r;
+}
+
 /* (the player's own AppData, which other users of the machine cannot read) */
 int rb_write_private(const char *path, const void *p, size_t n) { return rb_write_file(path, p, n); }
 
@@ -278,6 +304,23 @@ int rb_copy_tree(const char *from, const char *to)
     }
     closedir(d);
     return ok;
+}
+
+int rb_each_file(const char *dir, int (*one)(void *ctx, const char *path), void *ctx)
+{
+    DIR *d = opendir(dir[0] ? dir : ".");
+    struct dirent *e;
+    int r = 0;
+    while (d && !r && (e = readdir(d)) != NULL) {
+        char path[2048];
+        struct stat st;
+        rb_join(path, sizeof path, dir, e->d_name);
+        if (stat(path, &st) == 0 && S_ISREG(st.st_mode))
+            r = one(ctx, path);
+    }
+    if (d)
+        closedir(d);
+    return r;
 }
 
 int rb_write_private(const char *path, const void *p, size_t n)

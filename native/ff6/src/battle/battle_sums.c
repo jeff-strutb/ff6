@@ -11,7 +11,7 @@ u8 battle_random_place;
  * HOW: One that takes a fraction of the hit points has the fraction worked out of the most the target can have, no more
  * than 9999; any other goes the way of battle.
  */
-static void BattleMenuSpellDamage(u8 spell, const Character *target, u8 magic, u8 level)
+static void BattleMenuSpellDamage(u16 spell, const Character *target, u8 magic, u8 level)
 {
     enum { MOST = 9999 };
     u16 points;
@@ -35,7 +35,7 @@ static void BattleMenuSpellDamage(u8 spell, const Character *target, u8 magic, u
  * WHAT IT DOES: Loads an item used from the menu.
  * HOW: As in battle, then marks the act as a physical one, so that it does not end Vanish as magic does.
  */
-static void BattleMenuItemLoad(u8 item)
+static void BattleMenuItemLoad(u16 item)
 {
     BattleItemAsAttack(item, NOBODY, false);
     attack.flags_1 |= ATTACK_PHYSICAL;
@@ -46,7 +46,7 @@ static void BattleMenuItemLoad(u8 item)
  * WHAT IT DOES: Works out for the menu what a spell or an item does to a character: hit points, and his states after
  * it.
  */
-MenuActResult BattleMenuWorkOutDamage(MenuActKind kind, u8 number, const Character *target, u8 magic, u8 level)
+MenuActResult BattleMenuWorkOutDamage(MenuActKind kind, u16 number, const Character *target, u8 magic, u8 level)
 {
     StateChanges changes = { .held = states_from_bytes(target->states, 0, 0, target->states_more) };
     MenuActResult result = { .points = 0 };

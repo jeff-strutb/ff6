@@ -19,7 +19,7 @@ STATE_LINK(description_pen.tiles);
  * @routine C3:576D MenuExplainNothing
  * WHAT IT DOES: Chooses the text that the description's task writes: a thing's, or a blank for NOTHING.
  */
-void MenuExplain(const BlockSet *texts, u8 number)
+void MenuExplain(const BlockSet *texts, u16 number)
 {
     static const u8 blank[] = { LETTER_EMPTY, 0 };
 

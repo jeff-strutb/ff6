@@ -42,7 +42,7 @@ void data_bind_btlgfx_party(void)
     DATA_BIND(member_ground_places, "member_ground_places", SIDES_STANDS);
     DATA_BIND(back_row_steps, "back_row_steps", SIDES_STANDS);
     DATA_BIND(opening_scene_first, "opening_scene_first", 16);
-    DATA_BIND(battle_songs, "battle_songs", 8);
+    DATA_BIND(battle_songs, "battle_songs", BATTLE_SONGS);
     DATA_BIND(shake_steps, "shake_steps", 17);
     DATA_BIND(look_poses, "look_poses", LOOKS);
     DATA_BIND(look_colour_set, "look_colour_set", LOOKS);

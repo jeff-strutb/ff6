@@ -1,4 +1,5 @@
 /* The ways out of the world map, and what is handed to the field with them. */
+#include "data/bonus_tables.h"
 #include "system/game.h"
 #include "world/world_flight.h"
 #include "world/world_ground.h"
@@ -98,10 +99,39 @@ void WorldLeaveAfterDefeat(void)
     world_next = WORLD_NEXT_LEAVE;
 }
 
+/* The bonus content: above the Soul Shrine, once the Kaiser Dragon is beaten, and above the Dragon's Den, with
+   Crusader, the airship lands there. */
+static bool land_at_bonus_place(void)
+{
+    enum { BONUS_FLAG_KAISER_BEATEN = 0x08, FLAG_IN_DEN = 0x0F4, ESPER_CRUSADER = 15 };
+    enum { SQUARE_DOTS = 16, SHRINE_LEFT = 229 * SQUARE_DOTS, SHRINE_TOP = 132 * SQUARE_DOTS, SHRINE_WIDTH = 88,
+           SHRINE_HEIGHT = 96, DEN_LEFT = 50, DEN_TOP = 6, DEN_WIDTH = 3, DEN_HEIGHT = 4 };
+    int x = world_place_dot_x(), y = world_place_dot_y();
+
+    if (!bonus_there()) {
+        return false;
+    }
+    if (bonus_flag(BONUS_FLAG_KAISER_BEATEN) && x >= SHRINE_LEFT && x < SHRINE_LEFT + SHRINE_WIDTH
+        && y >= SHRINE_TOP && y < SHRINE_TOP + SHRINE_HEIGHT) {
+        ground_script_start(bonus_places[BONUS_AT_SOUL_SHRINE]);
+        return true;
+    }
+    x /= SQUARE_DOTS;
+    y /= SQUARE_DOTS;
+    if (bit_get(game.espers, ESPER_CRUSADER) && x >= DEN_LEFT && x < DEN_LEFT + DEN_WIDTH && y >= DEN_TOP
+        && y < DEN_TOP + DEN_HEIGHT) {
+        event_flag_set(FLAG_IN_DEN, true);
+        ground_script_start(bonus_places[BONUS_AT_DRAGONS_DEN]);
+        return true;
+    }
+    return false;
+}
+
 /*
  * @routine EE:936E WorldLand
  * WHAT IT DOES: Lands the airship, or lets the party get off its mount, where that is allowed.
- * HOW: Some ground bars the airship's landing. In the World of Ruin two places start a script instead. Marked ground
+ * HOW: Some ground bars the airship's landing. In the World of Ruin two places start a script instead, and with the
+ * bonus content two more. Marked ground
  * sets an event flag. Then all movement stops, the pad no longer steers, and the party is on the square below; the
  * airship too if that is what it came with.
  */
@@ -112,6 +142,9 @@ void WorldLand(void)
             return;
         }
         if (game.map == WORLD_OF_RUIN) {
+            if (land_at_bonus_place()) {
+                return;
+            }
             if (world_tile_properties & GROUND_SCRIPT_FIRST) {
                 ground_script_start(world_ground_scripts->landing_first);
                 return;

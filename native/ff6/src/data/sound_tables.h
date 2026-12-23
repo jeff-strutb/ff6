@@ -94,7 +94,7 @@ extern const u32 *system_sound_tracks;      /* the menus' small sounds: first ev
 
 /* ---- instruments ---- */
 
-enum { SOUND_INSTRUMENTS = 71 };        /* 8 short waves that are always there, then the songs' 63 */
+enum { SOUND_INSTRUMENTS = 81 };        /* 8 short waves that are always there, then the songs' 73 */
 enum { INSTRUMENT_OF_SONG = 0xFE, NO_INSTRUMENT = 0xFF };
 
 typedef struct SoundInstrument {

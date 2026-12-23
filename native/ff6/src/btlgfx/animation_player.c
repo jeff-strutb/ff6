@@ -3,6 +3,7 @@
 #include "btlgfx/btlgfx_anim_player.h"
 #include "btlgfx/btlgfx_anim_screen.h"
 #include "btlgfx/btlgfx_anim_slots.h"
+#include "btlgfx/btlgfx_effects.h"
 #include "btlgfx/btlgfx_enemies.h"
 #include "system/state.h"
 
@@ -245,12 +246,12 @@ static void play_ends(void)
  * @routine C1:C650 BattleGfxPlayAnimation
  * WHAT IT DOES: Plays the animations that have been started until the last one is over.
  * HOW: In each frame every slot in use counts down, and those whose time has come take their next picture. A frame in
- * which none was in use is the last.
+ * which none was in use is the last. Some of the new summons hold still for a frame now and then.
  */
 Flow BattleGfxPlayAnimation(void)
 {
-    enum { START, SLOTS, PICTURE, FRAME };
-    struct { u8 slot; bool any; } *k;
+    enum { START, SLOTS, PICTURE, FRAME, FRAME_OVER };
+    struct { u8 slot; bool any, held; } *k;
     FlowStep *step = FLOW_ENTER(k);
 
     for (;;) {
@@ -283,6 +284,13 @@ Flow BattleGfxPlayAnimation(void)
             break;
         case FRAME:
             if (BattleGfxFrameStep() == FLOW_WAITS) {
+                return FLOW_WAITS;
+            }
+            k->held = summon_frame_over();
+            step->at = FRAME_OVER;
+            // fall through
+        case FRAME_OVER:
+            if (k->held && BattleGfxFrameStep() == FLOW_WAITS) {
                 return FLOW_WAITS;
             }
             if (!drawing_order_held) {

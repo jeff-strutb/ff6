@@ -18,7 +18,7 @@ static BattleItem *member_hand(u8 hand)
  * @routine C1:8CB4 BattleGfxFindItem
  * WHAT IT DOES: Looks an item up in the battle's bag. NOTHING is never found.
  */
-BattleItem *BattleGfxFindItem(u8 item)
+BattleItem *BattleGfxFindItem(u16 item)
 {
     if (item == NOTHING) {
         return NULL;

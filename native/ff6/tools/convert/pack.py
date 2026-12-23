@@ -60,6 +60,58 @@ class Pack:
         self.numbers(name + '.starts', 'u32', starts)
         self.raw(name, b''.join(blocks))
 
+    # ---- lengthening what is there (bonus.py) ----
+
+    def data(self, name):
+        return next(data for own, _, _, data in self.sections if own == name)
+
+    def shape(self, name):
+        """The bytes of an element, and how many there are."""
+        return next((element, count) for own, element, count, _ in self.sections if own == name)
+
+    def change(self, name, data):
+        """Other bytes for a section, in elements of the size it has."""
+        for at, (own, element, _, _) in enumerate(self.sections):
+            if own == name:
+                if len(data) % element:
+                    raise ValueError('%s: %d bytes are not whole elements of %d' % (name, len(data), element))
+                self.sections[at] = (name, element, len(data) // element, bytes(data))
+                return
+        raise ValueError('no section of the name ' + name)
+
+    def add(self, name, data):
+        """More elements behind a section's."""
+        self.change(name, self.data(name) + bytes(data))
+
+    def put(self, name, number, data):
+        """Other bytes for the elements from a number on."""
+        all_data = bytearray(self.data(name))
+        element, _ = self.shape(name)
+        at = number * element
+        if at + len(data) > len(all_data):
+            raise ValueError('%s has no element %d' % (name, number))
+        all_data[at:at + len(data)] = data
+        self.change(name, all_data)
+
+    def widen(self, name, element, data):
+        """A section again in elements of another size."""
+        self.names.remove(name)
+        self.sections = [section for section in self.sections if section[0] != name]
+        self.raw(name, data, element)
+
+    def blocks_of(self, name):
+        starts = struct.unpack('<%dI' % (len(self.data(name + '.starts')) // 4), self.data(name + '.starts'))
+        data = self.data(name)
+        return [data[start:end] for start, end in zip(starts, starts[1:])]
+
+    def change_blocks(self, name, blocks):
+        """Other blocks for a section made by blocks()."""
+        starts = [0]
+        for block in blocks:
+            starts.append(starts[-1] + len(block))
+        self.change(name + '.starts', struct.pack('<%dI' % len(starts), *starts))
+        self.change(name, b''.join(blocks))
+
 
 def widened(section, element):
     """A list of names with room in each for `element` letters."""

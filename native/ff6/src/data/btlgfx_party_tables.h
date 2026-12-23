@@ -15,7 +15,7 @@
 /* ---- who stands where ---- */
 
 /* A formation as it is shown. Its monsters' numbers are formation_records (data/battle_script_tables.h). */
-enum { BATTLE_FORMATIONS = 576 };
+enum { BATTLE_FORMATIONS = 645 };
 typedef struct BattleFormation {
     u8 layout;                          /* 0 to 15: how the enemies' pictures share their tiles (enemies) */
     u8 enemies;                         /* a set of enemies: there from the beginning */
@@ -59,7 +59,8 @@ extern const s16 (*back_row_steps)[MEMBERS];    /* SIDES_STANDS: added to it in 
 
 extern const bool *opening_scene_first;       /* 16, by BattleRecord.arrival: the opening's scene comes before the
                                                    monsters' arrival, not after it */
-extern const u8 *battle_songs;          /* 8: by battle_record.song; SOUND_NO_SONG for none */
+enum { BATTLE_SONGS = 9 };              /* the last is of the bonus content */
+extern const u8 *battle_songs;          /* BATTLE_SONGS: by battle_record.song; SOUND_NO_SONG for none */
 extern const s8 *shake_steps;           /* 17: scroll of the shaking screen, 16 steps and the first again; what is down
                                            takes the step after the one across */
 

@@ -125,7 +125,7 @@ static void BattleGfxRowTextMagitekName(RowPen *pen, u8 number)
  * WHAT IT DOES: Writes the name of an item, or blanks for none. In English its first letter is the little
  * picture of the item's kind. (The Japanese version has this at C1:6514.)
  */
-static void BattleGfxRowTextItemName(RowPen *pen, u8 item)
+static void BattleGfxRowTextItemName(RowPen *pen, u16 item)
 {
     PUT_NAME(pen, item_names, ITEM_NAME_LETTERS, item, item == NO_NAME);
 }
@@ -135,7 +135,7 @@ static void BattleGfxRowTextItemName(RowPen *pen, u8 item)
  * WHAT IT DOES: Writes the kind of an item, "SWORD" and so on; blanks for no item, or one without a picture of its
  * kind. Only the English rows ask for it.
  */
-static void BattleGfxRowTextItemKind(RowPen *pen, u8 item)
+static void BattleGfxRowTextItemKind(RowPen *pen, u16 item)
 {
     u8 kind = (u8)(item_names[item][0] - FIRST_ITEM_PICTURE);
 
@@ -148,10 +148,12 @@ static void BattleGfxRowTextItemKind(RowPen *pen, u8 item)
  * WHAT IT DOES: Writes the name of an attack: a spell, an esper or one of the others; blanks for none. It is filled up
  * to `width`, or takes the room its list's names have.
  */
-static void BattleGfxRowTextAttackName(RowPen *pen, u8 attack, u8 width)
+static void BattleGfxRowTextAttackName(RowPen *pen, u16 attack, u8 width)
 {
-    if (attack == NO_NAME || attack < FIRST_ESPER_ATTACK) {
-        put_name(pen, attack == NO_NAME ? NULL : spell_names[attack], SPELL_NAME_LETTERS,
+    u8 spell = spell_of_attack(attack);
+
+    if (attack == NO_NAME || spell != NO_NAME) {
+        put_name(pen, attack == NO_NAME ? NULL : spell_names[spell], SPELL_NAME_LETTERS,
                  width > SPELL_NAME_LETTERS ? width : SPELL_NAME_LETTERS, attack == NO_NAME);
     } else if (attack < FIRST_OTHER_ATTACK) {
         put_name(pen, esper_names[attack - FIRST_ESPER_ATTACK], sizeof esper_names[0], width, false);
@@ -169,7 +171,7 @@ static void BattleGfxRowTextAttackName(RowPen *pen, u8 attack, u8 width)
  */
 static void BattleGfxRowTextCode(RowPen *pen)
 {
-    u8 code = pen->text[0], operand = pen->text[1];
+    u8 code = (u8)pen->text[0], operand = (u8)pen->text[1];     /* items and attacks have higher numbers too */
 
     switch (code) {
     case CODE_DANCE:
@@ -203,16 +205,16 @@ static void BattleGfxRowTextCode(RowPen *pen)
         BattleGfxRowTextMagitekName(pen, operand);
         break;
     case CODE_ITEM:
-        BattleGfxRowTextItemName(pen, operand);
+        BattleGfxRowTextItemName(pen, pen->text[1]);
         break;
     case CODE_ATTACK:
-        BattleGfxRowTextAttackName(pen, operand, 0);
+        BattleGfxRowTextAttackName(pen, pen->text[1], 0);
         break;
     case CODE_ATTACK_WIDE:
-        BattleGfxRowTextAttackName(pen, operand, 10);
+        BattleGfxRowTextAttackName(pen, pen->text[1], 10);
         break;
     case CODE_ITEM_KIND:
-        BattleGfxRowTextItemKind(pen, operand);
+        BattleGfxRowTextItemKind(pen, pen->text[1]);
         break;
     default:
         return;                         /* a code without use has nothing behind it */
@@ -225,7 +227,7 @@ static void BattleGfxRowTextCode(RowPen *pen)
  * @routine C1:63F4 BattleGfxRowTextStep
  * WHAT IT DOES: Turns the text of one row of a list into cells: letters and codes in turn until a 0.
  */
-void BattleGfxRowTextWrite(const u8 *text, Cell *cells, u8 width, u8 palette)
+void BattleGfxRowTextWrite(const u16 *text, Cell *cells, u8 width, u8 palette)
 {
     RowPen pen = { .text = text, .lower = cells + width, .upper = cells, .palette = palette };
 
@@ -233,7 +235,7 @@ void BattleGfxRowTextWrite(const u8 *text, Cell *cells, u8 width, u8 palette)
         if (*pen.text < FIRST_LETTER) {
             BattleGfxRowTextCode(&pen);
         } else {
-            BattleGfxRowTextPutLetter(&pen, *pen.text);
+            BattleGfxRowTextPutLetter(&pen, (u8)*pen.text);
         }
         pen.text++;
     }

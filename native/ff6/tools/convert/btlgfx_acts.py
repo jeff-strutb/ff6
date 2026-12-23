@@ -15,11 +15,15 @@ def records(places):
     return numbers
 
 
+def item_look(look):
+    """The values of an ItemLook."""
+    return look >> 7, look & 0x0F, look >> 4 & 7
+
+
 def item_looks(rom):
     """By the item's number. In the cartridge each lies one place on, and the first is the empty hand."""
     data = rom.u8(0xD10040, 256)
-    looks = [data[(item + 1) & 0xFF] for item in range(256)]
-    return [(look >> 7, look & 0x0F, look >> 4 & 7) for look in looks]
+    return [item_look(data[(item + 1) & 0xFF]) for item in range(256)]
 
 
 def arena_places(rom):

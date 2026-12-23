@@ -69,7 +69,7 @@ u8 BattleGfxFindActingLine(void);
 /* ==== a row of a list ==== */
 
 /* Two lines of `width` cells from `cells` on: the marks, then the letters. The text ends with 0. */
-void BattleGfxRowTextWrite(const u8 *text, Cell *cells, u8 width, u8 palette);
+void BattleGfxRowTextWrite(const u16 *text, Cell *cells, u8 width, u8 palette);
 void BattleGfxRowTextPutTile(RowPen *pen, u8 tile);     /* with nothing over it */
 void BattleGfxRowTextPutLetter(RowPen *pen, u8 letter); /* with its mark in Japanese */
 

@@ -65,7 +65,7 @@ void MenuItemRows(void)
  * empty place, grey for anything else. In a shop and at the colosseum everything is white.
  * HOW: A tent and a sleeping bag go by where the party is, and so does a warp stone. The Megalixir is always grey.
  */
-static u8 item_colour(u8 item)
+static u8 item_colour(u16 item)
 {
     bool usable;
 
@@ -163,7 +163,7 @@ void MenuBuiltText(MenuPlace place, const u8 *letters, u8 colour)
 void MenuItemName(BuiltText *text, u8 place)
 {
     const int NAME_AND_COUNT = VER(16, 12);
-    u8 item = game.bag_items[place];
+    u16 item = game.bag_items[place];
 
     if (item == NOTHING) {
         MenuBuildBlanks(text, NAME_AND_COUNT);
@@ -176,7 +176,7 @@ void MenuItemName(BuiltText *text, u8 place)
  * @routine C3:80CE MenuItemNameLetters
  * WHAT IT DOES: Puts an item's name with a colon behind it to a text.
  */
-void MenuItemNameLetters(BuiltText *text, u8 item)
+void MenuItemNameLetters(BuiltText *text, u16 item)
 {
     MenuBuildName(text, item_names[item], ITEM_NAME_LETTERS);
     MenuBuildLetter(text, LETTER_COLON);

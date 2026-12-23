@@ -1,6 +1,7 @@
 /* chests_doors.c: chests the party opens with the A button, and doors that open as it walks at them. */
 #include <string.h>
 
+#include "data/bonus_tables.h"
 #include "field/field_frame.h"
 #include "field/field_map.h"
 #include "input/pads.h"
@@ -72,6 +73,12 @@ static void find_money(u8 hundreds)
     dialog_number = found;
 }
 
+static void find_item(u16 item)
+{
+    dialog_item = item;
+    FieldAddItem(item);
+}
+
 /* Hands out what a chest holds, and gives the script that tells of it. */
 static u32 take_contents(const Chest *chest)
 {
@@ -82,8 +89,10 @@ static u32 take_contents(const Chest *chest)
         find_money(chest->contents);
         return SCRIPT_MONEY;
     case CHEST_ITEM:
-        dialog_item = chest->contents;
-        FieldAddItem(chest->contents);
+        find_item(chest->contents);
+        return SCRIPT_ITEM;
+    case CHEST_NEW_ITEM:
+        find_item(FIRST_NEW_ITEM + chest->contents);
         return SCRIPT_ITEM;
     case CHEST_MONSTERS:
         treasure_battle_group = chest->contents;

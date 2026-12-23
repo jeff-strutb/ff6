@@ -40,6 +40,7 @@ void BattleRulesClear(bool first_of_chain)
     blow_spell = NOTHING;
     item_used = NOTHING;
     elements_switched_off = 0;
+    valorous = 0;
     targets_spare = 0;
     targets_missed = 0;
     struck_in_back = 0;

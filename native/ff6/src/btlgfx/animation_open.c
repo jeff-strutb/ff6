@@ -1,6 +1,7 @@
 /* animation_open.c: getting an animation ready: its record, tiles, maps, sprites and colours. */
 #include "btlgfx/btlgfx_acts.h"
 #include "btlgfx/btlgfx_anim_player.h"
+#include "btlgfx/btlgfx_effects.h"
 #include "btlgfx/btlgfx_windows.h"
 #include "system/state.h"
 
@@ -40,6 +41,7 @@ void BattleGfxAnimPlayerStart(void)
     BattleGfxClearAnimationThreads();
     animation_threads_start();
     animation_player_start();
+    summon_pictures_start();
 }
 
 /*
@@ -95,7 +97,7 @@ Flow BattleGfxOpenAnimation(u16 record)
         // fall through
     case SPRITE_TILES:
         if (animation.sprites != ANIMATION_NONE && animation_tiles_kept == 0
-            && BattleGfxSendSpriteTiles(&anim_pictures[animation.sprites]) == FLOW_WAITS) {
+            && summon_send_sprites() == FLOW_WAITS) {
             return FLOW_WAITS;
         }
         step->at = SPRITES;
@@ -104,6 +106,7 @@ Flow BattleGfxOpenAnimation(u16 record)
         if (animation.sprites != ANIMATION_NONE) {
             sprite_frame_size = anim_pictures[animation.sprites].size;
             BattleGfxListOwnFrames(&anim_pictures[animation.sprites]);
+            summon_list_frames();
         }
         step->at = MESSAGE;
         // fall through
@@ -115,7 +118,7 @@ Flow BattleGfxOpenAnimation(u16 record)
         // fall through
     case LAYER_1_TILES:
         if (animation.layer_1 != ANIMATION_NONE && animation_tiles_kept == 0
-            && BattleGfxSendLayer1Tiles(&anim_pictures[animation.layer_1]) == FLOW_WAITS) {
+            && summon_send_layer_1() == FLOW_WAITS) {
             return FLOW_WAITS;
         }
         step->at = LAYER_1_MAPS;
@@ -134,7 +137,7 @@ Flow BattleGfxOpenAnimation(u16 record)
         // fall through
     case LAYER_3_TILES:
         if (animation.layer_3 != ANIMATION_NONE && animation_tiles_kept == 0
-            && BattleGfxSendLayer3Tiles(&anim_pictures[animation.layer_3]) == FLOW_WAITS) {
+            && summon_send_layer_3() == FLOW_WAITS) {
             return FLOW_WAITS;
         }
         step->at = LAYER_3_MAPS;
@@ -146,6 +149,7 @@ Flow BattleGfxOpenAnimation(u16 record)
 
             layer_3_frame_size = pictures->size;
             BattleGfxMakeLayer3Maps(pictures, mirrored);
+            summon_make_layer_3();
             find_middle(&layer_3_picture, pictures->size, mirrored);
         }
     }
@@ -156,6 +160,7 @@ Flow BattleGfxOpenAnimation(u16 record)
     BattleGfxLoadSpriteAnimationColours(animation.sprite_colours);
     layer_1_animation_colours = animation.layer_1_colours;
     BattleGfxLoadLayer3AnimationColours(animation.layer_3_colours);
+    summon_layer_3_colours();
     BattleGfxListBlockers();
     return flow_done();
 }
@@ -165,7 +170,7 @@ Flow BattleGfxOpenAnimation(u16 record)
  * WHAT IT DOES: Gets the animation of an attack with a weapon ready to run.
  * HOW: The weapon is seen from the one side or the other by the hand it is in and the way the striker looks.
  */
-Flow BattleGfxOpenWeaponAnimation(u8 number, bool second, u8 actor)
+Flow BattleGfxOpenWeaponAnimation(u8 row, bool second, u8 actor)
 {
     enum { START, WEAPON_TILES, WEAPON, HIT_TILES };
     struct { u16 swing; } *k;
@@ -175,7 +180,7 @@ Flow BattleGfxOpenWeaponAnimation(u8 number, bool second, u8 actor)
 
     switch (step->at) {
     case START:
-        weapon_animation = second ? weapon_animations_second[number] : weapon_animations[number];
+        weapon_animation = second ? weapon_animations_second[row] : weapon_animations[row];
         k->swing = weapon_animation.sprites[strike_left_hand != figure_looks_right(actor)];
         weapon_frame_size = anim_pictures[k->swing].size;
         step->at = WEAPON_TILES;

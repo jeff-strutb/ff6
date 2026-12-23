@@ -2,7 +2,7 @@
 #include "data/menu_gear_tables.h"
 #include "menu/menu_gear.h"
 
-u8 menu_relics_before[2];
+u16 menu_relics_before[2];
 
 /* Where the names of what is worn stand on both screens, two rows apart: hands, head and body, or relics in the last
    two. */

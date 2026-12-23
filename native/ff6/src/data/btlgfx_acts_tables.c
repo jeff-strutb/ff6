@@ -21,11 +21,11 @@ void data_bind_btlgfx_acts(void)
     DATA_BIND(casting_glows, "casting_glows", 3);
     DATA_BIND(background_kept_by_dance, "background_kept_by_dance", BATTLE_BACKGROUNDS);
     DATA_BIND(item_animations, "item_animations", USED_ITEMS);
-    DATA_BIND(item_looks, "item_looks", 256);
+    DATA_BIND(item_looks, "item_looks", ITEMS);
     DATA_BIND(parries, "parries", PARRIES);
     DATA_BIND(protector_steps, "protector_steps", 2);
     DATA_BIND(row_steps_back, "row_steps_back", 4);
     DATA_BIND(row_steps_front, "row_steps_front", 4);
-    DATA_BIND(arena_places, "arena_places", 256);
+    DATA_BIND(arena_places, "arena_places", RIVALS);
     DATA_BIND(number_jump, "number_jump", NUMBER_JUMP_STEPS);
 }

@@ -33,7 +33,7 @@ bool ShopMayWear(u8 character)
 }
 
 /* What is worn against what is offered. */
-static ShopSign compare_power(u8 has, u8 offered)
+static ShopSign compare_power(u16 has, u16 offered)
 {
     if (has == NOTHING || item_records[has].power < item_records[offered].power) {
         return SIGN_BETTER;
@@ -46,13 +46,13 @@ static bool holds_a(ItemKind kind, const Character *who, GearPlace hand)
     return who->gear[hand] != NOTHING && item_records[who->gear[hand]].kind == kind;
 }
 
-static bool has_at_either(const Character *who, GearPlace one, GearPlace other, u8 item)
+static bool has_at_either(const Character *who, GearPlace one, GearPlace other, u16 item)
 {
     return who->gear[one] == item || who->gear[other] == item;
 }
 
 /* A weapon is held against the one in the right hand, else the one in the left; without one it is better. */
-static ShopSign judge_weapon(const Character *who, u8 item)
+static ShopSign judge_weapon(const Character *who, u16 item)
 {
     if (has_at_either(who, GEAR_RIGHT_HAND, GEAR_LEFT_HAND, item)) {
         return SIGN_WEARS_IT;
@@ -67,7 +67,7 @@ static ShopSign judge_weapon(const Character *who, u8 item)
 }
 
 /* A shield is held against the one in the left hand, else the one in the right; without one it is better. */
-static ShopSign judge_shield(const Character *who, u8 item)
+static ShopSign judge_shield(const Character *who, u16 item)
 {
     if (has_at_either(who, GEAR_RIGHT_HAND, GEAR_LEFT_HAND, item)) {
         return SIGN_WEARS_IT;
@@ -82,13 +82,13 @@ static ShopSign judge_shield(const Character *who, u8 item)
 }
 
 /* Armour and helmets have a place of their own. */
-static ShopSign judge_place(const Character *who, GearPlace place, u8 item)
+static ShopSign judge_place(const Character *who, GearPlace place, u16 item)
 {
     return who->gear[place] == item ? SIGN_WEARS_IT : compare_power(who->gear[place], item);
 }
 
 /* Relics are not compared, only looked for; anything else has no sign. */
-static ShopSign judge(const Character *who, u8 item)
+static ShopSign judge(const Character *who, u16 item)
 {
     switch (item_records[item].kind) {
     case ITEM_WEAPON:

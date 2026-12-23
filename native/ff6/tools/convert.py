@@ -15,6 +15,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+from convert import bonus
 from convert.cartridge import Cartridge
 from convert.pack import Pack, write
 
@@ -57,7 +58,7 @@ def convert(version):
     pack = Pack()
     for part in PARTS:
         importlib.import_module('convert.' + part).build(rom, pack)
-    return pack
+    return rom, pack
 
 
 def main(argv):
@@ -65,8 +66,11 @@ def main(argv):
         sys.exit(__doc__)
     out = os.path.join(os.path.dirname(HERE), 'assets', 'game.dat')
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    sections = write(out, convert('us'), convert('jp'))
-    print('%s: %d sections, %d bytes' % (out, sections, os.path.getsize(out)))
+    (us, english), (jp, japanese) = convert('us'), convert('jp')
+    has_bonus = bonus.build((us, jp), english, japanese)
+    sections = write(out, english, japanese)
+    print('%s: %d sections, %d bytes%s' % (out, sections, os.path.getsize(out),
+                                           ', with the bonus content' if has_bonus else ''))
 
 
 if __name__ == '__main__':

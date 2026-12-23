@@ -47,7 +47,7 @@ static const ScreenEffect screen_effects[SCREEN_EFFECTS] = {
     [0x0A] = { .at_once = BattleGfxEffectSpinEdge },
     [0x0B] = { .at_once = BattleGfxTwoEffectRecords },
     [0x0C] = { .at_once = BattleGfxEffectAuraBolt },
-    [0x0D] = { .at_once = BattleGfxEffectNone },
+    [0x0D] = { .in_frames = BattleGfxEffectNone },
     [0x0E] = { .at_once = BattleGfxEffectMantra },
     [0x0F] = { .at_once = BattleGfxEffectSpiraler },
     [0x10] = { .at_once = BattleGfxTwoEffectRecords },
@@ -170,19 +170,29 @@ static const ScreenEffect screen_effects[SCREEN_EFFECTS] = {
  */
 Flow BattleGfxRunScreenEffect(u8 effect)
 {
-    if (screen_effects[effect].in_frames != NULL) {
-        return screen_effects[effect].in_frames();
-    }
-    screen_effects[effect].at_once();
-    return FLOW_DONE;
-}
+    enum { START, WAIT, RUN };
+    struct { u8 frames; } *k;
+    FlowStep *step = FLOW_ENTER(k);
 
-/*
- * @routine C2:E9D6 BattleGfxEffectNone
- * WHAT IT DOES: Effect $0D: nothing.
- */
-void BattleGfxEffectNone(void)
-{
+    switch (step->at) {
+    case START:
+        k->frames = summon_frames_before();
+        step->at = WAIT;
+        // fall through
+    case WAIT:
+        if (k->frames != 0 && BattleGfxWaitFrames(k->frames) == FLOW_WAITS) {
+            return FLOW_WAITS;
+        }
+        step->at = RUN;
+        // fall through
+    case RUN:
+        if (screen_effects[effect].in_frames == NULL) {
+            screen_effects[effect].at_once();
+        } else if (screen_effects[effect].in_frames() == FLOW_WAITS) {
+            return FLOW_WAITS;
+        }
+    }
+    return flow_done();
 }
 
 /*

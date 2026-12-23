@@ -1,6 +1,6 @@
 /* convert_sound.c: songs, effects and small sounds as events, and the instruments as 16-bit sound (the game's
  * src/data/sound_tables.h). */
-#include "parts.h"
+#include "bonus_parts.h"
 
 /* The kinds of an event, in the order of the game's SoundEventKind. */
 typedef enum Kind {
@@ -110,6 +110,15 @@ typedef struct Source {
     Event *events;              /* by offset */
 } Source;
 
+/* Tables by song and by sample. */
+typedef struct SoundPlaces {
+    uint32_t songs, lists, samples, loops, tunings, envelopes;
+} SoundPlaces;
+
+static const SoundPlaces OLD_PLACES = { 0xC53E96, 0xC53F95, 0xC53C5F, 0xC53D1C, 0xC53D9A, 0xC53E18 };
+static const SoundPlaces BONUS_PLACES = { 0xF624D4, 0xF625D6, 0xF6324C, 0xF63096, 0xF63128, 0xF631BA };
+
+static const SoundPlaces *s_places;
 static const uint8_t *s_lengths;
 static Bytes s_events;
 
@@ -235,7 +244,7 @@ static int instrument_of(int song, int n)
         return INSTRUMENT_OF_SONG;
     }
     if (song >= 0 && n >= FIRST_OF_SONG && n < FIRST_OF_SONG + SONG_INSTRUMENTS) {
-        int sample = rom16(0xC53F95 + (uint32_t)(song * SONG_INSTRUMENTS + n - FIRST_OF_SONG) * 2);
+        int sample = rom16(s_places->lists + (uint32_t)(song * SONG_INSTRUMENTS + n - FIRST_OF_SONG) * 2);
         if (sample) {
             return FIXED_INSTRUMENTS + sample - 1;
         }
@@ -312,27 +321,33 @@ static uint32_t number_at(const Source *source, uint32_t place)
     return source->events[offset_of(source, place)].number;
 }
 
+/* A SoundSong; its events go behind the others. */
+static void put_song(Bytes *rows, uint32_t n)
+{
+    Source song = { .part = part_with_length(rom24(s_places->songs + n * 3)), .song = (int)n };
+    uint32_t none = word_of(&song.part, 2);             /* what stands for no track */
+    song.base = word_of(&song.part, 0) - SONG_HEADER;
+    song.events = memory(PLACES * sizeof *song.events);
+    for (size_t track = 0; track < SONG_TRACKS; track++) {
+        if (word_of(&song.part, 4 + track * 2) != none) {
+            follow(&song, word_of(&song.part, 4 + track * 2));
+        }
+    }
+    put_events(&song);
+    for (size_t track = 0; track < SONG_TRACKS; track++) {
+        uint32_t at = word_of(&song.part, 4 + track * 2);
+        put32(rows, at != none ? number_at(&song, at) : NO_TRACK);
+    }
+    int own = rom16(s_places->lists + n * SONG_INSTRUMENTS * 2);
+    put8(rows, own ? FIXED_INSTRUMENTS + own - 1 : NO_INSTRUMENT);
+    put_zeros(rows, 3);
+}
+
 static void read_songs(Bytes *rows)
 {
     uint32_t count = rom8(0xC53C5E);
     for (uint32_t n = 0; n < count; n++) {
-        Source song = { .part = part_with_length(rom24(0xC53E96 + n * 3)), .song = (int)n };
-        uint32_t none = word_of(&song.part, 2);         /* what stands for no track */
-        song.base = word_of(&song.part, 0) - SONG_HEADER;
-        song.events = memory(PLACES * sizeof *song.events);
-        for (size_t track = 0; track < SONG_TRACKS; track++) {
-            if (word_of(&song.part, 4 + track * 2) != none) {
-                follow(&song, word_of(&song.part, 4 + track * 2));
-            }
-        }
-        put_events(&song);
-        for (size_t track = 0; track < SONG_TRACKS; track++) {
-            uint32_t at = word_of(&song.part, 4 + track * 2);
-            put32(rows, at != none ? number_at(&song, at) : NO_TRACK);
-        }
-        int own = rom16(0xC53F95 + n * SONG_INSTRUMENTS * 2);
-        put8(rows, own ? FIXED_INSTRUMENTS + own - 1 : NO_INSTRUMENT);
-        put_zeros(rows, 3);
+        put_song(rows, n);
     }
 }
 
@@ -451,6 +466,13 @@ static void put_instrument(Bytes *rows, Bytes *all, const Part *part, size_t at,
     }
 }
 
+static void put_song_sample(Bytes *rows, Bytes *values, uint32_t n)
+{
+    Part part = part_with_length(rom24(s_places->samples + n * 3));
+    put_instrument(rows, values, &part, 0, rom16(s_places->loops + n * 2), rom_at(s_places->tunings + n * 2, 2),
+                   rom_at(s_places->envelopes + n * 2, 2));
+}
+
 static void read_instruments(Bytes *rows, Bytes *values)
 {
     Part fixed = part_with_length(FIXED_SAMPLES), places = part_with_length(FIXED_PLACES);
@@ -465,9 +487,7 @@ static void read_instruments(Bytes *rows, Bytes *values)
                        envelopes.data + n * 2);
     }
     for (uint32_t n = 0; n < SONG_SAMPLES; n++) {
-        Part part = part_with_length(rom24(0xC53C5F + n * 3));
-        put_instrument(rows, values, &part, 0, rom16(0xC53D1C + n * 2), rom_at(0xC53D9A + n * 2, 2),
-                       rom_at(0xC53E18 + n * 2, 2));
+        put_song_sample(rows, values, n);
     }
 }
 
@@ -484,6 +504,7 @@ void convert_sound(void)
     Part program = part_with_length(PROGRAM);
     Bytes songs = { 0 }, effects = { 0 }, system = { 0 }, rows = { 0 }, values = { 0 };
     s_events = (Bytes){ 0 };
+    s_places = &OLD_PLACES;
     s_lengths = table_of(&program, NOTE_LENGTHS_AT, LENGTHS);
     read_songs(&songs);
     read_tracks(&effects, part_with_length(EFFECTS), EFFECTS_AT, 0, EFFECT_COUNT * 2, 0x100);
@@ -505,4 +526,35 @@ void convert_sound(void)
         interrupting++;
     }
     pack_rom("songs_that_interrupt", 0xC506F9, interrupting, 1);
+}
+
+/* ---- the bonus content's one song ---- */
+
+/* The patch lets the sound program run faster while its song plays: by its clock, which counts to 36 for a step, not
+ * 39. */
+enum { TEMPO_NOW = 13, TEMPO_THEN = 12 };
+
+void put_bonus_song(Bytes *events, Bytes *songs, uint32_t number)
+{
+    Part program = part_with_length(PROGRAM);
+    size_t before = events->size;
+    s_events = *events;
+    s_places = &BONUS_PLACES;
+    s_lengths = table_of(&program, NOTE_LENGTHS_AT, LENGTHS);
+    put_song(songs, number);
+    for (size_t at = before; at < s_events.size; at += EVENT_BYTES) {
+        uint8_t *event = s_events.data + at;            /* the number it jumps to, its kind, its value */
+        if (event[4] == TEMPO) {
+            event[5] = (uint8_t)((event[5] * TEMPO_NOW + TEMPO_THEN / 2) / TEMPO_THEN);
+        }
+    }
+    *events = s_events;
+}
+
+void put_bonus_samples(Bytes *instruments, Bytes *values, uint32_t first, uint32_t end)
+{
+    s_places = &BONUS_PLACES;
+    for (uint32_t n = first; n < end; n++) {
+        put_song_sample(instruments, values, n);
+    }
 }

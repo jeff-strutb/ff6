@@ -1,6 +1,6 @@
 /* convert_btlgfx.c: what a battle looks like: its animations, figures, enemies, windows and words (the game's
  * src/data/btlgfx_*_tables.h). */
-#include "parts.h"
+#include "bonus_parts.h"
 
 #define DOTS 64                 /* a decoded tile */
 #define TILE 32                 /* bytes of one of 16 colours */
@@ -42,7 +42,7 @@ static void put_pairs(Bytes *out, uint32_t first, uint32_t second, uint32_t coun
 #define MOST_FRAMES 0x10000
 
 /* An AnimationRecord: its animations' numbers, and for each whether its script starts. */
-static void put_animation(Bytes *out, const uint8_t *record)
+void put_animation(Bytes *out, const uint8_t *record)
 {
     int extra = word_at(record, 11);
     for (size_t part = 0; part < 3; part++) {
@@ -61,28 +61,28 @@ static void put_animation(Bytes *out, const uint8_t *record)
     put8(out, 0);
 }
 
-/* WeaponAnimations. In the second table a hit from 0x60 on is an animation 0x200 further. */
+/* A WeaponAnimation. In the second table a hit from 0x60 on is an animation 0x200 further. */
+void put_weapon(Bytes *out, const uint8_t *record, bool second)
+{
+    put16(out, record[3] + (second && record[3] >= 0x60 ? 0x200 : 0));
+    put16(out, record[0]);
+    put16(out, record[1]);
+    put8(out, record[2]);
+    put8(out, record[4]);
+    put8(out, record[5] & 0x7F);
+    put8(out, record[5] >> 7);
+    put8(out, record[6]);
+    put8(out, 0);
+}
+
 static void pack_weapons(const char *name, uint32_t place, uint32_t count, bool second)
 {
     Bytes out = { 0 };
     for (uint32_t n = 0; n < count; n++) {
-        const uint8_t *record = rom_at(place + n * WEAPON_BYTES, WEAPON_BYTES);
-        put16(&out, record[3] + (second && record[3] >= 0x60 ? 0x200 : 0));
-        put(&out, record, 3);
-        put8(&out, record[4]);
-        put8(&out, record[5] & 0x7F);
-        put8(&out, record[5] >> 7);
-        put8(&out, record[6]);
-        put8(&out, 0);
+        put_weapon(&out, rom_at(place + n * WEAPON_BYTES, WEAPON_BYTES), second);
     }
-    pack_bytes(name, &out, 10);
+    pack_bytes(name, &out, 12);
 }
-
-/* The lists of tiles that are in use, and those tiles, each once. */
-typedef struct TileLists {
-    Found starts, tiles;
-    Bytes uses, art;
-} TileLists;
 
 static int list_tile(TileLists *lists, uint32_t place, int planes)
 {
@@ -95,7 +95,7 @@ static int list_tile(TileLists *lists, uint32_t place, int planes)
 }
 
 /* Where in the uses the list begins. */
-static int list_start(TileLists *lists, uint32_t number, bool four_colours)
+int list_start(TileLists *lists, uint32_t number, bool four_colours)
 {
     uint32_t place = 0xD20000 | ((number * LIST_BYTES + (four_colours ? LISTS_4 : 0)) & 0xFFFF);
     int fresh = (int)(lists->uses.size / 4);
@@ -114,10 +114,10 @@ static int list_start(TileLists *lists, uint32_t number, bool four_colours)
 }
 
 /* A frame's parts, two bytes each: place, then tile and mirroring. They end at the next frame's or at 0xFFFF. */
-static void put_frame(Bytes *parts, uint32_t start, uint32_t end)
+void put_frame_parts(Bytes *parts, uint32_t bank, uint32_t start, uint32_t end)
 {
     for (int count = 0; start != end; start += 2) {
-        int place = rom8(0xD10000 + start), tile = rom8(0xD10000 + start + 1);
+        int place = rom8(bank + start), tile = rom8(bank + start + 1);
         if (place == 0xFF && tile == 0xFF) {
             break;
         }
@@ -170,7 +170,7 @@ static void pack_animation_pictures(const Bytes *records)
     put32(&starts, 0);
     for (uint32_t n = 0; n <= last; n++) {
         if (owned[n]) {
-            put_frame(&parts, rom16(places + n * 2), rom16(places + n * 2 + 2));
+            put_frame_parts(&parts, 0xD10000, rom16(places + n * 2), rom16(places + n * 2 + 2));
         }
         put32(&starts, (uint32_t)(parts.size / 5));
     }
@@ -293,6 +293,14 @@ static void pack_record_numbers(const char *name, uint32_t place, uint32_t count
     pack_bytes(name, &out, 2);
 }
 
+/* An ItemLook. */
+void put_item_look(Bytes *out, int look)
+{
+    put8(out, look >> 7);
+    put8(out, look & 0x0F);
+    put8(out, look >> 4 & 7);
+}
+
 void convert_btlgfx_acts(void)
 {
     /* commands */
@@ -309,10 +317,7 @@ void convert_btlgfx_acts(void)
     pack_record_numbers("item_animations", 0xD10000, 32);
     out = (Bytes){ 0 };
     for (uint32_t item = 0; item < 256; item++) {
-        int look = rom8(0xD10040 + ((item + 1) & 0xFF));
-        put8(&out, look >> 7);
-        put8(&out, look & 0x0F);
-        put8(&out, look >> 4 & 7);
+        put_item_look(&out, rom8(0xD10040 + ((item + 1) & 0xFF)));
     }
     pack_bytes("item_looks", &out, 3);
 
@@ -402,44 +407,48 @@ static void shape_rows(int rows[SIDE], uint32_t number, bool large)
     }
 }
 
-/* All pictures. Those with the same tiles share them. */
-static void pack_enemy_pictures(void)
+/* An EnemyPicture from its entry. Pictures with the same tiles share them. `apart`: where its tiles lie when that is
+ * not among the others, or 0. `later`: how much further its colours are than the entry says. */
+void put_enemy_picture(EnemyPictures *pictures, const uint8_t *entry, uint32_t apart, int later)
 {
-    Bytes records = { 0 }, art = { 0 };
-    Found places = { 0 };
-    for (uint32_t number = 0; number < PICTURES; number++) {
-        const uint8_t *entry = rom_at(0xD27000 + number * 5, 5);
-        uint32_t first = word_at(entry, 0);
-        int planes = first & 0x8000 ? 3 : 4, rows[SIDE], height = 0, width = 0, used = 0, count = 0;
-        shape_rows(rows, (uint32_t)(entry[2] & 0x40) << 2 | entry[4], entry[2] & 0x80);
-        while (height < SIDE && rows[height]) {
-            used |= rows[height++];
-        }
-        while (used >> width) {
-            width++;
-        }
-        for (int row = 0; row < height; row++) {
-            for (int column = 0; column < SIDE; column++) {
-                count += rows[row] >> column & 1;
-            }
-        }
-        Bytes own = { 0 };
-        put_rom_tiles(&own, 0xE97000 + (first & 0x7FFF) * 8, (size_t)(count * planes * 8), planes);
-        int fresh = (int)(art.size / DOTS);
-        int place = *found(&places, own.data, own.size, fresh);
-        if (place == fresh) {
-            put(&art, own.data, own.size);
-        }
-        put32(&records, (uint32_t)place);
-        put16(&records, (entry[2] << 8 | entry[3]) & 0x3FF);
-        put8(&records, width);
-        put8(&records, height);
-        for (int row = 0; row < SIDE; row++) {
-            put16(&records, rows[row]);
+    uint32_t first = word_at(entry, 0);
+    int planes = first & 0x8000 ? 3 : 4, rows[SIDE], height = 0, width = 0, used = 0, count = 0;
+    shape_rows(rows, (uint32_t)(entry[2] & 0x40) << 2 | entry[4], entry[2] & 0x80);
+    while (height < SIDE && rows[height]) {
+        used |= rows[height++];
+    }
+    while (used >> width) {
+        width++;
+    }
+    for (int row = 0; row < height; row++) {
+        for (int column = 0; column < SIDE; column++) {
+            count += rows[row] >> column & 1;
         }
     }
-    pack_bytes("enemy_pictures", &records, 40);
-    pack_bytes("enemy_picture_tiles", &art, DOTS);
+    Bytes own = { 0 };
+    put_rom_tiles(&own, apart ? apart : 0xE97000 + (first & 0x7FFF) * 8, (size_t)(count * planes * 8), planes);
+    int fresh = pictures->first_tile + (int)(pictures->art.size / DOTS);
+    int place = *found(&pictures->places, own.data, own.size, fresh);
+    if (place == fresh) {
+        put(&pictures->art, own.data, own.size);
+    }
+    put32(&pictures->records, (uint32_t)place);
+    put16(&pictures->records, ((entry[2] << 8 | entry[3]) & 0x3FF) + later);
+    put8(&pictures->records, width);
+    put8(&pictures->records, height);
+    for (int row = 0; row < SIDE; row++) {
+        put16(&pictures->records, rows[row]);
+    }
+}
+
+static void pack_enemy_pictures(void)
+{
+    EnemyPictures pictures = { 0 };
+    for (uint32_t number = 0; number < PICTURES; number++) {
+        put_enemy_picture(&pictures, rom_at(0xD27000 + number * 5, 5), 0, 0);
+    }
+    pack_bytes("enemy_pictures", &pictures.records, 40);
+    pack_bytes("enemy_picture_tiles", &pictures.art, DOTS);
 }
 
 /* Each layout's six rooms: where in the 16 by 16 tiles, how large, and which blocks of 4 by 4 are shown. */
@@ -720,7 +729,7 @@ void convert_btlgfx_enemies(void)
 #define SHARED_TILES 256
 
 /* A BattleFormation. The marks are the first byte's low half and the second one's top two bits. */
-static void put_formation(Bytes *out, const uint8_t *record)
+void put_battle_formation(Bytes *out, const uint8_t *record)
 {
     put8(out, record[0] >> 4);
     put8(out, record[1] & 0x3F);
@@ -823,7 +832,7 @@ void convert_btlgfx_party(void)
     /* who stands where */
     Bytes out = { 0 };
     for (uint32_t n = 0; n < FORMATIONS; n++) {
-        put_formation(&out, rom_at(0xCF6200 + n * FORMATION_BYTES, FORMATION_BYTES));
+        put_battle_formation(&out, rom_at(0xCF6200 + n * FORMATION_BYTES, FORMATION_BYTES));
     }
     pack_bytes("battle_formations", &out, 15);
     out = (Bytes){ 0 };
@@ -1058,31 +1067,34 @@ static bool text_begins(const uint8_t *offsets, uint32_t offset)
     return false;
 }
 
-/* Messages up to their ends; an operand may be 0 as well. One that lacks its end stops where another begins. */
-static void pack_texts_of(const char *name, uint32_t list, uint32_t bank)
+/* A message of a list, up to its end; an operand may be 0 too. One that lacks its end stops where another begins. */
+void put_battle_text(Bytes *out, uint32_t list, uint32_t bank, uint32_t number)
 {
     const uint8_t *offsets = rom_at(list, TEXTS * 2);
-    Blocks texts = { 0 };
-    for (size_t n = 0; n < TEXTS; n++) {
-        uint32_t first = word_at(offsets, n * 2), offset = first;
-        size_t start = texts.data.size;
-        for (;;) {
-            if (offset != first && text_begins(offsets, offset)) {
-                while (texts.data.size > start && texts.data.data[texts.data.size - 1] == NEW_LINE) {
-                    texts.data.size--;
-                }
-                put8(&texts.data, 0);
-                break;
+    uint32_t first = word_at(offsets, number * 2), offset = first;
+    size_t start = out->size;
+    int code;
+    do {
+        if (offset != first && text_begins(offsets, offset)) {
+            while (out->size > start && out->data[out->size - 1] == NEW_LINE) {
+                out->size--;
             }
-            int code = rom8(bank + offset++);
-            put8(&texts.data, code);
-            if (code == 0) {
-                break;
-            }
-            if (code_has_operand(code)) {
-                put8(&texts.data, rom8(bank + offset++));
-            }
+            put8(out, 0);
+            return;
         }
+        code = rom8(bank + offset++);
+        put8(out, code);
+        if (code_has_operand(code)) {
+            put8(out, rom8(bank + offset++));
+        }
+    } while (code != 0);
+}
+
+static void pack_texts_of(const char *name, uint32_t list, uint32_t bank)
+{
+    Blocks texts = { 0 };
+    for (uint32_t n = 0; n < TEXTS; n++) {
+        put_battle_text(&texts.data, list, bank, n);
         block_ends(&texts);
     }
     pack_blocks(name, &texts);

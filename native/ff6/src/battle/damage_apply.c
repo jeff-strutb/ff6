@@ -3,6 +3,7 @@
 
 u8 elements_switched_off;
 bool damage_varies;
+BattlerSet valorous;
 
 /* What an attack does to one target's points. */
 typedef struct Damage {
@@ -226,6 +227,30 @@ static void BattleZombieTouch(u8 target)
     }
 }
 
+/* The last word on a blow that lands, unless the golem or the dog stands before the target: with the poor sword it
+   takes one point, and one struck while the spell Valor is on the striker takes three times as much, which ends the spell. */
+static void settle_blow(Damage *damage, u8 attacker)
+{
+    enum { MOST = 9999 };
+
+    if (!(attack.flags_1 & ATTACK_PHYSICAL) || damage->heals || golem_shields != NOBODY || dog_shields != NOBODY) {
+        return;
+    }
+    if (damage->points == 0) {
+        return;
+    }
+    if (act_switches.hurts_by_one) {
+        damage->points = 1;
+    }
+    if (!(valorous & battler_bit(attacker))) {
+        return;
+    }
+    valorous &= (BattlerSet)~battler_bit(attacker);
+    if (!act_switches.hurts_by_one) {
+        damage->points = damage->points > MOST / 3 ? MOST : damage->points * 3;
+    }
+}
+
 /*
  * @routine C2:0C2D BattleDamageCount
  * WHAT IT DOES: Enters the damage for the target, and for a drain the other way round for the attacker. A weapon's blow
@@ -296,6 +321,7 @@ void BattleDamageToTarget(u8 attacker, u8 target)
     if (attack.effect == EFFECT_BY_HEALTH) {
         damage.points = BattleDamageByHealth(damage.points, attacker);
     }
+    settle_blow(&damage, attacker);
     BattleDamageCount(damage, attacker, target);
 }
 

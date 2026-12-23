@@ -15,8 +15,8 @@
 enum { ARRANGE_KINDS = 17 };
 extern const u8 *arrange_kinds;
 
-#define RARE_NAME_LETTERS VER(13, 8)
-extern const u8 (*rare_item_names)[13];      /* RARE_ITEMS */
+#define RARE_NAME_LETTERS VER(14, 8)
+extern const u8 (*rare_item_names)[14];      /* RARE_ITEMS */
 
 /* The battle command that goes with each kind of skill, by SkillKind (menu/menu_items.h); the espers have magic's. */
 extern const u8 *skill_kind_commands;   /* 7 */

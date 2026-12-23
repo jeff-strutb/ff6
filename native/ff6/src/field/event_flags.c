@@ -69,6 +69,19 @@ EventTurn EventBattleFlagClear(const u8 *operand)
     return EventNextCommand(2);
 }
 
+/* Event commands 0xE5 and 0xE6 of the bonus content: set and clear one of its own flags. */
+EventTurn EventBonusFlagSet(const u8 *operand)
+{
+    bonus_flag_set(operand[0], true);
+    return EventNextCommand(2);
+}
+
+EventTurn EventBonusFlagClear(const u8 *operand)
+{
+    bonus_flag_set(operand[0], false);
+    return EventNextCommand(2);
+}
+
 /*
  * @routine C0:BA81 EventNoteLeaderAndButton
  * WHAT IT DOES: Puts where the party's leader looks, and whether the A button is down, among the event flags, where

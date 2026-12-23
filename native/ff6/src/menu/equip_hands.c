@@ -4,7 +4,7 @@
 #include "menu/menu_gear.h"
 #include "menu/menu_items.h"
 
-static bool fits_both_hands(u8 item)
+static bool fits_both_hands(u16 item)
 {
     return (item_records[item].weapon_flags & WEAPON_IN_BOTH_HANDS) != 0;
 }
@@ -52,7 +52,7 @@ void MenuEquipHandNames(void)
  */
 bool MenuEquipOneWeaponInBothHands(const Character *character)
 {
-    u8 first = character->gear[GEAR_RIGHT_HAND], second = character->gear[GEAR_LEFT_HAND];
+    u16 first = character->gear[GEAR_RIGHT_HAND], second = character->gear[GEAR_LEFT_HAND];
 
     if (!(worn.effects_equipment & WORN_ONE_WEAPON_BOTH_HANDS) || (first == NOTHING) == (second == NOTHING)) {
         return false;
@@ -71,7 +71,7 @@ bool MenuEquipMayTake(u16 entry, u8 slot)
 {
     const Character *member = MenuTakeUpChosenMember();
     u8 kind = item_records[menu_gear_list_item(entry)].kind;
-    u8 other;
+    u16 other;
 
     if (slot >= GEAR_HEAD || kind == ITEM_RELIC) {
         return true;

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "btlgfx/btlgfx_anim_screen.h"
+#include "btlgfx/btlgfx_effects.h"
 #include "btlgfx/btlgfx_party.h"
 #include "system/state.h"
 
@@ -120,6 +121,7 @@ void BattleGfxSendFrame(void)
     battle_sprites_show();
     memcpy(picture.colours, battle_colours, sizeof picture.colours);
     memcpy(&picture.colours[COLOURS_GROUND], background_colours_now, sizeof background_colours_now);
+    summon_show_colours(picture.colours);
 }
 
 void vblank_transfers_start(void)

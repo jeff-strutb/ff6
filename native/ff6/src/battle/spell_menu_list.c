@@ -7,7 +7,7 @@
  * @routine C2:5723 BattleSpellAimAndCost
  * WHAT IT DOES: Looks up whom an attack is aimed at and what it costs.
  */
-SpellCost BattleSpellAimAndCost(u8 attack)
+SpellCost BattleSpellAimAndCost(u16 attack)
 {
     return (SpellCost){ .aim = attack_records[attack].aim, .mp_cost = attack_records[attack].mp_cost };
 }
@@ -52,12 +52,11 @@ static bool entry_stays(u8 character, u8 spell, bool is_lore)
  */
 void BattleSpellListBuild(u8 member)
 {
-    enum { FIRST_ESPER = 0x36 };        /* its attack's number */
     SpellListEntry *list = member_spell_lists[member];
     u8 esper = member_character(member)->esper;
 
     if (esper != NOTHING) {
-        SpellCost summon = BattleSpellAimAndCost((u8)(FIRST_ESPER + esper));
+        SpellCost summon = BattleSpellAimAndCost(attack_of_esper(esper));
 
         member_esper[member] = esper;
         battlers[member].esper_aim = summon.aim;

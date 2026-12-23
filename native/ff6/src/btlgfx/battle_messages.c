@@ -518,17 +518,42 @@ Flow BattleGfxCommandEnemyAttackName(void)
     return flow_done();
 }
 
+/* A name as it is, for things whose numbers are too high to stand behind a code. */
+static void write_letters(const u8 *name, u8 count)
+{
+    u8 length = 0;
+
+    while (length < count && name[length] != NOTHING) {
+        message_buffer[length] = name[length];
+        length++;
+    }
+    message_buffer[length] = TEXT_END;
+}
+
 /* The text that is the name of what is being done: by the list it is in, and its number there. */
-static void name_text(u8 list, u8 number)
+static void name_text(u8 list, u16 number)
 {
     u8 code = TEXT_END;
 
+    if (list == ANNOUNCE_ITEM && number >= FIRST_NEW_ITEM) {
+        write_letters(item_names[number] + 1, ITEM_NAME_LETTERS - 1);         /* behind the picture of its kind */
+        return;
+    }
+    if (list == ANNOUNCE_SPELL && number >= FIRST_NEW_ATTACK) {
+        if (spell_of_attack(number) != NOTHING) {
+            write_letters(spell_names[spell_of_attack(number)] + 1, SPELL_NAME_LETTERS - 1);
+        } else {
+            write_letters(attack_names[number - FIRST_OTHER_ATTACK], ATTACK_NAME_LETTERS);
+        }
+        return;
+    }
+
     switch (list) {
     case ANNOUNCE_SUMMON:
-        BattleGfxTextSummonName(number, message_buffer);
+        BattleGfxTextSummonName((u8)number, message_buffer);
         return;
     case ANNOUNCE_SWORDTECH:
-        BattleGfxTextSwordtechName(number, message_buffer);
+        BattleGfxTextSwordtechName((u8)number, message_buffer);
         return;
     case ANNOUNCE_SPELL:
         code = TEXT_ATTACK;
@@ -543,7 +568,7 @@ static void name_text(u8 list, u8 number)
         break;
     }
     message_buffer[0] = code;
-    message_buffer[1] = number;
+    message_buffer[1] = (u8)number;
     message_buffer[2] = TEXT_END;
 }
 

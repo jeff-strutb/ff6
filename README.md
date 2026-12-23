@@ -105,6 +105,14 @@ last is 21:9:
   goes on where it was. Each character has a name in each language, and one you
   give stays with the language you gave it in
   ([PLAN.md](docs/ff6/native/PLAN.md), section 9).
+- **The bonus content of the Game Boy Advance version**, when you supply the
+  patch that has it ([below](#the-patch-with-the-bonus-content-optional)): the
+  Dragon's Den, the Soul Shrine, the espers Leviathan, Cactuar, Diabolos and
+  Gilgamesh with what leads to them, the spells Flood, Valor and Gravija, and
+  fifteen new weapons and other gear, in both languages. The Japanese words of it
+  are this project's own ([PLAN.md](docs/ff6/native/PLAN.md), section 10).
+- **Saving after the ending.** Behind THE END the game asks whether to save, and
+  goes on from there on the airship, before the last tower.
 - **Keyboard and controllers, for two players.** Each player has keys and a
   controller of his own, and the left stick works as the d-pad.
 - **Dash instead of Sprint Shoes.** The party walks twice as fast on the maps
@@ -147,6 +155,10 @@ last is 21:9:
 
 - **The change of language** has not been tried at all: the game with both
   languages in it builds, and has not been run.
+- **The bonus content and saving after the ending** have not been played at
+  all. The game with them builds, its data loads in both languages, and every
+  new event script was followed through by a program for commands and messages that
+  are not there; how it looks, sounds and plays has not been seen.
 - **Testing.** Before both languages were in one game each version had been
   played from power on through the opening and the first battle, won, and the
   airship and the main menu have been seen running. The rest of the game has
@@ -192,7 +204,8 @@ last is 21:9:
 own copies of its two cartridges, the American one for English and the Japanese
 one for Japanese, with nothing else to install. It checks your ROMs by their
 MD5s, converts the data in them and puts that into the game it carries, which
-has none of it.
+has none of it. With the patch's zip in the folder of the American ROM the bonus
+content goes in as well.
 
 | The builder on | builds for |
 |---|---|
@@ -484,3 +497,13 @@ references/Final Fantasy VI (Japan).sfc
 
 Neither has a copier header. Every tool checks the SHA-1 and refuses any
 other dump.
+
+### The patch with the bonus content (optional)
+
+```
+references/FFVI_SNES_Advance_v1.8.2.zip
+```
+
+As it is downloaded, or the `.bps` in it for Rev 1 (`Regular_from_USA_v1.1.bps`).
+It is for the native game alone. Without it the game is made without the bonus
+content. It is not in this repository, because it holds the game's data.

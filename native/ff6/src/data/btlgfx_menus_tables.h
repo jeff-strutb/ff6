@@ -13,7 +13,7 @@
 /* ---- names: letters as they are stored, 0xFF in the places behind a shorter one; the Japanese ones are
    shorter, and their rows as wide ---- */
 
-enum { ESPER_NAMES = 27, DANCE_NAMES = 8, MONSTER_NAMES = 416 };
+enum { ESPER_NAMES = 31, DANCE_NAMES = 8, MONSTER_NAMES = 455 };
 enum { ESPER_NAME_LETTERS = 8 };
 #define DANCE_NAME_LETTERS VER(12, 8)
 #define MONSTER_NAME_LETTERS VER(10, 8)

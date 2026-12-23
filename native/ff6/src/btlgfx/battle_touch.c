@@ -58,7 +58,8 @@ static TouchList list_of(BattleMenuStep step)
 
     switch (step) {
     case MENU_STEP_SPELLS:
-        return (TouchList){ &cursors->spells, spell_hand_columns, VER(1, 2), VER(0x17, 0x0E), COSTS_LEFT };
+        return (TouchList){ &cursors->spells, spell_hand_columns, VER(1, 2), (u8)BattleGfxSpellListLastTop(),
+                            COSTS_LEFT };
     case MENU_STEP_LORES:
         return (TouchList){ &cursors->lores, lore_hand_columns, VER(0, 1), VER(0x14, 0x08), COSTS_LEFT };
     case MENU_STEP_RAGES:

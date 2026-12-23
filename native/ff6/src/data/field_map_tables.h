@@ -9,7 +9,7 @@
 #include "system/game.h"
 #include "video/picture.h"
 
-enum { MAPS = 415, MAP_LAYERS = 3 };
+enum { MAPS = 431, MAP_LAYERS = 3 };
 
 /* ---- the maps ---- */
 
@@ -49,7 +49,7 @@ _Static_assert(sizeof(MapProperties) == 48, "MapProperties");
 extern const MapProperties *map_property_records;   /* MAPS */
 
 /* Each map's name as text of the dialogue (dialog_font), with the zero that ends it. */
-enum { MAP_TITLES = 73 };
+enum { MAP_TITLES = 75 };
 extern BlockSet map_titles;
 
 /* Each map's own script when it is entered, an offset in event_script; NO_SCRIPT where the script is only an end. */
@@ -100,12 +100,13 @@ extern const LongExit *long_exits;
 
 /* ---- chests ---- */
 
-typedef enum ChestKind { CHEST_EMPTY, CHEST_MONEY, CHEST_ITEM, CHEST_MONSTERS } ChestKind;
+typedef enum ChestKind { CHEST_EMPTY, CHEST_MONEY, CHEST_ITEM, CHEST_MONSTERS, CHEST_NEW_ITEM } ChestKind;
 typedef struct Chest {
     MapPlace at;
     u16 flag;                           /* its bit in game.chests */
     u8 kind;                            /* ChestKind */
-    u8 contents;                        /* hundreds of money, the item, or the group of formations */
+    u8 contents;                        /* hundreds of money, the item (a new one from FIRST_NEW_ITEM on), or the group
+                                           of formations */
 } Chest;
 _Static_assert(sizeof(Chest) == 6, "Chest");
 extern const u16 *chest_starts;         /* MAPS + 1 */
@@ -161,7 +162,7 @@ extern const u8 *object_shown_flags_new_game;   /* 128: the event flags from FLA
 /* The kind of tile at each place of a layer, row by row; a row is as long as the layer is wide. Layout 0 is never used:
    it stands for an empty layer. A few layers are higher than their layouts; the rows past the end are empty, and never
    on the screen. */
-enum { MAP_LAYOUTS = 350 };
+enum { MAP_LAYOUTS = 389 };
 extern BlockSet map_layouts;
 
 /* What each kind of tile lets the party do; the bits are field_objects.h's. */
@@ -171,7 +172,7 @@ enum { TILE_PROPERTY_SETS = 42 };
 extern const TileProperties *map_tile_properties;
 
 /* The tiles of layers 1 and 2, in sets of 256. */
-enum { MAP_GRAPHICS = 82, GRAPHICS_TILES = 256 };
+enum { MAP_GRAPHICS = 83, GRAPHICS_TILES = 256 };
 extern const Tile (*map_graphics)[GRAPHICS_TILES];
 
 /* A tile of layers 1 and 2 is four cells: upper left, upper right, lower left, lower right. */
@@ -188,7 +189,7 @@ _Static_assert(sizeof(Layer3Graphics) == 16448, "Layer3Graphics");
 enum { LAYER3_GRAPHICS = 18 };
 extern const Layer3Graphics *layer3_graphics;
 
-enum { MAP_PALETTES = 48, MAP_COLOURS = 128 };
+enum { MAP_PALETTES = 58, MAP_COLOURS = 128 };
 extern const u16 (*map_palettes)[MAP_COLOURS];
 
 /* ---- tiles that move ---- */
@@ -251,7 +252,7 @@ typedef struct MapOverlay {
     OverlayTile tiles[256];             /* by the kind of map tile */
 } MapOverlay;
 _Static_assert(sizeof(MapOverlay) == 784, "MapOverlay");
-enum { MAP_OVERLAYS = 44 };
+enum { MAP_OVERLAYS = 46 };
 extern const MapOverlay *map_overlays;
 extern const Tile (*overlay_pictures)[CORNERS]; /* 256, in one colour */
 

@@ -13,6 +13,9 @@ copies of its two cartridges, the American and the Japanese one: one game, with 
 2. The two ROMs and the folder to build into: the No-Intro dumps of Final Fantasy III (USA) (Rev 1), for
    English, and of Final Fantasy VI (Japan), for Japanese, `.sfc`, or `.smc` with a copier's header. The
    builder shows the MD5s it expects and the files' own, and builds only when both match.
+   With the patch FFVI SNES Advance 1.8.2, its `.zip` or the `.bps` in it for Rev 1, in the folder of the
+   American ROM, the bonus content of the Game Boy Advance version goes in as well
+   ([PLAN.md](../docs/ff6/native/PLAN.md), section 10). The page says whether it was found.
 3. The build: the code ships inside the builder; the data comes from the ROMs. It takes seconds.
 4. The result, or the reason the build stopped.
 
@@ -22,8 +25,8 @@ copies of its two cartridges, the American and the Japanese one: one game, with 
   it: the plists, the Android manifest, the desktop entry and the README files.
 - **The data** (`game.dat`) is made by the converter in `src/core/convert/`, which is
   `native/ff6/tools/convert.py` in C: the player needs no Python. `build.sh` compares the two byte for byte,
-  and the builder itself refuses a result whose MD5 is not the known one. The data is the same
-  on every system. The ROMs' code is not used.
+  without the bonus content and with it, and the builder itself refuses a result that has not the known MD5.
+  The data is the same on every system. The ROMs' code is not used.
 - **Android** needs no SDK and no Java on the player's machine: `apk.c` puts the data into the ready-made
   package (`assets/game.dat`, stored and aligned, so the game reads it where it lies) and `sign.c` signs
   it (APK Signature Scheme v2, ECDSA P-256). The key is the player's own. It is made the first time and

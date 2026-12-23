@@ -1,7 +1,7 @@
 /* convert_field.c: the field: its maps, objects, events and main loop (the game's src/data/field_*_tables.h). */
 #include <string.h>
 
-#include "parts.h"
+#include "bonus_parts.h"
 
 /* ---- the maps ---- */
 
@@ -21,9 +21,8 @@
 #define SCRIPT_END 0xFE
 #define FIRST_OBJECT_FLAG 0x300
 
-static void put_properties(Bytes *out, int number)
+void put_properties(Bytes *out, const uint8_t *record)
 {
-    const uint8_t *record = rom_at(PROPERTIES + (uint32_t)number * PROPERTY_BYTES, PROPERTY_BYTES);
     /* width and height of layers 1, 2 and 3, two bits each */
     const int sizes[3][2] = {
         { record[23] >> 6, record[23] >> 4 & 3 },
@@ -72,21 +71,26 @@ static void put_properties(Bytes *out, int number)
     put8(out, flags >> 7);
 }
 
-/* Each map's name with the zero that ends it. In the Japanese version a code under 0x20 has a second byte. */
+/* A map's name with the zero that ends it. In the Japanese version a code under 0x20 has a second byte. */
+void put_title(Blocks *titles, uint32_t number)
+{
+    uint32_t place = ver(0xCEF100, 0xE684C0) + rom16(0xE68400 + number * 2);
+    int code;
+    do {
+        code = rom8(place++);
+        put8(&titles->data, code);
+        if (g_japanese && code != 0 && code < 0x20) {
+            put8(&titles->data, rom8(place++));
+        }
+    } while (code != 0);
+    block_ends(titles);
+}
+
 static void pack_titles(void)
 {
     Blocks titles = { 0 };
     for (uint32_t n = 0; n < 73; n++) {
-        uint32_t place = ver(0xCEF100, 0xE684C0) + rom16(0xE68400 + n * 2);
-        int code;
-        do {
-            code = rom8(place++);
-            put8(&titles.data, code);
-            if (g_japanese && code != 0 && code < 0x20) {
-                put8(&titles.data, rom8(place++));
-            }
-        } while (code != 0);
-        block_ends(&titles);
+        put_title(&titles, n);
     }
     pack_blocks("map_titles", &titles);
 }
@@ -143,6 +147,14 @@ static void put_destination(Bytes *out, const uint8_t *entry)
     put8(out, 0);
 }
 
+void put_long_exit(Bytes *out, const uint8_t *entry)
+{
+    put(out, entry, 2);
+    put8(out, entry[2] & 0x7F);
+    put8(out, entry[2] >> 7);
+    put_destination(out, entry + 3);
+}
+
 static void pack_exits(void)
 {
     uint32_t first = rom16(TILE_EXITS);
@@ -159,13 +171,19 @@ static void pack_exits(void)
     count = pack_runs("long_exit_starts", LONG_EXITS, (int)first, 7);
     out = (Bytes){ 0 };
     for (uint32_t n = 0; n < count; n++) {
-        const uint8_t *entry = rom_at(LONG_EXITS + first + n * 7, 7);
-        put(&out, entry, 2);
-        put8(&out, entry[2] & 0x7F);
-        put8(&out, entry[2] >> 7);
-        put_destination(&out, entry + 3);
+        put_long_exit(&out, rom_at(LONG_EXITS + first + n * 7, 7));
     }
     pack_bytes("long_exits", &out, 10);
+}
+
+void put_chest(Bytes *out, const uint8_t *chest)
+{
+    int high = chest[3], kind = high & 0x80 ? 1 : high & 0x40 ? 2 : high & 0x20 ? 3 : 0;
+    bool shoes = kind == 2 && chest[4] == ITEM_SPRINT_SHOES;
+    put(out, chest, 2);
+    put16(out, word_at(chest, 2) & 0x1FF);
+    put8(out, shoes ? 1 : kind);
+    put8(out, shoes ? SHOES_MONEY : chest[4]);
 }
 
 static void pack_chests(void)
@@ -173,14 +191,7 @@ static void pack_chests(void)
     uint32_t count = pack_runs("chest_starts", CHEST_STARTS, 0, 5);
     Bytes out = { 0 };
     for (uint32_t n = 0; n < count; n++) {
-        const uint8_t *chest = rom_at(CHESTS + n * 5, 5);
-        int high = chest[3];
-        put(&out, chest, 2);
-        put16(&out, word_at(chest, 2) & 0x1FF);
-        int kind = high & 0x80 ? 1 : high & 0x40 ? 2 : high & 0x20 ? 3 : 0;
-        bool shoes = kind == 2 && chest[4] == ITEM_SPRINT_SHOES;
-        put8(&out, shoes ? 1 : kind);
-        put8(&out, shoes ? SHOES_MONEY : chest[4]);
+        put_chest(&out, rom_at(CHESTS + n * 5, 5));
     }
     pack_bytes("chests", &out, 6);
 
@@ -195,7 +206,7 @@ static void pack_chests(void)
     pack_bytes("tile_patches", &out, 8);
 }
 
-static void put_map_object(Bytes *out, const uint8_t *record)
+void put_map_object(Bytes *out, const uint8_t *record)
 {
     int vehicle = record[7] >> 6;
     int marked = record[4] >> 7;        /* a vehicle with its rider, or without a vehicle the special kind */
@@ -356,25 +367,37 @@ static void pack_moving_colours(void)
     pack_rom("palette_glow_shares", ver(0xC08DF2, 0xC08D27), 18, 1);
 }
 
+void put_overlay(Bytes *out, uint32_t number)
+{
+    Bytes block = unpack_sized(0xC0F500 + rom16(0xC0F4A0 + number * 2), 272);
+    put(out, block.data, 16);
+    for (int i = 16; i < 272; i++) {
+        int cover = block.data[i];
+        put8(out, cover == 0xFF ? 0 : 0xC0 + (cover & 0x3F));
+        put8(out, cover == 0xFF ? 0 : cover >> 6 & 1);
+        put8(out, cover == 0xFF ? 0 : cover >> 7);
+    }
+}
+
+/* Four places in a store of tiles of one bit a dot. */
+void put_overlay_picture(Bytes *out, uint32_t number)
+{
+    for (uint32_t n = 0; n < 4; n++) {
+        put_rom_tiles(out, 0xC0E2A0 + rom16(0xC0EEA0 + (number * 4 + n) * 2), 8, 1);
+    }
+}
+
 static void pack_overlays(void)
 {
     Bytes out = { 0 };
     for (uint32_t n = 0; n < 44; n++) {
-        Bytes block = unpack_sized(0xC0F500 + rom16(0xC0F4A0 + n * 2), 272);
-        put(&out, block.data, 16);
-        for (int i = 16; i < 272; i++) {
-            int cover = block.data[i];
-            put8(&out, cover == 0xFF ? 0 : 0xC0 + (cover & 0x3F));
-            put8(&out, cover == 0xFF ? 0 : cover >> 6 & 1);
-            put8(&out, cover == 0xFF ? 0 : cover >> 7);
-        }
+        put_overlay(&out, n);
     }
     pack_bytes("map_overlays", &out, 784);
 
-    /* a picture is four places in a store of tiles of one bit a dot */
     out = (Bytes){ 0 };
-    for (uint32_t n = 0; n < 256 * 4; n++) {
-        put_rom_tiles(&out, 0xC0E2A0 + rom16(0xC0EEA0 + n * 2), 8, 1);
+    for (uint32_t n = 0; n < 256; n++) {
+        put_overlay_picture(&out, n);
     }
     pack_bytes("overlay_pictures", &out, 256);
 
@@ -398,8 +421,8 @@ void convert_field_map(void)
     pack_blocks("map_layouts", &layouts);
 
     Bytes records = { 0 };
-    for (int n = 0; n < MAPS; n++) {
-        put_properties(&records, n);
+    for (uint32_t n = 0; n < MAPS; n++) {
+        put_properties(&records, rom_at(PROPERTIES + n * PROPERTY_BYTES, PROPERTY_BYTES));
     }
     pack_bytes("map_property_records", &records, 48);
     pack_titles();
@@ -600,6 +623,18 @@ static void leave_shoes_out(Bytes *bytes, size_t from, uint32_t number)
     }
 }
 
+void put_message(Bytes *out, uint32_t place)
+{
+    int code;
+    do {
+        code = rom8(place++);
+        put8(out, code);
+        if (has_second_byte(code)) {
+            put8(out, rom8(place++));
+        }
+    } while (code != 0);
+}
+
 static void pack_messages(void)
 {
     uint32_t second_bank_first = rom16(0xCCE600);
@@ -607,14 +642,7 @@ static void pack_messages(void)
     for (uint32_t n = 0; n < MESSAGES; n++) {
         uint32_t place = (n < second_bank_first ? 0xCD0000 : 0xCE0000) + rom16(0xCCE602 + n * 2);
         size_t from = messages.data.size;
-        int code;
-        do {
-            code = rom8(place++);
-            put8(&messages.data, code);
-            if (has_second_byte(code)) {
-                put8(&messages.data, rom8(place++));
-            }
-        } while (code != 0);
+        put_message(&messages.data, place);
         leave_shoes_out(&messages.data, from, n);
         block_ends(&messages);
     }
