@@ -1,4 +1,5 @@
 /* The hand on the item screen, and the way it moves in a list that scrolls. */
+#include "menu/menu_core.h"
 #include "menu/menu_items.h"
 
 /*
@@ -107,19 +108,41 @@ static void row_on(void)
     menu_hand.list_row++;
 }
 
+/* The list goes a row on or back with the finger; the hand stays where it is on the screen. */
+static void go_with_finger(bool on)
+{
+    if (menu_list.first_row == (on ? menu_list.last_first_row : 0)) {
+        MenuTouchListEnds();
+    } else if (on) {
+        menu_hand.list_row++;
+        MenuListScrollOn();
+    } else {
+        menu_hand.list_row--;
+        MenuListScrollBack();
+    }
+}
+
 /*
  * @routine C3:81C7 MenuListCursorMove
- * WHAT IT DOES: Moves the hand in a list that scrolls, with its sound.
+ * WHAT IT DOES: Moves the hand in a list that scrolls, with its sound. A finger takes the list itself along.
  * HOW: Past the window's edge the list scrolls by a row. Left from the first column goes to the end of the row before,
  * right from the last to the beginning of the next. One direction counts at a time: up before down, left and right.
  */
 void MenuListCursorMove(void)
 {
     u8 last_row = menu_hand.rows - 1, last_column = menu_hand.columns - 1;
+    int way;
 
+    MenuTouchInList();
     if (menu_wait_frames != 0) {
         return;
     }
+    way = MenuTouchListRows();
+    if (way != 0) {
+        go_with_finger(way > 0);
+        return;
+    }
+    MenuTouchHandMoves();
     if (buttons.repeating & BUTTON_UP) {
         if (menu_hand.row != 0) {
             row_back();

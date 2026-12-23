@@ -194,6 +194,43 @@ static unsigned conditions_in_command(void)
     return event_script[event_place] % 8 + 1u;
 }
 
+/* The same as condition_holds, for a script that does not run yet: where the leader looks and the A button are noted
+   among the flags only as it runs (EventNoteLeaderAndButton). */
+static bool condition_would_hold(const u8 *condition)
+{
+    enum { SET = 0x8000, FLAG = 0x7FFF, FACINGS = 4, FLAG_BUTTON = FLAG_LEADER_FACING + FACINGS };
+    u16 word = script_word(condition), flag = word & FLAG;
+    bool is_set = flag == FLAG_BUTTON ? true
+        : flag >= FLAG_LEADER_FACING && flag < FLAG_BUTTON ? flag - FLAG_LEADER_FACING == (int)leader_object()->facing
+        : event_flag(flag);
+
+    return is_set == ((word & SET) != 0);
+}
+
+u8 event_first_command(u32 script)
+{
+    enum { JUMP_IF_ANY = 0xC0, JUMP_IF_ALL = 0xC8, JUMPS_END = 0xD0, MOST = 32 };   /* scripts can go in a ring */
+
+    for (unsigned n = 0; n < MOST; n++) {
+        u8 command = event_script[script];
+        const u8 *operand = &event_script[script + 1];
+        unsigned conditions = command % 8 + 1u, hold = 0;
+
+        if (command < JUMP_IF_ANY || command >= JUMPS_END) {
+            break;
+        }
+        for (unsigned i = 0; i < conditions; i++) {
+            hold += condition_would_hold(operand + i * 2);
+        }
+        if (command < JUMP_IF_ALL ? hold != 0 : hold == conditions) {
+            script = script_place(operand + conditions * 2);
+        } else {
+            script += 1 + conditions * 2 + 3;
+        }
+    }
+    return event_script[script];
+}
+
 static EventTurn jump_behind_conditions(const u8 *operand, unsigned conditions, bool jumps)
 {
     if (jumps) {

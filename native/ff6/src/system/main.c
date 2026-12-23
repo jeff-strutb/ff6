@@ -26,6 +26,11 @@ const FrameWork *system_frame_work(const FrameWork *work)
     return before;
 }
 
+const FrameWork *system_frame_work_now(void)
+{
+    return frame_work;
+}
+
 void system_restart(void)
 {
     restart = true;

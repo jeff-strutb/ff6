@@ -126,6 +126,19 @@ void MenuConfigChangeBlue(void)
     set_colour(parts);
 }
 
+bool MenuConfigTouchBar(u8 bar, u8 value)
+{
+    ColourParts parts = take_apart(*colour_under_bars());
+    u8 *part = bar == 0 ? &parts.red : bar == 1 ? &parts.green : &parts.blue;
+
+    if (*part == value) {
+        return false;
+    }
+    *part = value;
+    set_colour(parts);
+    return true;
+}
+
 /*
  * @routine C3:4276 MenuConfigBar
  * @routine C3:423D MenuConfigBarRed

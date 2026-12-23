@@ -64,6 +64,7 @@ void MenuKeepPartyOrder(void);          /* and back */
 
 /* main_menu.c, main_menu_frame.c, party_swap.c, party_order.c */
 bool MenuMemberRefused(void);           /* the screen menu_main_choice has nothing for member menu_chosen_number */
+bool MenuGearOfAllOffered(void);        /* menu_main_choice can be looked at for all members together */
 void MenuMainDraw(void);
 void MenuSaveAskDraw(void);             /* the saved game in `game`, and the question */
 void MenuLoadAskDraw(void);
@@ -115,6 +116,7 @@ void MenuPartySwapStart(void);
 extern u8 config_page;                  /* $4A: 0 or 1 */
 enum { CONFIG_ROWS = VER(9, 10) };      /* of the first page */
 void MenuConfigChange(void);            /* the one under the hand, by left or right */
+bool MenuConfigTouch(MenuTouched at);   /* the same, to the value a finger is on; false: it is so already */
 void MenuConfigShowPageOne(void);
 void MenuConfigShowPageTwo(void);
 void MenuConfigShowBattleMode(void);
@@ -135,6 +137,7 @@ void MenuConfigShowColourChoice(void);
 void MenuConfigShowColour(void);
 void config_mask(const MaskRun *runs);  /* window 2's edges line by line, in place of what else moves by lines there */
 void MenuConfigColourBarFrames(void);
+bool MenuConfigTouchBar(u8 bar, u8 value);              /* 0 to 2, 0 to 31; false: it is so already */
 void MenuConfigChangeRed(void);
 void MenuConfigChangeGreen(void);
 void MenuConfigChangeBlue(void);
@@ -143,6 +146,7 @@ void MenuButtonsDraw(void);
 void MenuButtonsLineSpacing(void);
 void MenuButtonsLine(u8 line);          /* 0 to 6: its six jobs, the chosen one white */
 void MenuButtonsChange(void);
+void MenuButtonsTouch(MenuTouched at);  /* the job a finger is on, for the button under the hand */
 bool MenuButtonsCheck(void);            /* every job has a button */
 #endif
 

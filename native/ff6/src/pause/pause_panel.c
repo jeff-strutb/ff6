@@ -214,10 +214,11 @@ PauseItem panel_item_at(PausePage page, float x, float y)
 
 /* ---- drawing ---- */
 
-/* What a row says: the job the game's own button layout gives the action's button. */
-static const char *action_name(unsigned action)
+/* What a row says: the job the game's own button layout gives the action's button. It gives the touch controls none. */
+static const char *action_name(unsigned player, unsigned action)
 {
-    Buttons works_as = MenuPadsWork(action_button(action));
+    bool touch = controls_controller(player) == TOUCH_SCREEN;
+    Buttons works_as = touch ? action_button(action) : MenuPadsWork(action_button(action));
 
     for (unsigned other = 0; other < ACTIONS; other++) {
         if (action_button(other) == works_as) {
@@ -240,7 +241,7 @@ static void draw_row(ArtScreen *screen, unsigned action, const PauseShows *shows
     if (shows->asks_for_key && (unsigned)shows->chosen == action) {
         snprintf(key, sizeof key, "...");
     }
-    art_text(screen, place.x, place.y, action_name(action), LETTERS_1_BLUE);
+    art_text(screen, place.x, place.y, action_name(shows->player, action), LETTERS_1_BLUE);
     art_text(screen, KEYS_X, place.y, key, LETTERS_WHITE);
 }
 

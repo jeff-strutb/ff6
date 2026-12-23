@@ -56,6 +56,22 @@ void MenuButtonsChange(void)
     MenuButtonsLine(line);
 }
 
+void MenuButtonsTouch(MenuTouched at)
+{
+    enum { LETTER_DOTS = 8, DOTS_BEFORE = 4 };
+    u8 line = menu_hand.number, job = 1;
+    const PlacedText *jobs = &party_texts.texts[PARTY_TEXT_BUTTONS_JOBS + JOBS * line];
+
+    while (job < JOBS && at.column >= jobs[job].x * LETTER_DOTS - DOTS_BEFORE) {
+        job++;
+    }
+    if (game.settings.button_layout[line] != job) {
+        MenuSoundHand();
+        game.settings.button_layout[line] = job;
+        MenuButtonsLine(line);
+    }
+}
+
 /*
  * @routine_jp C3:4D7C MenuButtonsCheck
  * WHAT IT DOES: Tells if every one of the six jobs has a button, without which the screen may not be left.

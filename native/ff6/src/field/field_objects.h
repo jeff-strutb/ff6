@@ -366,6 +366,8 @@ void FieldClearObjectTiles(void);
 /* object_sprites.c: a group of sprites is filled from its highest place down. Takes the next `count` places in both
    parts of the group and gives the first of each; false when the group is full, which no map brings about. */
 bool SpriteTakePlaces(SpriteGroup group, unsigned count, Sprite **upper, Sprite **lower);
+/* Where a person's lower half is in the picture; the upper one is right above it. */
+void object_in_picture(const Object *object, s16 *x, s16 *y);
 extern bool leader_head_behind;         /* $B4: the leader's upper half goes behind the others, under a bridge */
 
 /* special_sprites.c, vehicle_sprites.c */
@@ -379,6 +381,8 @@ void FieldPartyControl(void);
 void FieldStepClearPartyFlags(void);
 void FieldStepCount(void);
 void FieldPartyTalk(void);
+bool field_party_stands(void);          /* and could act */
+const Object *field_person_ahead(void); /* whom the standing party can speak to, if he has something to say; or NULL */
 
 /* party_walk_level.c */
 bool FieldStartStep(Object *leader, Direction direction);       /* false when the step is refused */

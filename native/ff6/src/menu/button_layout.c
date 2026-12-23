@@ -85,13 +85,13 @@ static Buttons MenuPadsLayout(Buttons pad)
 /*
  * @routine C3:A483 MenuPadsTranslate
  * WHAT IT DOES: Turns a pad's buttons into what the player's layout has them do, and finds which are new. Gives back
- * what was held at the reading before.
+ * what was held at the reading before. The touch controls are named by their work already.
  */
-static Buttons MenuPadsTranslate(Buttons pad)
+static Buttons MenuPadsTranslate(unsigned pad)
 {
     Buttons before = buttons.before;
 
-    buttons.held = MenuPadsLayout(pad);
+    buttons.held = MenuPadsLayout(pad_buttons(pad)) | pad_touched(pad);
     buttons.pressed = buttons.held & (Buttons)~before;
     buttons.before = buttons.held;
     buttons.bare = pad_held(0) | pad_held(1);
@@ -155,7 +155,7 @@ void MenuPadsReadMember(u8 member)
 {
     bool second = game.settings.two_pads && (game.settings.second_pad_members & 1 << member);
 
-    MenuPadsRepeat(MenuPadsTranslate(pad_held(second ? 1 : 0)));
+    MenuPadsRepeat(MenuPadsTranslate(second ? 1 : 0));
     MenuPadsRepeatA();
 }
 
@@ -165,7 +165,7 @@ void MenuPadsReadMember(u8 member)
  */
 void MenuPadsRead(void)
 {
-    MenuPadsRepeat(MenuPadsTranslate(pad_held(0)));
+    MenuPadsRepeat(MenuPadsTranslate(0));
 }
 
 /*
@@ -174,5 +174,5 @@ void MenuPadsRead(void)
  */
 void MenuPadsReadPlain(void)
 {
-    MenuPadsTranslate(pad_held(0));
+    MenuPadsTranslate(0);
 }

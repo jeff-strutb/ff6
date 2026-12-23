@@ -93,6 +93,12 @@ void MenuStepMain(void)
     }
 }
 
+/* Equipment and relics can be looked at for all members together. */
+bool MenuGearOfAllOffered(void)
+{
+    return menu_main_choice == CHOICE_EQUIP || menu_main_choice == CHOICE_RELICS;
+}
+
 /*
  * @routine C3:1DE8 MenuStepMemberChoose
  * WHAT IT DOES: Choosing the member whose skills, equipment, relics or status are to be shown.
@@ -113,7 +119,7 @@ void MenuStepMemberChoose(void)
         menu_step = STEP_MAIN_AGAIN;
         return;
     }
-    if ((buttons.pressed & BUTTON_LEFT) && (menu_main_choice == CHOICE_EQUIP || menu_main_choice == CHOICE_RELICS)) {
+    if ((buttons.pressed & BUTTON_LEFT) && MenuGearOfAllOffered()) {
         MenuSoundHand();
         menu_hands_shown &= (u8)~(HAND_MAIN | HAND_SECOND);
         menu_step = STEP_MEMBERS_ALL;

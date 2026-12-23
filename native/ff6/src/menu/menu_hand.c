@@ -59,6 +59,7 @@ static void MenuHandPlace(const HandPlace *places)
  */
 void MenuHandPlaceDownFirst(const HandPlace *places)
 {
+    MenuTouchLead(places);
     menu_hand.number = (u8)(menu_hand.rows * menu_hand.column + menu_hand.row);
     MenuHandPlace(places);
 }
@@ -71,6 +72,7 @@ void MenuHandPlaceDownFirst(const HandPlace *places)
  */
 void MenuHandPlaceAcrossFirst(const HandPlace *places)
 {
+    MenuTouchLead(places);
     menu_hand.number = (u8)(menu_hand.columns * menu_hand.row + menu_hand.column);
     MenuHandPlace(places);
 }
@@ -83,6 +85,7 @@ void MenuHandPlaceAcrossFirst(const HandPlace *places)
  */
 void MenuHandPlaceInList(const HandPlace *places)
 {
+    MenuTouchLead(places);
     menu_hand.number = (u8)(menu_hand.columns * menu_hand.list_row + menu_hand.list_column);
     MenuHandPlace(places);
 }
@@ -118,10 +121,11 @@ static void step_on(u8 *place, u8 count, bool stops)
 /*
  * @routine C3:072D MenuHandMove
  * WHAT IT DOES: Moves the hand by the direction pressed, with its sound. Of two directions up goes before down, down
- * before left, left before right.
+ * before left, left before right. A finger can lead it too, as soon as its places are given.
  */
 void MenuHandMove(void)
 {
+    MenuTouchHandMoves();
     if (buttons.repeating & BUTTON_UP) {
         step_back(&menu_hand.row, menu_hand.rows, menu_hand.stops_down);
     } else if (buttons.repeating & BUTTON_DOWN) {

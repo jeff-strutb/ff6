@@ -26,6 +26,8 @@ void MenuStepButtons(void)
     }
     if (buttons.repeating & (BUTTON_RIGHT | BUTTON_LEFT)) {
         MenuButtonsChange();
+    } else if (MenuTouchValue().there) {
+        MenuButtonsTouch(MenuTouchValue());
     }
 }
 

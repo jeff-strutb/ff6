@@ -18,6 +18,12 @@ static bool wants_other_targets(void)
     return buttons.pressed & (BUTTON_L | BUTTON_R | BUTTON_LEFT | BUTTON_RIGHT);
 }
 
+/* The spell that is chosen can be cast on all of them at once. */
+bool MenuSpellForAll(void)
+{
+    return (attack_records[MenuSpellChosen()].aim & AIM_ONE_OR_SIDE) != 0;
+}
+
 /* The wrong choice's sound and the flicker of the picture. */
 static void refuse(void)
 {
@@ -301,7 +307,7 @@ void MenuStepSpellOnOne(void)
 {
     if (wants_other_targets()) {
         MenuSoundHand();
-        if (attack_records[MenuSpellChosen()].aim & AIM_ONE_OR_SIDE) {
+        if (MenuSpellForAll()) {
             menu_row_kept = menu_hand.row;
             menu_hands_shown &= ~HAND_ANY;
             MenuAllHandsStart();

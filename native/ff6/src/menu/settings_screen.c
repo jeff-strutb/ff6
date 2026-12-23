@@ -122,12 +122,29 @@ static void other_page(void)
     }
 }
 
+/* A finger is on a value. Lifted from one that was chosen before it came there, it does what A does: so the settings
+   with a screen of their own lead there. */
+static void touch_value(MenuTouched at)
+{
+    static bool changed;                /* since it came down */
+
+    if (at.begins) {
+        changed = false;
+    }
+    if (MenuConfigTouch(at)) {
+        changed = true;
+    } else if (at.ends && !changed && config_page == 0) {
+        menu_row_kept = menu_hand.row;
+        act_on_first_page();
+    }
+}
+
 /*
  * @routine C3:22C5 MenuStepSettings
  * WHAT IT DOES: The settings screen.
  * HOW: Down on the first page's last row and up on the second one's first slide the pages. Otherwise the hand moves, B
  * goes back to the main menu, left and right change the setting, A does what its row has, and L and R go to the other
- * page.
+ * page. A value can also be touched itself.
  */
 void MenuStepSettings(void)
 {
@@ -150,6 +167,8 @@ void MenuStepSettings(void)
         menu_step = STEP_FADE_OUT;
     } else if (buttons.repeating & (BUTTON_RIGHT | BUTTON_LEFT)) {
         MenuConfigChange();
+    } else if (MenuTouchValue().there) {
+        touch_value(MenuTouchValue());
     } else if (!(buttons.pressed & BUTTON_A)) {
         other_page();
     } else {

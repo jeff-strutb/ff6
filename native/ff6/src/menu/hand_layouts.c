@@ -160,6 +160,7 @@ static void MenuArrangeCommandHandDirection(void)
     cross_direction(BUTTON_DOWN, 3);
     cross_direction(BUTTON_LEFT, 1);
     cross_direction(BUTTON_RIGHT, 2);
+    MenuTouchHandMoves();
 }
 
 /*

@@ -47,6 +47,15 @@ static bool take_person_places(const Object *object, Sprite **upper, Sprite **lo
     return SpriteTakePlaces(object->group, 1, upper, lower);
 }
 
+void object_in_picture(const Object *object, s16 *x, s16 *y)
+{
+    unsigned layer = object->movement.on_layer_2 ? LAYER_2 : LAYER_1;
+
+    *x = (s16)(object_dots_x(object) - map_scroll_x(layer) + MIDDLE_LEFT + field_layer_slide(layer));
+    *y = (s16)(object_dots_y(object) - map_scroll_y(layer) - 1 - shake_objects - object->height
+               + field_layer_slide_down(layer));
+}
+
 /*
  * @routine C0:5B8B SpriteBuildPerson
  * @routine C0:5938 SpriteOrderLeaderHalves
@@ -55,14 +64,12 @@ static bool take_person_places(const Object *object, Sprite **upper, Sprite **lo
 static void SpriteBuildPerson(const Object *object)
 {
     enum { HALF = 16 };
-    unsigned layer = object->movement.on_layer_2 ? LAYER_2 : LAYER_1;
     const Pose *pose = &poses[object->pose_drawn];
     u16 tile = tile_slot_tile(object->tile_slot);
-    s16 y = (s16)(object_dots_y(object) - map_scroll_y(layer) - 1 - shake_objects - object->height
-                  + field_layer_slide_down(layer));
-    s16 x = (s16)(object_dots_x(object) - map_scroll_x(layer) + MIDDLE_LEFT + field_layer_slide(layer));
     Sprite *upper, *lower;
+    s16 x, y;
 
+    object_in_picture(object, &x, &y);
     if (!field_view_shows(x, y - HALF, HALF, 2 * HALF)) {
         return;
     }

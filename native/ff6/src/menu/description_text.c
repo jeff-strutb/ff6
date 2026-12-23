@@ -1,4 +1,5 @@
 /* The description of an item or spell, written a letter a frame by a task. */
+#include "menu/menu_core.h"
 #include "menu/menu_items.h"
 
 /* What is to be written, and where the next letter goes. The pen is kept here because the small names and words of
@@ -38,9 +39,12 @@ static void begin_line(unsigned line)
 }
 
 /* Whether the description must be begun anew: a page is turned with L or R in a list that scrolls, the hand moves
-   (unless menu_shows.description_goes_on), or it is held back. */
+   (unless menu_shows.description_goes_on) or is led by a finger, or it is held back. */
 static bool begin_anew(void)
 {
+    if (MenuTouchHandMoved()) {
+        return true;
+    }
     if ((menu_hands_shown & ARROWS) && (buttons.held & (BUTTON_L | BUTTON_R))) {
         return true;
     }

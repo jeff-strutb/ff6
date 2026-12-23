@@ -290,6 +290,7 @@ static void ask_for_menu(void)
     WorldScreenOff();
     menu_request.which = MAIN_MENU;
     menu_request.operand = ON_WORLD_MAP;
+    menu_request.saves_only = false;
     keep_place();
     game.return_facing = world_party_facing;
     game.returned_to_parent = false;

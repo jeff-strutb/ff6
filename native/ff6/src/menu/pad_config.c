@@ -110,7 +110,7 @@ void MenuStepPadsOpenOwn(void)
  * WHAT IT DOES: Left or right was pressed: right gives the member under the hand the second controller, left the first.
  * Nothing for an empty place.
  */
-static void change_pad(void)
+static void change_pad(bool to_second)
 {
     u8 member = menu_hand.number;
     u8 bit = (u8)(1 << member);
@@ -119,12 +119,23 @@ static void change_pad(void)
         return;
     }
     MenuSoundHand();
-    if (buttons.repeating & BUTTON_RIGHT) {
+    if (to_second) {
         game.settings.second_pad_members |= bit;
     } else {
         game.settings.second_pad_members &= (u8)~bit;
     }
     draw_member(member);
+}
+
+/* A finger is on one of the two. */
+static void touch_pad(MenuTouched at)
+{
+    enum { LETTER_DOTS = 8, DOTS_BEFORE = 8 };
+    bool second = at.column >= party_texts.texts[PARTY_TEXT_PADS + 1].x * LETTER_DOTS - DOTS_BEFORE;
+
+    if (second != ((game.settings.second_pad_members >> menu_hand.number & 1) != 0)) {
+        change_pad(second);
+    }
 }
 
 /*
@@ -142,6 +153,8 @@ void MenuStepPads(void)
         return;
     }
     if (buttons.repeating & (BUTTON_RIGHT | BUTTON_LEFT)) {
-        change_pad();
+        change_pad((buttons.repeating & BUTTON_RIGHT) != 0);
+    } else if (MenuTouchValue().there) {
+        touch_pad(MenuTouchValue());
     }
 }

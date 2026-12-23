@@ -32,8 +32,6 @@ void FieldGatherWornEffects(void)
  */
 void FieldCheckPartySwitch(void)
 {
-    enum { FLAG_PARTIES_CAN_SWITCH = 0x1CE };
-
     if (!event_flag(FLAG_PARTIES_CAN_SWITCH) || map_wanted || touch_state != TOUCH_NONE || event_running()
         || !object_on_whole_tile(leader_object())) {
         return;

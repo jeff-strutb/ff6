@@ -42,6 +42,7 @@
 #ifndef FF6_FIELD_H
 #define FF6_FIELD_H
 
+#include "input/touch_game.h"
 #include "system/flow.h"
 #include "system/types.h"
 #include "video/picture.h"
@@ -59,6 +60,8 @@ bool FieldDoorWorldEncounter(void);
 /* What a step does to the party: poison takes hit points, a healing relic gives some. Sets map_change.mosaic_speed when
    it hurts. */
 void FieldDoorStepEffects(void);
+/* What can be done on the map now, for the touch controls. */
+TouchGame FieldTouchGame(void);
 /* The four event timers run on for a frame, in a battle or a menu. */
 void FieldDoorTimers(void);
 
@@ -89,6 +92,7 @@ enum {
     FLAG_PORTRAIT = 0x1C6,              /* the next map shows a character's portrait */
     FLAG_SONG_HELD = 0x1CC,             /* the song goes on whatever the map's own is */
     FLAG_NO_RANDOM_BATTLES = 0x1CD,
+    FLAG_PARTIES_CAN_SWITCH = 0x1CE,
     FLAG_BATTLE_KEEPS_SONG = 0x2BC,
     FLAG_TEXT_BELOW = 0x2C0             /* the picture ends early and dialogue stands under it on black */
 };

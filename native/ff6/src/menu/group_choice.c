@@ -86,6 +86,28 @@ void MenuStepGroupsReopen(void)
     show_screen();
 }
 
+/* A finger leads the hand to the part of the screen it is on; where in it is found with the hand's places. */
+static void follow_finger(void)
+{
+    enum { POOL_FROM = 88, PARTIES_FROM = 148, PARTIES_END = 212 };     /* lines */
+    s16 line;
+    bool below;
+
+    if (!MenuTouchLine(&line) || line < POOL_FROM || line >= PARTIES_END) {
+        return;
+    }
+    below = line >= PARTIES_FROM;
+    if (below == group_hand_below) {
+        return;
+    }
+    group_hand_below = below;
+    if (below) {
+        MenuGroupsHandDown();
+    } else {
+        MenuGroupsLayoutUpper();
+    }
+}
+
 /*
  * @routine C3:71B9 MenuGroupsMove
  * WHAT IT DOES: Shows who is under the hand and moves the hand, also between the characters in no party and the
@@ -114,6 +136,7 @@ static bool move_hand(void)
         MenuSoundHand();
         return false;
     }
+    follow_finger();
     MenuGroupsHandMove();
     return true;
 }

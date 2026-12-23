@@ -1,17 +1,39 @@
 /*
- * touch.h: the controls on a touch screen, which are player 1's: a cross at the lower left, the four buttons at the
- * lower right with the pad's own letters, and above them L, R, Pause and Start. They lie over the picture, inside what
- * the screen's corners and cameras leave free, in both ways to hold it.
+ * touch.h: the controls on a touch screen, which are player 1's. They lie over the picture, inside what the screen's
+ * corners and cameras leave free, in both ways to hold it, and which there are goes by what the game is doing
+ * (input/touch_game.h):
+ *
+ *   on foot       a stick for the left thumb, and at the right a button for each thing that can be done just then;
+ *                 beside somebody to speak to, or a shut chest, a prompt that says so and is a button too
+ *   a dialogue    none: a touch anywhere is the A button, and an answer is chosen by touching it
+ *   a scene       none, and a touch is the A button too
+ *   a menu        what is on the picture is touched itself (menu/menu_touch.c); at the left Back and at the right what
+ *                 else there is just then, as Done, or more and less of a number
+ *   all else      a cross and the four buttons with the pad's own letters, and above them L, R, Pause and Start
+ *
+ * The stick begins wherever the thumb comes down on its side, and comes along when the thumb goes further than it
+ * reaches. The party goes four ways, so it points one of four, and changes only when another is clearly meant.
+ *
+ * A button on foot is kept in mind for a moment after a tap, as the party answers only when it stands square on a
+ * tile; for the menu, the saved games, the airship and another party it stops there meanwhile.
  *
  * On a phone or a tablet they are there from the start, elsewhere from the first touch; a key or a controller's button
  * puts them away until the next one. What a finger holds as the pause screen closes does not count until it is lifted.
+ *
+ * What the controls do they do whatever the player's own button layout is: input/pads.h keeps them apart.
  */
 #ifndef FF6_TOUCH_H
 #define FF6_TOUCH_H
 
 #include "input/controls.h"
+#include "input/touch_game.h"
 #include "nshvc/nshvc.h"
 #include "system/types.h"
+
+/* A place on the screen, in pixels from its upper left corner. */
+typedef struct TouchPlace { int x, y, wide, high; } TouchPlace;
+
+/* ---- the pad ---- */
 
 /* Every control is a window of the game's, in dots of its own size. */
 typedef struct TouchButton {
@@ -24,13 +46,52 @@ enum { TOUCH_BUTTONS = ACTIONS };       /* in the order of Action */
 /* Where they are now, and gives back how many pixels a dot of theirs has; 0: there is no room for any. */
 int touch_places(TouchButton places[TOUCH_BUTTONS]);
 
+/* ---- on foot and in the menus ---- */
+
+/* Sizes in dots: the stick's own window, the one inside it that goes with the thumb, and the buttons. */
+enum { TOUCH_STICK = 72, TOUCH_KNOB = 24, TOUCH_HAND = 32, TOUCH_PAUSE = 24 };
+enum { TOUCH_WORD_ROWS = VER(1, 2), TOUCH_WORD_HIGH = (TOUCH_WORD_ROWS + 2) * 8 };  /* a row for the kana's marks */
+enum { TOUCH_PROMPT_HIGH = 24 };        /* its words have no marks */
+
+typedef struct TouchStick {
+    bool there;
+    bool held;
+    Action way;                         /* where it points; ACTIONS: nowhere */
+    float x, y;                         /* its middle */
+    float knob_x, knob_y;               /* and that of the inner window */
+} TouchStick;
+
+/* What a button says; NULL: it has a picture. */
+extern const char *const touch_spot_words[TOUCH_SPOTS];
+unsigned touch_word_letters(TouchSpot spot);
+
+/* As touch_places. A button that is not there has no width. In a dialogue and a scene only the pause's is. */
+int touch_spot_places(TouchPlace places[TOUCH_SPOTS], TouchStick *stick);
+bool touch_spot_held(TouchSpot spot);
+
+/* ---- all of them ---- */
+
+TouchLayout touch_layout(void);
+
 void touch_read(const nshvc_input *input);              /* once an update */
 void touch_let_go(void);
 u16 touch_held(void);                                   /* a bit for each Action */
+bool touch_wants_saves(void);                           /* SPOT_SAVE, which no button of the pad does */
 bool touch_shows(void);
 void touch_put_away(void);                              /* another device is used */
 /* Whether a finger has just come down, and where: a tap on the pause screen. */
 bool touch_tapped(float *x, float *y);
+/* The finger that is on the picture of a menu, or was last, on the game's dots; of two the later one. */
+typedef struct TouchPoint {
+    u8 number;                          /* another one for each finger that comes down */
+    bool held;
+    bool given_up;                      /* what it was on is gone: it was not lifted there */
+    s16 column, line;                   /* where it is, or was lifted */
+} TouchPoint;
+TouchPoint touch_point(void);
+
+/* Whether one has just come down on the picture itself in a dialogue or a scene, and on which of the game's dots. */
+bool touch_tapped_picture(int *column, int *line);
 
 void touch_draw(bool show);                             /* over the picture (touch_draw.c) */
 

@@ -154,6 +154,13 @@ static void begin_mode(void)
     switch ((MenuMode)menu_request.which) {
     case MENU_MODE_MAIN:
         menu_step = STEP_MAIN_OPEN;
+        if (menu_request.saves_only) {
+            menu_request.answer = 0;
+            menu_hands_shown = HAND_MAIN;       /* the main menu else sees to it */
+            menu_step = STEP_SAVE_OPEN;
+            menu_step_saved = STEP_SAVE_OPEN;
+            menu_step_save_left = STEP_LEAVE;
+        }
         break;
     case MENU_MODE_NAME:
         MenuLetterColourSet();
@@ -217,6 +224,7 @@ Flow MenuOpen(void)
             }
             MenuSetup();
             begin_mode();
+            MenuTouchOpen(true);
             step->at = RUNS;
             // fall through
         case RUNS:
@@ -230,6 +238,7 @@ Flow MenuOpen(void)
                 MenuSoundStereoOrMono(true);
             }
             if (menu_request.which != MENU_MODE_MAIN || !(menu_request.answer & ANSWER_OTHER_MENU)) {
+                MenuTouchOpen(false);
                 system_frame_work(k->before);
                 return flow_done();
             }

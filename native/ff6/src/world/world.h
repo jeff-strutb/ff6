@@ -25,6 +25,7 @@
 #ifndef FF6_WORLD_H
 #define FF6_WORLD_H
 
+#include "input/touch_game.h"
 #include "system/flow.h"
 #include "system/types.h"
 
@@ -36,6 +37,7 @@ Flow WorldDoorRun(void);
 /* The two scenes an event can ask for: the ride through the trench, and the flight seen from afar. */
 Flow WorldDoorTunnelRide(void);
 Flow WorldDoorFarFlight(void);
+TouchGame WorldTouchGame(void);         /* what can be done on foot now, for the touch controls */
 
 /* A line of the turned layer: its matrix, 8.8. */
 typedef struct WorldGroundLine { s16 a, b, c, d; } WorldGroundLine;

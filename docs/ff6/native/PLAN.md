@@ -185,13 +185,47 @@ and of the place, not a copy of the program's memory, so a newer build still loa
   tiles has come to the next one; on the world map he stands on the one he left. Random numbers start anew, as with any saved game.
   A defeat goes back to the last real saved game, not to the quick save.
 
-On a touch screen player 1 has controls over the picture (`src/input/touch.c`, `touch_draw.c`): a cross at the lower left, A, B, X
-and Y at the lower right where the pad has them, and above them L, R, Pause and Start. Each is a small window of the game's own, in the
-player's design and colours, with the menus' letters, and lets the picture through while it is not held. They keep to what the
-screen's corners and camera leave free, and a dot of them is as large as fits, up to a fingertip's size. A finger that came down on
-the cross stays on it wherever it goes; on the buttons it slides from one to the next. A phone or a tablet has them from the start, any
-other screen from the first touch; a key or a controller's button puts them away until the next touch. On the pause screen a touch
-chooses what it is on.
+On a touch screen player 1 has controls over the picture (`src/input/touch.c`, `touch_draw.c`), and which there are goes by what the
+game is doing. The field, the world map and the menus say so themselves, each update (`field_touch.c`, `world_touch.c`,
+`menu_touch.c`, by `touch_game.h`).
+
+| What goes on | Controls |
+| --- | --- |
+| On a map | A stick at the lower left. At the lower right the hand (talk, look, open), Menu where it may be opened, Save on a save point, Party where there is more than one |
+| The world map on foot | The stick, Menu, Board on the airship's square. A touch on the small map puts it away, and Map brings it back |
+| A dialogue | None. A touch anywhere goes on; an answer is chosen by touching it |
+| An event or a scene | None. A touch anywhere is the A button |
+| A menu | What is on it is touched itself. Beside it, or below it when the screen is held upright, Back at the left, and at the right what else there is just then: Done, All or One, MP, more and less of a number, or the hand |
+| Battles, the airship, the chocobo | A cross, A, B, X and Y where the pad has them, and above them L, R, Pause and Start |
+
+- **The stick** begins where the thumb comes down on the left of the screen and comes along when the thumb goes further than it
+  reaches. It points one of four ways, as the party goes, and keeps the way it has near the slanting lines between them.
+- **A tap is kept in mind** for up to two thirds of a second, since the party answers only when it stands square on a tile. For
+  Menu, Save, Party and Board it stops there meanwhile. Save opens the saved games at once and leads back to the map.
+- **They do what they say** whatever button layout Config has: it is for the buttons of a pad or a keyboard (`input/pads.h`).
+- **Two prompts** stand on the picture itself, Talk over somebody to speak to and Open over a shut chest, while the party stands
+  before them, also at a counter. They hang below when the leader looks down. A touch on one does what the hand does. Talk is only
+  for people who have something to say: a script that ends at once, or begins a battle without a word, has none, and neither has
+  a thing (`field_person_ahead`, by its set of pictures).
+- **In a menu a finger does what the hand does** (`menu/menu_touch.c`). It leads the hand to the place it is on, and as it is
+  lifted there A is pressed for it, so every step stays as it is. The hand's own places, which every screen gives it, say where
+  that is. Lifted beside all of them it chooses nothing.
+  - Lists that scroll go along with the finger. A swipe sideways is L or R: the next member, or the next page.
+  - Where a place shows something to weigh up first (goods, a weapon to put on, a bet, who fights in the Colosseum), the first
+    touch leads the hand there and the second chooses; the hand's button chooses too.
+  - In Config a value is touched itself, and the colour bars follow the finger. A value that is chosen already opens its
+    screen, if it has one (Short, Multiple). A swipe up or down turns the page.
+  - In the main menu a member can be touched at once, which is Order. While a member is to be chosen, another line of the menu
+    can be touched all the same.
+- **Nothing tells of a hidden treasure:** the hand is always there on a map, and finds it as the A button does.
+- **They are drawn** as small windows of the game's own, in the player's design and colours, with the menus' letters, arrows and
+  hand, and let the picture through while they are not held. They keep to what the screen's corners and camera leave free, and a dot
+  of them is as large as fits, up to a fingertip's size. While they are there the small map is in the upper corner, unless the
+  picture is held upright and has room for them below it.
+
+A phone or a tablet has them from the start, any other screen from the first touch; a key or a controller's button puts them away
+until the next touch. Where there is no button to touch but Pause, that one is still there. On the pause screen a touch chooses
+what it is on.
 
 The controls and full screen are kept in `settings.sav`, beside the saved games. The game opens in full screen until a
 window is chosen.

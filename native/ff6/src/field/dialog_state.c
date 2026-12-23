@@ -4,8 +4,10 @@
  */
 #include "data/field_events_tables.h"
 #include "field/field_events.h"
+#include "field/field_frame.h"
 #include "field/field_map.h"
 #include "input/pads.h"
+#include "input/touch.h"
 
 DialogWindow dialog_window_state;
 DialogState dialog_state;
@@ -56,10 +58,45 @@ static u32 hand_tile(void)
     return DIALOG_FIRST_TILE + (u32)choice_cells[dialog_answer] * DIALOG_CELL_TILES;
 }
 
+static void move_hand(u32 hand_before)
+{
+    enum { HAND_TILES = 2 };
+
+    tiles_clear(&field_layer3_tiles, hand_before, HAND_TILES);
+    tiles_write(&field_layer3_tiles, hand_tile(), choice_cursor, HAND_TILES);
+}
+
+/* Whether an answer has been touched, which then is the one the hand is at: of those on the touched line of text the
+   last that begins left of the finger, or else the first. */
+static bool answer_touched(void)
+{
+    enum { TEXT_LEFT = 16, CELL_DOTS = 16 };
+    u32 hand_before = hand_tile();
+    int column, line, found = -1;
+
+    if (!touch_tapped_picture(&column, &line)) {
+        return false;
+    }
+    line = field_text_line_at(line);
+    for (int answer = 0; answer < choice_count; answer++) {
+        int cell = choice_cells[answer];
+
+        if (cell / DIALOG_CELLS_IN_LINE == line
+            && (found < 0 || TEXT_LEFT + cell % DIALOG_CELLS_IN_LINE * CELL_DOTS <= column)) {
+            found = answer;
+        }
+    }
+    if (found < 0) {
+        return false;
+    }
+    dialog_answer = (u8)found;
+    move_hand(hand_before);
+    return true;
+}
+
 /* Lets the player go through the answers, one step to each press, and draws the hand at the one he is at. */
 static void choose_answer(void)
 {
-    enum { HAND_TILES = 2 };
     u32 hand_before = hand_tile();
 
     if (!(buttons.held & BUTTONS_DIRECTIONS)) {
@@ -75,8 +112,7 @@ static void choose_answer(void)
         dialog_answer++;
         answer_key_held = true;
     }
-    tiles_clear(&field_layer3_tiles, hand_before, HAND_TILES);
-    tiles_write(&field_layer3_tiles, hand_tile(), choice_cursor, HAND_TILES);
+    move_hand(hand_before);
 }
 
 /* The wait for the button has its time limit: when it is over the text goes on by itself, and no choice is made. */
@@ -100,6 +136,7 @@ static void wait_for_button(void)
 
     if (choice_count >= 2) {
         choose_answer();
+        down |= dialog_key_wait == DIALOG_KEY_PRESS && answer_touched();
     }
     if (dialog_key_wait == DIALOG_KEY_RELEASE && !down) {
         dialog_key_wait = DIALOG_KEY_PRESS;

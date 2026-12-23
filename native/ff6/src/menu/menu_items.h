@@ -253,5 +253,6 @@ void MenuTargetGearStates(void);        /* his states as what he wears keeps the
 void MenuCasterPay(void);
 extern u8 menu_spell_place;             /* $99: the chosen spell's place in the list */
 u8 MenuSpellChosen(void);
+bool MenuSpellForAll(void);             /* and it can be cast on all members at once */
 
 #endif

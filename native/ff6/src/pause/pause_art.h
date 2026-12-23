@@ -34,5 +34,6 @@ void art_ailment(ArtScreen *screen, int x, int y, unsigned sign);       /* by GE
 /* An arrow as large as a letter, in the letters' white, for a direction of the touch controls. */
 typedef enum ArtWay { WAY_UP, WAY_DOWN, WAY_LEFT, WAY_RIGHT } ArtWay;
 void art_arrow(ArtScreen *screen, int x, int y, ArtWay way);
+void art_pause(ArtScreen *screen, int x, int y);        /* as large and as white: two upright bars */
 
 #endif

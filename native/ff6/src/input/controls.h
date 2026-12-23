@@ -43,8 +43,9 @@ void controls_start(void);                            /* the usual ones for both
 void controls_read(const nshvc_input *input);           /* once an update, before all else */
 void controls_let_go(void);                             /* nothing held now counts until it is let go */
 
-u16 controls_held(unsigned player);                     /* a bit for each Action; none for player 2 while one plays */
-bool controls_pause_pressed(void);                      /* Escape, or either player's ACTION_PAUSE */
+/* A bit for each Action; none for player 2 while one plays. What the touch controls hold is touch_held. */
+u16 controls_held(unsigned player);
+bool controls_pause_pressed(void);                      /* Escape, or an ACTION_PAUSE, the touch controls' too */
 
 /* ---- changing them ---- */
 

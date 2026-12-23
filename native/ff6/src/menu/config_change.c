@@ -3,15 +3,26 @@
 #include "menu/menu_party.h"
 #include "sound/sound.h"
 
+/* The value a finger has chosen; NONE: left or right was pressed. */
+enum { NONE = 0xFF };
+static u8 touched = NONE;
+
 /* Right sets a setting to its second choice, left to its first. */
 static bool right_pressed(void)
 {
+    if (touched != NONE) {
+        return touched != 0;
+    }
     return (buttons.repeating & BUTTON_RIGHT) != 0;
 }
 
 /* One up or down for a number between 0 and `last`; false if it is at its end. */
 static bool step_number(u8 *number, u8 last)
 {
+    if (touched != NONE) {
+        *number = touched;
+        return true;
+    }
     if (right_pressed()) {
         if (*number == last) {
             return false;
@@ -220,4 +231,102 @@ void MenuConfigChange(void)
     } else {
         first_page[menu_hand.number]();
     }
+}
+
+/* ---- the same with a finger ---- */
+
+/* The rows of the second page. */
+enum { ROW_MAGIC_ORDER, ROW_DESIGN, ROW_COLOUR_CHOICE, ROW_BARS };
+
+/* The number under a column, of a row of so many. */
+static u8 number_at(s16 column, u8 count)
+{
+    enum { FIRST = 108, APART = 16 };   /* half a letter before the first one */
+    int number = (column - FIRST) / APART;
+
+    return (u8)(column < FIRST ? 0 : number >= count ? count - 1 : number);
+}
+
+static u8 value_on_first_page(s16 column)
+{
+    enum { ROW_BATTLE_SPEED = 1, ROW_MESSAGE_SPEED = 2, SPEEDS = 6, SECOND_CHOICE = 168 };
+
+    if (menu_hand.number == ROW_BATTLE_SPEED || menu_hand.number == ROW_MESSAGE_SPEED) {
+        return number_at(column, SPEEDS);
+    }
+    return column >= SECOND_CHOICE;
+}
+
+/* The letters' colour, or one of the window's: its seven colours stand in a row under the word. */
+static u8 colour_at(MenuTouched at)
+{
+    enum { WINDOW = 168, FIRST = 176, APART = 8, COLOURS = 7, ROW_BELOW = 12 };
+    int colour = (at.column - FIRST) / APART;
+
+    if (at.column < WINDOW) {
+        return 0;
+    }
+    if (at.below < ROW_BELOW) {         /* on the word itself */
+        return game.settings.colour_changed != 0 ? NONE : 1;
+    }
+    return (u8)(at.column < FIRST ? 1 : colour >= COLOURS ? COLOURS : colour + 1);
+}
+
+static u8 value_on_second_page(MenuTouched at)
+{
+    enum { ORDERS = 6, DESIGNS = 8, NUMBERS_HIGH = 13 };
+
+    if (menu_hand.number == ROW_COLOUR_CHOICE) {
+        return colour_at(at);
+    }
+    if (at.below >= NUMBERS_HIGH) {     /* the kinds of magic, which stand under their order */
+        return NONE;
+    }
+    return number_at(at.column, menu_hand.number == ROW_MAGIC_ORDER ? ORDERS : DESIGNS);
+}
+
+/* What the setting under the hand is now, counted as the values are. */
+static u8 value_now(void)
+{
+    const Settings *now = &game.settings;
+    const u8 first_page[CONFIG_ROWS] = {
+        now->wait_mode, now->battle_speed, now->message_speed, now->short_commands, now->gauges_off, now->mono,
+        now->cursor_memory, now->relics_leave_empty,
+#if JP
+        now->own_buttons,
+#endif
+        now->two_pads
+    };
+    const u8 second_page[ROW_BARS] = { now->magic_order, now->window_design, now->colour_changed };
+
+    return config_page != 0 ? second_page[menu_hand.number] : first_page[menu_hand.number];
+}
+
+/* A colour bar as far as the finger is, two dots to a step. Left of it is its number, which does nothing. */
+static bool touch_bar(MenuTouched at)
+{
+    enum { NUMBER_END = 144, BAR = 152, DOTS = 2, MOST = 31 };
+    int value = at.column < BAR ? 0 : (at.column - BAR) / DOTS;
+
+    if (at.column < NUMBER_END) {
+        return false;
+    }
+    return MenuConfigTouchBar((u8)(menu_hand.number - ROW_BARS), (u8)(value > MOST ? MOST : value));
+}
+
+bool MenuConfigTouch(MenuTouched at)
+{
+    u8 value;
+
+    if (config_page != 0 && menu_hand.number >= ROW_BARS) {
+        return touch_bar(at);
+    }
+    value = config_page != 0 ? value_on_second_page(at) : value_on_first_page(at.column);
+    if (value == NONE || value == value_now()) {
+        return false;
+    }
+    touched = value;
+    MenuConfigChange();
+    touched = NONE;
+    return true;
 }

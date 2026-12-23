@@ -138,6 +138,7 @@ void MapStepFromParentPlace(void);      /* one tile on from the place on the par
 /* event_tile_trigger.c, chests_doors.c */
 void FieldTileTriggerStartEvent(void);
 void FieldOpenChest(void);
+bool field_chest_ahead(void);           /* one that is seen to be shut; of what is hidden it does not tell */
 bool FieldOpenDoorAhead(void);          /* whether a door was opened */
 
 /* event_tile_change.c: of the form EventCommand (field_events.h) */

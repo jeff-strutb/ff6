@@ -78,6 +78,22 @@ static bool window_scroll_down(unsigned layer, LinePart here, s32 *down)
     return false;
 }
 
+/* The text's cells are two rows high, and the window's begin so many rows down in their part of the map as the window
+   has it on the screen (FieldWindowTextCells). */
+int field_text_line_at(int line)
+{
+    enum { WINDOW_ROWS = (PAGE_MAP_ROWS - PAGE_ROWS) * 8, TEXT_LINE = 16 };
+    LinePart here = field_line_part(line);
+    s32 down;
+
+    if ((here.part != PART_WINDOW && here.part != PART_TEXT_ONLY && here.part != PART_TEXT_BELOW)
+        || !window_scroll_down(LAYER_3, here, &down)) {
+        return -1;
+    }
+    down = rest_of(line + 1 + down, WINDOW_ROWS) - dialog_window_first_row * BAND_LINES;
+    return down >= 0 && down < DIALOG_LINES * TEXT_LINE ? down / TEXT_LINE : -1;
+}
+
 /* Where a line shows the three layers. */
 typedef struct LineScrolls { s32 across[MAP_LAYERS], down[MAP_LAYERS]; } LineScrolls;
 

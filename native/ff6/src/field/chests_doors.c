@@ -94,6 +94,34 @@ static u32 take_contents(const Chest *chest)
     return SCRIPT_EMPTY;
 }
 
+enum { TILE_CHEST_CLOSED = 0x13 };
+
+/* The full chest before the leader and its place, NULL for none that he can open. */
+static const Chest *find_chest_ahead(MapPlace *ahead)
+{
+    const Object *leader = leader_object();
+    TileStep step = direction_steps[leader->facing + DIRECTION_UP];
+    const Chest *chest;
+
+    if ((leader_tile_floors & FLOOR_BRIDGE) != 0 && party_level == FLOOR_LOWER) {
+        return NULL;
+    }
+    *ahead = (MapPlace){ (u8)(leader->tile.x + step.x) & layer1_mask_x, (u8)(leader->tile.y + step.y) & layer1_mask_y };
+    if (object_on_tile[ahead->y][ahead->x] != TILE_FREE) {
+        return NULL;
+    }
+    chest = chest_at(*ahead);
+    return chest != NULL && !bit_get(game.chests, chest->flag) ? chest : NULL;
+}
+
+bool field_chest_ahead(void)
+{
+    MapPlace ahead;
+
+    return field_party_stands() && find_chest_ahead(&ahead) != NULL
+        && layer_layouts[LAYER_1][ahead.y][ahead.x] == TILE_CHEST_CLOSED;
+}
+
 /*
  * @routine C0:4B83 FieldOpenChest
  * WHAT IT DOES: When the party faces a closed chest and A is pressed, opens it: gives the money or the item, or sets
@@ -103,29 +131,19 @@ static u32 take_contents(const Chest *chest)
  */
 void FieldOpenChest(void)
 {
-    enum { TILE_CHEST_CLOSED = 0x13, EFFECT_CHEST = 0xA6, EFFECT_FOUND = 0x1B };
+    enum { EFFECT_CHEST = 0xA6, EFFECT_FOUND = 0x1B };
+    Object *leader = leader_object();
+    const Chest *chest;
+    MapPlace ahead;
 
     if (dialog_window_state != DIALOG_WINDOW_NONE || field_menu_wanted || map_wanted || event_running()) {
-        return;
-    }
-    if ((leader_tile_floors & FLOOR_BRIDGE) != 0 && party_level == FLOOR_LOWER) {
         return;
     }
     if ((buttons.held & BUTTON_A) == 0) {
         return;
     }
-
-    Object *leader = leader_object();
-    TileStep step = direction_steps[leader->facing + DIRECTION_UP];
-    MapPlace ahead = {
-        (u8)(leader->tile.x + step.x) & layer1_mask_x,
-        (u8)(leader->tile.y + step.y) & layer1_mask_y
-    };
-    if (object_on_tile[ahead.y][ahead.x] != TILE_FREE) {
-        return;
-    }
-    const Chest *chest = chest_at(ahead);
-    if (chest == NULL || bit_get(game.chests, chest->flag)) {
+    chest = find_chest_ahead(&ahead);
+    if (chest == NULL) {
         return;
     }
 

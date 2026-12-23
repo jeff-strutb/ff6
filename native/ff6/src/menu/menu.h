@@ -387,6 +387,14 @@ void MenuPaletteFadeStart(u16 *colours, const u16 *goal, u8 every);
 
 /* ==== texts, numbers, windows ==== */
 
+/* A finger on a value beside the hand's place (menu_touch.c). */
+typedef struct MenuTouched {
+    bool there;
+    bool begins, ends;                  /* the finger has just come to it; it is lifted */
+    s16 column;
+    s16 below;                          /* lines below the hand's own */
+} MenuTouched;
+
 /* A place in a layer's map: column and row, 0 to 63. The record's addresses from $7E3849 on are these: a layer has
    $2000 of them, layer 1 first, in four screens of $800 (left, right, left below, right below), a row $40. */
 typedef struct MenuPlace { u8 layer, x, y; } MenuPlace;         /* LAYER_1 to LAYER_3 */

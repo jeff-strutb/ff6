@@ -19,6 +19,10 @@ enum {
 
 void pads_read(void);                           /* once an update of the game, by the loop */
 Buttons pad_held(unsigned pad);                 /* pad 0 or 1: what is held in this frame */
+/* The same in two parts. The player's button layout is for the buttons of a pad or a keyboard; what the touch controls
+   hold is the work itself ("the menu", not "the button at the top") and stays as it is. */
+Buttons pad_buttons(unsigned pad);
+Buttons pad_touched(unsigned pad);
 Buttons action_button(unsigned action);         /* the pad's button for an Action; 0 for the pause screen's */
 
 /* The buttons as last read by MenuDoorButtonsRead and its like, for the field, the world map, the battle and the menu. */

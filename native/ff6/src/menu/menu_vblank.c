@@ -6,8 +6,8 @@
 
 /*
  * @routine C3:134D MenuFrameEnd
- * WHAT IT DOES: Ends a frame of the menu, once it is shown: a list that slides goes on, and the buttons are read. While
- * menu_wait_frames runs no new button counts.
+ * WHAT IT DOES: Ends a frame of the menu, once it is shown: a list that slides goes on, and the buttons and the finger
+ * are read. While menu_wait_frames runs no new button counts.
  */
 void MenuFrameEnd(void)
 {
@@ -15,6 +15,7 @@ void MenuFrameEnd(void)
         MenuListSlide();
     }
     MenuPadsRead();
+    MenuTouchRead();
     if (menu_wait_frames != 0) {
         buttons.pressed = 0;
         buttons.repeating = 0;

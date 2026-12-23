@@ -166,6 +166,7 @@ u16 WorldTileNearParty(int across, int down);   /* GROUND_ bits of the square so
 void WorldFindEntrance(void);
 void WorldFindEvent(void);
 void WorldLand(void);
+bool world_airship_here(void);          /* A boards it */
 
 /* ---- the pictures of travel on the ground (WorldPictureRoutinesRun runs them) ---- */
 

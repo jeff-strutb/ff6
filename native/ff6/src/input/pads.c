@@ -1,6 +1,7 @@
 /* pads.c: the game's two pads, from what the players do (controls.h). */
 #include "input/controls.h"
 #include "input/pads.h"
+#include "input/touch.h"
 
 /* The pad's button for each action. The pause screen's is not the game's. */
 static const Buttons action_buttons[ACTIONS] = {
@@ -10,7 +11,7 @@ static const Buttons action_buttons[ACTIONS] = {
 };
 
 PadButtons buttons;
-static Buttons held[PLAYERS];
+static Buttons held[PLAYERS], touched[PLAYERS];
 
 /* A pad's cross cannot be pressed both ways at once, and the game counts on it. */
 static Buttons one_way(Buttons both)
@@ -24,24 +25,42 @@ static Buttons one_way(Buttons both)
     return both;
 }
 
+static Buttons buttons_of(u16 actions)
+{
+    Buttons of = 0;
+
+    for (unsigned action = 0; action < ACTIONS; action++) {
+        if (actions >> action & 1) {
+            of |= action_buttons[action];
+        }
+    }
+    return one_way(of);
+}
+
 void pads_read(void)
 {
     for (unsigned pad = 0; pad < PLAYERS; pad++) {
-        u16 actions = controls_held(pad);
-
-        held[pad] = 0;
-        for (unsigned action = 0; action < ACTIONS; action++) {
-            if (actions >> action & 1) {
-                held[pad] |= action_buttons[action];
-            }
-        }
-        held[pad] = one_way(held[pad]);
+        held[pad] = buttons_of(controls_held(pad));
     }
+    touched[0] = buttons_of(touch_held());
+    if (touched[0] & BUTTONS_DIRECTIONS) {
+        held[0] &= (Buttons)~BUTTONS_DIRECTIONS;
+    }
+}
+
+Buttons pad_buttons(unsigned pad)
+{
+    return held[pad];
+}
+
+Buttons pad_touched(unsigned pad)
+{
+    return touched[pad];
 }
 
 Buttons pad_held(unsigned pad)
 {
-    return held[pad];
+    return held[pad] | touched[pad];
 }
 
 Buttons action_button(unsigned action)

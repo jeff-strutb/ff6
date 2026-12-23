@@ -186,6 +186,7 @@ typedef struct LinePart {
 LinePart field_line_part(int line);
 /* The same at the sides of a wide picture, past the window or the text: the map goes on there. */
 LinePart field_line_part_beside(int line);
+int field_text_line_at(int line);       /* which of the dialogue's four lines of text is there; -1: none */
 
 void FieldScreenTablesInit(void);       /* the whole screen is the map's again */
 void FieldScreenSplitForText(void);     /* FLAG_TEXT_BELOW */

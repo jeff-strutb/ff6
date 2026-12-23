@@ -9,6 +9,7 @@
 
 #include "data/world_flight_tables.h"
 #include "input/pads.h"
+#include "input/touch_game.h"
 #include "system/flow.h"
 #include "system/types.h"
 #include "video/picture.h"
@@ -158,6 +159,7 @@ void world_picture_arrows_restart(void);    /* the arrow of the choice between l
 void WorldSmallMapShow(void);
 void WorldSmallMapHide(void);
 void WorldSmallMapMarksHide(void);
+TouchMap world_small_map_place(void);
 void WorldSpritesHide(void);
 void WorldSpriteRowsHide(void);
 void WorldSpriteSizesMap(void);

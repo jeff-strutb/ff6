@@ -208,11 +208,17 @@ static void switch_small_map(void)
     }
 }
 
+/* Whether the party stands where the airship does. */
+bool world_airship_here(void)
+{
+    return world_walk_drawn && event_flag(FLAG_AIRSHIP_THERE) && world_party_place_x >> 8 == game.airship_place.x
+        && world_party_place_y >> 8 == game.airship_place.y;
+}
+
 /* The A button on the airship's square boards it, or starts the script that stands for it. */
 static void board_airship(void)
 {
-    if (!world_walk_drawn || !event_flag(FLAG_AIRSHIP_THERE) || !(buttons.pressed & BUTTON_A)
-        || world_party_place_x >> 8 != game.airship_place.x || world_party_place_y >> 8 != game.airship_place.y) {
+    if (!(buttons.pressed & BUTTON_A) || !world_airship_here()) {
         return;
     }
     if (event_flag(FLAG_AIRSHIP_HAS_SCRIPT)) {

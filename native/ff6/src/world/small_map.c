@@ -1,4 +1,7 @@
-/* The small map in the lower right corner of the picture: 16 large sprites and the marks on it. */
+/* The small map in the lower right corner of the picture: 16 large sprites and the marks on it. On foot the touch
+   controls have their buttons in that corner, and it is in the upper one. */
+#include "input/touch.h"
+#include "video/view.h"
 #include "world/world_flight.h"
 #include "world/world_ground.h"
 
@@ -10,9 +13,28 @@ static int left_side(void)
     return picture_last_column() - FROM_RIGHT;
 }
 
-static s16 piece_x(unsigned piece)
+/* A picture held upright has room for the buttons below the game's own screen. */
+static int top_side(void)
 {
-    return (s16)(left_side() + (int)(piece % SIDE) * PIECE_DOTS);
+    enum { TOP_ABOVE_BUTTONS = 12, ROWS_FOR_BUTTONS = 100 };
+
+    return touch_shows() && world_view_mode == VIEW_ON_FOOT && view.margin_rows < ROWS_FOR_BUTTONS ? TOP_ABOVE_BUTTONS
+        : TOP;
+}
+
+static void put_piece(unsigned piece)
+{
+    world_sprites[WORLD_SPRITE_SMALL_MAP + piece].x = (s16)(left_side() + (int)(piece % SIDE) * PIECE_DOTS);
+    world_sprites[WORLD_SPRITE_SMALL_MAP + piece].y = (s16)(top_side() + (int)(piece / SIDE) * PIECE_DOTS);
+}
+
+/* Where it is, for a touch on it. */
+TouchMap world_small_map_place(void)
+{
+    return (TouchMap){
+        .shown = !(map_change.world_flags & WORLD_SMALL_MAP_HIDDEN),
+        .x = (s16)left_side(), .y = (s16)top_side(), .side = SIDE * PIECE_DOTS
+    };
 }
 
 /*
@@ -27,8 +49,7 @@ void WorldSmallMapShow(void)
     for (unsigned i = 0; i < PIECES; i++) {
         Sprite *piece = &world_sprites[WORLD_SPRITE_SMALL_MAP + i];
 
-        piece->x = piece_x(i);
-        piece->y = (s16)(TOP + i / SIDE * PIECE_DOTS);
+        put_piece(i);
         piece->tile = (u16)(FIRST_TILE + i % PIECES_A_TILE_ROW * TILES_ACROSS + i / PIECES_A_TILE_ROW * TWO_TILE_ROWS);
         piece->palette = COLOURS;
         piece->priority = 0;
@@ -74,11 +95,11 @@ void WorldSmallMapMarks(void)
 {
     enum { WORLD_DOTS_A_DOT = 64, PLACE_TILE = 0x180, WAY_TILE = 0x182, STEPS_OFF = 64 };
     int x = left_side() - 1 + world_place_dot_x() / WORLD_DOTS_A_DOT;
-    int y = TOP - 1 + world_place_dot_y() / WORLD_DOTS_A_DOT;
+    int y = top_side() - 1 + world_place_dot_y() / WORLD_DOTS_A_DOT;
     WorldWay way;
 
-    for (unsigned i = 0; i < PIECES; i++) {     /* the window may have changed */
-        world_sprites[WORLD_SPRITE_SMALL_MAP + i].x = piece_x(i);
+    for (unsigned i = 0; i < PIECES; i++) {     /* the window may have changed, or the controls */
+        put_piece(i);
     }
     put_mark(0, x, y, PLACE_TILE);
     if (world_view_mode == VIEW_ON_FOOT) {

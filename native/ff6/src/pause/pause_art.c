@@ -315,7 +315,17 @@ void art_portrait(ArtScreen *screen, int x, int y, u8 portrait)
     }
 }
 
-/* ---- arrows ---- */
+/* ---- arrows and the pause's bars ---- */
+
+enum { SIGN_LIT = 3 };
+
+/* In the letters' own white, which the player chooses. */
+static void put_sign(ArtScreen *screen, int x, int y, const Tile *tile)
+{
+    u16 colours[4] = { [SIGN_LIT] = game.settings.text_colour };
+
+    put_tile(screen, x, y, tile, colours, NULL);
+}
 
 /* Whether a dot of an arrow that points up is lit. It is as many dots high from the front as from the back. */
 static bool arrow_lit(int across, int down)
@@ -328,8 +338,6 @@ static bool arrow_lit(int across, int down)
 
 void art_arrow(ArtScreen *screen, int x, int y, ArtWay way)
 {
-    enum { LIT = 3 };
-    u16 colours[4] = { 0 };
     Tile tile = { 0 };
 
     for (int row = 0; row < TILE; row++) {
@@ -337,9 +345,22 @@ void art_arrow(ArtScreen *screen, int x, int y, ArtWay way)
             int down = way == WAY_UP ? row : way == WAY_DOWN ? TILE - 1 - row : way == WAY_LEFT ? column
                 : TILE - 1 - column;
 
-            tile.dots[row][column] = arrow_lit(way == WAY_UP || way == WAY_DOWN ? column : row, down) ? LIT : 0;
+            tile.dots[row][column] = arrow_lit(way == WAY_UP || way == WAY_DOWN ? column : row, down) ? SIGN_LIT : 0;
         }
     }
-    colours[LIT] = game.settings.text_colour;
-    put_tile(screen, x, y, &tile, colours, NULL);
+    put_sign(screen, x, y, &tile);
+}
+
+void art_pause(ArtScreen *screen, int x, int y)
+{
+    enum { TOP = 1, BOTTOM = 6, BAR = 2, FIRST = 1, SECOND = 5 };
+    Tile tile = { 0 };
+
+    for (int row = TOP; row <= BOTTOM; row++) {
+        for (int beside = 0; beside < BAR; beside++) {
+            tile.dots[row][FIRST + beside] = SIGN_LIT;
+            tile.dots[row][SECOND + beside] = SIGN_LIT;
+        }
+    }
+    put_sign(screen, x, y, &tile);
 }

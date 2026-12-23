@@ -237,6 +237,7 @@ typedef struct MenuRequest {
     u8 operand;                         /* $0201 */
     u16 operand_second;                 /* $0202: characters to choose from, or the shop's buyer */
     u8 answer;                          /* $0205 */
+    bool saves_only;                    /* the main menu's screen of saved games alone, by the touch controls */
 } MenuRequest;
 extern MenuRequest menu_request;
 

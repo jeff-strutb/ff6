@@ -7,6 +7,7 @@
 #ifndef FF6_MENU_CORE_H
 #define FF6_MENU_CORE_H
 
+#include "input/touch_game.h"
 #include "menu/menu.h"
 
 /* ==== opening and running (menu_run.c, menu_vblank.c, menu_variables.c, button_layout.c) ==== */
@@ -22,6 +23,23 @@ void MenuPadsOwnLayout(void);           /* the buttons do what the player has se
 void MenuPadsUsualLayout(void);         /* or what they usually do */
 void MenuVariablesClear(void);  /* menu.h's variables to their first values; MenuClearVariables (menu_party) calls it */
 void MenuPartyListClear(void);  /* nobody in menu_party */
+
+/* ==== a finger on a menu (menu_touch.c) ==== */
+
+TouchGame MenuTouchGame(void);          /* what the touch controls are to show */
+void MenuTouchOpen(bool open);          /* a menu, not the ending */
+void MenuTouchRead(void);               /* once a frame, behind the buttons */
+void MenuTouchHandMoves(void);          /* the hand may be led to another of the places MenuTouchLead is given next */
+void MenuTouchLead(const HandPlace *places);            /* menu_hand's column and row to where the finger is */
+bool MenuTouchHandMoved(void);          /* so it was, in this frame */
+bool MenuTouchLine(s16 *line);          /* the line on which the hand is wanted now, if it is */
+
+MenuTouched MenuTouchValue(void);      /* beside the hand */
+
+/* A list that scrolls says that it is there, and is told how many rows to go: 1, -1 or 0. */
+void MenuTouchInList(void);
+int MenuTouchListRows(void);
+void MenuTouchListEnds(void);           /* it cannot go so far */
 
 /* The steps that open a screen (menu_screens_open.c) and the one that goes through the bag (list_pages.c). */
 void MenuStepMainOpen(void);

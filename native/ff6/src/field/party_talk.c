@@ -1,4 +1,6 @@
 /* party_talk.c: the party speaking to, or examining, whatever stands before it. */
+#include <string.h>
+
 #include "data/field_objects_tables.h"
 #include "field/field_events.h"
 #include "field/field_frame.h"
@@ -22,12 +24,11 @@ static bool levels_meet(const Object *object)
     }
 }
 
-/* Button A is down, the screen fully bright, and nothing else goes on. */
+/* The screen is fully bright, and nothing else goes on. */
 static bool free_to_act(void)
 {
     return fade_brightness == FULL_BRIGHTNESS && !field_menu_wanted && !map_wanted && !event_running()
-        && leader_object()->movement.mover == MOVED_BY_PLAYER && dialog_window_state == DIALOG_WINDOW_NONE
-        && (buttons.held & BUTTON_A);
+        && leader_object()->movement.mover == MOVED_BY_PLAYER && dialog_window_state == DIALOG_WINDOW_NONE;
 }
 
 /* The object the party speaks to, NULL for none: the one on the tile in front of it, or, if there is none it can reach,
@@ -57,6 +58,42 @@ static Object *find_partner(void)
     return who != TILE_FREE ? &objects[who] : NULL;
 }
 
+/* Whether its pictures are those of somebody who speaks. The sets of the people come first; of the larger figures
+   behind them some speak too, and the rest are things. */
+static bool is_person(const Object *object)
+{
+    enum { PEOPLE = 64, RUSTY_DOOR = 18, BIRD = 40, FISH = 58 };    /* the door has a person's set */
+    static const u8 larger[] = { 65, 68, 71, 72, 74, 79, 82 };
+    u8 pictures = object->pictures;
+
+    if (pictures < PEOPLE) {
+        return pictures != RUSTY_DOOR && pictures != BIRD && pictures != FISH;
+    }
+    return memchr(larger, pictures, sizeof larger) != NULL;
+}
+
+/* Whether the event does more than end, and is no battle that begins without a word. */
+static bool has_something_to_say(const Object *object)
+{
+    enum { BATTLES = 0x4C, BATTLES_END = 0x4F, RETURN = 0xFE };     /* 0xFF: none was ever given to it */
+    u8 command = event_first_command(object->event);
+
+    return command < RETURN && (command < BATTLES || command >= BATTLES_END);
+}
+
+bool field_party_stands(void)
+{
+    return free_to_act() && object_on_whole_tile(leader_object()) && leader_object()->direction == DIRECTION_NONE;
+}
+
+const Object *field_person_ahead(void)
+{
+    const Object *object = field_party_stands() ? find_partner() : NULL;
+
+    return object != NULL && object->movement.mover != MOVED_BY_EVENT && object->state.shown && is_person(object)
+        && has_something_to_say(object) ? object : NULL;
+}
+
 /*
  * @routine C0:46F4 FieldPartyTalk
  * WHAT IT DOES: If button A is down and the party is free to act, starts the event of the person or thing on the
@@ -68,7 +105,7 @@ void FieldPartyTalk(void)
     Object *party = leader_object();
     Object *object;
 
-    if (!free_to_act()) {
+    if (!free_to_act() || !(buttons.held & BUTTON_A)) {
         return;
     }
     object = find_partner();

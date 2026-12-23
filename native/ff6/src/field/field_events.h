@@ -36,6 +36,9 @@ static inline bool event_running(void) { return event_place != NO_SCRIPT; }
    to or touched, a battle by chance, the menu and a new game all do. Who moves the leader meanwhile is the caller's to
    say. */
 void event_start(u32 script);
+/* The command a script would come to first if the leader started it now with the A button, past what it asks of the
+   event flags. */
+u8 event_first_command(u32 script);
 /* Opens a level that runs a piece of script so many times and then goes on at return_to. */
 void event_call(u32 script, u32 return_to, u8 runs);
 /* Has a map's entrance script run before whatever the event script was at. When it is over, event flag

@@ -34,6 +34,7 @@ typedef struct FrameWork {
 /* The frame work from the next frame on; NULL for none. Hands back the one before, for a program that lends the
    screen to another and takes it back. */
 const FrameWork *system_frame_work(const FrameWork *work);
+const FrameWork *system_frame_work_now(void);   /* whose program has the screen; NULL: nobody's */
 
 /* Starts the game again from power on, at the next frame. The calling routine returns flow_wait(). */
 void system_restart(void);

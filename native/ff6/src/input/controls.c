@@ -55,6 +55,7 @@ static Controller controllers[CONTROLLERS];
 static int own[PLAYERS] = { NO_CONTROLLER, NO_CONTROLLER };
 static int last_used[PLAYERS] = { NO_CONTROLLER, NO_CONTROLLER };
 static u16 held[PLAYERS], held_before[PLAYERS];
+static u16 touched, touched_before;     /* on the touch screen */
 
 /* ---- the devices ---- */
 
@@ -188,9 +189,6 @@ static u16 player_actions(unsigned player)
             on |= controller_actions(&bindings[player], controllers[c].down);
         }
     }
-    if (player == 0) {
-        on |= touch_held();
-    }
     return on;
 }
 
@@ -243,6 +241,8 @@ void controls_read(const nshvc_input *input)
         held_before[player] = held[player];
         held[player] = player_actions(player);
     }
+    touched_before = touched;
+    touched = touch_held();
 }
 
 void controls_let_go(void)
@@ -257,6 +257,7 @@ void controls_let_go(void)
     }
     touch_let_go();
     memset(held, 0, sizeof held);
+    touched = 0;
 }
 
 u16 controls_held(unsigned player)
@@ -271,7 +272,8 @@ bool controls_escape_pressed(void)
 
 bool controls_pause_pressed(void)
 {
-    u16 pressed = (held[0] & (u16)~held_before[0]) | (held[1] & (u16)~held_before[1]);
+    u16 pressed = (held[0] & (u16)~held_before[0]) | (held[1] & (u16)~held_before[1])
+        | (touched & (u16)~touched_before);
 
     return controls_escape_pressed() || (pressed >> ACTION_PAUSE & 1);
 }

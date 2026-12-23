@@ -4,7 +4,10 @@
 #include "field/field_map.h"
 #include "field/field_objects.h"
 #include "input/pads.h"
+#include "input/touch.h"
 #include "menu/menu.h"
+
+static bool saves_wanted;               /* the menu is to open on the saved games and lead back from there */
 
 /* Who leads the party, which way he faces and on which floor he stands, for when the field comes back. */
 void FieldNoteLeader(void)
@@ -20,14 +23,16 @@ void FieldNoteLeader(void)
 /*
  * @routine C0:C5D4 FieldCheckMenuButton
  * WHAT IT DOES: Starts the fade out to the menu when the player presses the menu button and the menu may be opened.
+ * On a save point the touch controls have a button for the saved games alone.
  * HOW: It may when no menu, battle, new map, fade or event is on its way, the leader stands squarely on a tile, and no
  * event has forbidden it.
  */
 void FieldCheckMenuButton(void)
 {
     const Object *leader = leader_object();
+    bool saves = touch_wants_saves() && event_flag(FLAG_SAVING_ALLOWED);
 
-    if (field_menu_wanted || !(buttons.held & BUTTON_X) || battle_wanted || map_wanted || field_fading()
+    if (field_menu_wanted || !(saves || (buttons.held & BUTTON_X)) || battle_wanted || map_wanted || field_fading()
         || touch_state != TOUCH_NONE || event_running()) {
         return;
     }
@@ -35,6 +40,7 @@ void FieldCheckMenuButton(void)
         return;
     }
     field_menu_wanted = true;
+    saves_wanted = saves;
     FieldFadeOut();
 }
 
@@ -69,6 +75,7 @@ Flow FieldMenuAndLoop(void)
         field_menu_wanted = false;
         menu_request.which = MAIN_MENU;
         menu_request.operand = map_properties.menu_limits | (event_flag(FLAG_SAVING_ALLOWED) ? SAVING_ALLOWED : 0);
+        menu_request.saves_only = saves_wanted;
         step->at = OPEN;
         // fall through
     case OPEN:
