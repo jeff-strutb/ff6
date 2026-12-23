@@ -74,7 +74,7 @@ void BattleGfxOpenWindowLines(u8 lines)
  */
 void BattleGfxShutWindows(void)
 {
-    for (unsigned line = 0; line < BATTLE_PICTURE_LINES; line++) {
+    for (unsigned line = 0; line < SCREEN_LINES; line++) {
         window_lines_clean[line].effect = EDGES_SHUT;
     }
     window_restore_asked = true;

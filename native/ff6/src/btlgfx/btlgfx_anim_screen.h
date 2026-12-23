@@ -53,7 +53,12 @@ extern bool member_arrow_hidden;        /* $62BE: no arrow over the member at th
 void wide_layers_make(void);            /* the three layers' maps for this frame, in place of the battle's own */
 /* In which row of them a line of the picture finds its layer, and its scroll across there. */
 int wide_layer_part(unsigned layer, s32 *scroll_x);
-int wide_window_ground_part(void);      /* the windows' ground, for beside them */
+bool wide_layer_fills_screen(unsigned layer);   /* an animation that does; not the background */
+/* A background's rows: where it goes on below its last one, the row that is seen there; and the line of the original's
+   picture by whose scroll a line goes that shows one of those. */
+enum { GROUND_ROWS = 152 };
+int wide_ground_row(u8 background, int row);
+int wide_ground_line(int line);
 /* Whether a layer shows nothing in a row of its map, from the scroll on across the picture; the row in dots. */
 bool wide_layer_row_blank(unsigned layer, s32 scroll_x, int row, int tile_dots);
 int wide_empty_part(void);              /* of the two layers for animations */

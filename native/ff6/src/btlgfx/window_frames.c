@@ -33,14 +33,6 @@ static const Cell look_behind = { .tile = TILES_WINDOWS, .palette = FRAME_PALETT
 /* The message window's tiles are among layer 1's own (BattleGfxQueueWindowTiles). */
 static const Cell look_message = { .tile = TILES_ANIMATION + 128, .palette = FRAME_PALETTE, .priority = 1 };
 
-Cell window_ground_cell(unsigned row, unsigned column)
-{
-    Cell cell = look_usual;
-
-    cell.tile = (u16)(cell.tile + ground_tiles[row % 4][column % 4]);
-    return cell;
-}
-
 enum { FRAME_MAP_ROWS = 12, PAGE_ROWS = 8 };
 static Cell frame_map[FRAME_MAP_ROWS][FRAME_MAP_COLUMNS];               /* $8D13 */
 static Cell ready_maps[READY_MAPS][PAGE_ROWS][FRAME_MAP_COLUMNS];       /* $9013, $9213, $9413 */

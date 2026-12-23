@@ -46,12 +46,11 @@ static void write_background_wave(void)
  */
 void BattleGfxUpdateScrollTables(void)
 {
-    enum { WINDOW_LINES = 152 };        /* the picture and the line below it */
     LineScroll shake = { shake_across, shake_down };
 
     if (window_restore_asked) {
         window_restore_asked = false;
-        for (int line = 0; line < WINDOW_LINES; line++) {
+        for (int line = 0; line < SCREEN_LINES; line++) {
             window_lines[line].effect = window_lines_clean[line].effect;
         }
     }

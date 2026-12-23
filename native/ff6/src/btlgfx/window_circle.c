@@ -215,8 +215,10 @@ void BattleGfxRoundWindow(void)
  */
 void BattleGfxPlaceWindowShape(void)
 {
-    for (int line = 0; line < BATTLE_PICTURE_LINES; line++) {
-        window_lines_clean[line].effect = window_shape[line - round_window.middle_y + SHAPE_MIDDLE];
+    for (int line = 0; line < SCREEN_LINES; line++) {
+        int from = line - round_window.middle_y + SHAPE_MIDDLE;
+
+        window_lines_clean[line].effect = from >= 0 && from < SHAPE_LINES ? window_shape[from] : EDGES_SHUT;
     }
     window_restore_asked = true;
 }

@@ -70,8 +70,8 @@ void BattleGfxAnimOpenShutter(void)
     enum { LINES = 152 };               /* the picture and the line below it */
     int shut = anim_script[1];
 
-    for (int line = 0; line < LINES; line++) {
-        bool open = line >= shut && line < LINES - shut;
+    for (int line = 0; line < SCREEN_LINES; line++) {       /* what goes on below is as the lowest line */
+        bool open = line >= shut && (line < LINES - shut || shut == 0);
 
         window_lines_clean[line].effect = open ? EDGES_OPEN : EDGES_SHUT;
     }

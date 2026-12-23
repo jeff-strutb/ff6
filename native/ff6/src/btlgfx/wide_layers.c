@@ -5,6 +5,9 @@
  * beside the screen was never seen; here a picture in small tiles is shown once, one that fills the screen goes on at
  * the sides, and a layer that was moved out of sight stays out of sight.
  *
+ * The windows lie over the picture, so the background goes on below the original's last line too, beside them and under
+ * them, and with it an animation that fills the screen.
+ *
  * The layers get maps of their own for it, made from the battle's in each frame. They are 64 cells wide as those are.
  */
 #include <string.h>
@@ -16,7 +19,7 @@
 enum { MAP_COLUMNS = 64, HALF = 32, QUARTER = 16, PART_ROWS = 32, MAP_ROWS = 128 };
 
 /* The four parts of each map, 32 rows each. The windows' is where the battle's own maps have it. */
-enum { AS_IT_IS = 0, WINDOWS = WINDOW_ROWS, FOR_SIDES = 64, EMPTY_PART = 96, NEXT_GROUND = 64, WINDOW_GROUND = 96 };
+enum { AS_IT_IS = 0, WINDOWS = WINDOW_ROWS, FOR_SIDES = 64, EMPTY_PART = 96, NEXT_GROUND = 64 };
 
 static TileMap wide_maps[3] = { MAP(MAP_COLUMNS, MAP_ROWS), MAP(MAP_COLUMNS, MAP_ROWS), MAP(MAP_COLUMNS, MAP_ROWS) };
 
@@ -25,6 +28,7 @@ typedef struct WideLayer {
     bool big_tiles;
     bool empty[2];                      /* of the halves of a layer in large tiles, each as wide as the screen */
     int fills;                          /* the half that fills the screen while the other is empty; -1 for none */
+    bool any_fills;                     /* one of them does, whatever the other has */
 } WideLayer;
 static WideLayer wide_layers[3];
 
@@ -89,14 +93,44 @@ static void make_ground(void)
         }
     }
     put_windows(&wide_maps[LAYER_2], &battle_map_2);
-    for (unsigned row = 0; row < PART_ROWS; row++) {
-        Cell cells[MAP_COLUMNS];
+}
 
-        for (unsigned column = 0; column < MAP_COLUMNS; column++) {
-            cells[column] = window_ground_cell(row, column);
-        }
-        put_row(&wide_maps[LAYER_2], WINDOW_GROUND + row, cells);
+/* The backgrounds end with row GROUND_ROWS - 1, for the windows covered what is below. From there on they go on as in a
+   mirror, back to this row and down again from there: far enough down that nothing which stands on the ground, or lies
+   at its far end, is seen a second time. 0 for the skies, whose maps are full and go round. */
+static const u8 ground_turns[BATTLE_BACKGROUNDS] = {
+    80, 80, 80, 80, 80, 80, 80, 0, 100, 80, 80, 80, 80, 128, 96, 112,
+    136, 80, 80, 104, 80, 80, 80, 96, 104, 96, 96, 88, 88, 88, 112, 0,
+    144, 104, 88, 96, 100, 80, 96, 100, 80, 80, 80, 88, 80, 88, 88, 80,
+    80, 80, 80, 80, 80, 80, 112, 80
+};
+
+int wide_ground_row(u8 background, int row)
+{
+    enum { MAP_DOTS = 256 };
+    int turn = ground_turns[background], rows = GROUND_ROWS - turn, past;
+
+    if (row < GROUND_ROWS) {
+        return row;
     }
+    if (turn == 0) {
+        return row % MAP_DOTS;
+    }
+    past = (row - GROUND_ROWS) % (2 * rows);
+    return past < rows ? GROUND_ROWS - 1 - past : turn + past - rows;
+}
+
+int wide_ground_line(int line)
+{
+    enum { PATTERNS_ROUND = 128 };      /* the skies' lines take the first 32 of the layer's over and over */
+
+    if (line < BATTLE_PICTURE_LINES) {
+        return line;
+    }
+    if (ground_turns[ground_loaded] == 0) {
+        return line % PATTERNS_ROUND;
+    }
+    return wide_ground_row(ground_loaded, line + 1) - 1;
 }
 
 /* ---- the layers for animations ---- */
@@ -161,6 +195,7 @@ static void make_animation_layer(unsigned layer, TileMap *from, bool big_tiles, 
                 wide->fills = half;
             }
         }
+        wide->any_fills = fills[0] || fills[1];
     }
     for (u32 row = 0; row < PART_ROWS; row++) {
         const Cell *own = map_at(from, 0, PICTURE_ROWS + row);
@@ -268,9 +303,9 @@ int wide_empty_part(void)
     return EMPTY_PART;
 }
 
-int wide_window_ground_part(void)
+bool wide_layer_fills_screen(unsigned layer)
 {
-    return WINDOW_GROUND;
+    return wide_layers[layer].any_fills;
 }
 
 int wide_next_ground_part(void)
