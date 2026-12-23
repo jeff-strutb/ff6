@@ -1,388 +1,457 @@
-/* bonus_words.c: the bonus content's words in Japanese.
+/* bonus_words.c: the bonus content's words, from the Game Boy Advance version's texts (advance.c) into this game's
+ * letters and lines.
  *
- * The patch that brings the content is for the American cartridge and has it in English alone (convert_bonus.c). The
- * game changes between its languages while it is played, so here is the same for the other one, written for this game,
- * as in native/ff6/tools/convert/bonus_japanese.py. As in the original's oldest texts there are no kanji; a message's
- * line has room for 18 letters, and a page for four lines.
- *
- * In a text \n is a new line, \f a new page, \b a pause of a second, and > at a line's start one of the answers. */
+ * The Japanese texts were made for lines of eighteen letters, as they are here, and names of eight. The English ones
+ * are longer than this game has room for: in the dialogue the game breaks the lines itself, so there a line's end is
+ * kept only where it was meant; the menus' texts and what is said in a battle are broken here; and the names that are
+ * too long are shortened as the original's are. */
 #include <string.h>
 
 #include "bonus_parts.h"
 
-/* The letters in the order of their codes, from the first one's on. */
-static const struct { int first; const char *letters; } LETTERS[] = {
+/* The letters by their codes in the dialogue, from a first one on. */
+typedef struct Row {
+    int first;
+    const char *letters;
+} Row;
+
+static const Row ENGLISH[] = {
+    { 0x20, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!?/:”'-.,…;#+()%~" }, { 0x73, "“" },
+    { 0x7F, " " }, { 0, NULL }
+};
+static const Row JAPANESE[] = {
     { 0x20, "バばビびブぶベべボぼガがギぎグぐゲげゴごザざジじズずゼぜゾぞダだヂぢヅづデでドどヴ" },
-    { 0x49, "パぱピぴプぷペぺポぽ" },
-    { 0x53, "0123456789" },
+    { 0x49, "パぱピぴプぷペぺポぽ" }, { 0x53, "0123456789" },
     { 0x60, "ハはヒひフふヘへホほカかキきクくケけコこサさシしスすセせソそタた" },
     { 0x80, "チちツつテてトとウうアあイいエえオおナなニにヌぬネねノのマまミみ" },
     { 0xA0, "ムむメめモもラらリりルるレれロろヤやユゆヨよワわンんヲをッっャゃ" },
-    { 0xC0, "ュゅョょァーィ‥ゥ!ェ?ォ、/:「」。+" },
-    { 0xD5, "『』" },
-    { 0xFF, " " }
+    { 0xC0, "ュゅョょァーィ‥ゥ!ェ?ォ、/:「」。+" }, { 0xD5, "『』" }, { 0xFF, " " }, { 0, NULL }
 };
-enum { NEW_LINE = 0x01, NEW_PAGE = 0x13, PAUSE = 0x10, ANSWER = 0x15, BUTTON = 0x1E, BUTTON_Y = 0x53, BLANK = 0xFF };
-enum { WAIT = 0x05 };           /* in what is said in a battle: for the reader */
+/* The Latin letters of the Japanese fonts, on a page of their own. */
+static const struct { char letter; uint8_t code; } PAGED[] = { { 'Y', 0x53 }, { 'H', 0x57 }, { 'P', 0x59 } };
 
-#define WORDS(name, ...) \
-    static const char *const name##_[] = { __VA_ARGS__ }; \
-    const Words name = { name##_, COUNT(name##_) };
+/* codes of the dialogue, and the last one of what is said in a battle: it waits for the reader */
+enum { NEW_LINE = 0x01, SECOND = 0x10, NEW_PAGE = 0x13, BLANKS = 0x14, CHOICE = 0x15, OTHER_PAGE = 0x1E, READ = 0x05 };
 
-/* A letter's code; its bytes go into `size`. */
-static int code_of(const char *text, size_t *size)
+/* In English the menus' and the battles' letters stand further on than the dialogue's, and the blank inside a name is
+ * another than in a text. */
+enum { MENU_LETTERS = 0x60, BLANK = 0xFF, NAME_BLANK = 0xFE };
+
+enum {
+    LINES = 4,                          /* of a page */
+    LINE_LETTERS = 18, LINE_DOTS = 220,
+    MEANT = 34,                         /* a line that the next word would still have fitted into, by letters */
+    MENU_LINE_LETTERS = 32, MENU_LINES = 2, SAID_LETTERS = 30
+};
+
+/* English names that are too long without their blanks too, and two texts. */
+static const struct { const char *text, *shorter; } SHORTENED[] = {
+    { "Zwill Crossblade", "ZwillXblade" }, { "Gravija", "Gravja" }, { "Leviathan", "Leviathn" },
+    { "Gilgamesh", "Gilgamsh" }, { "1000 Needles", "1000Needls" }, { "10,000 Needles?", "10000Ndls?" },
+    { "Dark Messenger", "DarkMssngr" }, { "Armodullahan", "Armdullahn" }, { "Crystal Dragon", "CrystlDrgn" },
+    { "Shield Dragon", "ShieldDrgn" }, { "Dragon Aevis", "DrgnAevis" }, { "Great Dragon", "GreatDrgn" },
+    { "Magic Dragon", "MagicDrgn" }, { "Flan Princess", "FlanPrncss" }, { "Malboro Menace", "MlbrMenace" },
+    { "Dark Behemoth", "DrkBehemth" }, { "Omega Weapon", "OmegaWeapn" }, { "Skull Dragon", "SkullDrgn" },
+    { "Storm Dragon", "StormDrgn" }, { "Earth Dragon", "EarthDrgn" }, { "Kaiser Dragon", "KaiserDrgn" },
+    { "Sharpened Claw", "SharpClaw" }, { "Needle Breath", "NeedleBrth" }, { "Jarring Blow", "JarringBlw" },
+    { "Mystery Waltz", "MystrWaltz" }, { "Megaton Punch", "MegatnPnch" }, { "Megaton Smash", "MegatnSmsh" },
+    { "Heavenly Wrath", "HeavnWrath" },
+    { "Ceremonial crown awarded for overcoming the challenges of the Soul Shrine.",
+      "Crown awarded for overcoming the Soul Shrine's challenges." },
+    { "Increases the damage dealt by each ally's next physical attack.",
+      "Increases the damage of each ally's next physical attack." }
+};
+
+/* ---- letters ---- */
+
+static int code_of(int letter)
 {
-    unsigned lead = (unsigned char)*text;
-    *size = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : 3;
-    for (size_t row = 0; row < COUNT(LETTERS); row++) {
-        int code = LETTERS[row].first;
-        for (const char *at = LETTERS[row].letters; *at; code++) {
-            size_t bytes = (unsigned char)*at < 0x80 ? 1 : (unsigned char)*at < 0xE0 ? 2 : 3;
-            if (bytes == *size && memcmp(at, text, bytes) == 0) {
+    for (const Row *row = g_japanese ? JAPANESE : ENGLISH; row->letters; row++) {
+        const char *at = row->letters;
+        for (int code = row->first; *at; code++) {
+            if (next_letter(&at) == letter) {
                 return code;
             }
-            at += bytes;
         }
     }
-    fail("there is no such letter: %.3s", text);
+    fail("there is no such letter: %X", (unsigned)letter);
 }
 
-/* The codes, and how many letters they are. */
-static size_t put_codes(Bytes *out, const char *text)
+static void put_letter(Bytes *out, int letter)
 {
-    size_t count = 0, size = 1;
-    for (; *text; text += size, count++) {
-        size = 1;
-        switch (*text) {
-        case '\n':
+    for (size_t n = 0; g_japanese && n < COUNT(PAGED); n++) {
+        if (PAGED[n].letter == letter) {
+            put8(out, OTHER_PAGE);
+            put8(out, PAGED[n].code);
+            return;
+        }
+    }
+    put8(out, code_of(letter));
+}
+
+/* One of the menus and the battles. */
+static void put_menu_letter(Bytes *out, int letter, int blank)
+{
+    if (g_japanese) {
+        put_letter(out, letter);
+    } else {
+        put8(out, letter == ' ' ? blank : code_of(letter) + MENU_LETTERS);
+    }
+}
+
+static bool is_letter(int letter)
+{
+    return (letter >= 'A' && letter <= 'Z') || (letter >= 'a' && letter <= 'z');
+}
+
+static bool is_mark(const Text *text, size_t at, int mark)
+{
+    return at < text->count && text->letters[at] == mark;
+}
+
+static void add_string(Text *text, const char *string)
+{
+    while (*string) {
+        add_letter(text, next_letter(&string));
+    }
+}
+
+static bool text_is(const Text *text, const char *string)
+{
+    size_t n = 0;
+    for (; *string; n++) {
+        if (n == text->count || text->letters[n] != next_letter(&string)) {
+            return false;
+        }
+    }
+    return n == text->count;
+}
+
+static Text shortened(const Text *text)
+{
+    for (size_t n = 0; n < COUNT(SHORTENED); n++) {
+        if (text_is(text, SHORTENED[n].text)) {
+            Text out = { 0 };
+            add_string(&out, SHORTENED[n].shorter);
+            return out;
+        }
+    }
+    return *text;
+}
+
+/* The marks that this game has a letter of its own for; and a quotation's first where there are only last ones. */
+static Text one_letter_marks(const Text *text)
+{
+    enum { ELLIPSIS = 0x2026, QUOTE_BEGINS = 0x201C, QUOTE_ENDS = 0x201D };
+    Text out = { 0 };
+    for (size_t at = 0; at < text->count; at++) {
+        int letter = text->letters[at], before = out.count ? out.letters[out.count - 1] : ' ';
+        if (letter == '.' && is_mark(text, at + 1, '.') && is_mark(text, at + 2, '.')) {
+            letter = ELLIPSIS;
+            at += 2;
+        } else if (letter == QUOTE_ENDS && (before == ' ' || before == LINE || before == PAGE || before == CENTRED)) {
+            letter = QUOTE_BEGINS;
+        }
+        add_letter(&out, letter);
+    }
+    return out;
+}
+
+/* ---- the dialogue ---- */
+
+/* Where a line that begins at `at` ends. */
+static size_t line_end(const Text *text, size_t at)
+{
+    while (at < text->count && text->letters[at] != LINE && text->letters[at] != PAGE) {
+        at++;
+    }
+    return at;
+}
+
+/* Takes out the ends of lines that only came from the lines' length. */
+static void join_lines(Text *text)
+{
+    size_t start = 0, end;
+    while ((end = line_end(text, start)) < text->count) {
+        size_t next = end + 1, next_end = line_end(text, next), word = next;
+        while (word < next_end && text->letters[word] != ' ') {
+            word++;
+        }
+        bool meant = start == end || next == next_end || is_mark(text, start, ANSWER) || is_mark(text, start, CENTRED)
+            || is_mark(text, next, ANSWER) || is_mark(text, next, CENTRED) || end - start + 1 + word - next <= MEANT;
+        if (text->letters[end] == LINE && !meant) {
+            text->letters[end] = ' ';
+        }
+        start = next;
+    }
+}
+
+/* How many blanks go before a line that is centred; none if it is as long as a line or longer. */
+static int blanks_before(const Text *text, size_t at, size_t end, const uint8_t *widths)
+{
+    int room = LINE_LETTERS - (int)(end - at), blank = 1;
+    if (!g_japanese) {
+        room = LINE_DOTS;
+        blank = widths[code_of(' ')];
+        for (; at < end; at++) {
+            room -= widths[code_of(text->letters[at])];
+        }
+    }
+    return room > 0 ? room / 2 / blank : 0;
+}
+
+static bool has_answer(const Text *text, size_t at, size_t end)
+{
+    while (at < end && text->letters[at] != ANSWER) {
+        at++;
+    }
+    return at < end;
+}
+
+static void put_line(Bytes *out, const Text *text, size_t at, size_t end, const uint8_t *widths)
+{
+    if (at < end && is_mark(text, at, CENTRED)) {
+        int blanks = blanks_before(text, ++at, end, widths);
+        if (blanks) {
+            put8(out, BLANKS);
+            put8(out, blanks);
+        }
+    }
+    while (has_answer(text, at, end) && text->letters[at] == ' ') {
+        at++;
+    }
+    for (; at < end; at++) {
+        int letter = text->letters[at];
+        if (letter == ANSWER || letter == PAUSE) {
+            put8(out, letter == ANSWER ? CHOICE : SECOND);
+        } else {
+            put_letter(out, letter);
+        }
+    }
+}
+
+/* A page with too many lines is made two: the question and its answers are one of their own. */
+static size_t lines_before_question(const Text *text, size_t at)
+{
+    size_t lines = 0, question = 0;
+    for (;; at++) {
+        size_t end = line_end(text, at);
+        if (!question && has_answer(text, at, end)) {
+            question = lines - 1;
+        }
+        lines++;
+        at = end;
+        if (!is_mark(text, end, LINE)) {
+            return lines > LINES ? question : 0;
+        }
+    }
+}
+
+void put_dialogue(Bytes *out, Text there, const uint8_t *widths)
+{
+    Text text = { 0 };
+    for (size_t at = 0; at < there.count; at++) {
+        if (there.letters[at] == SELECT) {      /* what does here what that button does there */
+            add_string(&text, g_japanese ? "『Y』" : "Y");
+        } else {
+            add_letter(&text, there.letters[at]);
+        }
+    }
+    if (!g_japanese) {
+        text = one_letter_marks(&text);
+        join_lines(&text);
+    }
+    size_t line = 0, question = lines_before_question(&text, 0);
+    for (size_t at = 0;; at++) {
+        size_t end = line_end(&text, at);
+        put_line(out, &text, at, end, widths);
+        at = end;
+        line++;
+        if (at == text.count) {
+            break;
+        }
+        bool page = text.letters[at] == PAGE;
+        put8(out, page || line == question ? NEW_PAGE : NEW_LINE);
+        if (page) {
+            line = 0;
+            question = lines_before_question(&text, at + 1);
+        }
+    }
+    put8(out, 0);
+}
+
+void put_written(Bytes *out, const char *text)
+{
+    while (*text) {
+        int letter = next_letter(&text);
+        if (letter == LINE || letter == ANSWER) {
+            put8(out, letter == LINE ? NEW_LINE : CHOICE);
+        } else {
+            put_letter(out, letter);
+        }
+    }
+    put8(out, 0);
+}
+
+/* ---- the menus and the battles ---- */
+
+/* Puts a stretch of a text behind another in lines of whole words, with `between` at their ends. Gives how many. */
+static int add_broken(Text *out, const Text *text, size_t at, size_t end, size_t longest, const char *between)
+{
+    size_t length = 0;
+    int lines = 1;
+    while (at < end) {
+        size_t word = at;
+        while (word < end && text->letters[word] != ' ') {
+            word++;
+        }
+        if (word > at) {
+            if (length && length + 1 + word - at > longest) {
+                add_string(out, between);
+                length = 0;
+                lines++;
+            } else if (length) {
+                add_letter(out, ' ');
+                length++;
+            }
+            length += word - at;
+            while (at < word) {
+                add_letter(out, text->letters[at++]);
+            }
+        }
+        at++;
+    }
+    return lines;
+}
+
+/* A text without the blanks at the ends of its lines, which may become ends of words. */
+static Text trimmed(const Text *text, int between)
+{
+    Text out = { 0 };
+    for (size_t at = 0; at <= text->count; at++) {
+        if (at == text->count || text->letters[at] == LINE) {
+            while (is_mark(&out, out.count - 1, ' ')) {
+                out.count--;
+            }
+        }
+        if (at < text->count) {
+            add_letter(&out, text->letters[at] == LINE ? between : text->letters[at]);
+        }
+    }
+    return out;
+}
+
+void put_menu_text(Bytes *out, const Text *there)
+{
+    Text text = trimmed(there, g_japanese ? LINE : ' ');
+    int lines = 1;
+    if (g_japanese) {
+        for (size_t at = 0; at < text.count; at++) {
+            lines += text.letters[at] == LINE;
+        }
+    } else {
+        Text whole = shortened(&text);
+        whole = one_letter_marks(&whole);
+        text.count = 0;
+        lines = add_broken(&text, &whole, 0, whole.count, MENU_LINE_LETTERS, "\n");
+    }
+    if (lines > MENU_LINES) {
+        fail("a text of the menus has too many lines");
+    }
+    for (size_t at = 0; at < text.count; at++) {
+        if (text.letters[at] == LINE) {
             put8(out, NEW_LINE);
-            break;
-        case '\f':
-            put8(out, NEW_PAGE);
-            break;
-        case '\b':
-            put8(out, PAUSE);
-            break;
-        case '>':
-            put8(out, ANSWER);
-            break;
-        case 'Y':
-            put8(out, BUTTON);
-            put8(out, BUTTON_Y);
-            break;
-        default:
-            put8(out, code_of(text, &size));
-            break;
+        } else {
+            put_menu_letter(out, text.letters[at], BLANK);
         }
     }
-    return count;
+    put8(out, 0);
 }
 
-void put_name(Bytes *out, const char *name, size_t letters)
+/* Each line waits for the reader, but for a last one that did not there either. */
+void put_said(Bytes *out, Text text)
 {
-    size_t count = put_codes(out, name);
-    if (count > letters) {
-        fail("a name is too long: %s", name);
+    if (!g_japanese) {
+        Text there = one_letter_marks(&text), whole = { 0 };
+        for (size_t at = 0; at < there.count; at++) {       /* a sentence that goes on */
+            bool goes_on = is_mark(&there, at, WAIT) && is_mark(&there, at + 1, LINE) && at > 0
+                && is_letter(there.letters[at - 1]);
+            add_letter(&whole, goes_on ? ' ' : there.letters[at]);
+            at += goes_on;
+        }
+        text.count = 0;
+        for (size_t at = 0;; at++) {
+            size_t end = line_end(&whole, at), last = end;
+            while (last > at && whole.letters[last - 1] == WAIT) {
+                last--;
+            }
+            add_broken(&text, &whole, at, last, SAID_LETTERS, "\r\n");
+            if (last < end) {
+                add_letter(&text, WAIT);
+            }
+            at = end;
+            if (at == whole.count) {
+                break;
+            }
+            add_letter(&text, LINE);
+        }
     }
-    for (; count < letters; count++) {
+    for (size_t at = 0; at < text.count; at++) {
+        int letter = text.letters[at];
+        if (letter == WAIT || letter == LINE) {
+            put8(out, letter == WAIT ? READ : NEW_LINE);
+        } else {
+            put_menu_letter(out, letter, BLANK);
+        }
+    }
+    put8(out, 0);
+}
+
+void put_name(Bytes *out, Text there, size_t letters)
+{
+    Text name = { 0 };
+    for (size_t at = is_mark(&there, 0, KIND); at < there.count; at++) {
+        add_letter(&name, there.letters[at]);
+    }
+    name = trimmed(&name, LINE);
+    if (!g_japanese && name.count > letters) {
+        Text shorter = shortened(&name);
+        if (shorter.count == name.count) {
+            shorter.count = 0;
+            for (size_t at = 0; at < name.count; at++) {
+                if (name.letters[at] != ' ') {
+                    add_letter(&shorter, name.letters[at]);
+                }
+            }
+        }
+        name = shorter;
+    }
+    size_t start = out->size;
+    for (size_t at = 0; at < name.count; at++) {
+        put_menu_letter(out, name.letters[at], NAME_BLANK);
+    }
+    if (out->size - start > letters) {
+        fail("a name is too long");
+    }
+    while (out->size - start < letters) {
         put8(out, BLANK);
     }
 }
 
-void put_text(Bytes *out, const char *text)
+void put_item_name(Bytes *out, uint32_t number, size_t letters)
 {
-    put_codes(out, text);
-    put8(out, 0);
+    put8(out, (int)ver(0xD7, 0xE2) + advance_picture(number));
+    put_name(out, advance_text(MENUS, number), letters);
 }
 
-/* The reader is waited for before a pause and at the end, but for the last text of all, which ends with \r. */
-void put_said(Bytes *out, const char *text)
+void put_spell_name(Bytes *out, uint32_t number, size_t letters)
 {
-    size_t size;
-    for (; *text && *text != '\r'; text += size) {
-        size = 1;
-        if (*text == '\b') {
-            put8(out, WAIT);
-            put8(out, NEW_LINE);
-        } else {
-            put8(out, *text == '\n' ? NEW_LINE : code_of(text, &size));
-        }
+    enum { FIRST_KIND = 17 };           /* of the three kinds of spells among the pictures there */
+    static const uint8_t KINDS[2][3] = { { 0xE8, 0xE9, 0xEA }, { 0xF7, 0xF5, 0xF6 } };
+    int kind = advance_picture(number) - FIRST_KIND;
+    if (kind < 0 || kind > 2) {
+        fail("a spell of an unknown kind");
     }
-    if (!*text) {
-        put8(out, WAIT);
-    }
-    put8(out, 0);
+    put8(out, KINDS[g_japanese][kind]);
+    put_name(out, advance_text(MENUS, number), letters);
 }
-
-/* ---- names: of eight letters, and nine for what an esper does ---- */
-
-WORDS(ESPER_NAMES,
-    "リヴァイアサン", "サボテンダー", "ディアボロス", "ギルガメッシュ"
-)
-
-WORDS(ESPER_ACTS,
-    "タイダルウェイブ", "はりせんぼん", "やみのししゃ", "エクスカリバー"
-)
-
-WORDS(SPELL_NAMES,
-    "フラッド", "ブレイブ", "グラビガ"
-)
-
-WORDS(ATTACK_NAMES,
-    "フラッド", "ブレイブ", "グラビガ", "だいつなみ", "はりせんぼん", "はりまんぼん?", "やみのししゃ", "エクスカリバー", "エクスカリパー", "マサムネ", "エンキドウ"
-)
-
-WORDS(ITEM_NAMES,
-    "エクスカリパー", "さいごのきりふだ", "ゴッドハンド", "ロンギヌス", "セイブザクイーン", "ツヴァイハンダー", "アポカリプス", "スコーピオンムチ", "ざんてつけん", "おぼろづき",
-    "エンジェルブラシ", "グングニル", "ほしくずのロッド", "けっとうマスク", "ほねのうでわ"
-)
-
-WORDS(MONSTER_NAMES,
-    "アバドン", "エビルドラゴン", "ストームドラゴン", "アースドラゴン", "ダイナゾンビ", "マジックドラゴン", "デスライダー", "ブルードラゴン", "イエロードラゴン", "アーマデュラハン",
-    "ヘキサドラゴン", "マキシメーラ", "クリスタルりゅう", "シールドドラゴン", "アースイーター", "ガルガンチュア", "モルボルメナス", "アビスウォーム", "ダークベヒーモス", "レッドドラゴン",
-    "スカルドラゴン", "ホーリードラゴン", "プリンプリンセス", "プレイグ", "ネスラグ", "ネスラグ", "オメガウェポン", "カイザードラゴン", "グラトン", "グラトン", "グラトン", "グラトン",
-    "ズルワーン", "グレートドラゴン", "ヴィリア", "フリーズドラゴン", "ギルガメッシュ", "ジャボテンダー", "リヴァイアサン"
-)
-
-WORDS(MONSTER_ATTACKS,
-    "するどいつめ", "つばさのトゲ", "イカロスのはね", "らんぼう", "ほねなげ", "ワンダーウィング", "えきびょう", "あおいキバ", "ごうわんのつめ", "やりのひとつき", "ブレス",
-    "いしのまなざし", "はりのいき", "ひびくいちげき", "メガトンパンチ", "じゃしの まなこ", "しょくしゅ", "さんのしずく", "もちあげる", "あかいキバ", "きょうふ", "せいなるいかり",
-    "まぼろしのワルツ", "だんざい", "なめまわす", "メガトン", "オメガドライブ", "さいごのいき", "おしおき", "おしおき", "おしおき", "おしおき", "すいとるて", "はかいのちから",
-    "ゆうわく", "こおりつく", "やいばのまい", "たたきつける", "まきつく"
-)
-
-WORDS(MAP_TITLES,
-    "りゅうのす", "たましいのほこら"
-)
-
-const char *const CROWN_NAME = "マスタークラウン", *const CROWN_TEXT = "たたかいを きわめた あかし";
-
-/* ---- what the menus tell ---- */
-
-WORDS(ITEM_TEXTS,
-    "いつも 1のダメージ", "でんせつの とばくしの カード", "マッシュの せいなる つめ", "エドガーの でんせつの やり", "セリスの けん", "ロックの たんけん", "ティナの けん", "ゴゴの ムチ",
-    "カイエンの かたな", "シャドウの やいば", "リルムの ふで", "モグの やり", "ストラゴスの ロッド", "ガウの かぶと", "ウーマロの アクセサリ"
-)
-
-WORDS(SPELL_TEXTS,
-    "てきぜんたいに みずの こうげき", "つぎの たたかうの ダメージが 3ばい", "てきの いのちを おおきく けずる"
-)
-
-WORDS(ESPER_TEXTS,
-    "みずの ダメージこうげき", "てきぜんたいに 1000か 9999の\nダメージ", "じゅうりょくの ダメージと スリップ", "4つの けんの どれかで こうげき"
-)
-
-/* ---- what is said in a battle ---- */
-
-/* Each so many times, one after the other. */
-static const struct { size_t times; const char *text; } SAID[] = {
-    { 84, "ポーションを くれ!" },
-    { 1, "エーテルを くれ!" },
-    { 1, "エクスエーテルを くれ!" },
-    { 1, "エリクサーを くれ!" },
-    { 1, "ありがとよ!" },
-    { 1, "もっと もっと!" },
-    { 1, "けちだな‥‥" },
-    { 1, "グググ‥ おぼえてろよ!" },
-    { 9, "モルボルメナスが ふえた!" },
-    { 1, "レッドドラゴンは いのちをけずって\nちからに かえている!" },
-    { 1, "レッドドラゴンの いのちは\nつきはてた‥‥" },
-    { 1, "スカルドラゴンが よみがえる!\bまりょくが あるかぎり\nたおれない!" },
-    { 1, "ホーリードラゴンは てんに\nすくいを もとめた!" },
-    { 5, "ブルードラゴンは みずからの\nちからを よわめた!" },
-    { 1, "イエロードラゴンは まりょくを\nすいとっている!" },
-    { 1, "ストームドラゴンは かぜを まとった!\bすばやさと かいひりつが あがった!" },
-    { 1, "アースドラゴンは いかりくるった!" },
-    { 1, "フリーズドラゴンは 3つの\nぶんしんを つくった!" },
-    { 1, "ギルガメッシュ「ふむ‥‥\nおまえの ちからを\nみくびっていたようだ‥‥\r" }
-};
-
-const char *said_text(size_t number)
-{
-    for (size_t n = 0; n < COUNT(SAID); n++) {
-        if (number < SAID[n].times) {
-            return SAID[n].text;
-        }
-        number -= SAID[n].times;
-    }
-    return NULL;
-}
-
-/* ---- the messages, in the patch's order ---- */
-
-WORDS(MESSAGES,
-    "ませき『リヴァイアサン』を\nてにいれた!",
-    "コロシアムの ずっと きたに\nしまが あるんだってさ。",
-    "このまえ ふねで でたとき\nうみのなかを おおきな かげが\nとおりすぎていったんだ‥‥",
-    "な、なにごとだ!?\nうみの まものか?",
-    "ああっ!\fひきずりこまれる!",
-    "みんな だいじょうぶか!?",
-    "みろ! ませきになった!",
-    "\n ませき『リヴァイアサン』を\n てにいれた!",
-    "サウスフィガロいきの ふねだ。\n> まだ かいものが ある\n> のる",
-    "ニケアいきの ふねだ。\n> まだ かいものが ある\n> のる",
-    "サボテンダーって しってるか?",
-    "このまえ さばくで\nあのチビどもを\nかっていたらさ、\fとつぜん でっかいやつが\nおそってきたんだ!",
-    "あれだけ でかけりゃ\nおたからを もってるはずだ。\nみぎめを かけたって いいぜ!",
-    "あの でかいサボテンダーを\nたおしたのか? やるなあ!",
-    "みろ! ませきだ!",
-    "\n ませき『サボテンダー』を\n てにいれた!",
-    "めずらしい けんが\nオークションに でるらしい。\nせりに でようか どうしようか\nまよっているんだ。",
-    "エクスカリパー?\nああ、たしかに めずらしい\nけんだな。",
-    "コロシアムから\nめずらしい けんを\nもっていく やつが いるらしい。\nきをつけたほうが いいよ。",
-    "さあ!\n\bつぎの しなものは これ!",
-    "‥‥エクスカリパー!",
-    "10000ギルから どうぞ!",
-    "おっと、いきなり\nたかねが つきました!",
-    "ほかに ございませんか?",
-    "> 150000ギル\n> やめておく",
-    "> 400000ギル\n> やめておく",
-    "> 500000ギル\n> やめておく",
-    "ホッホッホ!\nわたしに かえないものは\nありませんよ!",
-    "そちらの かたが らくさつ!\nどうぞ おもちください!",
-    "\n150000ギル!",
-    "\n200000ギル!",
-    "\n300000ギル!",
-    "\n400000ギル!",
-    "\n450000ギル!",
-    "\nエクスカリパーを てにいれた!",
-    "ほんじつは これまで!\nまた おこしください!",
-    "\nおい、めずらしい けんを\nもっているじゃないか‥‥",
-    "\nその けんは‥‥",
-    "\n‥‥オレが いただく!",
-    "\nおまえに ちからを かそう。",
-    "\nませき『ギルガメッシュ』を\nてにいれた!",
-    "\n100000ギル!",
-    "\n500000ギル!",
-    "エクスカリパーを かけますか?\n> この けんを かける\n> ほかの ものに する\n> やめる",
-    "よし。\nいくぞ!",
-    "『Y』ボタンで 3つの\nパーティーを きりかえる。",
-    "とびらは そとから\nふうじられている。",
-    "こおりの ふういんが\nみちを ふさいでいる。",
-    "だいちの ふういんが\nみちを ふさいでいる。",
-    "かぜの ふういんが\nみちを ふさいでいる。",
-    "みずの ふういんが\nみちを ふさいでいる。",
-    "フリーズドラゴンを たおした!",
-    "こおりの ふういんが とけた!",
-    "じめんに ちいさな せきばんが\nある。",
-    "みじかい ことばが\nきざまれている‥‥",
-    "「ふういんは とかれ\n われは ときはなたれた‥‥」",
-    "「でんせつの 8りゅうを\n たおせし ものよ‥‥\n りゅうの つのにて\n なんじを まつ‥‥」",
-    "この みちの つづきは\nまた いつか。",
-    "アースドラゴンを たおした!",
-    "ストームドラゴンを たおした!",
-    "かぜの ふういんが とけた!",
-    "だいちの ふういんが とけた!",
-    "カギが かかっている。",
-    "3つの パーティーが\nこの へやに そろえば\nメンバーを いれかえられる。",
-    "3つの パーティーを そろえて\nあかい ひかりに さわると\nパーティーを くみなおせる。",
-    "メンバーを いれかえますか?\n> はい\n> いいえ",
-    "あの カメに のれば\nむこうぎしへ\nわたれそうだ‥‥",
-    "せいなる りゅうに\nいどむ ものは\nうちなる まなこの\nようがんの はざまを さがせ‥‥",
-    "あかない! どこかに\nスイッチが あるはずだ!",
-    "はかいし のようだが\nなにも かかれていない。",
-    "なにか きざみますか?\n> はい\n> いいえ",
-    "> おう\n> うの\n> りゅ\n> さま",
-    "> うの\n> りゅ\n> さま",
-    "> おう\n> りゅ\n> さま",
-    "> おう\n> うの\n> さま",
-    "> りゅ\n> さま",
-    "> うの\n> さま",
-    "> うの\n> りゅ",
-    "> りゅ\n> さま",
-    "> おう\n> さま",
-    "> おう\n> りゅ",
-    "> うの\n> さま",
-    "> おう\n> さま",
-    "> おう\n> うの",
-    "> うの\n> りゅ",
-    "> おう\n> りゅ",
-    "> おう\n> うの",
-    "おううのりゅさま",
-    "おううのさまりゅ",
-    "おうりゅうのさま",
-    "おうりゅさまうの",
-    "おうさまうのりゅ",
-    "おうさまりゅうの",
-    "うのおうりゅさま",
-    "うのおうさまりゅ",
-    "うのりゅおうさま",
-    "うのりゅさまおう",
-    "うのさまおうりゅ",
-    "うのさまりゅおう",
-    "りゅおううのさま",
-    "りゅおうさまうの",
-    "りゅうのおうさま",
-    "りゅうのさまおう",
-    "りゅさまおううの",
-    "りゅさまうのおう",
-    "さまおううのりゅ",
-    "さまおうりゅうの",
-    "さまうのおうりゅ",
-    "さまうのりゅおう",
-    "さまりゅおううの",
-    "さまりゅうのおう",
-    "はかいしに 『おう』と\nきざまれている。",
-    "はかいしに 『うの』と\nきざまれている。",
-    "はかいしに 『りゅ』と\nきざまれている。",
-    "はかいしに 『さま』と\nきざまれている。",
-    "ほのおの ふういんが\nみちを ふさいでいる。",
-    "いかずちの ふういんが\nみちを ふさいでいる。",
-    "てんの ふういんが\nみちを ふさいでいる。",
-    "やみの ふういんが\nみちを ふさいでいる。",
-    "イエロードラゴンを たおした!",
-    "ブルードラゴンを たおした!",
-    "いかずちの ふういんが とけた!",
-    "みずの ふういんが とけた!",
-    "> おう\n> うの\n> りゅ",
-    "なにも おこらない。",
-    "かべに なにか かいてある‥‥",
-    "「とびら ひらくとき\n あかき ものが めざめる」",
-    "かくしスイッチが ある。\nおしますか?",
-    "とおくで とびらが ひらいた‥‥",
-    "かべの スイッチは\nもう おしてある。",
-    "> はい\n> いいえ",
-    "このあたりに とびらを ひらく\nいしの スイッチが\nあるはずだが‥‥",
-    "おもしが ある。\nしたへ おとしますか?",
-    "おーい!\nしたのひと、どいてくれ!",
-    "とおくで おとが した‥‥",
-    "あかない! どこかに\nスイッチが あるはずだ!",
-    "レッドドラゴンを たおした!",
-    "ほのおの ふういんが とけた!",
-    "スカルドラゴンを たおした!",
-    "やみの ふういんが とけた!",
-    "ホーリードラゴンを たおした!",
-    "てんの ふういんが とけた!",
-    "ひかりの なかへ はいりますか?\n> はい\n> いいえ",
-    "にんげんよ‥‥\nちからを もとめる こころは\nかならず ちを もとめる\nこころと なる‥‥",
-    "ここは さまよえる\nたましいの やすらぎの ち。\nけがれし ものが\nなにを しにきた‥‥",
-    "わが どうほうを ほふり\nその ねむりを\nおまえたちの いきる\nけがれで みだすとは‥‥",
-    "ここへ くるべきでは\nなかった。",
-    "すべての りゅうの なにおいて\nおまえたちの のぞむ しを\nあたえてやろう。",
-    "われは はかいを\nもたらすもの‥‥",
-    "われは きょうふの\nわきいずる いずみ‥‥",
-    "われは カイザー‥‥",
-    "おまえたちの ときは\nおわりだ。",
-    "この いしから つよい\nまりょくが あふれている‥‥",
-    "ませき『ディアボロス』を\nてにいれた!",
-    "おめでとう!\nカイザーが いなくなったから\nさいごの しれんに いどめるよ!",
-    "モブリズの にしの しまに\nたおれた まものの たましいが\nあつまる ほこらが\nあるんだって‥‥",
-    "もう たびを おえたのなら\nいつか いってみたら?",
-    "それじゃあ のこりの ぼうけんも\nたのしんでね!",
-    "もう ここへは\nもどれなくなる‥‥",
-    "ほねのうでわを てにいれた!",
-    "けっとうマスクを てにいれた!",
-    "ほしくずのロッドを\nてにいれた!",
-    "たましいのほこらへ ようこそ。\nここには ぜつぼうの うずに\nとらわれた あしき たましいが\nさまよっています‥‥",
-    "たたかって うちたおすほかに\nその いかりを しずめ\nねむらせる すべは\nありません。",
-    "たたかいますか?\n> たたかう\n> やめる\n> せつめいを きく",
-    "ここには 100をこえる\nゆがんだ たましいが います。\nはじまれば つぎつぎに\nおそってきます。",
-    "ほこらを でると\nたおした たましいも\nふたたび よみがえります。\nやすらぎは つかのまです‥‥",
-    "マスタークラウンを てにいれた!",
-    "おかえりですか?",
-    "ここの たましいは\nいちどに すべて たおさないと\nねむりに つきません。",
-    "ここを でると たおした\nたましいは みな\nよみがえります。",
-    "ほんとうに でますか?\n> いいえ\n> はい",
-    "ながく くるしい たたかいに\nなります。じゅうぶんに\nしたくを してください。",
-    "みえない ちからが\nいりぐちを ふさいでいる。"
-)

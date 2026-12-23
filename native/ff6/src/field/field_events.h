@@ -197,7 +197,7 @@ EventCommand EventHideSpareSprites, EventChoosePicture, EventLightOff, EventLigh
 EventCommand EventChangeMapWithFade, EventChangeMap;
 /* event_belongings.c, event_vitals.c */
 EventCommand EventGiveItem, EventTakeItem, EventGiveMoney, EventTakeMoney, EventGiveEsper, EventTakeEsper;
-EventCommand EventGiveNewItem, EventTakeNewItem;
+EventCommand EventGiveNewItem;
 EventCommand EventTeachAllSwordSkills, EventTeachLastBlitz;
 EventCommand EventClearStatus, EventSetStatus, EventToggleStatus, EventChangeHitPoints, EventChangeMagicPoints;
 /* event_timers.c, event_flags.c, event_case_word.c */

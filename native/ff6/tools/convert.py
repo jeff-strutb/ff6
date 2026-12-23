@@ -7,6 +7,9 @@ Each part's tables are described in convert/<part>.py by a function
 build(rom, pack): it reads the cartridge through `rom` (convert/cartridge.py)
 and adds sections to `pack` (convert/pack.py). The cartridge's places are
 written there and nowhere else. Data the game would unpack is unpacked here.
+
+With the two cartridges of the Game Boy Advance version there as well, the
+bonus content is taken from them (convert/bonus.py).
 """
 import importlib
 import os

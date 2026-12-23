@@ -2,11 +2,10 @@
 
 The original stays on the last picture for ever. The script behind it puts everybody back on the airship, with the tower
 as it was before they went in, so that the game can go on from there. The ending changes for its scenes some flags that
-tell who is with the party: a script before it keeps them. The patch with the bonus content brings such scripts of its
-own; these are for a game without it."""
+tell who is with the party: a script before it keeps them."""
 import struct
 
-from . import bonus_japanese
+from . import bonus_words as words
 
 NOBODY, SETZER, MEMBERS = 0x31, 9, 14
 CHOICE = b'\x15'
@@ -17,7 +16,7 @@ PARTY, WHERE, MAKE, AWAY, PLACES_ANEW, IN_FRONT = 0x46, 0x3F, 0x3D, 0x3E, 0x45, 
 HEAL, REFRESH, CURE, CAME_FROM, MAP = 0x8B, 0x8C, 0x88, 0x6C, 0x6B
 HIDE, SHOW, FADE_IN, FADED = 0x42, 0x41, 0x96, 0x5C
 MESSAGE, BY_ANSWER, IF = 0x4B, 0xB6, 0xC0             # IF: the flag is clear, or with SET added set
-SAVE, TITLE = 0x67, 0xED
+SAVE, TITLE, BONUS_FLAG_ON = 0x67, 0x66, 0xE5
 FULL, KNOCKED_OUT, SET = 0x7F, 0x4000, 0x8000
 
 # a flag that the ending changes, and the one it is kept in: those are the tower's, whose use is over by then
@@ -30,6 +29,7 @@ BEHIND_THAT = b'\xFE\xB0\x04'
 TOWER_CLEAR = (0x1CC, 0x1CD, 0x2BC, 0x71, 0x67, 0x66, 0x65, 0x64, 0x63, 0x62, 0x80, 0x7F, 0xD0, 0x6AA, 0x6AB,
                *range(0x2C4, 0x2D0), 0x2BE, 0x1CE)
 TOWER_SET = (0x6A5, 0x6A7, 0x6A6)
+GAME_WON = 0x5E                         # of the bonus content's flags: its places are open from then on
 SEEN, IF_NOT_SEEN = 0x74, ((0x6AF, True), (0x6B2, False))
 
 QUESTIONS = {
@@ -37,17 +37,12 @@ QUESTIONS = {
     'jp': (('クリアデータを\nセーブしますか?', ' はい', ' いいえ'),
            ('セーブしないで\nタイトルに もどりますか?', ' いいえ', ' はい')),
 }
-ENGLISH_LETTERS = (0x20, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!?'), (0x7F, ' ')
 
 
 def questions(version):
     """The two messages, each with its two answers."""
-    letters = {'us': ENGLISH_LETTERS, 'jp': bonus_japanese.LETTERS}[version]
-    codes = {letter: bytes([first + n]) for first, row in letters for n, letter in enumerate(row)}
-    codes['\n'] = NEW_LINE
-
     def written(text):
-        return b''.join(codes[letter] for letter in text)
+        return NEW_LINE.join(words.codes(line, version) for line in text.split('\n'))
 
     return [b''.join((written(asked), *(NEW_LINE + CHOICE + written(answer) for answer in answers), b'\0'))
             for asked, *answers in QUESTIONS[version]]
@@ -80,8 +75,8 @@ def before_the_ending(at, ending):
     return out + struct.pack('<BH', IF, SET | THEY_ARE_KEPT) + place(ending)       # which is so
 
 
-def script(at, first_message):
-    """The script behind the ending, as it is at a place."""
+def script(at, first_message, bonus):
+    """The script behind the ending, as it is at a place, in a game with the bonus content or without."""
     out = bytearray((PARTY, 1, PLACES_ANEW)) + people_away()
     out += struct.pack('<BH', IF, THEY_ARE_KEPT)
     given_back = copies(at + len(out) + 3, KEPT)
@@ -101,6 +96,8 @@ def script(at, first_message):
         out += flag(number, False)
     for number in TOWER_SET:
         out += flag(number, True)
+    if bonus:
+        out += bytes((BONUS_FLAG_ON, GAME_WON))
     out += struct.pack('<BH', IF, SET | SEEN) + place(at + len(out) + 6 + 2 * len(IF_NOT_SEEN))
     for number, on in IF_NOT_SEEN:
         out += flag(number, on)
@@ -123,14 +120,14 @@ def add_questions(pack, version, first_message):
     pack.change_blocks('dialog_messages', blocks)
 
 
-def add_scripts(pack, at, first_message):
-    """Both scripts, behind the original's in the room there is. Gives back the second's place."""
+def add_scripts(pack, first_message, bonus):
+    """Both scripts, behind the original's. Gives back the second's place."""
     own = pack.data('event_script')
+    at = len(own)
     jumps = [n for n in range(at) if own.startswith(ENDING_BEGINS, n) and own.startswith(BEHIND_THAT, n + 6)]
     if len(jumps) != 1:
         raise ValueError('the ending does not begin where it did')
-    ending = int.from_bytes(own[jumps[0] + 3:jumps[0] + 6], 'little')
-    before = before_the_ending(at, ending)
+    before = before_the_ending(at, int.from_bytes(own[jumps[0] + 3:jumps[0] + 6], 'little'))
     pack.put('event_script', jumps[0] + 3, place(at))
-    pack.put('event_script', at, before + script(at + len(before), first_message))
+    pack.add('event_script', before + script(at + len(before), first_message, bonus))
     return at + len(before)

@@ -9,7 +9,7 @@
 
 /* ---- the monsters ---- */
 
-enum { MONSTER_KINDS = 455 };
+enum { MONSTER_KINDS = 423 };
 
 typedef struct MonsterRecord {
     u32 guards;                         /* states it never gets: STATE_ bits (battle/battle_rules.h) */

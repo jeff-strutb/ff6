@@ -19,6 +19,7 @@ OBJECTS = 0xC41A10
 ENTRANCE_SCRIPTS = 0xD1FA00
 EVENT_SCRIPTS = 0xCA0000
 SCRIPT_END = 0xFE
+SIZE_MASKS = 0xC0177A
 FIRST_OBJECT_FLAG = 0x300
 
 LONG_EXIT, CHEST, OBJECT = 'BBBBH3Bx', 'BBHBB', 'IHBB19Bx'      # the records' forms
@@ -54,11 +55,11 @@ def properties(record, masks):
     return out
 
 
-def titles(rom, numbers=range(73)):
+def titles(rom):
     """Each map's name with the zero that ends it. In the Japanese version a code under 0x20 has a second byte."""
     out = []
-    for number in numbers:
-        place = rom.ver(0xCEF100, 0xE684C0) + rom.u16(0xE68400 + number * 2)[0]
+    for offset in rom.u16(0xE68400, 73):
+        place = rom.ver(0xCEF100, 0xE684C0) + offset
         text = bytearray()
         while True:
             code = rom.u8(place + len(text))[0]
@@ -158,17 +159,12 @@ def map_object(record):
             record[0] & 0x7F, record[0] >> 7, rides, record[1] & 0x1F, 0 if down else shift, shift if down else 0)
 
 
-def object_rows(rom, table, maps):
-    offsets = rom.u16(table, maps + 1)
-    starts = runs(offsets, offsets[0], 9)
-    first = table + offsets[0]
-    return starts, [map_object(rom.bytes(first + n * 9, 9)) for n in range(starts[-1])]
-
-
 def objects(rom, pack):
-    starts, rows = object_rows(rom, OBJECTS, MAPS)
+    offsets = rom.u16(OBJECTS, MAPS + 1)
+    starts = runs(offsets, offsets[0], 9)
+    first = OBJECTS + offsets[0]
     pack.numbers('map_object_starts', 'u16', starts)
-    pack.records('map_objects', OBJECT, rows)
+    pack.records('map_objects', OBJECT, [map_object(rom.bytes(first + n * 9, 9)) for n in range(starts[-1])])
     pack.numbers('object_shown_flags_new_game', 'u8', rom.u8(0xC0E0A0, 128))
 
 
@@ -253,21 +249,20 @@ def moving_colours(rom, pack):
     pack.numbers('palette_glow_shares', 'u8', rom.u8(rom.ver(0xC08DF2, 0xC08D27), 18))
 
 
-def map_overlay(block):
-    out = block[:16]
-    for cover in block[16:]:
-        out += bytes((0, 0, 0) if cover == 0xFF else (0xC0 + (cover & 0x3F), cover >> 6 & 1, cover >> 7))
-    return out
-
-
-def overlay_picture(rom, n):
-    """Four places in a store of tiles of one bit a dot."""
-    return b''.join(tiles(rom.bytes(0xC0E2A0 + place, 8), 1) for place in rom.u16(0xC0EEA0 + n * 8, 4))
-
-
 def overlays(rom, pack):
-    pack.raw('map_overlays', b''.join(map(map_overlay, unpacked(rom, 0xC0F500, rom.u16(0xC0F4A0, 44), 272))), 784)
-    pack.raw('overlay_pictures', b''.join(overlay_picture(rom, n) for n in range(256)), 256)
+    out = b''
+    for block in unpacked(rom, 0xC0F500, rom.u16(0xC0F4A0, 44), 272):
+        out += block[:16]
+        for cover in block[16:]:
+            out += bytes((0, 0, 0) if cover == 0xFF else (0xC0 + (cover & 0x3F), cover >> 6 & 1, cover >> 7))
+    pack.raw('map_overlays', out, 784)
+
+    # a picture is four places in a store of tiles of one bit a dot
+    out = b''
+    for n in range(256):
+        for place in rom.u16(0xC0EEA0 + n * 8, 4):
+            out += tiles(rom.bytes(0xC0E2A0 + place, 8), 1)
+    pack.raw('overlay_pictures', out, 256)
 
     # three bytes a piece: across, down, tile
     pack.raw('overlay_stair_pieces', rom.bytes(rom.ver(0xC0C9ED, 0xC0C91F), 5 * 9), 9)
@@ -278,7 +273,7 @@ def overlays(rom, pack):
 
 def build(rom, pack):
     pack.blocks('map_layouts', unpacked(rom, 0xD9D1B0, rom.u24(0xD9CD90, LAYOUTS)))
-    masks = rom.u8(0xC0177A, 4)
+    masks = rom.u8(SIZE_MASKS, 4)
     pack.raw('map_property_records',
              b''.join(properties(rom.bytes(PROPERTIES + n * PROPERTY_BYTES, PROPERTY_BYTES), masks)
                       for n in range(MAPS)), 48)

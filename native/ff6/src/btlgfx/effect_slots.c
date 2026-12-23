@@ -170,29 +170,11 @@ static const ScreenEffect screen_effects[SCREEN_EFFECTS] = {
  */
 Flow BattleGfxRunScreenEffect(u8 effect)
 {
-    enum { START, WAIT, RUN };
-    struct { u8 frames; } *k;
-    FlowStep *step = FLOW_ENTER(k);
-
-    switch (step->at) {
-    case START:
-        k->frames = summon_frames_before();
-        step->at = WAIT;
-        // fall through
-    case WAIT:
-        if (k->frames != 0 && BattleGfxWaitFrames(k->frames) == FLOW_WAITS) {
-            return FLOW_WAITS;
-        }
-        step->at = RUN;
-        // fall through
-    case RUN:
-        if (screen_effects[effect].in_frames == NULL) {
-            screen_effects[effect].at_once();
-        } else if (screen_effects[effect].in_frames() == FLOW_WAITS) {
-            return FLOW_WAITS;
-        }
+    if (screen_effects[effect].in_frames != NULL) {
+        return screen_effects[effect].in_frames();
     }
-    return flow_done();
+    screen_effects[effect].at_once();
+    return FLOW_DONE;
 }
 
 /*

@@ -165,12 +165,6 @@ Flow BattleGfxEffectNone(void);         /* effect $0D: nothing for all but the n
 bool diabolos_plays(void);
 Flow summon_send_sprites(void);         /* the tiles of the loaded animation, its own or by its list */
 Flow summon_send_layer_1(void);
-Flow summon_send_layer_3(void);
-void summon_list_frames(void);          /* after the frames were made of the lists */
-void summon_make_layer_3(void);
-void summon_layer_3_colours(void);
-u8 summon_frames_before(void);          /* how long the screen effect waits first */
-bool summon_frame_over(void);           /* after each frame: whether another passes before the animation goes on */
 void summon_draw_ball(void);            /* first of all figures */
 void summon_show_colours(u16 *shown);
 void summon_pictures_start(void);
@@ -178,11 +172,8 @@ void BattleGfxAnimSkipByte(void);
 void BattleGfxAnimRandomAngle(void);
 Flow BattleGfxAnimNextTiles(void);
 void BattleGfxAnimShutWindow(void);
-void BattleGfxAnimJumpByBlowOf8(void);
-void BattleGfxAnimRainPicture(void);
-void BattleGfxAnimJumpByBlowOf7(void);
+void BattleGfxAnimJumpByBlowTo(void);
 Flow BattleGfxAnimSecondBack(void);
-void BattleGfxAnimJumpByBlowOf5(void);
 void BattleGfxAnimBallOfDarkness(void);
 void BattleGfxAnimJumpByFrame(void);
 void BattleGfxAnimMeasureToPlace(void);

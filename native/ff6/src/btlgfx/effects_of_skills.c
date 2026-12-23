@@ -149,7 +149,8 @@ Flow BattleGfxEffectFormationEnemy(void)
     enum { EMPTIES, SHOWS, EMPTY_PICTURE = 0x80 };
     FlowStep *step = FLOW_ENTER_PLAIN();
     u8 enemy = shown_order->detail;
-    u16 picture = (enemy & EMPTY_PICTURE) != 0 ? NO_PICTURE : battlers[figure_of_enemy(enemy)].monster_number;
+    u16 picture = (enemy & EMPTY_PICTURE) != 0 ? NO_PICTURE
+        : picture_of_monster(battlers[figure_of_enemy(enemy)].monster_number);
 
     switch (step->at) {
     case EMPTIES:

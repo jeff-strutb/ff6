@@ -449,7 +449,6 @@ typedef struct SoundAsks {
 } SoundAsks;
 extern SoundAsks sound_asks;
 void BattleGfxAskSound(u8 effect, u8 pan);      /* a sound effect; pan 0 left to 255 right */
-u8 BattleGfxLastSound(void);            /* the one asked for last */
 
 /* ==== chance ==== */
 

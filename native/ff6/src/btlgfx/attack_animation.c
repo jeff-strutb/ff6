@@ -151,7 +151,7 @@ static int glow_of(u16 attack)
     enum { FIRST_OF_EFFECT = 0x18, FIRST_ESPER = 0x36, FIRST_WITHOUT = 0x51 };
 
     if (attack >= FIRST_NEW_ATTACK) {
-        return attack == ATTACK_VALOR ? 1 : attack <= ATTACK_GRAVIJA ? 0 : 2;
+        return attack == ATTACK_VALOR ? 1 : attack < ATTACK_VALOR ? 0 : 2;
     }
     if (attack >= FIRST_WITHOUT) {
         return -1;

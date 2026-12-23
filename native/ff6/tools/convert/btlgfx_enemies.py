@@ -36,10 +36,9 @@ def shape_rows(rom, number, large):
     return [int(format(row, '016b')[::-1], 2) for row in rows]
 
 
-def picture(rom, number, entries=0xD27000, apart=None):
-    """One picture's entry taken apart: its tiles, colours, size and rows. `apart` has the places of tiles that lie
-    elsewhere than the others, by the entry's number for them."""
-    first, high, low, shape = [rom.u16(entries + number * 5)[0], *rom.u8(entries + number * 5 + 2, 3)]
+def picture(rom, number):
+    """One picture's entry taken apart: its tiles, colours, size and rows."""
+    first, high, low, shape = [rom.u16(0xD27000 + number * 5)[0], *rom.u8(0xD27000 + number * 5 + 2, 3)]
     rows = shape_rows(rom, (high & 0x40) << 2 | shape, high & 0x80)
     height = rows.index(0) if 0 in rows else SIDE
     used = 0
@@ -47,8 +46,7 @@ def picture(rom, number, entries=0xD27000, apart=None):
         used |= row
     count = sum(bin(row).count('1') for row in rows[:height])
     planes = 3 if first & 0x8000 else 4
-    place = (apart or {}).get(first & 0x7FFF, 0xE97000 + (first & 0x7FFF) * 8)
-    art = tiles(rom.bytes(place, count * planes * 8), planes)
+    art = tiles(rom.bytes(0xE97000 + (first & 0x7FFF) * 8, count * planes * 8), planes)
     return art, (high << 8 | low) & 0x3FF, used.bit_length(), height, rows
 
 

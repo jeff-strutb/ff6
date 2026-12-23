@@ -61,7 +61,7 @@ static u8 BattleNameOfDesperation(void)
 /* An esper with more than one act: each has a name of its own among the attacks'. */
 static bool summons_have_own_name(u16 attack_number)
 {
-    return attack_number == ATTACK_MORE_NEEDLES || attack_number >= ATTACK_EXCALIBUR;
+    return attack_number >= ATTACK_EXCALIBUR;
 }
 
 /*

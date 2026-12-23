@@ -2,8 +2,7 @@
  *
  * The original stays on the last picture for ever. The script behind it puts everybody back on the airship, with the
  * tower as it was before they went in, so that the game can go on from there. The ending changes for its scenes some
- * flags that tell who is with the party: a script before it keeps them. The patch with the bonus content brings such
- * scripts of its own; these are for a game without it. */
+ * flags that tell who is with the party: a script before it keeps them. */
 #include <string.h>
 
 #include "bonus_parts.h"
@@ -16,7 +15,7 @@ enum {
     HEAL = 0x8B, REFRESH = 0x8C, CURE = 0x88, CAME_FROM = 0x6C, MAP = 0x6B,
     HIDE = 0x42, SHOW = 0x41, FADE_IN = 0x96, FADED = 0x5C,
     MESSAGE = 0x4B, BY_ANSWER = 0xB6, IF = 0xC0,        /* IF: the flag is clear, or with SET added set */
-    SAVE = 0x67, TITLE = 0xED,
+    SAVE = 0x67, TITLE = 0x66, BONUS_FLAG_ON = 0xE5,
     FULL = 0x7F, KNOCKED_OUT = 0x4000, SET = 0x8000
 };
 enum { IF_BYTES = 6, FLAG_BYTES = 2, ASK_BYTES = 10 };  /* ASK: the message and the jump by its answer */
@@ -35,6 +34,7 @@ static const int TOWER_CLEAR[] = {
     0x2C4, 0x2C5, 0x2C6, 0x2C7, 0x2C8, 0x2C9, 0x2CA, 0x2CB, 0x2CC, 0x2CD, 0x2CE, 0x2CF, 0x2BE, 0x1CE
 };
 static const int TOWER_SET[] = { 0x6A5, 0x6A7, 0x6A6 };
+#define GAME_WON 0x5E                   /* of the bonus content's flags: its places are open from then on */
 enum { SEEN = 0x74, SET_IF_NOT_SEEN = 0x6AF, CLEAR_IF_NOT_SEEN = 0x6B2 };
 
 /* Each question with its two answers, by language. */
@@ -43,30 +43,15 @@ static const char *const QUESTIONS[2][2] = {
     { "クリアデータを\nセーブしますか?\n> はい\n> いいえ", "セーブしないで\nタイトルに もどりますか?\n> いいえ\n> はい" }
 };
 
-static void put_english(Bytes *out, const char *text)
-{
-    static const char LETTERS[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!?";
-    for (; *text; text++) {
-        const char *letter = strchr(LETTERS, *text);
-        if (*text != '\n' && *text != '>' && *text != ' ' && !letter) {
-            fail("there is no such letter: %c", *text);
-        }
-        put8(out, *text == '\n' ? 0x01 : *text == '>' ? 0x15 : *text == ' ' ? 0x7F : 0x20 + (int)(letter - LETTERS));
-    }
-    put8(out, 0);
-}
-
-void add_questions(bool japanese, uint32_t first_message)
+void add_questions(uint32_t first_message)
 {
     Blocks messages = section_blocks("dialog_messages"), all = { 0 };
     for (size_t n = 0; n < blocks_count(&messages); n++) {
         if (n < first_message || n >= first_message + 2) {
             Bytes text = block_of(&messages, n);
             put(&all.data, text.data, text.size);
-        } else if (japanese) {
-            put_text(&all.data, QUESTIONS[1][n - first_message]);
         } else {
-            put_english(&all.data, QUESTIONS[0][n - first_message]);
+            put_written(&all.data, QUESTIONS[g_japanese][n - first_message]);
         }
         block_ends(&all);
     }
@@ -146,8 +131,8 @@ static void put_load_map(Bytes *out, int map, int x, int y, int how)
     put8(out, how);
 }
 
-/* The script behind the ending, as it is at a place. */
-static Bytes behind_the_ending(uint32_t at, uint32_t first_message)
+/* The script behind the ending, as it is at a place, in a game with the bonus content or without. */
+static Bytes behind_the_ending(uint32_t at, uint32_t first_message, bool bonus)
 {
     static const uint8_t ALL_WELL[] = { PLACES_ANEW, HEAL, NOBODY, FULL, REFRESH, NOBODY, FULL, CURE, NOBODY };
     static const uint8_t FROM_AIRSHIP[] = { CAME_FROM, 1, 0, 137, 197, 0 };
@@ -187,6 +172,9 @@ static Bytes behind_the_ending(uint32_t at, uint32_t first_message)
     for (size_t n = 0; n < COUNT(TOWER_SET); n++) {
         put_flag(&out, TOWER_SET[n], true);
     }
+    if (bonus) {
+        put_whom(&out, BONUS_FLAG_ON, GAME_WON);
+    }
     put_if(&out, SET | SEEN, at + (uint32_t)out.size + IF_BYTES + 2 * FLAG_BYTES);
     put_flag(&out, SET_IF_NOT_SEEN, true);
     put_flag(&out, CLEAR_IF_NOT_SEEN, false);
@@ -206,13 +194,13 @@ static Bytes behind_the_ending(uint32_t at, uint32_t first_message)
     return out;
 }
 
-/* Both scripts, behind the original's in the room there is. Gives back the second's place. */
-uint32_t add_scripts_after_the_end(uint32_t at, uint32_t first_message)
+/* Both scripts, behind the original's. Gives back the second's place. */
+uint32_t add_scripts_after_the_end(uint32_t first_message, bool bonus)
 {
     Bytes own = section("event_script"), jump = { 0 };
-    uint32_t begins = 0;
+    uint32_t begins = 0, at = (uint32_t)own.size;
     int count = 0;
-    for (uint32_t n = 0; n < at && n + 9 <= own.size; n++) {
+    for (uint32_t n = 0; n + 9 <= own.size; n++) {
         if (memcmp(own.data + n, ENDING_BEGINS, 3) == 0 && memcmp(own.data + n + 6, BEHIND_THAT, 3) == 0) {
             begins = n + 3;
             count++;
@@ -223,10 +211,10 @@ uint32_t add_scripts_after_the_end(uint32_t at, uint32_t first_message)
     }
     Bytes before = before_the_ending(at, bits_at(own.data + begins, 0, 24));
     uint32_t behind_at = at + (uint32_t)before.size;
-    Bytes behind = behind_the_ending(behind_at, first_message);
+    Bytes behind = behind_the_ending(behind_at, first_message, bonus);
     put_place(&jump, at);
     section_put("event_script", begins, &jump);
-    section_put("event_script", at, &before);
-    section_put("event_script", behind_at, &behind);
+    section_add("event_script", &before);
+    section_add("event_script", &behind);
     return behind_at;
 }

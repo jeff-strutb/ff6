@@ -441,26 +441,21 @@ void put_item(Bytes *out, const uint8_t *record)
     put_zeros(out, 2);
 }
 
-/* What explains a thing: a text's letters and its 0. A code from 0x1C to 0x1F has a letter behind it, which may be 0.
- * Gives the place behind it. */
-uint32_t put_explanation(Bytes *out, uint32_t place)
-{
-    int code;
-    do {
-        code = rom8(place++);
-        put8(out, code);
-        if (code >= 0x1C && code <= 0x1F) {
-            put8(out, rom8(place++));
-        }
-    } while (code != 0);
-    return place;
-}
-
+/* What explains a thing: the letters of each text and its 0. A code from 0x1C to 0x1F has a letter behind it, which may
+ * be 0. */
 static void pack_explanations(const char *name, uint32_t count, uint32_t offsets, uint32_t letters)
 {
     Blocks blocks = { 0 };
     for (uint32_t n = 0; n < count; n++) {
-        put_explanation(&blocks.data, letters + rom16(offsets + n * 2));
+        uint32_t place = letters + rom16(offsets + n * 2);
+        int code;
+        do {
+            code = rom8(place++);
+            put8(&blocks.data, code);
+            if (code >= 0x1C && code <= 0x1F) {
+                put8(&blocks.data, rom8(place++));
+            }
+        } while (code != 0);
         block_ends(&blocks);
     }
     pack_blocks(name, &blocks);

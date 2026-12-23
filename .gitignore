@@ -9,6 +9,7 @@ references/
 *.smc
 *.SFC
 *.SMC
+*.gba
 
 # made from the cartridge by native/ff6/tools/convert.py
 native/ff6/assets/game.dat

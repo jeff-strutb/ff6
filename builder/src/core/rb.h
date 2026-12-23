@@ -7,8 +7,8 @@
  * changes from one to the other as it is played. The builder converts the data once, as it builds
  * (convert/), into game.dat, which the game loads as it is. The result needs no ROM.
  *
- * The bonus content of the game's Game Boy Advance version goes in as well when the patch that has it
- * (RB_PATCH, its .zip or the .bps in it) lies in the folder of the American ROM.
+ * The bonus content of the game's Game Boy Advance version goes in as well when that version's two ROMs,
+ * RB_ADVANCE (USA) and (Japan), lie in the folder of the American ROM.
  *
  * What it builds for:
  *   macOS     the Mac, the iPhone and iPad (an .ipa), Android (an .apk)
@@ -46,7 +46,7 @@ extern const rb_rom rb_roms[RB_ROMS];
 #define RB_LABEL "FF VI"                      /* what a phone calls it, where there is little room */
 #define RB_SAVES "ff6-us"                     /* the folder of its saves: as it was before the game had both languages */
 #define RB_ROM_SIZE 0x300000u
-#define RB_PATCH "FFVI SNES Advance 1.8.2"    /* the patch with the bonus content */
+#define RB_ADVANCE "Final Fantasy VI Advance" /* the version with the bonus content */
 #define RB_BUILDER "Final Fantasy VI Builder"
 const char *rb_target_name(int target);       /* "the Mac", "iPhone and iPad", "Windows" ...: after "for" */
 /* what the build is called in the destination folder: the game's name with .app (Mac), .ipa (iPhone),

@@ -136,8 +136,8 @@ nothing reaches (the record's header says so) is left out and listed.
 
 ## 7. Building
 
-From the repository's root, with both cartridges in `references/`, the patch with the bonus content if it is wanted (section 10),
-and nativeshvc beside this repository:
+From the repository's root, with both cartridges in `references/`, those of the Game Boy Advance version too if the bonus content is
+wanted (section 10), and nativeshvc beside this repository:
 
     python3 native/ff6/tools/convert.py
     cmake -S native/ff6 -B native/ff6/build && cmake --build native/ff6/build
@@ -333,14 +333,14 @@ of its own (`ff6-jp`) are not looked for.
 
 ## 10. The bonus content
 
-The Game Boy Advance version of 2006 added to the game. A patch, FFVI SNES Advance 1.8.2, brings that to the American cartridge, and
-the converter takes it from there: with `FFVI_SNES_Advance_v1.8.2.zip`, or the `.bps` in it that is for Rev 1, in `references/`, it
-patches the cartridge in memory (`tools/convert/bonus_patch.py`), checks the result, and reads what is new out of it
-(`tools/convert/bonus.py`). The patch's program is not used: what it does is C here, as everything else is. The patch holds the
-game's data, so it is not in this repository.
+The Game Boy Advance version of 2006 added to the game. The converter takes that from the version's own two cartridges, the
+American and the Japanese one, when both are in `references/` (`tools/convert/bonus.py`): the maps, monsters, items, scripts,
+pictures, animations, the song and the words. That version is the original's program made anew for another machine, so most of its
+tables have the original's forms and are read by the same functions from other places (`tools/convert/advance.py`). Its program is
+not used: what it does is C here, as everything else is.
 
-Without the patch the same game is made with empty entries in those places. `bonus_places` says which it is, and nothing leads
-to what is not there. The numbers of all that is new are in `src/data/bonus_tables.h`.
+Without them the same game is made with empty entries in those places. `bonus_places` says which it is, and nothing leads
+to what is not there. The numbers of all that is new are in `src/data/bonus_tables.h`, and are that version's.
 
 | What | How one comes to it |
 | --- | --- |
@@ -352,15 +352,19 @@ to what is not there. The numbers of all that is new are in `src/data/bonus_tabl
 | Fifteen weapons and other gear | in the Den, in the Shrine, and for what is wagered in the colosseum |
 
 - **More than 256.** Items, attacks and monsters have numbers past a byte now, so an item is a `u16` in the bag, the gear and the
-  shops. Items 256 to 270 are new. Three monsters whose numbers the original uses for something else come last (452 to 454).
-- **Event commands** of the patch that the original has not got are the game's own (`field/event_run.c`): one that gives and one that
-  takes a new item, the flags of the bonus content, the shrine's battles.
-- **In Japanese** all of it is there too. The patch has English alone, so its names and messages are written anew in kana for this
-  game (`tools/convert/bonus_japanese.py`). They are not the words of the Japanese Game Boy Advance version.
-- **Left out or other than in the patch:** its changed rules, menus and looks, but for what the new things need. Its three repairs, of
-  evasion, of Vanish with a deadly spell and of Sketch, were made here before (`ORIGINAL_BUGS.md`), and hold for the new monsters
-  and attacks as for the old ones. Longinus and Gungnir are spears for Jump, as they are on the Game Boy Advance; in the patch they
-  are not.
+  shops. Items 256 to 270 are new, monsters 384 to 422 and battles 576 to 644.
+- **Scripts.** Its event scripts are followed from where they begin, and what is reached is moved to behind the original's
+  (`tools/convert/bonus_scripts.py`). The few commands that the original has not got are in `field/event_run.c`: one that gives a new
+  item, one that goes to the title, and the flags of the bonus content.
+- **The words** are that version's in each language (`tools/convert/bonus_words.py`). The original's English lists have less room
+  than its names need: those that are too long are shortened as the original's own were (ZwillXblade, KaiserDrgn), and two
+  explanations of things are a few words shorter. In Japanese every name and text fits.
+- **Pictures.** That machine shows sixteen colours where the original has eight or four. They are kept, but for Leviathan's
+  waterfall, which is on the layer of four colours.
+- **Gilgamesh's song** has eleven tracks there, of up to nine notes at a time, and here the eight that every song has, with one note
+  each. The notes are dealt out to them; a voice that only doubles the bass is left out where all eight are busy
+  (`tools/convert/bonus_music.py`).
+- **Left out:** that version's changed rules, menus and looks, but for what the new things need.
 
 **Saving the game that was won.** After the last picture of the ending, THE END, where the original stays for ever, a button, a touch or
 half a minute goes on to a question: whether to save. Yes opens the screen of saved games; No asks once more and goes back to the

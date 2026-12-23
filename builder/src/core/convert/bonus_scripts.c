@@ -1,13 +1,16 @@
 /* bonus_scripts.c: the bonus content's event scripts, moved to behind the game's own.
  *
- * In the patched cartridge they lie far behind the others. They are followed here from where they are begun, command by
- * command, so that every place written in them can be moved too; what no command reaches is left out. */
+ * In the Game Boy Advance version they lie between others of that version. They are followed here from where they are
+ * begun, command by command; what no command reaches is left out. What is reached lies behind the original's scripts in
+ * the same order without gaps, with every place written in them changed to the new one. */
 #include <string.h>
 
 #include "bonus_parts.h"
 
-#define SCRIPTS 0xCA0000
+#define SCRIPTS 0x7A0000        /* all of them: a place in the scripts counts from here */
+#define SCRIPTS_BYTES 0x60000   /* the cartridge ends there */
 #define RETURN 0xFE
+#define TITLE 0x66
 #define NOTHING 0xFF            /* behind a jump that is always taken */
 #define WORLD_MAPS 3            /* the maps whose scripts are the world's */
 #define MAP 0x1FF
@@ -16,14 +19,14 @@
 #define MOST_WAITING 4096
 #define MOST_PLACES 64          /* in one command */
 
-/* The patch has the Excalipoor in the bag while an event flag is set. With us it is a thing like others: the commands
- * that set and clear the flag become our own two, which give or take one of the new items, here the first. */
-enum { POOR_FLAG = 0xE4, SET_FLAG = 0xD2, CLEAR_FLAG = 0xD3, GIVE_NEW_ITEM = 0x66, TAKE_NEW_ITEM = 0x68 };
-
-/* Where the stretches of new scripts begin, and their bytes. */
-static const struct { uint32_t start, size; } STRETCHES[] = {
-    { 0x2FE20, 0x140 }, { 0x270000, 0x4130 }, { 0x35F000, 0x90 }
+/* Where new scripts go on in ones that the original has as well: their places there and here. */
+static const struct { uint32_t there, here; } ORIGINALS[] = {
+    { 0x2EBEA, 0x0CB25 }, { 0x3147D, 0x14EB1 }, { 0x31486, 0x14EBA }, { 0x3148F, 0x14EC3 }, { 0x31357, 0x05EA9 },
+    { 0x31361, 0x05EB3 }, { 0x31DF2, 0x155B0 }, { 0x32C1C, 0x0C6AC }, { 0x32D57, 0x0CB95 }
 };
+
+/* The kinds of scripts: of the maps, of the world on foot, and in a vehicle there. */
+typedef enum ScriptKind { FIELD, WALK, RIDE } ScriptKind;
 
 /* The commands of each length, as numbers in hexadecimal. */
 typedef struct Lengths {
@@ -32,11 +35,11 @@ typedef struct Lengths {
 } Lengths;
 
 static const Lengths FIELD_LENGTHS[] = {
-    { 1, "38 39 3A 3B 45 47 49 4A 4E 4F 54 5B 5C 67 75 7B 82 8E 8F 90 91 92 93 94 95 96 97 9A 9D A2 A6 A8 A9 AA AB AC "
-         "AD AE AF B1 BB BF DE DF E0 E1 E2 E3 E4 ED F7 F8 FA FB FD FE" },
-    { 2, "35 36 3D 3E 41 42 46 50 52 55 56 57 58 59 5A 62 63 77 78 7C 7D 80 81 86 87 8D 98 9B 9C A1 A7 B0 B4 B5 B8 B9 "
-         "BA D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 DA DB DC DD E5 E6 E7 F0 F2 F3 F4 F9" },
-    { 3, "37 3F 40 43 44 48 4B 4C 4D 5D 5E 5F 60 64 65 70 71 72 7E 7F 84 85 8B 8C BC EF F1" },
+    { 1, "38 39 3A 3B 45 47 49 4A 4E 4F 54 5B 5C 66 67 75 7B 82 8E 8F 90 91 92 93 94 95 96 97 9A 9D A2 A6 A8 A9 AA AB "
+         "AC AD AE AF B1 BB BF DE DF E0 E1 E2 E3 E4 F7 F8 FA FB FD FE" },
+    { 2, "35 36 3D 3E 41 42 46 50 52 55 56 57 58 59 5A 62 63 68 77 78 7C 7D 80 81 86 87 8D 98 9B 9C A1 A7 B0 B4 B5 B8 "
+         "B9 BA D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 DA DB DC DD E5 E6 E7 F0 F2 F3 F4 F9" },
+    { 3, "37 3F 40 43 44 48 4B 4C 4D 5D 5E 5F 60 64 65 70 71 72 7E 7F 83 84 85 8B 8C BC EF F1" },
     { 4, "51 53 61 79 88 89 8A 99 B2 BD E8 E9 EA EB F5 F6" },
     { 5, "3C 69 7A B3 B7" },
     { 6, "6A 6B 6C" },
@@ -66,10 +69,17 @@ typedef struct Waiting {
     ScriptKind kind;
 } Waiting;
 
+/* Where a place is written in a script, and the command that it is in. */
+typedef struct Written {
+    uint32_t at, command;
+} Written;
+
 static uint32_t s_base;
 static const Blocks *s_messages;
-static Bytes s_out;
-static bool *s_seen;                    /* by the place in s_out */
+static uint32_t *s_lengths;             /* of the commands that were found, by their places */
+static uint32_t *s_places;              /* by the same: where they are here */
+static Written *s_written;
+static size_t s_written_count;
 static int s_answers;                   /* of the message shown last */
 
 static uint32_t length_of(const Lengths *lengths, int command, uint32_t otherwise)
@@ -86,44 +96,6 @@ static uint32_t length_of(const Lengths *lengths, int command, uint32_t otherwis
         }
     }
     return otherwise;
-}
-
-/* Where a place of the patched cartridge's scripts is in ours, which begin at `base`. */
-static uint32_t moved(uint32_t place, uint32_t base)
-{
-    for (size_t n = 0; n < COUNT(STRETCHES); n++) {
-        if (place >= STRETCHES[n].start && place < STRETCHES[n].start + STRETCHES[n].size) {
-            return base + place - STRETCHES[n].start;
-        }
-        base += STRETCHES[n].size;
-    }
-    return place;
-}
-
-uint32_t script_moved(uint32_t place)
-{
-    return moved(place, s_base);
-}
-
-static uint32_t moved_message(uint32_t number)
-{
-    return number < FIRST_OWN_MESSAGE ? number : number - FIRST_OWN_MESSAGE + FIRST_NEW_MESSAGE;
-}
-
-void scripts_begin(uint32_t base, const Blocks *messages)
-{
-    s_base = base;
-    s_messages = messages;
-    s_answers = 0;
-    s_out = (Bytes){ 0 };
-    put_zeros(&s_out, BONUS_SCRIPT_BYTES);
-    memset(s_out.data, RETURN, s_out.size);
-    s_seen = memory(BONUS_SCRIPT_BYTES);
-}
-
-const Bytes *scripts_done(void)
-{
-    return &s_out;
 }
 
 static int script8(uint32_t at)
@@ -195,7 +167,7 @@ static Command field_command(uint32_t at)
     switch (code) {
     case 0x48:
     case 0x4B:
-        count_answers(moved_message(rom16(SCRIPTS + at + 1) & MESSAGE));
+        count_answers(rom16(SCRIPTS + at + 1) & MESSAGE);
         break;
     case 0xB2:
     case 0xBD:
@@ -217,7 +189,7 @@ static Command field_command(uint32_t at)
     if (command.length == 0) {
         fail("a script has the command %02X, which there is not", (unsigned)code);
     }
-    command.ends = code == RETURN || code == 0x4F || code == 0xED;
+    command.ends = code == RETURN || code == 0x4F || code == TITLE;
     return command;
 }
 
@@ -246,55 +218,47 @@ static Command world_command(uint32_t at, ScriptKind kind)
     return command;
 }
 
-/* A command of ours, with its places and its message moved. */
-static Bytes written(uint32_t at, const Command *command, ScriptKind kind)
+/* Where the original has the script that begins at a place there, or 0. */
+static uint32_t of_the_original(uint32_t place)
 {
-    Bytes out = { 0 };
-    put_rom(&out, SCRIPTS + at, command->length);
-    int code = out.data[0];
-    if (kind == FIELD && (code == SET_FLAG || code == CLEAR_FLAG) && out.data[1] == POOR_FLAG) {
-        out.data[0] = code == SET_FLAG ? GIVE_NEW_ITEM : TAKE_NEW_ITEM;
-        out.data[1] = 0;
-    }
-    if (kind == FIELD && (code == 0x48 || code == 0x4B)) {
-        uint32_t word = word_at(out.data, 1);
-        word = (word & ~(uint32_t)MESSAGE) | moved_message(word & MESSAGE);
-        out.data[1] = (uint8_t)word;
-        out.data[2] = (uint8_t)(word >> 8);
-    }
-    for (int n = 0; n < command->places_count; n++) {
-        uint32_t to = script_moved(rom24(SCRIPTS + command->places[n]));
-        for (int i = 0; i < 3; i++) {
-            out.data[command->places[n] - at + (uint32_t)i] = (uint8_t)(to >> 8 * i);
+    for (size_t n = 0; n < COUNT(ORIGINALS); n++) {
+        if (ORIGINALS[n].there == place) {
+            return ORIGINALS[n].here;
         }
     }
-    return out;
+    return 0;
 }
 
-void script_follow(uint32_t place, ScriptKind kind)
+void scripts_begin(uint32_t base, const Blocks *messages)
+{
+    s_base = base;
+    s_messages = messages;
+    s_answers = 0;
+    s_lengths = memory(SCRIPTS_BYTES * sizeof *s_lengths);
+    s_places = memory(SCRIPTS_BYTES * sizeof *s_places);
+    s_written = memory(SCRIPTS_BYTES * sizeof *s_written);
+    s_written_count = 0;
+}
+
+void script_follow(uint32_t place)
 {
     Waiting *waiting = memory(MOST_WAITING * sizeof *waiting);
     size_t count = 0;
-    waiting[count++] = (Waiting){ place, kind };
+    waiting[count++] = (Waiting){ place, FIELD };
     while (count) {
         uint32_t at = waiting[--count].place;
-        kind = waiting[count].kind;
-        while (at >= OWN_SCRIPTS) {
-            uint32_t to = moved(at, 0);
-            if (to == at) {
-                fail("a new script lies elsewhere than the others: %06X", (unsigned)at);
-            }
-            if (s_seen[to]) {
-                break;
-            }
-            s_seen[to] = true;
-            Command command = kind == FIELD ? field_command(at) : world_command(at, kind);
-            Bytes ours = written(at, &command, kind);
-            if (to + ours.size > s_out.size || count + (size_t)command.places_count > MOST_WAITING) {
+        ScriptKind kind = waiting[count].kind;
+        while (!of_the_original(at)) {
+            if (at >= SCRIPTS_BYTES || count + MOST_PLACES > MOST_WAITING) {
                 fail("the new scripts go on too far");
             }
-            memcpy(s_out.data + to, ours.data, ours.size);
+            if (s_lengths[at]) {
+                break;
+            }
+            Command command = kind == FIELD ? field_command(at) : world_command(at, kind);
+            s_lengths[at] = command.length;
             for (int n = 0; n < command.places_count; n++) {
+                s_written[s_written_count++] = (Written){ command.places[n], at };
                 waiting[count++] = (Waiting){ rom24(SCRIPTS + command.places[n]), kind };
             }
             if (command.ends) {
@@ -306,12 +270,37 @@ void script_follow(uint32_t place, ScriptKind kind)
     }
 }
 
-Bytes script_changed(uint32_t at, int answers)
+Bytes scripts_finish(void)
 {
-    s_answers = answers;
-    Command command = field_command(at);
-    for (int n = 0; n < command.places_count; n++) {
-        script_follow(rom24(SCRIPTS + command.places[n]), FIELD);
+    Bytes out = { 0 };
+    uint32_t end = 0;
+    for (uint32_t at = 0; at < SCRIPTS_BYTES; at++) {
+        if (!s_lengths[at]) {
+            continue;
+        }
+        if (at < end) {
+            fail("two commands of the scripts lie over each other at %05X", (unsigned)at);
+        }
+        s_places[at] = s_base + (uint32_t)out.size;
+        put_rom(&out, SCRIPTS + at, s_lengths[at]);
+        end = at + s_lengths[at];
     }
-    return written(at, &command, FIELD);
+    for (size_t n = 0; n < s_written_count; n++) {
+        const Written *written = &s_written[n];
+        uint32_t to = script_moved(rom24(SCRIPTS + written->at));
+        uint8_t *place = out.data + s_places[written->command] - s_base + (written->at - written->command);
+        for (int i = 0; i < 3; i++) {
+            place[i] = (uint8_t)(to >> 8 * i);
+        }
+    }
+    return out;
+}
+
+uint32_t script_moved(uint32_t place)
+{
+    uint32_t here = of_the_original(place);
+    if (!here && (place >= SCRIPTS_BYTES || !s_places[place])) {
+        fail("a new script leads to %05X, where there is none", (unsigned)place);
+    }
+    return here ? here : s_places[place];
 }

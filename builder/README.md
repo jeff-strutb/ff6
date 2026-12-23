@@ -13,9 +13,9 @@ copies of its two cartridges, the American and the Japanese one: one game, with 
 2. The two ROMs and the folder to build into: the No-Intro dumps of Final Fantasy III (USA) (Rev 1), for
    English, and of Final Fantasy VI (Japan), for Japanese, `.sfc`, or `.smc` with a copier's header. The
    builder shows the MD5s it expects and the files' own, and builds only when both match.
-   With the patch FFVI SNES Advance 1.8.2, its `.zip` or the `.bps` in it for Rev 1, in the folder of the
-   American ROM, the bonus content of the Game Boy Advance version goes in as well
-   ([PLAN.md](../docs/ff6/native/PLAN.md), section 10). The page says whether it was found.
+   With the two ROMs of the Game Boy Advance version, Final Fantasy VI Advance (USA) and (Japan), `.gba`, in
+   the folder of the American ROM, that version's bonus content goes in as well
+   ([PLAN.md](../docs/ff6/native/PLAN.md), section 10). The page says whether they were found.
 3. The build: the code ships inside the builder; the data comes from the ROMs. It takes seconds.
 4. The result, or the reason the build stopped.
 

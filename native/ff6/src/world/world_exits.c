@@ -1,8 +1,19 @@
 /* The ways out of the world map, and what is handed to the field with them. */
 #include "data/bonus_tables.h"
+#include "field/field.h"
 #include "system/game.h"
 #include "world/world_flight.h"
 #include "world/world_ground.h"
+
+void world_leave_for(u16 map, MapPlace place)
+{
+    world_next_map = map;
+    world_next_map_flags = 0;
+    world_next_map_place = place;
+    world_next_map_how = OPEN_RUNS_SCRIPT;
+    world_script = NO_SCRIPT;
+    world_leave = WORLD_LEAVES_BY_SCRIPT;
+}
 
 /* What comes next is given to the field: the new map, the place on it, how it opens, and the script to go on with. One
    that the world map began itself goes on only on another world map. */
@@ -103,7 +114,7 @@ void WorldLeaveAfterDefeat(void)
    Crusader, the airship lands there. */
 static bool land_at_bonus_place(void)
 {
-    enum { BONUS_FLAG_KAISER_BEATEN = 0x08, FLAG_IN_DEN = 0x0F4, ESPER_CRUSADER = 15 };
+    enum { MAP_SHRINE = 229, MAP_DEN = 227, BONUS_FLAG_KAISER_BEATEN = 0x08, ESPER_CRUSADER = 15 };
     enum { SQUARE_DOTS = 16, SHRINE_LEFT = 229 * SQUARE_DOTS, SHRINE_TOP = 132 * SQUARE_DOTS, SHRINE_WIDTH = 88,
            SHRINE_HEIGHT = 96, DEN_LEFT = 50, DEN_TOP = 6, DEN_WIDTH = 3, DEN_HEIGHT = 4 };
     int x = world_place_dot_x(), y = world_place_dot_y();
@@ -113,15 +124,14 @@ static bool land_at_bonus_place(void)
     }
     if (bonus_flag(BONUS_FLAG_KAISER_BEATEN) && x >= SHRINE_LEFT && x < SHRINE_LEFT + SHRINE_WIDTH
         && y >= SHRINE_TOP && y < SHRINE_TOP + SHRINE_HEIGHT) {
-        ground_script_start(bonus_places[BONUS_AT_SOUL_SHRINE]);
+        world_leave_for(MAP_SHRINE, (MapPlace){ 12, 8 });
         return true;
     }
     x /= SQUARE_DOTS;
     y /= SQUARE_DOTS;
     if (bit_get(game.espers, ESPER_CRUSADER) && x >= DEN_LEFT && x < DEN_LEFT + DEN_WIDTH && y >= DEN_TOP
         && y < DEN_TOP + DEN_HEIGHT) {
-        event_flag_set(FLAG_IN_DEN, true);
-        ground_script_start(bonus_places[BONUS_AT_DRAGONS_DEN]);
+        world_leave_for(MAP_DEN, (MapPlace){ 15, 8 });
         return true;
     }
     return false;
@@ -131,9 +141,8 @@ static bool land_at_bonus_place(void)
  * @routine EE:936E WorldLand
  * WHAT IT DOES: Lands the airship, or lets the party get off its mount, where that is allowed.
  * HOW: Some ground bars the airship's landing. In the World of Ruin two places start a script instead, and with the
- * bonus content two more. Marked ground
- * sets an event flag. Then all movement stops, the pad no longer steers, and the party is on the square below; the
- * airship too if that is what it came with.
+ * bonus content two more lead to a map. Marked ground sets an event flag. Then all movement stops, the pad no longer
+ * steers, and the party is on the square below; the airship too if that is what it came with.
  */
 void WorldLand(void)
 {
@@ -143,6 +152,8 @@ void WorldLand(void)
         }
         if (game.map == WORLD_OF_RUIN) {
             if (land_at_bonus_place()) {
+                game.airship_place.x = (u8)(world_place_x / WORLD_SQUARE);
+                game.airship_place.y = (u8)(world_place_y / WORLD_SQUARE);
                 return;
             }
             if (world_tile_properties & GROUND_SCRIPT_FIRST) {

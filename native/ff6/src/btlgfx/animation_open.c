@@ -106,7 +106,6 @@ Flow BattleGfxOpenAnimation(u16 record)
         if (animation.sprites != ANIMATION_NONE) {
             sprite_frame_size = anim_pictures[animation.sprites].size;
             BattleGfxListOwnFrames(&anim_pictures[animation.sprites]);
-            summon_list_frames();
         }
         step->at = MESSAGE;
         // fall through
@@ -137,7 +136,7 @@ Flow BattleGfxOpenAnimation(u16 record)
         // fall through
     case LAYER_3_TILES:
         if (animation.layer_3 != ANIMATION_NONE && animation_tiles_kept == 0
-            && summon_send_layer_3() == FLOW_WAITS) {
+            && BattleGfxSendLayer3Tiles(&anim_pictures[animation.layer_3]) == FLOW_WAITS) {
             return FLOW_WAITS;
         }
         step->at = LAYER_3_MAPS;
@@ -149,7 +148,6 @@ Flow BattleGfxOpenAnimation(u16 record)
 
             layer_3_frame_size = pictures->size;
             BattleGfxMakeLayer3Maps(pictures, mirrored);
-            summon_make_layer_3();
             find_middle(&layer_3_picture, pictures->size, mirrored);
         }
     }
@@ -160,7 +158,6 @@ Flow BattleGfxOpenAnimation(u16 record)
     BattleGfxLoadSpriteAnimationColours(animation.sprite_colours);
     layer_1_animation_colours = animation.layer_1_colours;
     BattleGfxLoadLayer3AnimationColours(animation.layer_3_colours);
-    summon_layer_3_colours();
     BattleGfxListBlockers();
     return flow_done();
 }

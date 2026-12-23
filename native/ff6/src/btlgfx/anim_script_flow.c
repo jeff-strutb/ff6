@@ -26,7 +26,7 @@ static const ScriptCommand MAIN_COMMANDS[] = {
     [0x0A] = { BattleGfxAnimLoopEnd, NULL },
     [0x0B] = { BattleGfxAnimPictureLoopStart, NULL },
     [0x0C] = { BattleGfxAnimPictureLoopEnd, NULL },
-    [0x0D] = { BattleGfxAnimStepIfNearHand, NULL },
+    [0x0D] = { BattleGfxAnimMeasureToPlace, NULL },     /* in the new summons' scripts only */
     [0x0E] = { BattleGfxAnimSetBehindByHand, NULL },
     [0x0F] = { BattleGfxAnimStepIfNearHand, NULL },
     [0x10] = { BattleGfxAnimSetPriority, NULL },
@@ -292,16 +292,14 @@ static const ScriptCommand MORE_COMMANDS[] = {
     [0x90] = { NULL, BattleGfxAnimNextTiles },
     [0x91] = { BattleGfxAnimShutWindow, NULL },
     [0x92] = { BattleGfxAnimSkipByte, NULL },
-    [0x93] = { BattleGfxAnimJumpByBlowOf8, NULL },
-    [0x94] = { BattleGfxAnimRainPicture, NULL },
-    [0x95] = { BattleGfxAnimJumpByBlowOf7, NULL },
-    [0x96] = { NULL, BattleGfxAnimSecondBack },
-    [0x97] = { BattleGfxAnimJumpByBlowOf5, NULL },
-    [0x98] = { BattleGfxAnimBallOfDarkness, NULL },
-    [0x99] = { BattleGfxAnimSkipByte, NULL },
-    [0x9A] = { NULL, NULL },               /* does nothing */
+    [0x93] = { NULL, BattleGfxAnimSecondBack },
+    [0x94] = { BattleGfxAnimBallOfDarkness, NULL },
+    [0x95] = { NULL, NULL },               /* does nothing */
     [0x9B] = { BattleGfxAnimJumpByFrame, NULL },
-    [0x9C] = { BattleGfxAnimMeasureToPlace, NULL },
+    [0xA4] = { BattleGfxAnimJumpByBlowTo, NULL },       /* 0xA0 and the number of the last place */
+    [0xA6] = { BattleGfxAnimJumpByBlowTo, NULL },
+    [0xA7] = { BattleGfxAnimJumpByBlowTo, NULL },
+    [0xA8] = { BattleGfxAnimJumpByBlowTo, NULL },
 };
 
 /* Those behind 0xC7, by the byte after it: what touches the battle at large. */

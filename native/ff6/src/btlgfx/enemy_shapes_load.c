@@ -65,7 +65,7 @@ void enemy_picture_load(u8 enemy)
     EnemyFigure *figure = &enemy_figures[enemy];
     u16 monster = battlers[figure_of_enemy(enemy)].monster_number;
     const EnemyRoom *room = &enemy_rooms[formation_layout][enemy];
-    const EnemyPicture *picture = &enemy_pictures[monster];
+    const EnemyPicture *picture = &enemy_pictures[picture_of_monster(monster)];
     u16 first = (u16)(room->row * ENEMY_WORK_SIDE + room->column);
     u8 width, height;
 

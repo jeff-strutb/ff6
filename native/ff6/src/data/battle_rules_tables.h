@@ -101,7 +101,7 @@ enum { CHANGE_CHANCES = 8, CHANGE_GROUPS = 32 };
 extern const u8 *change_to_item_chances;
 extern const u8 (*change_to_items)[4];  /* an even chance each */
 
-enum { SKETCHES = 455 };
+enum { SKETCHES = 423 };
 /* By monster: the attack that comes three times in four, and the other. */
 typedef struct SketchAttacks { u8 rare, usual; } SketchAttacks;
 _Static_assert(sizeof(SketchAttacks) == 2, "SketchAttacks");

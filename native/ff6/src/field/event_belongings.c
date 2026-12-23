@@ -70,17 +70,11 @@ EventTurn EventTakeItem(const u8 *operand)
     return EventNextCommand(2);
 }
 
-/* Event commands 0x66 and 0x68 of the bonus content: give and take one of the new items, which are counted from 0. */
+/* Event command 0x83 of the bonus content: gives the party an item whose number takes two bytes. */
 EventTurn EventGiveNewItem(const u8 *operand)
 {
-    FieldAddItem(FIRST_NEW_ITEM + operand[0]);
-    return EventNextCommand(2);
-}
-
-EventTurn EventTakeNewItem(const u8 *operand)
-{
-    take_item(FIRST_NEW_ITEM + operand[0]);
-    return EventNextCommand(2);
+    FieldAddItem(script_word(operand));
+    return EventNextCommand(3);
 }
 
 /*

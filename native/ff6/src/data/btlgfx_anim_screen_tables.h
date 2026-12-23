@@ -54,7 +54,7 @@ enum { RANDOM_PALETTES = 8 };
 extern const u8 *random_anim_palettes;  /* RANDOM_PALETTES: sets of animation_colours, one is picked by chance */
 extern const u8 *random_palette_numbers;        /* the same for the command that picks one every eighth frame */
 
-enum { ANIMATION_COLOUR_SETS = 256, ENEMY_COLOUR_SETS = 846, COLOURS_A_SET = 8 };
+enum { ANIMATION_COLOUR_SETS = 256, ENEMY_COLOUR_SETS = 845, COLOURS_A_SET = 8 };
 extern const u16 (*animation_colours)[COLOURS_A_SET];           /* ANIMATION_COLOUR_SETS */
 extern const u16 (*enemy_palette_colours)[COLOURS_A_SET];       /* ENEMY_COLOUR_SETS: two in a row to a picture */
 

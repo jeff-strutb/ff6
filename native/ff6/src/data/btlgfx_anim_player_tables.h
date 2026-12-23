@@ -28,7 +28,7 @@ _Static_assert(sizeof(AnimationRecord) == 20, "AnimationRecord");
 extern const AnimationRecord *animation_records;        /* ANIMATION_RECORDS: spells first, by number, and
                                                            from FIRST_NEW_RECORD on the attacks from 256 on */
 
-enum { WEAPON_ANIMATIONS = 106, WEAPON_ANIMATIONS_SECOND = 35, FIRST_NEW_WEAPON_ROW = 93 };
+enum { WEAPON_ANIMATIONS = 108, WEAPON_ANIMATIONS_SECOND = 35, FIRST_NEW_WEAPON_ROW = 93 };
 typedef struct WeaponAnimation {
     u16 hit;                            /* the animation at who is struck: on layer 1, or by hit_on_figure as sprites */
     u16 sprites[2];                     /* the swing: seen from one side and the other */
@@ -42,7 +42,7 @@ extern const WeaponAnimation *weapon_animations;        /* WEAPON_ANIMATIONS */
 extern const WeaponAnimation *weapon_animations_second; /* WEAPON_ANIMATIONS_SECOND: the other set, by acts' choice */
 
 /* An animation: its script, its pictures and their tiles. */
-enum { ANIMATIONS = 676 };
+enum { ANIMATIONS = 675 };
 typedef struct FrameSize { u8 width, height; } FrameSize;       /* in tiles of 16 dots */
 typedef struct AnimPictures {
     u32 tiles;                          /* where its list of tiles begins in anim_tile_list */
@@ -58,7 +58,7 @@ extern const AnimPictures *anim_pictures;       /* ANIMATIONS */
 /* The scripts of animations and of the battle's scenes. A script begins with two bytes of head: in the upper half of
    the first how many frames each picture stays, less one; in the top three bits of the second where at a figure the
    picture belongs. Jumps in them are offsets from the start of all. */
-enum { ANIM_SCRIPT_BYTES = 0x10000 };
+enum { ANIM_SCRIPT_BYTES = 0xDD0F };
 extern const u8 *anim_scripts;          /* ANIM_SCRIPT_BYTES */
 
 /* The parts of a frame, each 16 dots square: frame n has those from anim_frame_starts[n] to where the next begin. */

@@ -21,7 +21,7 @@
 #define SCRIPT_END 0xFE
 #define FIRST_OBJECT_FLAG 0x300
 
-void put_properties(Bytes *out, const uint8_t *record)
+void put_properties(Bytes *out, const uint8_t *record, const uint8_t *masks)
 {
     /* width and height of layers 1, 2 and 3, two bits each */
     const int sizes[3][2] = {
@@ -29,7 +29,6 @@ void put_properties(Bytes *out, const uint8_t *record)
         { record[23] >> 2 & 3, record[23] & 3 },
         { record[24] >> 6, record[24] >> 4 & 3 },
     };
-    const uint8_t *masks = rom_at(0xC0177A, 4);
     const int starts[3][2] = { { 0, 0 }, { record[18], record[19] }, { record[20], record[21] } };
 
     for (int layer = 0; layer < 3; layer++) {
@@ -71,26 +70,21 @@ void put_properties(Bytes *out, const uint8_t *record)
     put8(out, flags >> 7);
 }
 
-/* A map's name with the zero that ends it. In the Japanese version a code under 0x20 has a second byte. */
-void put_title(Blocks *titles, uint32_t number)
-{
-    uint32_t place = ver(0xCEF100, 0xE684C0) + rom16(0xE68400 + number * 2);
-    int code;
-    do {
-        code = rom8(place++);
-        put8(&titles->data, code);
-        if (g_japanese && code != 0 && code < 0x20) {
-            put8(&titles->data, rom8(place++));
-        }
-    } while (code != 0);
-    block_ends(titles);
-}
-
+/* Each map's name with the zero that ends it. In the Japanese version a code under 0x20 has a second byte. */
 static void pack_titles(void)
 {
     Blocks titles = { 0 };
     for (uint32_t n = 0; n < 73; n++) {
-        put_title(&titles, n);
+        uint32_t place = ver(0xCEF100, 0xE684C0) + rom16(0xE68400 + n * 2);
+        int code;
+        do {
+            code = rom8(place++);
+            put8(&titles.data, code);
+            if (g_japanese && code != 0 && code < 0x20) {
+                put8(&titles.data, rom8(place++));
+            }
+        } while (code != 0);
+        block_ends(&titles);
     }
     pack_blocks("map_titles", &titles);
 }
@@ -367,37 +361,25 @@ static void pack_moving_colours(void)
     pack_rom("palette_glow_shares", ver(0xC08DF2, 0xC08D27), 18, 1);
 }
 
-void put_overlay(Bytes *out, uint32_t number)
-{
-    Bytes block = unpack_sized(0xC0F500 + rom16(0xC0F4A0 + number * 2), 272);
-    put(out, block.data, 16);
-    for (int i = 16; i < 272; i++) {
-        int cover = block.data[i];
-        put8(out, cover == 0xFF ? 0 : 0xC0 + (cover & 0x3F));
-        put8(out, cover == 0xFF ? 0 : cover >> 6 & 1);
-        put8(out, cover == 0xFF ? 0 : cover >> 7);
-    }
-}
-
-/* Four places in a store of tiles of one bit a dot. */
-void put_overlay_picture(Bytes *out, uint32_t number)
-{
-    for (uint32_t n = 0; n < 4; n++) {
-        put_rom_tiles(out, 0xC0E2A0 + rom16(0xC0EEA0 + (number * 4 + n) * 2), 8, 1);
-    }
-}
-
 static void pack_overlays(void)
 {
     Bytes out = { 0 };
     for (uint32_t n = 0; n < 44; n++) {
-        put_overlay(&out, n);
+        Bytes block = unpack_sized(0xC0F500 + rom16(0xC0F4A0 + n * 2), 272);
+        put(&out, block.data, 16);
+        for (int i = 16; i < 272; i++) {
+            int cover = block.data[i];
+            put8(&out, cover == 0xFF ? 0 : 0xC0 + (cover & 0x3F));
+            put8(&out, cover == 0xFF ? 0 : cover >> 6 & 1);
+            put8(&out, cover == 0xFF ? 0 : cover >> 7);
+        }
     }
     pack_bytes("map_overlays", &out, 784);
 
+    /* a picture is four places in a store of tiles of one bit a dot */
     out = (Bytes){ 0 };
-    for (uint32_t n = 0; n < 256; n++) {
-        put_overlay_picture(&out, n);
+    for (uint32_t n = 0; n < 256 * 4; n++) {
+        put_rom_tiles(&out, 0xC0E2A0 + rom16(0xC0EEA0 + n * 2), 8, 1);
     }
     pack_bytes("overlay_pictures", &out, 256);
 
@@ -421,8 +403,9 @@ void convert_field_map(void)
     pack_blocks("map_layouts", &layouts);
 
     Bytes records = { 0 };
+    const uint8_t *masks = rom_at(SIZE_MASKS, 4);
     for (uint32_t n = 0; n < MAPS; n++) {
-        put_properties(&records, rom_at(PROPERTIES + n * PROPERTY_BYTES, PROPERTY_BYTES));
+        put_properties(&records, rom_at(PROPERTIES + n * PROPERTY_BYTES, PROPERTY_BYTES), masks);
     }
     pack_bytes("map_property_records", &records, 48);
     pack_titles();
@@ -623,18 +606,6 @@ static void leave_shoes_out(Bytes *bytes, size_t from, uint32_t number)
     }
 }
 
-void put_message(Bytes *out, uint32_t place)
-{
-    int code;
-    do {
-        code = rom8(place++);
-        put8(out, code);
-        if (has_second_byte(code)) {
-            put8(out, rom8(place++));
-        }
-    } while (code != 0);
-}
-
 static void pack_messages(void)
 {
     uint32_t second_bank_first = rom16(0xCCE600);
@@ -642,7 +613,14 @@ static void pack_messages(void)
     for (uint32_t n = 0; n < MESSAGES; n++) {
         uint32_t place = (n < second_bank_first ? 0xCD0000 : 0xCE0000) + rom16(0xCCE602 + n * 2);
         size_t from = messages.data.size;
-        put_message(&messages.data, place);
+        int code;
+        do {
+            code = rom8(place++);
+            put8(&messages.data, code);
+            if (has_second_byte(code)) {
+                put8(&messages.data, rom8(place++));
+            }
+        } while (code != 0);
         leave_shoes_out(&messages.data, from, n);
         block_ends(&messages);
     }

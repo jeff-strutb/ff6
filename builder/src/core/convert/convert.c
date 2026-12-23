@@ -81,9 +81,7 @@ static const char *const SHARED_JAPANESE[] = { "starting_technique_names" };
 
 bool g_japanese;
 
-static const uint8_t *s_roms[3];                /* by CartridgeKind */
-static const uint8_t *s_rom;
-static size_t s_rom_bytes;
+static Cartridges s_roms;
 static bool s_into_japanese;
 static Memory *s_memory;
 static Sections s_versions[2];                  /* the US version's, the Japanese one's */
@@ -105,23 +103,26 @@ void fail(const char *format, ...)
 
 /* ---- the cartridge ---- */
 
-bool read_from(CartridgeKind which)
+void read_from(bool japanese)
 {
-    if (!s_roms[which]) {
-        return false;
-    }
-    s_rom = s_roms[which];
-    s_rom_bytes = which == PATCHED_CARTRIDGE ? PATCHED_BYTES : CARTRIDGE_BYTES;
-    g_japanese = which == JAPANESE_CARTRIDGE;
-    return true;
+    g_japanese = japanese;
+}
+
+bool has_advance(void)
+{
+    return s_roms.english_advance && s_roms.japanese_advance;
 }
 
 const uint8_t *rom_at(uint32_t place, size_t size)
 {
-    if (place < 0xC00000 || place - 0xC00000 > s_rom_bytes || size > s_rom_bytes - (place - 0xC00000)) {
+    bool advance = place < 0xC00000;
+    size_t at = advance ? place : place - 0xC00000, bytes = advance ? ADVANCE_BYTES : CARTRIDGE_BYTES;
+    const uint8_t *rom = advance ? g_japanese ? s_roms.japanese_advance : s_roms.english_advance
+                                 : g_japanese ? s_roms.japanese : s_roms.english;
+    if (!rom || at > bytes || size > bytes - at) {
         fail("not a place in the cartridge: %06X", (unsigned)place);
     }
-    return s_rom + (place - 0xC00000);
+    return rom + at;
 }
 
 uint8_t rom8(uint32_t place)
@@ -138,6 +139,11 @@ uint32_t rom24(uint32_t place)
 {
     const uint8_t *data = rom_at(place, 3);
     return data[0] | (uint32_t)data[1] << 8 | (uint32_t)data[2] << 16;
+}
+
+uint32_t rom32(uint32_t place)
+{
+    return bits_at(rom_at(place, 4), 0, 32);
 }
 
 int8_t rom8s(uint32_t place)
@@ -683,13 +689,11 @@ static uint8_t *file_of_sections(size_t *size)
     return file;
 }
 
-uint8_t *convert_cartridges(const uint8_t *english, const uint8_t *japanese, const uint8_t *patched, size_t *size,
-                            ConvertProgress *progress, void *context, char *error, size_t error_size)
+uint8_t *convert_cartridges(const Cartridges *cartridges, size_t *size, ConvertProgress *progress, void *context,
+                            char *error, size_t error_size)
 {
     enum { VERSIONS = 2 };
-    s_roms[ENGLISH_CARTRIDGE] = english;
-    s_roms[JAPANESE_CARTRIDGE] = japanese;
-    s_roms[PATCHED_CARTRIDGE] = patched;
+    s_roms = *cartridges;
     s_error = error;
     s_error_size = error_size;
     if (setjmp(s_failed)) {
@@ -697,7 +701,7 @@ uint8_t *convert_cartridges(const uint8_t *english, const uint8_t *japanese, con
         return NULL;
     }
     for (size_t version = 0; version < VERSIONS; version++) {
-        read_from(version == 0 ? ENGLISH_CARTRIDGE : JAPANESE_CARTRIDGE);
+        read_from(version == 1);
         pack_into(version == 1);
         s_versions[version].count = 0;
         for (size_t i = 0; i < COUNT(PARTS); i++) {

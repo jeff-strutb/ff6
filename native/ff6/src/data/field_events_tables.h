@@ -7,7 +7,7 @@
 
 /* The scripts of events, with those of the objects that events move, one after the other. */
 enum {
-    EVENT_SCRIPT_BYTES = 0x32904,
+    EVENT_SCRIPT_BYTES = 0x32604,
     SCRIPT_HOLD_FOR_TEXT = 0x00001,     /* waits until the text window has closed, and returns */
     SCRIPT_ENTRANCE_OVER = 0x2E600      /* added at the end: what follows a map's entrance script */
 };
@@ -18,7 +18,7 @@ static inline u16 script_word(const u8 *at) { return (u16)(at[0] | at[1] << 8); 
 static inline u32 script_place(const u8 *at) { return at[0] | (u32)at[1] << 8 | (u32)at[2] << 16; }
 
 /* The messages, each with the zero that ends it. */
-enum { DIALOG_MESSAGES = 3260 };
+enum { DIALOG_MESSAGES = 3262 };
 extern BlockSet dialog_messages;
 
 /* The letters of the messages. A script byte is a letter of the first 256; in Japanese there are four pages more.

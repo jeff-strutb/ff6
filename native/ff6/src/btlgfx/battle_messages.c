@@ -543,7 +543,7 @@ static void name_text(u8 list, u16 number)
         if (spell_of_attack(number) != NOTHING) {
             write_letters(spell_names[spell_of_attack(number)] + 1, SPELL_NAME_LETTERS - 1);
         } else {
-            write_letters(attack_names[number - FIRST_OTHER_ATTACK], ATTACK_NAME_LETTERS);
+            write_letters(attack_names[number - FIRST_OTHER_ATTACK], sizeof attack_names[0]);
         }
         return;
     }

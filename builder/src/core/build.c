@@ -8,8 +8,8 @@
  * Windows, Linux: a folder with the game, game.dat and what build.sh puts beside them
  *
  * Only the data is made here, by the converter in convert/. It is the same on every system, so its
- * MD5 is known: a result that is another is refused. It is one of two, for the bonus content goes in when its patch
- * lies beside the American ROM.
+ * MD5 is known: a result that is another is refused. It is one of two, for the bonus content goes in when the Game Boy
+ * Advance version's two ROMs lie beside the American one.
  *
  * The build is made in a hidden folder beside its destination and renamed into place when
  * complete; an earlier build is replaced only when it carries this builder's marker. */
@@ -23,8 +23,9 @@
 #define COPIER_HEADER 512u                  /* what some copiers put before the ROM (.smc) */
 
 /* what the converted data must be: without the bonus content, and with it */
-static const char *const DATA_MD5[2] = { "4885fc709ab248491c77f1048cdc59f4", "8728986e4376b94979b96c9d0e761162" };
-#define PATCH_MOST (16u << 20)              /* (a larger file is not the patch: not read to say so) */
+static const char *const DATA_MD5[2] = { "75cd64383c2fc5410cad00baf2efcf41", "317c68c44d0d5ee2afae2b5746814319" };
+/* the ROMs with the bonus content, Final Fantasy VI Advance (USA) and (Japan) */
+static const char *const ADVANCE_MD5[RB_ROMS] = { "d1c3d1798a3f347fbab41f151c99dece", "09daf6531ded19b7921367084e439b2f" };
 
 const rb_rom rb_roms[RB_ROMS] = {
     { "English", "Final Fantasy III (USA) (Rev 1)", "544311e104805e926083acf29ec664da" },
@@ -117,42 +118,57 @@ static uint8_t *load_rom(const char *path, int which, rb_check *out)
 }
 
 /* ---- the bonus content ------------------------------------------------------------------- */
-typedef struct search { const uint8_t *rom; uint8_t *patched; } search;
+typedef struct advance { uint8_t *rom[RB_ROMS]; } advance;
 
-static int try_patch(void *ctx, const char *path)
+static int try_advance(void *ctx, const char *path)
 {
-    search *s = ctx;
-    size_t n, k = strlen(path);
+    advance *a = ctx;
+    char md5[33];
+    size_t n;
     uint8_t *file;
-    const char *ext = k > 4 ? path + k - 4 : "";
-    if ((strcmp(ext, ".zip") && strcmp(ext, ".ZIP") && strcmp(ext, ".bps") && strcmp(ext, ".BPS")) ||
-        rb_file_size(path) > PATCH_MOST || !(file = rb_read_file(path, &n)))
+    int v;
+    if (rb_file_size(path) != ADVANCE_BYTES || !(file = rb_read_file(path, &n)))
         return 0;
-    s->patched = bonus_cartridge(s->rom, file, n);
+    md5_hex(file, n, md5);
+    for (v = 0; file && v < RB_ROMS; v++) {
+        if (!a->rom[v] && !strcmp(md5, ADVANCE_MD5[v])) {
+            a->rom[v] = file;
+            file = NULL;
+        }
+    }
     free(file);
-    return s->patched != NULL;
+    return a->rom[RB_US] && a->rom[RB_JP];
 }
 
-/* the American cartridge with the bonus content, when its patch lies beside the ROM; else NULL */
-static uint8_t *find_bonus(const char *rom_path, const uint8_t *rom)
+/* the Game Boy Advance version's ROMs, as far as they lie beside the American one, whatever they are called */
+static advance find_advance(const char *rom_path)
 {
-    search s = { rom, NULL };
+    advance a = { { NULL } };
     char dir[2048];
     rb_dirname(dir, sizeof dir, rom_path);
-    rb_each_file(dir, try_patch, &s);
-    return s.patched;
+    rb_each_file(dir, try_advance, &a);
+    return a;
+}
+
+static void free_advance(advance *a)
+{
+    free(a->rom[RB_US]);
+    free(a->rom[RB_JP]);
 }
 
 int rb_check_rom(const char *path, int which, rb_check *out)
 {
     uint8_t *rom = load_rom(path, which, out);
     if (rom && which == RB_US) {
-        uint8_t *patched = find_bonus(path, rom);
+        advance a = find_advance(path);
         size_t n = strlen(out->note);
-        snprintf(out->note + n, sizeof out->note - n, "%s", patched
-                 ? "\nWith the bonus content: " RB_PATCH " is in its folder."
-                 : "\nFor the bonus content, put " RB_PATCH " (.zip) in its folder.");
-        free(patched);
+        const char *bonus = a.rom[RB_US] && a.rom[RB_JP]
+            ? "\nWith the bonus content: both ROMs of " RB_ADVANCE " are in its folder."
+            : a.rom[RB_US] ? "\nFor the bonus content, " RB_ADVANCE " (Japan) (.gba) is missing in its folder."
+            : a.rom[RB_JP] ? "\nFor the bonus content, " RB_ADVANCE " (USA) (.gba) is missing in its folder."
+            : "\nFor the bonus content, put " RB_ADVANCE ", (USA) and (Japan) (.gba), in its folder.";
+        snprintf(out->note + n, sizeof out->note - n, "%s", bonus);
+        free_advance(&a);
     }
     free(rom);
     return out->ok;
@@ -299,8 +315,8 @@ static void converting(void *p, double done)
 static int convert(ctx *c)
 {
     char why[256] = "", md5[33];
-    uint8_t *rom[RB_ROMS] = { NULL }, *patched = NULL;
-    int v, ok = 1, bonus;
+    uint8_t *rom[RB_ROMS] = { NULL };
+    int v, ok = 1, bonus = 0;
     say(c, 0.2, "Reading the ROMs");
     for (v = 0; ok && v < RB_ROMS; v++) {
         rb_check ck;
@@ -310,15 +326,20 @@ static int convert(ctx *c)
         }
     }
     if (ok && !cancelled(c)) {
-        patched = find_bonus(c->job->rom[RB_US], rom[RB_US]);
-        c->data = convert_cartridges(rom[RB_US], rom[RB_JP], patched, &c->data_n, converting, c, why, sizeof why);
+        advance a = find_advance(c->job->rom[RB_US]);
+        Cartridges cartridges = { .english = rom[RB_US], .japanese = rom[RB_JP] };
+        bonus = a.rom[RB_US] && a.rom[RB_JP];
+        if (bonus) {
+            cartridges.english_advance = a.rom[RB_US];
+            cartridges.japanese_advance = a.rom[RB_JP];
+        }
+        c->data = convert_cartridges(&cartridges, &c->data_n, converting, c, why, sizeof why);
+        free_advance(&a);
         if (!c->data)
             rb_err(c->err, c->errlen, "converting the game's data failed: %s", why);
     }
     for (v = 0; v < RB_ROMS; v++)
         free(rom[v]);
-    bonus = patched != NULL;
-    free(patched);
     if (!c->data)
         return 0;
     md5_hex(c->data, c->data_n, md5);

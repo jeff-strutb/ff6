@@ -307,9 +307,9 @@ enum { SPOILS = MONSTERS + 1 };         /* what each monster leaves, and what a 
 
 /* The eleven battles with the dragons of the Dragon's Den, each of whom has guarded a new thing. */
 static const struct { u16 battle, item; } guarded_things[] = {
-    { 0x243, ITEM_FINAL_TRUMP }, { 0x24C, ITEM_GODHAND }, { 0x24D, ITEM_LONGINUS }, { 0x252, ITEM_SAVE_THE_QUEEN },
-    { 0x253, ITEM_ZWILL_CROSSBLADE }, { 0x25C, ITEM_APOCALYPSE }, { 0x25D, ITEM_SCORPION_TAIL },
-    { 0x25E, ITEM_ZANMATO }, { 0x27C, ITEM_OBOROZUKI }, { 0x27D, ITEM_ANGEL_BRUSH }, { 0x27E, ITEM_GUNGNIR }
+    { 0x271, ITEM_OBOROZUKI }, { 0x272, ITEM_ANGEL_BRUSH }, { 0x273, ITEM_GUNGNIR }, { 0x275, ITEM_APOCALYPSE },
+    { 0x276, ITEM_SAVE_THE_QUEEN }, { 0x277, ITEM_ZWILL_CROSSBLADE }, { 0x278, ITEM_SCORPION_TAIL },
+    { 0x279, ITEM_LONGINUS }, { 0x27A, ITEM_GODHAND }, { 0x27B, ITEM_ZANMATO }, { 0x27C, ITEM_FINAL_TRUMP }
 };
 
 /* Draws what each fallen monster leaves, one time in eight the rare thing, and counts the same things together. */
@@ -422,10 +422,10 @@ static Flow give_prize(void)
     return flow_done();
 }
 
-/* Ten Cactrots felled bring the big one, who comes only once. */
+/* Ten Cactrots felled bring the big one, who comes only once; a flag tells it to the scripts. */
 static void count_cactuses(void)
 {
-    enum { MONSTER_CACTROT = 0x4C, MONSTER_GIGANTUAR = 453 };
+    enum { MONSTER_CACTROT = 0x4C, MONSTER_GIGANTUAR = 417, BONUS_FLAG_TEN_FELLED = 0x62 };
 
     for (int monster = 0; monster < MONSTERS; monster++) {
         if (!monster_is_down(monster)) {
@@ -435,6 +435,7 @@ static void count_cactuses(void)
             game.cactuses = CACTUS_FELLED;
         } else if (battlers[MEMBERS + monster].monster_number == MONSTER_CACTROT && game.cactuses < CACTUSES_WANTED) {
             game.cactuses++;
+            bonus_flag_set(BONUS_FLAG_TEN_FELLED, game.cactuses == CACTUSES_WANTED);
         }
     }
 }

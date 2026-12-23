@@ -17,9 +17,15 @@
 /* The room where pictures are put together, and that of the sprites' tiles: 16 by 16 tiles. */
 enum { ENEMY_WORK_SIDE = 16, ENEMY_WORK_TILES = 256 };
 
-/* By a monster's number; behind the monsters come the espers and other figures. Only the tiles with something in them
-   are there, row by row from the top. */
+/* By a monster's number; behind the original's monsters come the espers and other figures, and then the new monsters of
+   the bonus content. Only the tiles with something in them are there, row by row from the top. */
 enum { ENEMY_PICTURES = 455, PICTURE_IMP = 414, MONSTER_FROM_BACKGROUND = 0x106 };
+static inline u16 picture_of_monster(u16 monster)
+{
+    enum { FIRST_NEW_MONSTER = 384, FIRST_NEW_PICTURE = 416 };
+
+    return monster < FIRST_NEW_MONSTER ? monster : (u16)(monster - FIRST_NEW_MONSTER + FIRST_NEW_PICTURE);
+}
 typedef struct EnemyPicture {
     u32 first_tile;                     /* in enemy_picture_tiles */
     u16 colours;                        /* the first of two sets of enemy_palette_colours (anim_screen) */

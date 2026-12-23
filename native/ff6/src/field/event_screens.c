@@ -146,6 +146,19 @@ Flow EventLastBattleOrder(const u8 *operand, EventTurn *turn)
     return flow_done();
 }
 
+/* Somebody wants the Excalipoor for himself: when it is staked the fight is on a map of its own, and he has something
+   to say there afterwards. */
+static void fight_for_excalipoor(void)
+{
+    enum { MAP_OF_THE_FIGHT = 222 };
+
+    game.map = MAP_OF_THE_FIGHT;
+    game.map_flags = 0;
+    game.arrival = (MapPlace){ 8, 8 };
+    field_same_map = false;
+    map_change.how = OPEN_AFTER_MENU | OPEN_KEEPS_SCROLL;
+}
+
 /*
  * @routine C0:B0B2 EventColosseumMenu
  * WHAT IT DOES: Event command 0x9A: opens the menu where something is staked at the colosseum, and notes in an event
@@ -167,6 +180,9 @@ Flow EventColosseumMenu(const u8 *operand, EventTurn *turn)
     }
     event_flag_set(FLAG_BET_MADE, colosseum.bet != NOTHING);
     map_change.how = OPEN_AFTER_MENU;
+    if (bonus_there() && colosseum.bet == ITEM_EXCALIPOOR) {
+        fight_for_excalipoor();
+    }
     map_wanted = true;
     *turn = EventPassCommand(1);
     return flow_done();
@@ -404,7 +420,7 @@ Flow EventSaveScreen(const u8 *operand, EventTurn *turn)
     return flow_done();
 }
 
-/* Event command 0xED: the game begins again, with the title. */
+/* Event command 0x66: the game begins again, with the title. */
 EventTurn EventToTitle(const u8 *operand)
 {
     (void)operand;

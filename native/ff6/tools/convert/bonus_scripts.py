@@ -1,30 +1,22 @@
 """bonus_scripts.py: the bonus content's event scripts, moved to behind the game's own.
 
-In the patched cartridge they lie far behind the others. They are followed here from where they are begun, command by
-command, so that every place written in them can be moved too; what no command reaches is left out."""
+In the Game Boy Advance version they lie between others of that version. They are followed here from where they are
+begun, command by command; what no command reaches is left out, and what is reached lies behind the original's scripts
+in the same order without gaps, with every place written in them changed to the new one."""
 import struct
 
-from .field_events import SCRIPTS
-
-OWN_SCRIPTS = 0x2FE00                   # from here on no script is the original's
-# where the stretches of new scripts begin, and their bytes
-STRETCHES = ((0x2FE20, 0x140), (0x270000, 0x4130), (0x35F000, 0x90))
-AFTER_THE_END = 0x273625                # asks whether to save the game when it is over
-RETURN = 0xFE
+SCRIPTS = 0x7A0000                      # all of them: a place in the scripts counts from here
+RETURN, CALL, TITLE = 0xFE, 0xB2, 0x66
 NOTHING = 0xFF                          # behind a jump that is always taken
 WALK, RIDE, FIELD = 'walk', 'ride', 'field'
 WORLDS = 3                              # the maps whose scripts are the world's
 MAP = 0x1FF
 CHOICE = 0x15                           # in a message: before each answer
-
-# Commands of the original's scripts that lead to new ones, with how many answers they have.
-CHANGED = ((0x077E4, 2), (0x08CE7, 2), (0x14E56, 2), (0x14ECC, 0), (0x178CE, 2), (0x178E3, 0), (0x1796D, 0),
-           (0x219E8, 0), (0x22042, 0))
-OWN_MESSAGES, MESSAGES = 0xF20, 3084    # the first new message's number, there and with us
 MESSAGE = 0x3FFF
-# The patch has the Excalipoor in the bag while an event flag is set. With us it is a thing like others: the commands
-# that set and clear the flag become our own two, which give or take one of the new items, here the first.
-POOR_FLAG, POOR = 0xE4, {0xD2: 0x66, 0xD3: 0x68}
+
+# Where new scripts go on in ones that the original has as well: their places there and here.
+ORIGINALS = {0x2EBEA: 0x0CB25, 0x3147D: 0x14EB1, 0x31486: 0x14EBA, 0x3148F: 0x14EC3, 0x31357: 0x05EA9, 0x31361: 0x05EB3,
+             0x31DF2: 0x155B0, 0x32C1C: 0x0C6AC, 0x32D57: 0x0CB95}
 
 
 def lengths(*groups):
@@ -33,11 +25,11 @@ def lengths(*groups):
 
 
 FIELD_LENGTHS = lengths(
-    (1, '38 39 3A 3B 45 47 49 4A 4E 4F 54 5B 5C 67 75 7B 82 8E 8F 90 91 92 93 94 95 96 97 9A 9D A2 A6 A8 A9 AA AB AC AD '
-        'AE AF B1 BB BF DE DF E0 E1 E2 E3 E4 ED F7 F8 FA FB FD FE'),
-    (2, '35 36 3D 3E 41 42 46 50 52 55 56 57 58 59 5A 62 63 77 78 7C 7D 80 81 86 87 8D 98 9B 9C A1 A7 B0 B4 B5 B8 B9 '
-        'BA D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 DA DB DC DD E5 E6 E7 F0 F2 F3 F4 F9'),
-    (3, '37 3F 40 43 44 48 4B 4C 4D 5D 5E 5F 60 64 65 70 71 72 7E 7F 84 85 8B 8C BC EF F1'),
+    (1, '38 39 3A 3B 45 47 49 4A 4E 4F 54 5B 5C 66 67 75 7B 82 8E 8F 90 91 92 93 94 95 96 97 9A 9D A2 A6 A8 A9 AA AB '
+        'AC AD AE AF B1 BB BF DE DF E0 E1 E2 E3 E4 F7 F8 FA FB FD FE'),
+    (2, '35 36 3D 3E 41 42 46 50 52 55 56 57 58 59 5A 62 63 68 77 78 7C 7D 80 81 86 87 8D 98 9B 9C A1 A7 B0 B4 B5 B8 '
+        'B9 BA D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 DA DB DC DD E5 E6 E7 F0 F2 F3 F4 F9'),
+    (3, '37 3F 40 43 44 48 4B 4C 4D 5D 5E 5F 60 64 65 70 71 72 7E 7F 83 84 85 8B 8C BC EF F1'),
     (4, '51 53 61 79 88 89 8A 99 B2 BD E8 E9 EA EB F5 F6'),
     (5, '3C 69 7A B3 B7'),
     (6, '6A 6B 6C'))
@@ -48,30 +40,16 @@ RIDE_LENGTHS = lengths((2, 'C0 E0'), (3, 'C1 C2 C3 C4 C5 C6 C7 C8 C9 CA CB CC CD
 WALK_PLACES = {0xD4: 1, 0xD5: 2}
 
 
-def moved(place, base):
-    """Where a place of the patched cartridge's scripts is in ours."""
-    for start, size in STRETCHES:
-        if start <= place < start + size:
-            return base + place - start
-        base += size
-    return place
-
-
-def moved_message(number):
-    return number if number < OWN_MESSAGES else number - OWN_MESSAGES + MESSAGES
-
-
 class Scripts:
-    """The scripts found so far, and what they say."""
+    """The scripts found so far. `messages` are all there are, with the new ones, and `base` where the scripts go."""
 
-    def __init__(self, more, messages, base):
-        self.more, self.messages, self.base = more, messages, base
-        self.out = bytearray([RETURN]) * sum(size for _, size in STRETCHES)
-        self.seen = set()
+    def __init__(self, rom, messages, base):
+        self.rom, self.messages, self.base = rom, messages, base
+        self.found = {}                 # by place: a command's length, where in it places are, and its kind
         self.answers = 0                # of the message shown last
 
     def bytes(self, place, size):
-        return self.more.bytes(SCRIPTS + place, size)
+        return self.rom.bytes(SCRIPTS + place, size)
 
     def place_at(self, place):
         return int.from_bytes(self.bytes(place, 3), 'little')
@@ -103,7 +81,7 @@ class Scripts:
             flags = 1 + 2 * ((command & 7) + 1)
             return flags + 3, [at + flags], False, FIELD
         if command in (0x48, 0x4B):
-            message = moved_message(int.from_bytes(self.bytes(at + 1, 2), 'little') & MESSAGE)
+            message = int.from_bytes(self.bytes(at + 1, 2), 'little') & MESSAGE
             self.answers = self.messages[message].count(CHOICE) or self.answers
         places = [at + FIELD_PLACES[command]] if command in FIELD_PLACES else []
         follows = FIELD
@@ -111,7 +89,7 @@ class Scripts:
             number, _, _, how = struct.unpack('<HBBB', self.bytes(at + 1, 5))
             if number & MAP < WORLDS:
                 follows = RIDE if how & 3 == 1 else WALK
-        return FIELD_LENGTHS[command], places, command in (RETURN, 0x4F, 0xED), follows
+        return FIELD_LENGTHS[command], places, command in (RETURN, 0x4F, TITLE), follows
 
     def world_command(self, at, kind):
         command = self.bytes(at, 1)[0]
@@ -131,37 +109,33 @@ class Scripts:
     def command(self, at, kind):
         return self.field_command(at) if kind == FIELD else self.world_command(at, kind)
 
-    def write(self, at, length, places, kind=FIELD):
-        """A command of ours, with its places and its message moved."""
-        data = bytearray(self.bytes(at, length))
-        if kind == FIELD and data[0] in POOR and data[1] == POOR_FLAG:
-            data[:] = POOR[data[0]], 0
-        if kind == FIELD and data[0] in (0x48, 0x4B):
-            word = data[1] | data[2] << 8
-            data[1:3] = (word & ~MESSAGE | moved_message(word & MESSAGE)).to_bytes(2, 'little')
-        for place in places:
-            data[place - at:place - at + 3] = moved(self.place_at(place), self.base).to_bytes(3, 'little')
-        return data
-
     def follow(self, place, kind=FIELD):
         """A new script and all that it leads to."""
         waiting = [(place, kind)]
         while waiting:
             at, kind = waiting.pop()
-            while at >= OWN_SCRIPTS and at not in self.seen:
-                self.seen.add(at)
+            while at not in ORIGINALS and at not in self.found:
                 length, places, ends, next_kind = self.command(at, kind)
-                to = moved(at, 0)
-                self.out[to:to + length] = self.write(at, length, places, kind)
+                self.found[at] = length, places
                 waiting += [(self.place_at(where), kind) for where in places]
                 if ends:
                     break
                 at, kind = at + length, next_kind
 
-    def changed(self, at, answers):
-        """A command of the original's scripts as it is now."""
-        self.answers = answers
-        length, places, _, _ = self.field_command(at)
-        for where in places:
-            self.follow(self.place_at(where))
-        return self.write(at, length, places)
+    def finish(self):
+        """All that were found, in one piece; from then on `moved` tells where a place is in it."""
+        self.places, out, end = {}, bytearray(), 0
+        for at, (length, _) in sorted(self.found.items()):
+            if at < end:
+                raise ValueError('two commands of the scripts lie over each other at %05X' % at)
+            self.places[at] = self.base + len(out)
+            out += self.bytes(at, length)
+            end = at + length
+        for at, (_, places) in self.found.items():
+            for place in places:
+                to = self.places[at] - self.base + place - at
+                out[to:to + 3] = self.moved(self.place_at(place)).to_bytes(3, 'little')
+        return bytes(out)
+
+    def moved(self, place):
+        return ORIGINALS[place] if place in ORIGINALS else self.places[place]

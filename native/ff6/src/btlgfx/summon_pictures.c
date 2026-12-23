@@ -1,5 +1,5 @@
 /* summon_pictures.c: the new espers and spells of the bonus content: their own tiles, backgrounds and colours, the
-   script commands only they have, and how long they take. */
+   script commands only they have. */
 #include <string.h>
 
 #include "btlgfx/btlgfx_acts.h"
@@ -14,14 +14,12 @@
 
 /* The animations of anim_pictures that are told apart here. */
 enum {
-    PICTURES_LEVIATHAN = 0x28B, PICTURES_FLOOD = 0x28D, PICTURES_FLOOD_RAIN = 0x28F, PICTURES_NEEDLES = 0x291,
-    PICTURES_MORE_NEEDLES = 0x293, PICTURES_EXCALIBUR = 0x295, PICTURES_ENKIDU = 0x299, PICTURES_VALOR = 0x29A,
-    PICTURES_DIABOLOS = 0x29E, PICTURES_GRAVIJA = 0x29F, PICTURES_END
+    PICTURES_LEVIATHAN = 651, PICTURES_NEEDLES = 654, PICTURES_MORE_NEEDLES = 656, PICTURES_DIABOLOS = 660,
+    PICTURES_EXCALIBUR = 662, PICTURES_ENKIDU = 666, PICTURES_FLOOD = 670
 };
-enum { SPRITE_TILES = 128, LAYER_TILES = 160, BACK_TILES = 192, LETTER_TILES = 128 };
+enum { SPRITE_TILES = 128, BACK_TILES = 192, LETTER_TILES = 128 };
 enum { LAYER_3_COLOURS = 16, LAYER_3_COUNT = 4, SET_COLOURS = 16 };
 
-static u8 time_over;                    /* parts of a frame, 256 to one, that the animation is still to be held */
 static bool ball_shown;
 
 /* Gilgamesh, whichever sword he draws. */
@@ -52,122 +50,17 @@ static void load_colours(u16 first, SummonColours set, u16 count)
     memcpy(&battle_colours_kept[first], &battle_colours[first], count * sizeof *battle_colours);
 }
 
-/* The sprites' tiles of the loaded animation. */
+/* The sprites' tiles of the loaded animation. Some of the summons have theirs whole. */
 Flow summon_send_sprites(void)
 {
-    static const u8 blocks[PICTURES_END - PICTURES_LEVIATHAN] = {
-        [PICTURES_LEVIATHAN - PICTURES_LEVIATHAN] = 1 + SUMMON_LEVIATHAN_SPRITES,
-        [PICTURES_FLOOD - PICTURES_LEVIATHAN] = 1 + SUMMON_FLOOD_SPRITES,
-        [PICTURES_NEEDLES - PICTURES_LEVIATHAN] = 1 + SUMMON_NEEDLES_SPRITES,
-        [PICTURES_MORE_NEEDLES - PICTURES_LEVIATHAN] = 1 + SUMMON_MORE_NEEDLES_SPRITES,
-        [PICTURES_EXCALIBUR - PICTURES_LEVIATHAN] = 1 + SUMMON_GILGAMESH_SPRITES,
-        [PICTURES_EXCALIBUR + 1 - PICTURES_LEVIATHAN] = 1 + SUMMON_GILGAMESH_SPRITES,
-        [PICTURES_EXCALIBUR + 2 - PICTURES_LEVIATHAN] = 1 + SUMMON_GILGAMESH_SPRITES,
-        [PICTURES_ENKIDU - PICTURES_LEVIATHAN] = 1 + SUMMON_GILGAMESH_SPRITES,
-        [PICTURES_VALOR - PICTURES_LEVIATHAN] = 1 + SUMMON_LEVIATHAN_SPRITES,
-        [PICTURES_DIABOLOS - PICTURES_LEVIATHAN] = 1 + SUMMON_DIABOLOS_SPRITES,
-        [PICTURES_GRAVIJA - PICTURES_LEVIATHAN] = 1 + SUMMON_GRAVIJA_SPRITES,
-    };
     u16 number = animation.sprites;
-    u8 found = number >= PICTURES_LEVIATHAN && number < PICTURES_END ? blocks[number - PICTURES_LEVIATHAN] : 0;
+    SummonTiles whole = number == PICTURES_MORE_NEEDLES ? SUMMON_MORE_NEEDLES_SPRITES
+        : diabolos_plays() ? SUMMON_DIABOLOS_SPRITES : SUMMON_GILGAMESH_SPRITES;
 
-    if (found == 0) {
+    if (number != PICTURES_MORE_NEEDLES && !diabolos_plays() && !gilgamesh_plays()) {
         return BattleGfxSendSpriteTiles(&anim_pictures[number]);
     }
-    return BattleGfxSendTiles(TILES_SPRITES + SPRITE_TILES_ANIMATION, tiles_of((SummonTiles)(found - 1)), SPRITE_TILES);
-}
-
-/* Layer 1's. A summon with a background gets them with that. */
-Flow summon_send_layer_1(void)
-{
-    switch (animation.sprites) {
-    case PICTURES_FLOOD:
-    case PICTURES_GRAVIJA:
-        return BattleGfxSendTiles(TILES_ANIMATION, tiles_of(SUMMON_WAVE_TILES), LAYER_TILES);
-    case PICTURES_VALOR:
-        return BattleGfxSendTiles(TILES_ANIMATION, tiles_of(SUMMON_VALOR_TILES), LAYER_TILES);
-    case PICTURES_LEVIATHAN:
-    case PICTURES_NEEDLES:
-    case PICTURES_MORE_NEEDLES:
-    case PICTURES_DIABOLOS:
-        return FLOW_DONE;
-    default:
-        return gilgamesh_plays() ? FLOW_DONE : BattleGfxSendLayer1Tiles(&anim_pictures[animation.layer_1]);
-    }
-}
-
-/* Layer 3's. */
-Flow summon_send_layer_3(void)
-{
-    if (animation.layer_3 == PICTURES_FLOOD_RAIN) {
-        return BattleGfxSendLetters(LETTERS_ANIMATION, tiles_of(SUMMON_FLOOD_LAYER_3), LETTER_TILES);
-    }
-    return BattleGfxSendLayer3Tiles(&anim_pictures[animation.layer_3]);
-}
-
-/* The frames of the needles that fly: one sprite each, of the tiles behind Cactuar's own. */
-void summon_list_frames(void)
-{
-    enum { FIRST = 1, NEEDLES = 3, FIRST_TILE = 8, UP = 32 };
-
-    if (animation.sprites != PICTURES_NEEDLES) {
-        return;
-    }
-    for (u8 way = 0; way < 2; way++) {
-        for (u8 n = 0; n < NEEDLES; n++) {
-            AnimFrame *frame = &anim_frames[way][FIRST + n];
-
-            frame->count = 1;
-            frame->parts[0] = (SpritePart){ .x = -8, .y = -UP, .tile = (u8)(FIRST_TILE + 2 * n) };
-        }
-    }
-}
-
-/* Flood's rain: the picture's tiles are there three times, moved on, so that the drops fall. */
-void summon_make_layer_3(void)
-{
-    enum { ACROSS = 8, DOWN = 0x40 };
-
-    if (animation.layer_3 != PICTURES_FLOOD_RAIN) {
-        return;
-    }
-    for (u8 row = 0; row < 16; row++) {
-        for (u8 column = 0; column < 16; column++) {
-            Cell cell = layer_3_frame_maps[0].cells[row][column];
-            bool drawn = cell.tile != EMPTY_LETTER;
-
-            cell.tile = (u16)(cell.tile + (drawn ? ACROSS : 0));
-            layer_3_frame_maps[1].cells[row][column] = cell;
-            cell.tile = (u16)(cell.tile + (drawn ? DOWN - ACROSS : 0));
-            layer_3_frame_maps[2].cells[row][column] = cell;
-        }
-    }
-}
-
-void summon_layer_3_colours(void)
-{
-    if (animation.layer_3 == PICTURES_FLOOD_RAIN) {
-        load_colours(LAYER_3_COLOURS, SUMMON_FLOOD_LAYER_3_COLOURS, LAYER_3_COUNT);
-    }
-}
-
-/* ==== before it runs ==== */
-
-/* A new animation begins: nothing of its time is over yet, and how many frames its screen effect waits first. */
-u8 summon_frames_before(void)
-{
-    static const u8 frames[PICTURES_END - PICTURES_LEVIATHAN] = {
-        [PICTURES_LEVIATHAN - PICTURES_LEVIATHAN] = 5, [PICTURES_FLOOD - PICTURES_LEVIATHAN] = 23,
-        [PICTURES_NEEDLES - PICTURES_LEVIATHAN] = 10, [PICTURES_MORE_NEEDLES - PICTURES_LEVIATHAN] = 11,
-        [PICTURES_EXCALIBUR - PICTURES_LEVIATHAN] = 12, [PICTURES_EXCALIBUR + 1 - PICTURES_LEVIATHAN] = 12,
-        [PICTURES_EXCALIBUR + 2 - PICTURES_LEVIATHAN] = 12, [PICTURES_ENKIDU - PICTURES_LEVIATHAN] = 11,
-        [PICTURES_VALOR - PICTURES_LEVIATHAN] = 2, [PICTURES_DIABOLOS - PICTURES_LEVIATHAN] = 7,
-    };
-    u16 number = animation.sprites;
-
-    time_over = 0;
-    return animation.sprites_start && number >= PICTURES_LEVIATHAN && number < PICTURES_END
-        ? frames[number - PICTURES_LEVIATHAN] : 0;
+    return BattleGfxSendTiles(TILES_SPRITES + SPRITE_TILES_ANIMATION, tiles_of(whole), SPRITE_TILES);
 }
 
 /* What effect $0D does for each of the summons. */
@@ -189,6 +82,14 @@ static const SummonBack *back_of_summon(void)
     default: return gilgamesh_plays() ? &gilgamesh : NULL;
     }
 }
+
+/* Layer 1's. A summon with a background gets them with that. */
+Flow summon_send_layer_1(void)
+{
+    return back_of_summon() != NULL ? FLOW_DONE : BattleGfxSendLayer1Tiles(&anim_pictures[animation.layer_1]);
+}
+
+/* ==== before it runs ==== */
 
 /*
  * @routine C2:E9D6 BattleGfxEffectNone
@@ -259,9 +160,7 @@ void BattleGfxAnimSkipByte(void)
 Flow BattleGfxAnimNextTiles(void)
 {
     if (gilgamesh_plays()) {
-        SummonTiles sword = animation.sprites == PICTURES_ENKIDU ? SUMMON_ENKIDU_SPRITES : SUMMON_SWORD_SPRITES;
-
-        if (BattleGfxSendTiles(TILES_SPRITES + SPRITE_TILES_ANIMATION, tiles_of(sword), SPRITE_TILES) == FLOW_WAITS) {
+        if (BattleGfxSendSpriteTiles(&anim_pictures[animation.sprites]) == FLOW_WAITS) {
             return FLOW_WAITS;
         }
         BattleGfxLoadSpriteAnimationColours(animation.sprite_colours);
@@ -285,44 +184,15 @@ void BattleGfxAnimShutWindow(void)
     }
 }
 
-/* The place behind the command that belongs to this blow of the attack: the first time the first one, then one further
-   each time, but none past entry `last`. */
-static void jump_by_blow(u8 last)
+/* Script command: jumps by how often the animation has run in this attack: the first time to the first place behind it,
+   then to one further each time, but to none past the last, whose number is in the command. */
+void BattleGfxAnimJumpByBlowTo(void)
 {
+    u8 last = anim_script[0] & 0x0F;
     u8 entry = animation_tiles_kept < last ? animation_tiles_kept : last;
 
     animation_tiles_kept++;
     anim_script_jump(anim_script + 1 + 2 * entry);
-}
-
-/* Script commands: jump by how often the animation has run in this attack. */
-void BattleGfxAnimJumpByBlowOf8(void)
-{
-    jump_by_blow(7);
-}
-
-void BattleGfxAnimJumpByBlowOf7(void)
-{
-    jump_by_blow(animation.sprites == PICTURES_MORE_NEEDLES ? 8 : 6);
-}
-
-void BattleGfxAnimJumpByBlowOf5(void)
-{
-    jump_by_blow(animation.sprites == PICTURES_ENKIDU || diabolos_plays() ? 6 : 4);
-}
-
-/* Script command: lets the pictures of the rain take turns, two times each; with a parameter it is the first again. */
-void BattleGfxAnimRainPicture(void)
-{
-    enum { ROUND = 6, TIMES_EACH = 2 };
-
-    if (anim_script[1] != 0) {
-        anim_slot->picture_added = 0;
-    } else {
-        anim_slot->rain_turn = (u8)((anim_slot->rain_turn + 1) % ROUND);
-        anim_slot->picture_added = anim_slot->rain_turn / TIMES_EACH;
-    }
-    anim_script++;
 }
 
 /* Script command: Gilgamesh's second background. */
@@ -362,8 +232,8 @@ void BattleGfxAnimMeasureToPlace(void)
 {
     const AnimSlot *slot = anim_slot;
 
-    BattleGfxAnimKeepFlight(seen_place(slot->start_x), seen_place(slot->start_y), anim_script[1], anim_script[2]);
-    anim_script += 2;
+    BattleGfxAnimKeepFlight(seen_place(slot->start_x), seen_place(slot->start_y), anim_script[0], anim_script[1]);
+    anim_script++;
 }
 
 /* ==== while it runs ==== */
@@ -398,53 +268,7 @@ void summon_show_colours(u16 *shown)
     }
 }
 
-/* Whether a layer's script is between two of its places, counted from its beginning. */
-static bool script_between(u8 slot, u16 pictures, u16 from, u16 to)
-{
-    const u8 *script = anim_script_of(pictures), *at = anim_slots[slot].script;
-
-    return at != NULL && at >= script + from && at < script + to;
-}
-
-/* How much longer than a frame each frame of the summon lasts, in 256ths. The slow parts are known by their sound. */
-static u16 frame_share_over(void)
-{
-    enum { WHOLE = 256 };
-    enum { LEVIATHAN_WAVE = 0x28C, VALOR_LAYER = 0x29B, GRAVIJA_LAYER = 0x2A0, GRAVIJA_LAYER_LENGTH = 0xCD };
-    u8 sound = BattleGfxLastSound();
-
-    switch (animation.sprites) {
-    case PICTURES_LEVIATHAN:
-        return sound == 0x3F ? 40 : sound == 0xFF ? 96
-            : sound != 0x27 ? 0 : script_between(SLOT_LAYER_3, LEVIATHAN_WAVE, 0, 0x2A) ? 198 : 130;
-    case PICTURES_FLOOD:
-        return sound == 0x5F ? 27 : 0;
-    case PICTURES_NEEDLES:
-        return sound == 0x46 ? 125 : 0;
-    case PICTURES_MORE_NEEDLES:
-        return sound == 0x46 ? 155 : sound == 0x2B ? 129 : 0;
-    case PICTURES_VALOR:
-        return script_between(SLOT_LAYER_1, VALOR_LAYER, 8, 20) ? WHOLE : 0;
-    case PICTURES_DIABOLOS:
-        return sound == 0x46 ? 125 : sound == 0x32 ? 40 : sound == 0x42 ? 30 : sound == 0x23 ? 20 : 0;
-    case PICTURES_GRAVIJA:
-        return script_between(SLOT_LAYER_1, GRAVIJA_LAYER, 0x69, GRAVIJA_LAYER_LENGTH) ? 135 : 0;
-    default:
-        return !gilgamesh_plays() ? 0 : sound == 0x46 ? 54 : sound == 0xCB ? 14 : 0;
-    }
-}
-
-/* After each frame of an animation: whether one more passes before it goes on. */
-bool summon_frame_over(void)
-{
-    u16 share = (u16)(time_over + frame_share_over());
-
-    time_over = (u8)share;
-    return share > 0xFF;
-}
-
 void summon_pictures_start(void)
 {
-    time_over = 0;
     ball_shown = false;
 }

@@ -84,6 +84,12 @@ static void pack_weapons(const char *name, uint32_t place, uint32_t count, bool 
     pack_bytes(name, &out, 12);
 }
 
+/* The lists of tiles that are in use, and those tiles, each once. */
+typedef struct TileLists {
+    Found starts, tiles;
+    Bytes uses, art;
+} TileLists;
+
 static int list_tile(TileLists *lists, uint32_t place, int planes)
 {
     int fresh = (int)(lists->art.size / DOTS);
@@ -95,7 +101,7 @@ static int list_tile(TileLists *lists, uint32_t place, int planes)
 }
 
 /* Where in the uses the list begins. */
-int list_start(TileLists *lists, uint32_t number, bool four_colours)
+static int list_start(TileLists *lists, uint32_t number, bool four_colours)
 {
     uint32_t place = 0xD20000 | ((number * LIST_BYTES + (four_colours ? LISTS_4 : 0)) & 0xFFFF);
     int fresh = (int)(lists->uses.size / 4);
@@ -407,48 +413,44 @@ static void shape_rows(int rows[SIDE], uint32_t number, bool large)
     }
 }
 
-/* An EnemyPicture from its entry. Pictures with the same tiles share them. `apart`: where its tiles lie when that is
- * not among the others, or 0. `later`: how much further its colours are than the entry says. */
-void put_enemy_picture(EnemyPictures *pictures, const uint8_t *entry, uint32_t apart, int later)
-{
-    uint32_t first = word_at(entry, 0);
-    int planes = first & 0x8000 ? 3 : 4, rows[SIDE], height = 0, width = 0, used = 0, count = 0;
-    shape_rows(rows, (uint32_t)(entry[2] & 0x40) << 2 | entry[4], entry[2] & 0x80);
-    while (height < SIDE && rows[height]) {
-        used |= rows[height++];
-    }
-    while (used >> width) {
-        width++;
-    }
-    for (int row = 0; row < height; row++) {
-        for (int column = 0; column < SIDE; column++) {
-            count += rows[row] >> column & 1;
-        }
-    }
-    Bytes own = { 0 };
-    put_rom_tiles(&own, apart ? apart : 0xE97000 + (first & 0x7FFF) * 8, (size_t)(count * planes * 8), planes);
-    int fresh = pictures->first_tile + (int)(pictures->art.size / DOTS);
-    int place = *found(&pictures->places, own.data, own.size, fresh);
-    if (place == fresh) {
-        put(&pictures->art, own.data, own.size);
-    }
-    put32(&pictures->records, (uint32_t)place);
-    put16(&pictures->records, ((entry[2] << 8 | entry[3]) & 0x3FF) + later);
-    put8(&pictures->records, width);
-    put8(&pictures->records, height);
-    for (int row = 0; row < SIDE; row++) {
-        put16(&pictures->records, rows[row]);
-    }
-}
-
+/* All pictures. Those with the same tiles share them. */
 static void pack_enemy_pictures(void)
 {
-    EnemyPictures pictures = { 0 };
+    Bytes records = { 0 }, art = { 0 };
+    Found places = { 0 };
     for (uint32_t number = 0; number < PICTURES; number++) {
-        put_enemy_picture(&pictures, rom_at(0xD27000 + number * 5, 5), 0, 0);
+        const uint8_t *entry = rom_at(0xD27000 + number * 5, 5);
+        uint32_t first = word_at(entry, 0);
+        int planes = first & 0x8000 ? 3 : 4, rows[SIDE], height = 0, width = 0, used = 0, count = 0;
+        shape_rows(rows, (uint32_t)(entry[2] & 0x40) << 2 | entry[4], entry[2] & 0x80);
+        while (height < SIDE && rows[height]) {
+            used |= rows[height++];
+        }
+        while (used >> width) {
+            width++;
+        }
+        for (int row = 0; row < height; row++) {
+            for (int column = 0; column < SIDE; column++) {
+                count += rows[row] >> column & 1;
+            }
+        }
+        Bytes own = { 0 };
+        put_rom_tiles(&own, 0xE97000 + (first & 0x7FFF) * 8, (size_t)(count * planes * 8), planes);
+        int fresh = (int)(art.size / DOTS);
+        int place = *found(&places, own.data, own.size, fresh);
+        if (place == fresh) {
+            put(&art, own.data, own.size);
+        }
+        put32(&records, (uint32_t)place);
+        put16(&records, (entry[2] << 8 | entry[3]) & 0x3FF);
+        put8(&records, width);
+        put8(&records, height);
+        for (int row = 0; row < SIDE; row++) {
+            put16(&records, rows[row]);
+        }
     }
-    pack_bytes("enemy_pictures", &pictures.records, 40);
-    pack_bytes("enemy_picture_tiles", &pictures.art, DOTS);
+    pack_bytes("enemy_pictures", &records, 40);
+    pack_bytes("enemy_picture_tiles", &art, DOTS);
 }
 
 /* Each layout's six rooms: where in the 16 by 16 tiles, how large, and which blocks of 4 by 4 are shown. */
@@ -1067,34 +1069,31 @@ static bool text_begins(const uint8_t *offsets, uint32_t offset)
     return false;
 }
 
-/* A message of a list, up to its end; an operand may be 0 too. One that lacks its end stops where another begins. */
-void put_battle_text(Bytes *out, uint32_t list, uint32_t bank, uint32_t number)
-{
-    const uint8_t *offsets = rom_at(list, TEXTS * 2);
-    uint32_t first = word_at(offsets, number * 2), offset = first;
-    size_t start = out->size;
-    int code;
-    do {
-        if (offset != first && text_begins(offsets, offset)) {
-            while (out->size > start && out->data[out->size - 1] == NEW_LINE) {
-                out->size--;
-            }
-            put8(out, 0);
-            return;
-        }
-        code = rom8(bank + offset++);
-        put8(out, code);
-        if (code_has_operand(code)) {
-            put8(out, rom8(bank + offset++));
-        }
-    } while (code != 0);
-}
-
+/* Messages up to their ends; an operand may be 0 as well. One that lacks its end stops where another begins. */
 static void pack_texts_of(const char *name, uint32_t list, uint32_t bank)
 {
+    const uint8_t *offsets = rom_at(list, TEXTS * 2);
     Blocks texts = { 0 };
-    for (uint32_t n = 0; n < TEXTS; n++) {
-        put_battle_text(&texts.data, list, bank, n);
+    for (size_t n = 0; n < TEXTS; n++) {
+        uint32_t first = word_at(offsets, n * 2), offset = first;
+        size_t start = texts.data.size;
+        for (;;) {
+            if (offset != first && text_begins(offsets, offset)) {
+                while (texts.data.size > start && texts.data.data[texts.data.size - 1] == NEW_LINE) {
+                    texts.data.size--;
+                }
+                put8(&texts.data, 0);
+                break;
+            }
+            int code = rom8(bank + offset++);
+            put8(&texts.data, code);
+            if (code == 0) {
+                break;
+            }
+            if (code_has_operand(code)) {
+                put8(&texts.data, rom8(bank + offset++));
+            }
+        }
         block_ends(&texts);
     }
     pack_blocks(name, &texts);

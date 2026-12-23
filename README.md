@@ -105,12 +105,12 @@ last is 21:9:
   goes on where it was. Each character has a name in each language, and one you
   give stays with the language you gave it in
   ([PLAN.md](docs/ff6/native/PLAN.md), section 9).
-- **The bonus content of the Game Boy Advance version**, when you supply the
-  patch that has it ([below](#the-patch-with-the-bonus-content-optional)): the
-  Dragon's Den, the Soul Shrine, the espers Leviathan, Cactuar, Diabolos and
+- **The bonus content of the Game Boy Advance version**, when you supply that
+  version's two ROMs as well ([below](#reference-roms-you-supply-not-tracked-in-git)):
+  the Dragon's Den, the Soul Shrine, the espers Leviathan, Cactuar, Diabolos and
   Gilgamesh with what leads to them, the spells Flood, Valor and Gravija, and
-  fifteen new weapons and other gear, in both languages. The Japanese words of it
-  are this project's own ([PLAN.md](docs/ff6/native/PLAN.md), section 10).
+  fifteen new weapons and other gear, in each language with that version's own
+  words ([PLAN.md](docs/ff6/native/PLAN.md), section 10).
 - **Saving after the ending.** Behind THE END the game asks whether to save, and
   goes on from there on the airship, before the last tower.
 - **Keyboard and controllers, for two players.** Each player has keys and a
@@ -204,8 +204,8 @@ last is 21:9:
 own copies of its two cartridges, the American one for English and the Japanese
 one for Japanese, with nothing else to install. It checks your ROMs by their
 MD5s, converts the data in them and puts that into the game it carries, which
-has none of it. With the patch's zip in the folder of the American ROM the bonus
-content goes in as well.
+has none of it. With the two ROMs of Final Fantasy VI Advance in the folder of
+the American ROM the bonus content goes in as well.
 
 | The builder on | builds for |
 |---|---|
@@ -498,12 +498,14 @@ references/Final Fantasy VI (Japan).sfc
 Neither has a copier header. Every tool checks the SHA-1 and refuses any
 other dump.
 
-### The patch with the bonus content (optional)
+For the bonus content in the native game, these two as well. They are optional:
+without them the game is made without it.
 
 ```
-references/FFVI_SNES_Advance_v1.8.2.zip
+references/Final Fantasy VI Advance (USA).gba
+    SHA-1  e9a2a58bc56ace26cb56d0cf5cdad1a10aa5dedf     8,388,608 bytes
+    MD5    d1c3d1798a3f347fbab41f151c99dece
+references/Final Fantasy VI Advance (Japan).gba
+    SHA-1  1850fedde7305c4baf42e0594aaabe17c549d7e2     8,388,608 bytes
+    MD5    09daf6531ded19b7921367084e439b2f
 ```
-
-As it is downloaded, or the `.bps` in it for Rev 1 (`Regular_from_USA_v1.1.bps`).
-It is for the native game alone. Without it the game is made without the bonus
-content. It is not in this repository, because it holds the game's data.

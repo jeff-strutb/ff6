@@ -1,7 +1,9 @@
 /* parts.h: what the parts of the conversion work with.
  *
  * A place is written as the game's own number, bank and address together (0xC46AC0); ver picks between the places of
- * the two versions. Memory lasts to the end of the conversion. Whatever goes wrong ends it (fail). */
+ * the two versions. One under 0xC00000 is a place in the Game Boy Advance version's cartridge, whose tables are mostly
+ * as they were in the original: so what reads the one reads the other too. Memory lasts to the end of the conversion.
+ * Whatever goes wrong ends it (fail). */
 #ifndef CONVERT_PARTS_H
 #define CONVERT_PARTS_H
 
@@ -20,14 +22,14 @@ static inline uint32_t ver(uint32_t us, uint32_t japanese)
     return g_japanese ? japanese : us;
 }
 
-/* The one that is read from now on; ver's choice goes with it, and the patched one is a US one of 4 MB. */
-typedef enum CartridgeKind { ENGLISH_CARTRIDGE, JAPANESE_CARTRIDGE, PATCHED_CARTRIDGE } CartridgeKind;
-bool read_from(CartridgeKind which);            /* false: it is not there */
+void read_from(bool japanese);                  /* whose cartridges are read from now on; ver's choice goes with it */
+bool has_advance(void);                         /* whether those of the Game Boy Advance version are there */
 
 const uint8_t *rom_at(uint32_t place, size_t size);
 uint8_t rom8(uint32_t place);
 uint16_t rom16(uint32_t place);
 uint32_t rom24(uint32_t place);
+uint32_t rom32(uint32_t place);
 int8_t rom8s(uint32_t place);
 int16_t rom16s(uint32_t place);
 

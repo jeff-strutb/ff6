@@ -299,6 +299,8 @@ static void ask_for_menu(void)
 
 static void after_walk_battle(void)
 {
+    enum { MAP_CACTUSES = 431 };
+
     if (bit_get(game.battle_flags, BATTLE_FLAG_LOST)) {
         WorldLeaveAfterDefeat();
         return;
@@ -307,17 +309,28 @@ static void after_walk_battle(void)
         leave_script(world_flight_scripts->walk_battle, true);
     }
     if (battle_request.formation == FORMATION_BIG_CACTUS && game.cactuses == CACTUS_FELLED) {
-        leave_script(bonus_places[BONUS_AFTER_CACTUS], true);
+        world_leave_for(MAP_CACTUSES, (MapPlace){ 8, 8 });
+        WorldWalkLeave();
+        return;
     }
     WorldEnterAgain();
 }
 
-/* The ship that a sea monster stops is seen for two seconds before the picture goes out. */
+/* The bonus content: a sea monster stops the ship on its way, on one square or the other as it goes there or back. */
 static bool ship_is_stopped(void)
 {
-    enum { MAP_SHIP = 228 };
+    enum { FLAG_ON_THE_SHIP = 0x0CD, BONUS_FLAG_MONSTER_CAME = 0x64, BONUS_FLAG_SHIP_GOES_BACK = 0x65, MAP_SHIP = 228 };
+    static const MapPlace there = { 0x71, 0x50 }, back = { 0x7C, 0x4C };
+    MapPlace ship = { (u8)(world_party_place_x >> 8), (u8)(world_party_place_y >> 8) };
+    bool goes_back = ship.x == back.x && ship.y == back.y;
 
-    return bonus_there() && world_next_map == MAP_SHIP;
+    if (!bonus_there() || !event_flag(FLAG_ON_THE_SHIP) || bonus_flag(BONUS_FLAG_MONSTER_CAME)
+        || !(goes_back || (ship.x == there.x && ship.y == there.y))) {
+        return false;
+    }
+    bonus_flag_set(BONUS_FLAG_SHIP_GOES_BACK, goes_back);
+    world_leave_for(MAP_SHIP, (MapPlace){ 14, 16 });
+    return true;
 }
 
 static void draw_walk(void)
@@ -350,7 +363,7 @@ Flow WorldWalkLoop(void)
         FADES_SLOWLY
     };
     enum { FRAMES_IT_STANDS = 120 };
-    struct { u8 stands_for; } *k;       /* frames */
+    struct { u8 stands_for; } *k;       /* frames: a ship that is stopped */
     FlowStep *step = FLOW_ENTER(k);
 
     for (;;) {
@@ -409,8 +422,12 @@ Flow WorldWalkLoop(void)
             }
             draw_walk();
             if (world_leave != WORLD_STAYS) {
-                k->stands_for = ship_is_stopped() ? FRAMES_IT_STANDS : 0;
-                step->at = world_leave == WORLD_LEAVES_BY_SCRIPT ? STANDS : FADES;
+                step->at = world_leave == WORLD_LEAVES_BY_SCRIPT ? FADES_SLOWLY : FADES;
+                break;
+            }
+            if (ship_is_stopped()) {
+                k->stands_for = FRAMES_IT_STANDS;
+                step->at = STANDS;
                 break;
             }
             step->at = SEEN;

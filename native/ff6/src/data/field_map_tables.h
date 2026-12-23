@@ -9,7 +9,7 @@
 #include "system/game.h"
 #include "video/picture.h"
 
-enum { MAPS = 431, MAP_LAYERS = 3 };
+enum { MAPS = 432, MAP_LAYERS = 3 };
 
 /* ---- the maps ---- */
 
@@ -172,7 +172,7 @@ enum { TILE_PROPERTY_SETS = 42 };
 extern const TileProperties *map_tile_properties;
 
 /* The tiles of layers 1 and 2, in sets of 256. */
-enum { MAP_GRAPHICS = 83, GRAPHICS_TILES = 256 };
+enum { MAP_GRAPHICS = 82, GRAPHICS_TILES = 256 };
 extern const Tile (*map_graphics)[GRAPHICS_TILES];
 
 /* A tile of layers 1 and 2 is four cells: upper left, upper right, lower left, lower right. */
@@ -189,7 +189,7 @@ _Static_assert(sizeof(Layer3Graphics) == 16448, "Layer3Graphics");
 enum { LAYER3_GRAPHICS = 18 };
 extern const Layer3Graphics *layer3_graphics;
 
-enum { MAP_PALETTES = 58, MAP_COLOURS = 128 };
+enum { MAP_PALETTES = 48, MAP_COLOURS = 128 };
 extern const u16 (*map_palettes)[MAP_COLOURS];
 
 /* ---- tiles that move ---- */
@@ -252,7 +252,7 @@ typedef struct MapOverlay {
     OverlayTile tiles[256];             /* by the kind of map tile */
 } MapOverlay;
 _Static_assert(sizeof(MapOverlay) == 784, "MapOverlay");
-enum { MAP_OVERLAYS = 46 };
+enum { MAP_OVERLAYS = 44 };
 extern const MapOverlay *map_overlays;
 extern const Tile (*overlay_pictures)[CORNERS]; /* 256, in one colour */
 

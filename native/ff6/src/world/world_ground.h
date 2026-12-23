@@ -14,6 +14,7 @@
 
 #include "data/world_ground_tables.h"
 #include "system/flow.h"
+#include "system/game.h"
 #include "video/picture.h"
 #include "world/world.h"
 
@@ -84,6 +85,7 @@ extern u8 world_leader_pose;            /* $F7 */
    world_next_map_place and world_next_map_how (world_rides). */
 extern u16 world_next_map;              /* $F4: its number */
 extern u8 world_next_map_flags;         /* $F5 bits 1 to 7, in place, as game.map_flags */
+void world_leave_for(u16 map, MapPlace place);          /* as a script's command does it; the map runs its own */
 
 /* An enemy that roams the sky, in steps of 64 dots. The first two are looked at, four are placed. */
 typedef struct SkyEnemyPlace { u8 column, row; } SkyEnemyPlace;

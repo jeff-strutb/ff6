@@ -228,7 +228,8 @@ static void BattleZombieTouch(u8 target)
 }
 
 /* The last word on a blow that lands, unless the golem or the dog stands before the target: with the poor sword it
-   takes one point, and one struck while the spell Valor is on the striker takes three times as much, which ends the spell. */
+   takes one point, and one struck while the spell Valor is on the striker takes three times as much, which ends the
+   spell. */
 static void settle_blow(Damage *damage, u8 attacker)
 {
     enum { MOST = 9999 };
