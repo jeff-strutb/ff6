@@ -22,7 +22,7 @@
 #        VERSION    default: the commit's builder/VERSION
 #        CLEAN=1    compile everything again, not only what changed since the last run
 #        JOBS       compilers at once (default 4; they run at low priority)
-#        NSHVC      the engine's checkout (default ../nativeshvc), 6.28 or later
+#        NSHVC      the engine's checkout (default ../nativeshvc), 6.29 or later
 #        ROMS       the folder of both ROMs (default references)
 #        TOOLCHAINS the folder with linux/sysroot and linux/appimage/runtime-x86_64 (default Boss Rally's, beside
 #                   this repository, whose linux/setup.sh makes them)

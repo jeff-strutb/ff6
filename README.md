@@ -174,7 +174,7 @@ has none of it. The ROM says which version you get.
 
 ### Building it from source
 
-The build expects nativeshvc's checkout, 6.28 or later, beside this one
+The build expects nativeshvc's checkout, 6.29 or later, beside this one
 (`../nativeshvc`) and both ROMs in `references/` ([below](#reference-roms-you-supply-not-tracked-in-git)):
 
 ```bash

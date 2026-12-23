@@ -48,7 +48,7 @@ static void add(char letter)
     }
 }
 
-/* The engine gives letters as capitals, and figures, whatever is held with them. */
+/* Of a real keyboard the engine gives letters as capitals, and figures, whatever is held with them. */
 static void add_letter(char letter, bool shift, bool capitals)
 {
     if (letter == ' ') {                /* it takes the letter under the hand */
@@ -62,7 +62,7 @@ static void add_letter(char letter, bool shift, bool capitals)
     add(letter);
 }
 
-/* The signs that a name can have, by the keys they are on. */
+/* The signs that a name can have, by the keys of a real keyboard they are on. */
 static void add_signs(const nshvc_input *input, bool shift)
 {
     static const struct { u8 key; char plain, shifted; } signs[] = {
@@ -77,11 +77,32 @@ static void add_signs(const nshvc_input *input, bool shift)
     }
 }
 
+static void add_keys(const nshvc_input *input, const char *letters, u32 count)
+{
+    bool shift = NSHVC_KEY_HELD(input, KEY_SHIFT), lock = NSHVC_KEY_HELD(input, KEY_CAPS_LOCK);
+
+    for (u32 i = 0; i < count; i++) {
+        add_letter(letters[i], shift, shift != lock);
+    }
+    add_signs(input, shift);
+}
+
+/* The system's keyboard on the screen gives what was typed itself. */
+static void add_characters(const char *characters, u32 count)
+{
+    for (u32 i = 0; i < count; i++) {
+        if (characters[i] != ' ') {     /* it takes the letter under the hand */
+            add(characters[i]);
+        }
+    }
+}
+
+/* Both are read in every update, so that nothing old waits in either. */
 void typing_read(const nshvc_input *input)
 {
-    char letters[TYPED_MOST];
-    u32 count = nshvc_text_read(letters, TYPED_MOST);
-    bool shift = NSHVC_KEY_HELD(input, KEY_SHIFT), lock = NSHVC_KEY_HELD(input, KEY_CAPS_LOCK);
+    char letters[TYPED_MOST], characters[TYPED_MOST];
+    u32 letter_count = nshvc_text_read(letters, TYPED_MOST);
+    u32 character_count = nshvc_text_typed(characters, TYPED_MOST);
 
     if (asked != 0) {
         asked--;
@@ -89,11 +110,10 @@ void typing_read(const nshvc_input *input)
     if (asked == 0) {
         typed_count = 0;
         keyboard_wanted = false;
+    } else if (typing_needs_keyboard()) {
+        add_characters(characters, character_count);
     } else {
-        for (u32 i = 0; i < count; i++) {
-            add_letter(letters[i], shift, typing_needs_keyboard() || shift != lock);
-        }
-        add_signs(input, shift);
+        add_keys(input, letters, letter_count);
     }
     if (keyboard_wanted != keyboard_there) {
         keyboard_there = keyboard_wanted;

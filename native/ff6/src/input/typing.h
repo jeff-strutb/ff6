@@ -4,7 +4,7 @@
  * letters on the screen, Space takes the one it is on, and Tab turns to the other page of them. Escape still pauses.
  *
  * A phone or a tablet without a keyboard has the system's, which comes when it is asked for and goes with the screen.
- * The engine names its keys and not what is written on them, so all its letters are capitals.
+ * What is typed on it comes as it was typed, small letters, capitals and signs.
  */
 #ifndef FF6_TYPING_H
 #define FF6_TYPING_H

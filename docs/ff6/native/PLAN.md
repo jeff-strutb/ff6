@@ -170,8 +170,8 @@ control. The game's own table of letters stays, and both ways can be mixed.
 - Backspace erases, Return ends the name, Escape pauses. The arrows lead the hand in the table, Space takes the letter it is on, and
   Tab turns the page of the Japanese version. Shift and Caps Lock make capitals. What is not in the table does nothing.
 - A phone or a tablet without a keyboard has a button, Type, that brings up the system's own and puts it away; so does a touch on the
-  name. The engine passes its keys on without their case, so its letters are capitals, as the game's own names are, and it has no
-  signs; the table has the rest.
+  name. Small letters, capitals, figures and signs come as they were typed (the engine's `nshvc_text_typed`), so a name can be typed
+  wholly on it.
 - In Japanese the kana are typed as they sound (`menu/name_spelling.c`): "kya", "tte", "nn", and "xa" for a small one, in hiragana or
   katakana by the page that is shown. For the name of a sword technique, which is made of 111 kanji, what is typed is how one is
   read: it leads the hand to the first that is read so, and Space takes it (`menu/sword_names.c`).
