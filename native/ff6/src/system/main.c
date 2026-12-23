@@ -19,6 +19,7 @@
 static const FrameWork *frame_work;
 STATE_LINK(frame_work);
 static bool restart;
+static bool turned;                     /* the window has another shape than as the pause screen came up */
 
 const FrameWork *system_frame_work(const FrameWork *work)
 {
@@ -65,15 +66,30 @@ static void run_frame(void)
     picture_send();
 }
 
+/* How far ahead of the game its picture is, at the least so many frames. */
+static void run_ahead_by(u32 least)
+{
+    u32 late = frame_work != NULL ? frame_work->frames_late : 0;
+
+    nshvc_ahead_set(!STATE_RUNS_AHEAD ? 0 : late > least ? late : least);
+}
+
+/* The window's shape is looked at first: fingers are read by it. Under the pause screen the picture takes another shape
+   too. The game stands still there, so it is the steps ahead that draw it anew, of which there is then at least one. */
 static void update(const nshvc_input *input)
 {
+    bool other_view = view_follow_window();
+
     controls_read(input);
     settings_update();
     if (!pause_update(input)) {
+        turned = false;
         pads_read();
-        view_follow_window();
         run_frame();
-        nshvc_ahead_set(STATE_RUNS_AHEAD && frame_work != NULL ? frame_work->frames_late : 0);
+        run_ahead_by(0);
+    } else if (other_view || turned) {
+        turned = true;
+        run_ahead_by(1);
     }
     state_update_ends();
 }

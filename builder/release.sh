@@ -84,6 +84,7 @@ Each build has the name of its version, Final Fantasy III or Final Fantasy VI, a
 - Quick Save and Quick Load on the pause screen, anywhere: in battles, menus and scenes too. After building the game anew, only a quick save made while the party walked free still loads.
 - Keyboard and game controllers for two players, all changed on the pause screen.
 - On phones and tablets, touch controls that go by what the game is doing: menus, commands and whoever is aimed at are touched themselves, and a stick moves the party. An arrow shows while a dialogue waits to be read. Names can be typed on a keyboard, the phone's own too.
+- Phones and tablets can be held upright or on their side, and turned at any time.
 - Saves are kept apart from the build, so building again keeps them: \`~/Library/Application Support/ff6-us\` (or \`ff6-jp\`) on the Mac, \`%APPDATA%\ff6-us\` on Windows, \`~/.local/share/ff6-us\` on Linux, and with the app on phones, where deleting the app deletes them.
 
 What has and has not been tested is in the [README](https://github.com/jeff-strutb/ff6/blob/$REV/README.md#not-done).

@@ -11,6 +11,10 @@
  * A window narrower than 4:3 has room for more rows instead, as many above the
  * screen as below it. Rows count the same way: the middle's are 0 to 223. No
  * window has room for both.
+ *
+ * The window may change its shape between any two updates, as when a phone is
+ * turned, and the next picture has the new one. So nobody keeps what they have
+ * worked out from the view for longer than a frame.
  */
 #ifndef FF6_VIEW_H
 #define FF6_VIEW_H
@@ -27,6 +31,6 @@ typedef struct View {
 } View;
 extern View view;
 
-void view_follow_window(void);          /* at the start of each update */
+bool view_follow_window(void);          /* at the start of each update; true: it is another view than before */
 
 #endif

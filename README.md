@@ -128,6 +128,9 @@ last is 21:9:
   the stick and buttons that say what they do. None is a button of a pad, and the
   messages that name one say what to touch instead.
   All of them are made of the game's own windows, letters and hand.
+- **Phones and tablets held either way.** Upright the picture shows more of the
+  world above and below, and the touch controls stand under it. The device can be
+  turned at any time, in a battle, a scene, a menu or on the pause screen.
 - **Names typed on a keyboard**, on a computer, a phone or a tablet, beside the
   game's own table of letters. A phone's own keyboard comes with the button Type.
 - **A builder.** An app for macOS, Windows and Linux that makes the game from
@@ -156,6 +159,8 @@ last is 21:9:
   menus, of battles and of the rides, and the typing of names, have been tried
   only with replayed touches and keys on a pretended phone's screen. The
   phone's own keyboard and a real controller have not been tried.
+- **Turning a phone or a tablet** has been compiled but not yet run, on a device or a
+  simulator.
 - **The builder** has been run on macOS, where it made the Mac, iPhone and
   Android builds of both versions. Its Windows and Linux apps have been built
   but not run, and none of its phone builds has been installed.
@@ -188,7 +193,7 @@ has none of it. The ROM says which version you get.
 
 ### Building it from source
 
-The build expects nativeshvc's checkout, 6.29 or later, beside this one
+The build expects nativeshvc's checkout, 6.30 or later, beside this one
 (`../nativeshvc`) and both ROMs in `references/` ([below](#reference-roms-you-supply-not-tracked-in-git)):
 
 ```bash

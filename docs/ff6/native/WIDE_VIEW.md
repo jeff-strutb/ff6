@@ -5,6 +5,10 @@ columns by 224 lines. A wider window keeps the 224 lines and shows more columns:
 narrower than 4:3 keeps the 256 columns and shows more rows above and below. Dots keep their size and shape: nothing is
 stretched, and no art was made for it.
 
+The shape may change at any time, by a window that is drawn larger or a phone or tablet that is turned: the next picture has
+the new one, in the middle of a battle, a scene or a menu, and under the pause screen as well (`src/system/main.c`). Whatever
+is worked out from the shape is worked out in every frame.
+
 The original kept its outermost columns and lines black on most screens. They are filled too, at every shape.
 
 The game's own screen stays columns 0 to 255 and lines 0 to 223, in the middle of the picture. Rules, scripts and the
@@ -31,6 +35,8 @@ Known limits:
   side at once, and one who walks out may vanish there.
 - In a tall window a map with fewer rows than the picture has black above and below. The cliff at the start of the game is
   one, in a window about twice as high as wide.
+- On Windows a picture under the pause screen takes a new shape without being drawn anew, as there is no run-ahead there: what
+  comes into view is right once the game goes on.
 - In a very wide window (seen at 21:9) the leaning horizon goes level far out on its lower side, with a faint line in the sky
   above it.
 - An effect in battle that scatters sprites over the old screen's width does so in the middle only.

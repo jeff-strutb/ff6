@@ -37,8 +37,9 @@ static const Stretch stretches[STATE_GROUPS][STRETCHES] = {
 #define SECTION_BEGIN(name) __asm("section$start$__DATA$" name)
 #define SECTION_END(name) __asm("section$end$__DATA$" name)
 #else
-#define SECTION_BEGIN(name) __asm("__start_" name) __attribute__((visibility("hidden")))
-#define SECTION_END(name) __asm("__stop_" name) __attribute__((visibility("hidden")))
+/* Weak: a group without a variable of one kind has no such section, and then both are 0, which is a stretch of nothing. */
+#define SECTION_BEGIN(name) __asm("__start_" name) __attribute__((weak, visibility("hidden")))
+#define SECTION_END(name) __asm("__stop_" name) __attribute__((weak, visibility("hidden")))
 #endif
 #define SECTION(variable, name) extern u8 variable##_begin[] SECTION_BEGIN(name), variable##_end[] SECTION_END(name)
 SECTION(game_zeros, "ff6_zeros");

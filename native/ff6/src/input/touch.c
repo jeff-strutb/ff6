@@ -39,6 +39,7 @@ static u8 passing;                      /* updates that something else has gone 
 static TouchStick stick;
 static TouchTap tap;
 static Asked asked;
+static s32 screen_wide, screen_high;    /* pixels, as the fingers were read last; 0: they have not been */
 
 /* ---- where they are ---- */
 
@@ -170,22 +171,31 @@ static void place_menu_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
     places[SPOT_MORE_TEN] = word_place(room, SPOT_MORE_TEN, right, bottom - 2 * step);
 }
 
+/* Whether a battle's buttons, two rows of them, have room below its windows. A screen held upright has it, unless it is
+   nearly as wide as high, as that of a telephone that unfolds. */
+static bool room_below_windows(const Room *room)
+{
+    enum { WINDOWS_END = 214, ROWS_HIGH = EDGE + 2 * TOUCH_WORD_HIGH + GAP };
+
+    return view.margin_rows > 0 && line_at(WINDOWS_END) <= room->bottom - ROWS_HIGH * room->dot;
+}
+
 /* A battle's windows are at the foot of the picture, and it leaves them alone. On a screen that lies the buttons stand
-   in the ground beside them, where the short words just have room and the long ones are a place higher; where there is
-   too little of it, all stand above them, and on a screen held upright below them. What leads back is at the left,
-   under the one that is held to run. */
+   in the ground beside them, where the short words just have room and the long ones are a place higher; on a screen held
+   upright below them; and where there is too little room for either, all stand above them. What leads back is at the
+   left, under the one that is held to run. */
 static void place_battle_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
 {
     enum { NEAR_EDGE = 2, SHORT_WORD = 6 * 8, WINDOWS_LEFT = 8, WINDOWS_TOP = 151 };
-    bool upright = view.margin_rows > 0;
-    int dot = room->dot, edge = (upright ? EDGE : NEAR_EDGE) * dot, left = room->left + edge;
+    bool below = room_below_windows(room);
+    int dot = room->dot, edge = (below ? EDGE : NEAR_EDGE) * dot, left = room->left + edge;
     int right = room->right - edge, bottom = room->bottom - edge, step = (TOUCH_WORD_HIGH + GAP) * dot, long_ones;
 
-    if (!upright && column_at(WINDOWS_LEFT) < left + SHORT_WORD * dot) {
+    if (!below && column_at(WINDOWS_LEFT) < left + SHORT_WORD * dot) {
         bottom = line_at(WINDOWS_TOP) - edge;
         long_ones = bottom;
     } else {
-        long_ones = upright ? bottom : bottom - 2 * step;
+        long_ones = below ? bottom : bottom - 2 * step;
     }
     places[SPOT_BACK] = word_place_left(room, SPOT_BACK, left, bottom);
     places[SPOT_RUN] = word_place_left(room, SPOT_RUN, left, bottom - step);
@@ -243,7 +253,10 @@ static void place_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
     } else {
         place_menu_spots(room, places);
     }
-    if (view.margin_rows > 0 && (doing.layout == TOUCH_MENU || doing.layout == TOUCH_BATTLE)) {
+    if (doing.layout == TOUCH_BATTLE && !room_below_windows(room)) {
+        /* the other buttons are above the windows or beside them: it is in the screen's own corner */
+        places[SPOT_PAUSE].y = (int)nshvc_display_info().safe_top + EDGE * dot;
+    } else if (view.margin_rows > 0 && (doing.layout == TOUCH_MENU || doing.layout == TOUCH_BATTLE)) {
         /* the upper corner of their room is on the windows */
         places[SPOT_PAUSE] = (TouchPlace){ (room->left + room->right - pause) / 2, bottom - pause, pause, pause };
     }
@@ -647,6 +660,22 @@ TouchTap touch_tap(void)
     return tap;
 }
 
+/* On a screen that has been turned nothing is where it was, and neither is a finger that stayed on it: it does not
+   count until it is lifted. */
+static void follow_screen(void)
+{
+    nshvc_display window = nshvc_display_info();
+
+    if (window.width <= 0 || window.height <= 0 || (window.width == screen_wide && window.height == screen_high)) {
+        return;
+    }
+    if (screen_wide != 0) {
+        touch_let_go();
+    }
+    screen_wide = window.width;
+    screen_high = window.height;
+}
+
 void touch_read(const nshvc_input *input)
 {
     Finger now[FINGERS];
@@ -657,6 +686,7 @@ void touch_read(const nshvc_input *input)
 
     tapped = false;
     picture_tapped = false;
+    follow_screen();
     follow_game();
     if (!was_read) {
         was_read = true;

@@ -6,15 +6,16 @@
 View view;
 
 /* Without a window, or with one put away, the view stays as it was. */
-void view_follow_window(void)
+bool view_follow_window(void)
 {
     const float middle = 4.0f / 3.0f;
     nshvc_display window = nshvc_display_info();
+    View before = view;
     float shape;
     int margin = 0, margin_rows = 0;
 
     if (window.width <= 0 || window.height <= 0) {
-        return;
+        return false;
     }
     shape = (float)window.width / (float)window.height;
     if (shape >= middle) {
@@ -31,4 +32,5 @@ void view_follow_window(void)
         shape = 0;
     }
     view = (View){ .margin = (s16)margin, .margin_rows = (s16)margin_rows, .shape = shape };
+    return view.margin != before.margin || view.margin_rows != before.margin_rows || view.shape != before.shape;
 }

@@ -1,7 +1,8 @@
 /*
  * touch.h: the controls on a touch screen, which are player 1's. They lie over the picture, inside what the screen's
  * corners and cameras leave free, in both ways to hold it, and which there are goes by what the game is doing
- * (input/touch_game.h):
+ * (input/touch_game.h). It may be turned at any time: they are where the new way has them at once, and what a finger
+ * held meanwhile does not count until it is lifted:
  *
  *   on foot       a stick for the left thumb, and at the right a button for each thing that can be done just then;
  *                 beside somebody to speak to, or a shut chest, a prompt that says so and is a button too

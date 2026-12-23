@@ -17,6 +17,8 @@
  * its hands, has the picture to be put right when a button changes, by a frame or two of the earlier ones.
  *
  * While the pause screen is up (pause/pause.h) none of the three happens, and the picture stays as far ahead as it was.
+ * When the window takes another shape meanwhile, as a phone that is turned, the picture follows it by those steps ahead,
+ * and has one where there was none.
  */
 #ifndef FF6_SYSTEM_H
 #define FF6_SYSTEM_H
