@@ -17,12 +17,20 @@
 #include "btlgfx/btlgfx_windows.h"
 #include "input/touch.h"
 
-enum { MAP_COLUMNS = 64, HALF = 32, QUARTER = 16, PART_ROWS = 32, MAP_ROWS = 128 };
+enum { MAP_COLUMNS = 64, HALF = 32, QUARTER = 16, PART_ROWS = 32 };
 
-/* The four parts of each map, 32 rows each. The windows' is where the battle's own maps have it. */
-enum { AS_IT_IS = 0, WINDOWS = WINDOW_ROWS, FOR_SIDES = 64, EMPTY_PART = 96, NEXT_GROUND = 64 };
+/* The four parts of each map, 32 rows each. The windows' is where the battle's own maps have it. Behind them is what a
+   tall picture has of the background above and below it, and layer 2 of the next one too. */
+enum {
+    AS_IT_IS = 0, WINDOWS = WINDOW_ROWS, FOR_SIDES = 64, EMPTY_PART = 96, NEXT_GROUND = 64,
+    GROUND_ABOVE = 128, NEXT_ABOVE = 160, GROUND_BELOW = 192, GROUND_BETWEEN = GROUND_BELOW + LAID_ROWS,
+    NEXT_BELOW = GROUND_BETWEEN + LAID_ROWS,
+    MAP_ROWS = NEXT_BELOW + LAID_ROWS
+};
 
-static TileMap wide_maps[3] = { MAP(MAP_COLUMNS, MAP_ROWS), MAP(MAP_COLUMNS, MAP_ROWS), MAP(MAP_COLUMNS, MAP_ROWS) };
+static TileMap wide_maps[3] = {
+    MAP(MAP_COLUMNS, NEXT_BELOW), MAP(MAP_COLUMNS, MAP_ROWS), MAP(MAP_COLUMNS, GROUND_ABOVE)
+};
 
 /* How each of the two animation layers is shown in this frame. */
 typedef struct WideLayer {
@@ -82,23 +90,76 @@ static void put_ground_row(u32 row, const Cell *from, bool round)
     put_row(&wide_maps[LAYER_2], row, cells);
 }
 
+/* What is laid for the background and for the next one. It is laid anew only for another background or a taller
+   window. */
+typedef struct Laid {
+    u8 background;
+    u16 rows;                           /* 0: nothing is laid */
+    Cell top[LAID_TOP_ROWS][HALF];      /* its first rows where they have an edge */
+} Laid;
+static Laid laid[2];
+
+static void lay_ground(bool next)
+{
+    enum { TILE = 8, AT_ONCE = 32 };
+    Laid *it = &laid[next];
+    LaidGround ground = { 0 };
+    u8 background = next ? next_ground_loaded : ground_loaded;
+    unsigned rows = (unsigned)(SCREEN_LINES + 2 * view.margin_rows) / TILE;
+
+    rows = (rows + AT_ONCE - 1) / AT_ONCE * AT_ONCE;
+    rows = rows < LAID_ROWS ? rows : LAID_ROWS;
+    if (view.margin_rows == 0 || background >= BATTLE_BACKGROUNDS
+        || (it->background == background && it->rows == rows)) {
+        return;
+    }
+    ground_lay(background, next, rows, &ground);
+    memcpy(it->top, ground.top, sizeof it->top);
+    it->background = background;
+    it->rows = (u16)rows;
+    for (u32 row = 0; row < rows; row++) {
+        put_ground_row((next ? NEXT_BELOW : GROUND_BELOW) + row, ground.below[row], false);
+    }
+    for (u32 row = 0; row < rows && !next && ground_parts_at(background) != 0; row++) {
+        put_ground_row(GROUND_BETWEEN + row, ground.between[row], false);
+    }
+    for (u32 row = 0; row < CLOUD_ROWS; row++) {
+        put_ground_row((next ? NEXT_ABOVE : GROUND_ABOVE) + row, ground.above[row], goes_round(background, 0));
+    }
+}
+
+/* A row of the background as it is seen, which in the dark has an edge of its own: not while the next one is above. */
+static const Cell *ground_row_seen(bool next, u32 row)
+{
+    u32 own = next ? row - NEXT_GROUND_ROW : row;
+    u8 background = next ? next_ground_loaded : ground_loaded;
+
+    if (view.margin_rows > 0 && own < LAID_TOP_ROWS && ground_above(background) == ABOVE_DARK
+        && (next || !next_background_above)) {
+        return laid[next].top[own];
+    }
+    return map_at(&battle_map_2, next ? NEXT_GROUND_COLUMN : 0, PICTURE_ROWS + row);
+}
+
 static void make_ground(void)
 {
+    lay_ground(false);
+    if (next_background_above) {
+        lay_ground(true);
+    }
     for (u32 row = 0; row < PART_ROWS; row++) {
-        put_ground_row(AS_IT_IS + row, map_at(&battle_map_2, 0, PICTURE_ROWS + row),
-                       goes_round(ground_loaded, row));
+        put_ground_row(AS_IT_IS + row, ground_row_seen(false, row), goes_round(ground_loaded, row));
         if (next_background_above) {
-            const Cell *next = map_at(&battle_map_2, NEXT_GROUND_COLUMN, PICTURE_ROWS + row);
-
-            put_ground_row(NEXT_GROUND + row, next, goes_round(next_ground_loaded, row));
+            put_ground_row(NEXT_GROUND + row, ground_row_seen(true, row), goes_round(next_ground_loaded, row));
         }
     }
     put_windows(&wide_maps[LAYER_2], &battle_map_2);
 }
 
-/* The backgrounds end with row GROUND_ROWS - 1, for the windows covered what is below. From there on they go on as in a
-   mirror, back to this row and down again from there: far enough down that nothing which stands on the ground, or lies
-   at its far end, is seen a second time. 0 for the skies, whose maps are full and go round. */
+/* The backgrounds end with row GROUND_ROWS - 1, for the windows covered what is below. Beside the windows of a wide
+   picture they go on as in a mirror, back to this row and down again from there: far enough down that nothing which
+   stands on the ground, or lies at its far end, is seen a second time. 0 for the skies, whose maps are full and go
+   round. In a tall picture the lines still move by these rows, but what is seen is laid (laid_ground.c). */
 static const u8 ground_turns[BATTLE_BACKGROUNDS] = {
     80, 80, 80, 80, 80, 80, 80, 0, 100, 80, 80, 80, 80, 128, 96, 112,
     136, 80, 80, 104, 80, 80, 80, 96, 104, 96, 96, 88, 88, 88, 112, 0,
@@ -106,27 +167,10 @@ static const u8 ground_turns[BATTLE_BACKGROUNDS] = {
     80, 80, 80, 80, 80, 80, 112, 80
 };
 
-/* In a tall window much more of it is seen, below the windows. What would stand there over and over, as the last battle's
-   statues or the light on a stage, is left out by a turn further down. */
-static int ground_turn(u8 background)
-{
-    static const struct { u8 background, turn; } tall[] = {
-        { 23, 144 }, { 24, 144 }, { 33, 144 }, { 37, 136 }, { 41, 136 }, { 44, 144 }, { 48, 136 }, { 51, 136 },
-        { 52, 144 }, { 53, 144 }, { 54, 128 }, { 55, 128 }
-    };
-
-    for (size_t i = 0; view.margin_rows > 0 && i < COUNT(tall); i++) {
-        if (tall[i].background == background) {
-            return tall[i].turn;
-        }
-    }
-    return ground_turns[background];
-}
-
 int wide_ground_row(u8 background, int row)
 {
     enum { MAP_DOTS = 256 };
-    int turn = ground_turn(background), rows = GROUND_ROWS - turn, past;
+    int turn = ground_turns[background], rows = GROUND_ROWS - turn, past;
 
     if (row < GROUND_ROWS) {
         return row;
@@ -138,9 +182,63 @@ int wide_ground_row(u8 background, int row)
     return past < rows ? GROUND_ROWS - 1 - past : turn + past - rows;
 }
 
+static s16 ground_lower;                /* the figures stand so many rows further down on the ground */
+
+/* A row of the lengthened ground, or a line on it, as one of the background itself. What was laid between its two parts
+   counts as the first of the lower one, and is `between` rows down from there; -1: it is none of that. */
+static int without_between(int row, int *between)
+{
+    int parts_at = view.margin_rows > 0 ? ground_parts_at(ground_loaded) : 0;
+
+    *between = -1;
+    if (parts_at == 0 || row < parts_at) {
+        return row;
+    }
+    if (row < parts_at + ground_lower) {
+        *between = row - parts_at;
+        return parts_at;
+    }
+    return row - ground_lower;
+}
+
+int wide_ground_map_row(bool next, int row)
+{
+    enum { TILE = 8, LAID = LAID_ROWS * TILE, ROUND = CLOUD_ROWS * TILE, NEXT_FIRST = NEXT_GROUND_ROW * TILE };
+    u8 background = next ? next_ground_loaded : ground_loaded;
+    int first = next ? NEXT_GROUND * TILE + NEXT_FIRST : AS_IT_IS * TILE, past, between = -1;
+
+    if (!next) {
+        row = without_between(row, &between);
+    }
+    if (between >= 0) {
+        return GROUND_BETWEEN * TILE + between % LAID;
+    }
+    if (row < 0) {
+        switch (view.margin_rows > 0 ? ground_above(background) : ABOVE_NOTHING) {
+        case ABOVE_CLOUDS:
+        case ABOVE_DARK:
+            return (next ? NEXT_ABOVE : GROUND_ABOVE) * TILE + ROUND - 1 - (-1 - row) % ROUND;
+        case ABOVE_RAYS:
+            row = -1 - row;
+            break;
+        case ABOVE_NOTHING:
+            past = (-1 - row) % (2 * GROUND_ROWS);
+            return first + (past < GROUND_ROWS ? past : 2 * GROUND_ROWS - 1 - past);
+        }
+    }
+    if (row < GROUND_ROWS || view.margin_rows == 0 || ground_turns[background] == 0) {
+        return first + wide_ground_row(background, row);
+    }
+    past = (row - GROUND_ROWS) % (2 * LAID);
+    return (next ? NEXT_BELOW : GROUND_BELOW) * TILE + (past < LAID ? past : 2 * LAID - 1 - past);
+}
+
 int wide_ground_line(int line)
 {
     enum { PATTERNS_ROUND = 128 };      /* the skies' lines take the first 32 of the layer's over and over */
+    int between;
+
+    line = without_between(line, &between);
 
     if (line < BATTLE_PICTURE_LINES) {
         return line;
@@ -153,22 +251,11 @@ int wide_ground_line(int line)
 
 /* ---- a tall window ---- */
 
-/* The backgrounds on which the battle stands where it is drawn: a stage and its rafters, the decks of the airship, the
-   mine cart, the trains, and the last battle's statues, which are enemies. On the others it can be anywhere on the
-   ground. */
-static bool place_is_drawn(u8 background)
-{
-    static const u8 numbers[] = { 23, 24, 37, 41, 44, 48, 49, 50, 51, 52, 53, 54 };
-
-    return memchr(numbers, background, sizeof numbers) != NULL;
-}
-
-static bool place_kept;                 /* the battle began on one of those */
-static s16 ground_lower;                /* the figures stand so many rows further down on the ground */
+static bool place_kept;                 /* the battle began at a place that is drawn at the foot */
 
 void wide_layers_start(void)
 {
-    place_kept = place_is_drawn(battle_request.background);
+    place_kept = ground_place_at_foot(battle_request.background);
     wide_layers_stand();
 }
 
@@ -178,24 +265,28 @@ int wide_ground_under(int line)
 }
 
 /* The windows are at the picture's foot, over what the screen's lower edge covers, with the touch controls right above
-   them. The background begins at the picture's head and its ground goes on down to the foot, and the figures stand in
-   the middle of the room this leaves. The message line is on the figures' lines, and must not come under the pause's
-   button: where the figures are not far enough down for that, the background goes on above its first row as in a mirror,
-   never so far up that its ground is seen hanging from above. */
+   them. A battle at a place that is drawn stands right above those, with the place. Any other stands in the middle of
+   the room there is, on a background that begins at the picture's head and whose ground goes on down to the foot. The
+   message line is on the figures' lines, and must not come under the pause's button: where the figures are not far
+   enough down for that, the background goes on above its first row, an ordinary one as in a mirror and never so far up
+   that its ground is seen hanging from above. */
 void wide_layers_stand(void)
 {
     enum { MESSAGES_FIRST = 16, SKY_ROWS = 70, UNDER_WINDOWS = SCREEN_LINES - WINDOWS_END_LINE };
     int covered = view_rows_of(nshvc_display_info().safe_bottom) - UNDER_WINDOWS;
-    int more = 2 * view.margin_rows - (covered > 0 ? covered : 0), room, sky;
+    int more = 2 * view.margin_rows - (covered > 0 ? covered : 0), room, stand, sky, most;
+    bool drawn = ground_above(ground_loaded) != ABOVE_NOTHING;
 
     more = more > 0 ? more : 0;
     room = more - touch_rows_over_windows();
-    ground_lower = (s16)(place_kept || room < 0 ? 0 : room / 2);
-    sky = touch_rows_to_pause_end() - MESSAGES_FIRST - ground_lower;
-    sky = sky < 0 ? 0 : sky < SKY_ROWS ? sky : SKY_ROWS;
-    sky = sky < more - ground_lower ? sky : more - ground_lower;
+    room = room > 0 ? room : 0;
+    stand = place_kept ? room : room / 2;
+    ground_lower = (s16)(drawn ? 0 : stand);
+    most = drawn || more - stand < SKY_ROWS ? more - stand : SKY_ROWS;
+    sky = touch_rows_to_pause_end() - MESSAGES_FIRST - stand;
+    sky = sky < 0 ? 0 : sky < most ? sky : most;
     picture.at_head = true;
-    picture.head_rows = (s16)(sky + ground_lower);
+    picture.head_rows = (s16)(stand + sky);
     picture.lowered_first = BATTLE_PICTURE_LINES;
     picture.lowered_end = WINDOWS_END_LINE;
     picture.lowered_by = (s16)(more - picture.head_rows);
@@ -294,6 +385,9 @@ static void make_ground_on_layer_1(void)
         put_row(&wide_maps[LAYER_1], AS_IT_IS + row, ground);
         put_row(&wide_maps[LAYER_1], FOR_SIDES + row, ground);
     }
+    for (u32 row = GROUND_ABOVE; view.margin_rows > 0 && row < NEXT_BELOW; row++) {
+        put_row(&wide_maps[LAYER_1], row, map_at(&wide_maps[LAYER_2], 0, row));
+    }
     put_windows(&wide_maps[LAYER_1], &battle_map_1);
 }
 
@@ -374,9 +468,4 @@ int wide_empty_part(void)
 bool wide_layer_fills_screen(unsigned layer)
 {
     return wide_layers[layer].any_fills;
-}
-
-int wide_next_ground_part(void)
-{
-    return NEXT_GROUND;
 }

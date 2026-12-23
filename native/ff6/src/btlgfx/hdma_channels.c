@@ -150,29 +150,28 @@ static s32 scroll_to_row(int line, int row)
     return row - line - 1;
 }
 
-/* The background: above the screen, and where shaking bares what lies over its first row, it goes on as in a mirror;
-   while the next one comes in from above, that one lies there. Below its last row it goes on too (wide_ground_row). */
+/* The background: above the screen, and where shaking bares what lies over its first row, it goes on
+   (wide_ground_map_row); while the next one comes in from above, that one lies there. Below its last row it goes on
+   too. */
 static s32 ground_scroll(unsigned layer, int line, const LineScroll *own, const u8 *pattern, s32 *x)
 {
-    enum { TILE = 8, ROUND = 256, ROWS = GROUND_ROWS, NEXT_FIRST = ROUND - ROWS, SHAKEN_MOST = 16 };
+    enum { ROUND = 256, SHAKEN_MOST = 16 };
     bool next_above = layer == LAYER_2 && next_background_above;
     int under = wide_ground_under(line);
-    int from = under < 0 && !next_above ? mirrored(under, BATTLE_PICTURE_LINES) : under;
+    bool as_in_mirror = view.margin_rows == 0 || ground_above(ground_loaded) == ABOVE_NOTHING;
+    int from = under < 0 && !next_above && as_in_mirror ? mirrored(under, BATTLE_PICTURE_LINES) : under;
     LineScroll scroll = own[pattern[from < 0 ? 0 : wide_ground_line(from)]];
-    int row = scroll.y + from + 1, first_row;
+    int row = scroll.y + from + 1;
 
     *x = scroll.x;
-    first_row = wide_layer_part(layer, x) * TILE;
-    if (next_above && (row < 0 || scroll.y <= -ROWS)) {     /* once it is there, nothing is left of the present one */
-        row += ROWS;
-        row = row < 0 ? mirrored(row, ROWS) : wide_ground_row(next_ground_loaded, row);
-        return scroll_to_row(line, wide_next_ground_part() * TILE + NEXT_FIRST + row);
+    /* Once the next one is there, nothing is left of the present one. */
+    if (next_above && (row < 0 || scroll.y <= -GROUND_ROWS)) {
+        return scroll_to_row(line, wide_ground_map_row(true, row + GROUND_ROWS));
     }
-    if (row >= 0 || (row < -SHAKEN_MOST && from >= 0)) {
-        row = row < 0 ? row_in_round(row, ROUND) : row;
-        return scroll_to_row(line, first_row + wide_ground_row(ground_loaded, row));
+    if (row < -SHAKEN_MOST && from >= 0) {
+        row = row_in_round(row, ROUND);
     }
-    return scroll_to_row(line, first_row + mirrored(row, ROWS));
+    return scroll_to_row(line, wide_ground_map_row(false, row));
 }
 
 /* An animation above the screen: what its layer has there, and past the layer's first row its mirror image if it

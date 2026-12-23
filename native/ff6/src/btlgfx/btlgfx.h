@@ -220,7 +220,9 @@ enum {
                                            (enemies): they have room of their own here */
     TILE_EMPTY = 1536,                  /* see-through, for empty cells of layers 1 and 2: 32 tiles that nobody writes,
                                            for a cell of big tiles shows the next one and the two a row below too */
-    BATTLE_TILES = 1568
+    TILES_GROUND_EDGES = 1568,          /* 240: where the background goes over into the dark in a tall picture, */
+    TILES_NEXT_GROUND_EDGES = 1808,     /* 240: and that of the next one (laid_ground.c) */
+    BATTLE_TILES = 2048
 };
 
 /* The sprites' 512 tiles, as Sprite.tile counts them; in battle_tiles they are TILES_SPRITES further. */

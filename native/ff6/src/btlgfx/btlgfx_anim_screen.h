@@ -62,10 +62,33 @@ bool wide_layer_fills_screen(unsigned layer);   /* an animation that does; not t
 enum { GROUND_ROWS = 152 };
 int wide_ground_row(u8 background, int row);
 int wide_ground_line(int line);
+/* The row of layer 2's map in this frame that has a row of the background, of any number, or of the next one. In a tall
+   picture what is above the first and below the last is made for it (laid_ground.c). */
+int wide_ground_map_row(bool next, int row);
 /* Whether a layer shows nothing in a row of its map, from the scroll on across the picture; the row in dots. */
 bool wide_layer_row_blank(unsigned layer, s32 scroll_x, int row, int tile_dots);
 int wide_empty_part(void);              /* of the two layers for animations */
-int wide_next_ground_part(void);        /* and the next background, while it comes in from above */
+
+/* ==== the background in a tall picture (laid_ground.c) ==== */
+
+/* What is above a background's first row: nothing of its own, more clouds, the dark, or its rays the other way up. */
+typedef enum GroundAbove { ABOVE_NOTHING, ABOVE_CLOUDS, ABOVE_DARK, ABOVE_RAYS } GroundAbove;
+GroundAbove ground_above(u8 background);
+/* The battle stands at a place that is drawn at the background's foot, so that it must be at the picture's too. */
+bool ground_place_at_foot(u8 background);
+/* The row from which on a background goes with the figures, while what is above it stays at the picture's head. 0: it
+   is all of one piece. */
+int ground_parts_at(u8 background);
+
+enum { LAID_ROWS = 128, CLOUD_ROWS = 28, LAID_TOP_ROWS = 4 };
+typedef struct LaidGround {
+    Cell below[LAID_ROWS][32];          /* from GROUND_ROWS on */
+    Cell between[LAID_ROWS][32];        /* between its two parts, where it has them */
+    Cell above[CLOUD_ROWS][32];         /* over and over, the last right above the first row: clouds or the dark */
+    Cell top[LAID_TOP_ROWS][32];        /* ABOVE_DARK: in place of the background's first ones */
+} LaidGround;
+/* Makes it for a background, `rows` of those below; `next`: for one that comes in beside the present one. */
+void ground_lay(u8 number, bool next, unsigned rows, LaidGround *to);
 
 /* ==== chance ==== */
 

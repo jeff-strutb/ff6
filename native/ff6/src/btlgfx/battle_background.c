@@ -16,29 +16,33 @@ u8 ground_loaded, next_ground_loaded;
 static const u16 set_places[3] = { TILES_GROUND, TILES_GROUND + HALF_SET, TILES_GROUND_3 };
 static const u16 next_set_places[2] = { TILES_NEXT_GROUND, TILES_NEXT_GROUND + HALF_SET };
 
+/* One that names a tile where this background has none is empty. The cells of a next background name the tiles and the
+   palettes that it has for the time being. */
+Cell ground_cell(const BattleBackground *background, Cell cell, bool next)
+{
+    enum { THIRD_SET = TILES_GROUND_3 - TILES_GROUND, NEXT_PALETTES_BEFORE = 2 };
+    bool none = cell.tile < HALF_SET && background->sets[0].count == 0;
+
+    if (none || (cell.tile >= THIRD_SET ? background->sets[2].count == 0 || next : cell.tile >= 2 * HALF_SET)) {
+        cell.tile = TILE_EMPTY;
+    } else {
+        cell.tile = (u16)(cell.tile + (next ? TILES_NEXT_GROUND : TILES_GROUND));
+    }
+    if (next) {
+        cell.palette -= NEXT_PALETTES_BEFORE;
+    }
+    return cell;
+}
+
 /*
  * @routine C1:1C7B BattleGfxLoadBackgroundMap
  * WHAT IT DOES: Gets a map ready to be put into layer 2.
- * HOW: Its cells count from the background's first tile. One that names a tile where this background has none is
- * empty. The cells of a next background name the tiles and the palettes that it has for the time being.
+ * HOW: Its cells count from the background's first tile.
  */
 static void make_cells(const BattleBackground *background, u8 map, bool next)
 {
-    enum { THIRD_SET = TILES_GROUND_3 - TILES_GROUND, NEXT_PALETTES_BEFORE = 2 };
-
     for (u16 n = 0; n < BACKGROUND_SIDE * BACKGROUND_SIDE; n++) {
-        Cell cell = background_maps[map][n];
-        bool none = cell.tile < HALF_SET && background->sets[0].count == 0;
-
-        if (none || (cell.tile >= THIRD_SET ? background->sets[2].count == 0 || next : cell.tile >= 2 * HALF_SET)) {
-            cell.tile = TILE_EMPTY;
-        } else {
-            cell.tile = (u16)(cell.tile + (next ? TILES_NEXT_GROUND : TILES_GROUND));
-        }
-        if (next) {
-            cell.palette -= NEXT_PALETTES_BEFORE;
-        }
-        ground_cells[n / BACKGROUND_SIDE][n % BACKGROUND_SIDE] = cell;
+        ground_cells[n / BACKGROUND_SIDE][n % BACKGROUND_SIDE] = ground_cell(background, background_maps[map][n], next);
     }
 }
 

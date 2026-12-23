@@ -230,7 +230,7 @@ anywhere.
 | A dialogue | At the lower right an arrow while the text waits to be read, which goes on, as a touch anywhere else does. An answer is chosen by touching it |
 | An event or a scene | None. A touch anywhere is the A button |
 | A menu | What is on it is touched itself. Beside it, or below it when the screen is held upright, Back at the left, and at the right what else there is just then: Done, All or One, MP, or more and less of a number; a notice has the arrow of a dialogue |
-| A battle | Commands, lists, members and whoever is aimed at are touched themselves. Beside the windows, or above them when the screen is held upright, Run (held) where one may run, Row and Def., and what else there is just then: Back, All or One, Esper, Hands, Strike, Stop, and the arrow of a dialogue while a message waits |
+| A battle | Commands, lists, members and whoever is aimed at are touched themselves. Beside the windows, or in one row above them when the screen is held upright, Run (held) where one may run, Row and Def., and what else there is just then: Back, All or One, Esper, Hands, Strike, Stop, and the arrow of a dialogue while a message waits |
 | The airship | The stick, Fly and Slide (held), Deck, and Land where the ground allows it |
 | A chocobo | The stick, Ride (held; the stick's upper side does it too) and Get Off |
 | A ride that asks for left or right | The half of the screen that is touched |

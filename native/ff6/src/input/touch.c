@@ -178,9 +178,10 @@ static void place_menu_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
 }
 
 /* A battle's windows are at the foot of the picture, and it leaves them alone. On a screen that lies the buttons stand
-   in the ground beside them, where the short words just have room and the long ones are a place higher. On a screen held
-   upright, or where there is too little room beside them, all stand above them. What leads back is at the left, under
-   the one that is held to run. */
+   in the ground beside them, where the short words just have room and the long ones are a place higher. Where there is too
+   little room beside them all stand above them. What leads back is at the left, under the one that is held to run. On a
+   screen held upright all stand above them in one row, so that they cover little of the ground: from the left the one
+   to run and what leads back, and what belongs to the open window at the right. */
 static void place_battle_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
 {
     enum { NEAR_EDGE = 2, SHORT_WORD = 6 * 8, WINDOWS_LEFT = 8, WINDOWS_TOP = 151 };
@@ -203,6 +204,11 @@ static void place_battle_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
     places[SPOT_ROW] = word_place(room, SPOT_ROW, right, bottom - step);
     places[SPOT_NEXT] = (TouchPlace){ right - TOUCH_HAND * dot, bottom - TOUCH_HAND * dot, TOUCH_HAND * dot,
                                       TOUCH_HAND * dot };
+    if (view.margin_rows > 0) {
+        places[SPOT_RUN] = word_place_left(room, SPOT_RUN, left, bottom);
+        places[SPOT_BACK] = word_place_left(room, SPOT_BACK, left + places[SPOT_RUN].wide + GAP * dot, bottom);
+        places[SPOT_ROW] = word_place(room, SPOT_ROW, places[SPOT_DEFEND].x - GAP * dot, bottom);
+    }
     places[SPOT_ESPER] = word_place(room, SPOT_ESPER, right, long_ones);
     places[SPOT_HANDS] = word_place(room, SPOT_HANDS, right, long_ones);
     places[SPOT_STRIKE] = word_place(room, SPOT_STRIKE, right, long_ones);
@@ -236,7 +242,7 @@ int touch_rows_to_pause_end(void)
 
 int touch_rows_over_windows(void)
 {
-    return view_rows_of((float)((2 * (EDGE + TOUCH_WORD_HIGH) + GAP) * find_room().dot));
+    return view_rows_of((float)((2 * EDGE + TOUCH_WORD_HIGH) * find_room().dot));
 }
 
 /* On foot the hand, or the airship's button, is in the corner under the thumb; the menu and the saved games stand above

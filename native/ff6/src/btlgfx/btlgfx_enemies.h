@@ -171,6 +171,8 @@ void BattleGfxEnemyFromBackground(u8 enemy);
 Flow BattleGfxEnemyCrumbles(void);
 
 /* battle_background.c */
+/* A cell of a background's map as battle_map_2 has it. */
+Cell ground_cell(const BattleBackground *background, Cell cell, bool next);
 Flow BattleGfxLoadNextBackground(u8 background);        /* beside the present one */
 Flow BattleGfxLoadOtherBackground(u8 background);
 Flow BattleGfxChangeBackgroundPart(u8 background);      /* without its second map */
