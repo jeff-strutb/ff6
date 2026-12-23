@@ -1,4 +1,5 @@
 /* picture.c: the picture as the game sets it (picture.h). It is drawn from there in picture_draw.c. */
+#include <stdlib.h>
 #include <string.h>
 
 #include "system/state.h"
@@ -12,6 +13,9 @@ Picture picture;
 static void tiles_make(TileSet *set)
 {
     if (set->tiles == NULL) {
+        if (set->count > TILE_ROWS * TILES_SENT) {
+            abort();
+        }
         set->tiles = state_room(set->count * sizeof *set->tiles);
         set->handle = nshvc_tiles_create(set->colours == 4 ? 2 : set->colours == 16 ? 4 : 8, set->count, 1);
     }
@@ -23,23 +27,18 @@ Tile *tile_at(TileSet *set, u32 tile)
     return &set->tiles[tile];
 }
 
+static bool row_changed(const TileSet *set, u32 row)
+{
+    return row * TILES_SENT < set->count && (set->changed[row / 64] >> row % 64 & 1) != 0;
+}
+
 void tiles_changed(TileSet *set, u32 first, u32 count)
 {
-    u32 end = first + count;
-
     if (count == 0) {
         return;
     }
-    if (set->changed_from == set->changed_to) {
-        set->changed_from = first;
-        set->changed_to = end;
-        return;
-    }
-    if (first < set->changed_from) {
-        set->changed_from = first;
-    }
-    if (end > set->changed_to) {
-        set->changed_to = end;
+    for (u32 row = first / TILES_SENT; row <= (first + count - 1) / TILES_SENT; row++) {
+        set->changed[row / 64] |= (u64)1 << row % 64;
     }
 }
 
@@ -55,15 +54,24 @@ void tiles_clear(TileSet *set, u32 first, u32 count)
     tiles_changed(set, first, count);
 }
 
+/* Only the rows that changed are sent, those that follow one another together: what changes in one update may lie at
+   both ends of a set. */
 static void tiles_send(TileSet *set)
 {
     tiles_make(set);
-    if (set->changed_from != set->changed_to) {
-        nshvc_tiles_write(set->handle, set->changed_from, &set->tiles[set->changed_from],
-                          set->changed_to - set->changed_from, NSHVC_TILES_PACKED);
-        set->changed_from = 0;
-        set->changed_to = 0;
+    for (u32 row = 0; row * TILES_SENT < set->count; row++) {
+        u32 first = row * TILES_SENT, end;
+
+        if (!row_changed(set, row)) {
+            continue;
+        }
+        while (row_changed(set, row + 1)) {
+            row++;
+        }
+        end = (row + 1) * TILES_SENT < set->count ? (row + 1) * TILES_SENT : set->count;
+        nshvc_tiles_write(set->handle, first, &set->tiles[first], end - first, NSHVC_TILES_PACKED);
     }
+    memset(set->changed, 0, sizeof set->changed);
 }
 
 /* ---- maps ---- */

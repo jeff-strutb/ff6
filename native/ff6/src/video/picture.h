@@ -40,13 +40,16 @@ enum { SCREEN_WIDTH = 256, SCREEN_LINES = 224, SCREEN_COLUMNS = 32 };
 /* A tile: 8 rows of 8 dots, each dot the number of a colour in its palette, 0 see-through. */
 typedef struct Tile { u8 dots[8][8]; } Tile;
 
+/* A set's tiles go to the engine by rows of TILES_SENT, as its picture of them has them: each row is a copy there. */
+enum { TILES_SENT = 16, TILE_ROWS = 128 };
+
 /* A set of tiles of 4, 16 or 256 colours. Declare with TILES; the arrays are made at the first use, in an update. */
 typedef struct TileSet {
     u16 colours;
     u16 count;
     Tile *tiles;
     nshvc_tiles handle;
-    u32 changed_from, changed_to;       /* tiles to send; none when equal */
+    u64 changed[TILE_ROWS / 64];   /* a bit for each row of tiles to send */
 } TileSet;
 #define TILES(colours_, count_) { .colours = (colours_), .count = (count_) }
 
