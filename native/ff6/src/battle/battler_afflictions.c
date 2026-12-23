@@ -46,9 +46,7 @@ static void BattleGaugeAskRestart(u8 battler)
  */
 static void BattleControlEnd(u8 controlled, u8 controller)
 {
-#if !JP
     fighters[controller].window_as_controller = false;
-#endif
     fighters[controller].states &= ~STATE_CONTROLS;
     fighters[controlled].ties.controlled_by = NOBODY;
     fighters[controlled].ties.controlled_ends = false;

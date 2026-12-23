@@ -1,4 +1,6 @@
 /* cursor_memory.c: where the cursors of the battle menus were, kept from one battle to the next. */
+#include <string.h>
+
 #include "btlgfx/btlgfx_menus.h"
 
 MenuCursors menu_cursors[MEMBERS];
@@ -49,4 +51,10 @@ void BattleGfxRestoreCursors(void)
         cursor_characters[member] = member_looks[member].character;
         BattleGfxCursorsOfCharacter(cursor_characters[member], member);
     }
+}
+
+void BattleGfxForgetCursors(void)
+{
+    memset(menu_cursors, 0, sizeof menu_cursors);
+    memset(saved_menu_cursors, 0, sizeof saved_menu_cursors);
 }

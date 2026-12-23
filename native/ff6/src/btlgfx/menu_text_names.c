@@ -11,13 +11,12 @@ void BattleGfxTextMonsterName(TextPen *pen, u8 line)
     u16 monster = enemy_lines[line].monster;
 
     if (monster == NO_MONSTER) {
-        BattleGfxTextBlanks(pen, sizeof monster_names[0]);
+        BattleGfxTextBlanks(pen, MONSTER_NAME_LETTERS);
     } else {
-        BattleGfxTextLetters(pen, monster_names[monster], sizeof monster_names[0]);
+        BattleGfxTextLetters(pen, monster_names[monster], MONSTER_NAME_LETTERS);
     }
 }
 
-#if JP
 /*
  * @routine_jp C1:69E2 BattleGfxTextMonsterCountJp
  * WHAT IT DOES: Writes how many there are of a kind of monster, if two or more. One formation never shows it.
@@ -33,7 +32,6 @@ void BattleGfxTextMonsterCountJp(TextPen *pen, u8 line)
         BattleGfxPutTile(pen, (u8)(DIGIT_ZERO + count));
     }
 }
-#endif
 
 /*
  * @routine C1:69DB BattleGfxTextCommandName
@@ -43,9 +41,9 @@ void BattleGfxTextMonsterCountJp(TextPen *pen, u8 line)
 void BattleGfxTextCommandName(TextPen *pen, u8 command)
 {
     if (command == NO_COMMAND) {
-        BattleGfxTextBlanks(pen, sizeof command_names[0]);
+        BattleGfxTextBlanks(pen, COMMAND_NAME_LETTERS);
     } else {
-        BattleGfxTextLetters(pen, command_names[command], sizeof command_names[0]);
+        BattleGfxTextLetters(pen, command_names[command], COMMAND_NAME_LETTERS);
     }
 }
 
@@ -53,21 +51,21 @@ void BattleGfxTextCommandName(TextPen *pen, u8 command)
  * @routine C1:6ABF BattleGfxTextAttackName
  * @routine C1:6AAC BattleGfxTextAttackNameWide
  * @routine C1:6A35 BattleGfxTextItemKind
- * WHAT IT DOES: Writes the name of a spell, an esper or another attack; blanks for none. In the US version a spell's is
+ * WHAT IT DOES: Writes the name of a spell, an esper or another attack; blanks for none. In English a spell's is
  * filled up to the length of the other attacks.
  */
 void BattleGfxTextAttackName(TextPen *pen, u8 attack)
 {
-    enum { FILL = VER(3, 0) };
+    const int FILL = VER(3, 0);
 
     if (attack == NOTHING) {
-        BattleGfxTextBlanks(pen, sizeof spell_names[0] + FILL);
+        BattleGfxTextBlanks(pen, (u8)(SPELL_NAME_LETTERS + FILL));
     } else if (attack < FIRST_ESPER_ATTACK) {
-        BattleGfxTextLetters(pen, spell_names[attack], sizeof spell_names[0]);
-        BattleGfxTextBlanks(pen, FILL);
+        BattleGfxTextLetters(pen, spell_names[attack], SPELL_NAME_LETTERS);
+        BattleGfxTextBlanks(pen, (u8)FILL);
     } else if (attack < FIRST_OTHER_ATTACK) {
         BattleGfxTextLetters(pen, esper_names[attack - FIRST_ESPER_ATTACK], sizeof esper_names[0]);
     } else {
-        BattleGfxTextLetters(pen, attack_names[attack - FIRST_OTHER_ATTACK], sizeof attack_names[0]);
+        BattleGfxTextLetters(pen, attack_names[attack - FIRST_OTHER_ATTACK], ATTACK_NAME_LETTERS);
     }
 }

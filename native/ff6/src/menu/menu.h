@@ -98,20 +98,20 @@ typedef enum MenuStep {
     STEP_MEMBERS_ALL, STEP_PARTY_GEAR_OPEN, STEP_PARTY_GEAR,
     STEP_MAGIC_ON_MEMBER, STEP_SPELL_ON_ONE, STEP_MAGIC_BACK, STEP_SPELL_ON_ALL,
     STEP_SWORDTECH_LIST,
-    STEP_SWORD_NAME_OPEN, STEP_SWORD_NAME_PLACE, STEP_SWORD_NAME_LETTER,        /* Japanese version */
+    STEP_SWORD_NAME_OPEN, STEP_SWORD_NAME_PLACE, STEP_SWORD_NAME_LETTER,        /* in Japanese */
     STEP_LOOK_OPEN, STEP_LOOK,
     STEP_ARRANGE_OPEN = 0x47, STEP_ARRANGE_MEMBER,  /* 0x44 to 0x46 are never reached */
-    STEP_PADS_OPEN, STEP_BUTTONS, STEP_PADS_OPEN_OWN,           /* STEP_BUTTONS: Japanese version */
+    STEP_PADS_OPEN, STEP_BUTTONS, STEP_PADS_OPEN_OWN,           /* STEP_BUTTONS: in Japanese */
     STEP_PADS,
     STEP_ESPER_PAGE,
-    STEP_SWORD_NAME_SCROLL_DOWN, STEP_SWORD_NAME_SCROLL_UP,     /* Japanese version */
+    STEP_SWORD_NAME_SCROLL_DOWN, STEP_SWORD_NAME_SCROLL_UP,     /* in Japanese */
     STEP_CONFIG_SCROLL_DOWN, STEP_CONFIG_SCROLL_UP,
     STEP_SAVED_FADE_IN, STEP_SAVED_FADE_OUT, STEP_SAVED_FADE_WAIT,
     STEP_EQUIP_SLOT, STEP_REMOVE_SLOT, STEP_EQUIP_ITEM,
     STEP_RELIC_OPEN, STEP_RELIC_CHOICES, STEP_RELIC_SLOT, STEP_RELIC_ITEM, STEP_RELIC_REMOVE_SLOT,
     STEP_NAME_OPEN,
     STEP_ITEM_DETAILS,
-    STEP_NAME, STEP_NAME_PAGE_DOWN, STEP_NAME_PAGE_UP,          /* the pages: Japanese version */
+    STEP_NAME, STEP_NAME_PAGE_DOWN, STEP_NAME_PAGE_UP,          /* the pages: in Japanese */
     STEP_ARRANGE_FIRST, STEP_ARRANGE_SECOND,
     STEP_ITEM_USERS, STEP_SLIDE_ACROSS,
     STEP_GROUPS_FADE_IN, STEP_GROUPS_FADE_OUT, STEP_GROUPS_FADE_WAIT, STEP_GROUPS_MESSAGE,
@@ -125,6 +125,7 @@ typedef enum MenuStep {
     STEP_FIGHTER_OPEN, STEP_FIGHTER,
     STEP_ITEM_REOPEN,
     STEP_RELIC_SLOTS_OPEN = 0x79, STEP_RELIC_REMOVE_OPEN,
+    STEP_LAST_ORDER_REOPEN,             /* not the original's: with the order made so far (menu_language.c) */
     STEP_GROUPS_REOPEN = 0x7D, STEP_EQUIP_SLOTS_OPEN, STEP_REMOVE_SLOTS_OPEN,
     STEP_COUNT,
     STEP_LEAVE = 0xFF                   /* the menu is over */
@@ -417,7 +418,7 @@ enum {
 typedef struct PlacedText {
     u32 first;                          /* its first letter in the set's letters */
     u8 layer, x, y;
-    bool tall;                       /* Japanese version: two tiles a letter, the upper its mark; letter 1 a new line */
+    bool tall;                       /* in Japanese: two tiles a letter, the upper its mark; letter 1 a new line */
 } PlacedText;
 _Static_assert(sizeof(PlacedText) == 8, "PlacedText");
 typedef struct MenuTexts { const PlacedText *texts; const u8 *letters; } MenuTexts;
@@ -429,13 +430,12 @@ void MenuTextHere(const MenuTexts *set, unsigned n, u8 colour);
 void MenuTextList(const MenuTexts *set, unsigned first, unsigned count, u8 colour);
 /* Letters up to a 0, from anywhere, one tile each. */
 void MenuText(MenuPlace place, const u8 *letters, u8 colour);
-#if JP
 void MenuTextTall(MenuPlace place, const u8 *letters, u8 colour);       /* two tiles each: `place` is the upper one's */
-#endif
 /* What is built from a name in the cartridge or the game goes by MenuBuiltText(place, letters, colour), which
-   menu_items declares: plain in the US version, tall in the Japanese. */
+   menu_items declares: plain in English, tall in Japanese. */
 
-enum { LETTER_ZERO = VER(0xB4, 0x53), LETTER_EMPTY = 0xFF };
+enum { LETTER_EMPTY = 0xFF };
+#define LETTER_ZERO VER(0xB4, 0x53)
 
 /* A number's last `digits` digits. Leading zeros are left empty, but not the last digit; `zeros` keeps them. The record
    makes a byte into 3 digits, a word into 5, a long one into 8 and writes the last so many of these. */
@@ -462,7 +462,7 @@ typedef struct LetterPen {
     TileSet *tiles;                     /* menu_letters_3, but in the ending's cast */
     u16 first;
     u16 across;                         /* dots */
-    u8 width;                           /* Japanese version: of every letter */
+    u8 width;                           /* in Japanese: of every letter */
 } LetterPen;
 extern LetterPen menu_pen;
 void MenuLettersBegin(TileSet *tiles, u16 first);        /* the pen to a new line's begin; the width is 12 */
@@ -526,7 +526,7 @@ enum {
 enum {
     LETTERS_3_STRIP = 0x100,            /* a description: two lines */
     LETTERS_3_SMALL = 0x180,            /* the signs of the elements (owned_word), or the sword techniques' names */
-    LETTERS_3_SWORD = 0x200, LETTERS_3_SWORD_MORE = 0x280  /* Japanese version: the technique being named (menu_gear) */
+    LETTERS_3_SWORD = 0x200, LETTERS_3_SWORD_MORE = 0x280  /* in Japanese: the technique being named (menu_gear) */
 };
 /* places in menu_sprites */
 enum {

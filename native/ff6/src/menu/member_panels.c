@@ -27,7 +27,6 @@ void MenuNameDraw(MenuPlace place, const Character *character, u8 colour)
     write_letters(place, character->name, NAME_LETTERS, colour);
 }
 
-#if JP
 /*
  * @routine_jp C3:3580 MenuCallingDraw
  * @routine_jp C3:3583 MenuCallingDrawOf
@@ -41,7 +40,6 @@ void MenuCallingDraw(MenuPlace place, const Character *character, u8 colour)
     MenuBuildLetter(&text, LETTER_EMPTY);
     MenuBuiltText(place, text.letters, colour);
 }
-#endif
 
 /*
  * @routine C3:34E6 MenuEsperNameDraw
@@ -103,13 +101,9 @@ Ailing menu_ailments(u8 x, u8 y, MenuPlace word, u8 kind)
  */
 void MenuAilmentsDraw(u8 x, u8 y, MenuPlace word, u8 kind)
 {
-#if JP
-    if (menu_ailments(x, y, word, kind) == AILS_NOTHING) {
+    if (menu_ailments(x, y, word, kind) == AILS_NOTHING && JP) {
         MenuCallingDraw(word, menu_member, LETTERS_WHITE);
     }
-#else
-    menu_ailments(x, y, word, kind);
-#endif
 }
 
 /*
@@ -136,7 +130,8 @@ static void MenuPortraitHide(MenuTask *task)
  */
 void MenuPanel(u8 place)
 {
-    enum { ROWS_APART = 6, NAME_COLUMN = 8, NAME_ROW = VER(3, 2), WORD_COLUMN = 15 };
+    enum { ROWS_APART = 6, NAME_COLUMN = 8, WORD_COLUMN = 15 };
+    const int NAME_ROW = VER(3, 2);
     enum { SIGNS_X = 0x78, SIGNS_Y = 0x15, SIGNS_APART = 0x30, LABELS = 3, STROKES = 2 };
     u8 row = (u8)(NAME_ROW + place * ROWS_APART);
     u8 colour;

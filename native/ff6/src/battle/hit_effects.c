@@ -269,9 +269,7 @@ static void BattleHitControl(u8 attacker, u8 target)
     fighters[target].ties.controlled_by = attacker;
     fighters[target].ties.controlled_ends = false;
     battlers_turned_round |= battler_bit(target);
-#if !JP
     fighters[attacker].window_as_controller = true;
-#endif
     fighters[attacker].states |= STATE_CONTROLS;
     fighter_marks[target] |= MARK_ACT_CANCELLED;
     BattleMenuForControlled(attacker, target);

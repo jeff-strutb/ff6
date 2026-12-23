@@ -5,7 +5,8 @@
 #include "menu/menu_items.h"
 
 enum { SLIDE_ACROSS_FRAMES = 10, SLIDE_ACROSS_DOTS = 12 };
-enum { LETTER_PLUS = VER(0xCA, 0xD3), LETTER_MINUS = VER(0xC4, 0xC5) };
+#define LETTER_PLUS VER(0xCA, 0xD3)
+#define LETTER_MINUS VER(0xC4, 0xC5)
 
 s16 menu_slide_speed;
 

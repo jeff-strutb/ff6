@@ -63,7 +63,8 @@ static void swordtech_bar_show(void)
  */
 void BattleGfxSendPartyWindow(void)
 {
-    enum { LABEL_COLUMN = 23, NAME_ROW = WINDOW_ROWS + 21, NUMBER_ROW = WINDOW_ROWS + VER(23, 25) };
+    enum { LABEL_COLUMN = 23, NAME_ROW = WINDOW_ROWS + 21 };
+    const int NUMBER_ROW = WINDOW_ROWS + VER(23, 25);
     u8 line = (u8)((party_window_share.gauge_line + WINDOW_TEXT_LINES - 1) % WINDOW_TEXT_LINES);
 
     battle_map_put(&battle_map_1, LABEL_COLUMN, NAME_ROW, LABEL_CELLS, 1, name_line_cells);

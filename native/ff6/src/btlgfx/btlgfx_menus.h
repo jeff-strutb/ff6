@@ -65,10 +65,11 @@ typedef enum {
 enum { MENU_JOBS_WAITING = 16 };
 extern u8 menu_jobs[MENU_JOBS_WAITING]; /* $7BF0: MENU_JOB_; the present one first */
 
-/* How the command window was left, for MENU_JOB_MENU_DONE. */
-typedef enum { MENU_LEFT_WITH_ORDER, MENU_LEFT_FOR_NEXT, MENU_LEFT_FOR_BEFORE } MenuLeft;
+/* How the command window was left, for MENU_JOB_MENU_DONE. For the other language it is only closed for a moment. */
+typedef enum { MENU_LEFT_WITH_ORDER, MENU_LEFT_FOR_NEXT, MENU_LEFT_FOR_BEFORE, MENU_LEFT_FOR_LANGUAGE } MenuLeft;
 extern MenuLeft menu_left_how;          /* $7BCC */
 
+bool BattleGfxFollowLanguage(void);     /* battle_language.c: true while no menu may open because of it */
 void BattleGfxOpenNextMenu(void);       /* menu_queue.c: for the first in line, if the display is free for it */
 
 /* ==== what the player has chosen so far ==== */
@@ -94,6 +95,7 @@ typedef struct MenuCursors {
 } MenuCursors;
 extern MenuCursors menu_cursors[MEMBERS];
 void BattleGfxSaveCursors(void);        /* cursor_memory.c: for the next battle, by character */
+void BattleGfxForgetCursors(void);      /* all of them, of this battle too */
 void BattleGfxRestoreCursors(void);
 
 /* ==== the pointers and marks of the menus: targets draws them (BattleGfxDrawHands) ====
@@ -152,7 +154,7 @@ typedef struct RowPen {
 } RowPen;
 /* windows (menu_row_text.c) gives these:
  *     void BattleGfxRowTextWrite(const u8 *text, Cell *cells, u8 width, u8 palette);      two lines of `width` cells
- *     void BattleGfxRowTextPutLetter(RowPen *pen, u8 letter);     with its mark in the Japanese version
+ *     void BattleGfxRowTextPutLetter(RowPen *pen, u8 letter);     with its mark in Japanese
  */
 void BattleGfxListDanceName(RowPen *pen);       /* the pen's text is at the code; it is left at the operand */
 void BattleGfxListMonsterName(RowPen *pen);

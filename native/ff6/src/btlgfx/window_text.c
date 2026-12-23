@@ -11,7 +11,7 @@ Cell drawn_party_mp[WINDOW_TEXT_ROWS + 2][7];
 Cell drawn_word_row[5][WINDOW_WORD_LETTERS];
 Cell drawn_word_defend[5][WINDOW_WORD_LETTERS];
 Cell drawn_tech_scale[6][12];
-Cell drawn_conditions[WINDOW_TEXT_ROWS][VER(10, 7)];
+Cell drawn_conditions[WINDOW_TEXT_ROWS][10];
 
 void window_text_start(void)
 {
@@ -37,7 +37,7 @@ static TextPen pen_at_line(Cell *cells, u8 width, u8 line)
 
 /*
  * @routine C1:4A5E BattleGfxDrawEnemyNames
- * WHAT IT DOES: Draws the names of the enemies, in the Japanese version with how many there are.
+ * WHAT IT DOES: Draws the names of the enemies, in Japanese with how many there are.
  */
 void BattleGfxDrawEnemyNames(void)
 {
@@ -45,10 +45,10 @@ void BattleGfxDrawEnemyNames(void)
         TextPen pen = LINE_OF(drawn_enemy_names, line);
 
         BattleGfxTextMonsterName(&pen, line);
-#if JP
-        BattleGfxTextBlanks(&pen, 1);
-        BattleGfxTextMonsterCountJp(&pen, line);
-#endif
+        if (JP) {
+            BattleGfxTextBlanks(&pen, 1);
+            BattleGfxTextMonsterCountJp(&pen, line);
+        }
         BattleGfxTextBlanks(&pen, 2);
     }
 }
@@ -120,8 +120,11 @@ static void BattleGfxDrawRowAndDefend(void)
    the empty bar below. */
 static void draw_tech_scale(void)
 {
-    enum { TECHNIQUES = 8, DIGIT_ONE = VER(0xB5, 0x54) };
-    enum { LEFT_END = VER(0xF9, 0x19), EMPTY_PIECE = VER(0xF0, 0x10), RIGHT_END = VER(0xFA, 0x1A) };
+    enum { TECHNIQUES = 8 };
+    const int DIGIT_ONE = VER(0xB5, 0x54);
+    const int LEFT_END = VER(0xF9, 0x19);
+    const int EMPTY_PIECE = VER(0xF0, 0x10);
+    const int RIGHT_END = VER(0xFA, 0x1A);
     TextPen pen = LINE_OF(drawn_tech_scale, 0);
 
     BattleGfxTextBlanks(&pen, 2);
@@ -197,7 +200,8 @@ void BattleGfxDrawConditions(void)
         u8 member = party_window_order[line];
         u8 condition = member == NOBODY ? NO_CONDITION : BattleGfxWorstCondition(member_figures[member].states);
 
-        BattleGfxTextLetters(&pen, state_names[condition], sizeof state_names[0]);
+        BattleGfxTextLetters(&pen, state_names[condition], STATE_NAME_LETTERS);
+        BattleGfxTextBlanks(&pen, (u8)(COUNT(drawn_conditions[0]) - STATE_NAME_LETTERS));
     }
 }
 
@@ -217,7 +221,8 @@ static void draw_attack_name(TextPen *pen, const MemberCommand *attack)
 
 void BattleGfxDrawCommandNames(CommandsShape shape, const MemberCommand commands[MENU_COMMANDS], Cell *map)
 {
-    enum { FIRST_COLUMN = VER(2, 3), BESIDE_ATTACK = VER(1, 2) };
+    const int FIRST_COLUMN = VER(2, 3);
+    const int BESIDE_ATTACK = VER(1, 2);
     TextPen pens[WINDOW_TEXT_LINES];
 
     for (u8 line = 0; line < WINDOW_TEXT_LINES; line++) {

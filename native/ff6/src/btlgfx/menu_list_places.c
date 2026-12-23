@@ -19,7 +19,7 @@ const SpellListEntry *BattleGfxEsperOfMember(void)
 
 /*
  * @routine C1:83F4 BattleGfxPlaceOfLore
- * WHAT IT DOES: Finds the lore the cursor is on: one in a line, two in the Japanese version.
+ * WHAT IT DOES: Finds the lore the cursor is on: one in a line, two in Japanese.
  */
 const SpellListEntry *BattleGfxPlaceOfLore(void)
 {
@@ -30,7 +30,7 @@ const SpellListEntry *BattleGfxPlaceOfLore(void)
 
 /*
  * @routine C1:8411 BattleGfxPlaceOfSpell
- * WHAT IT DOES: Finds the spell the cursor is on: two in a line, three in the Japanese version.
+ * WHAT IT DOES: Finds the spell the cursor is on: two in a line, three in Japanese.
  */
 const SpellListEntry *BattleGfxPlaceOfSpell(void)
 {

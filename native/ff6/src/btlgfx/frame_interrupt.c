@@ -18,15 +18,14 @@ static bool screen_shook;               /* the shaking has moved the picture */
 
 /* The letters that layer 1 has in the windows' rows, from tile TILES_WINDOWS + 8 on: the figures and what follows
    them. The stroke between two numbers is among them, as far behind TILES_WINDOWS as it stands in the font. */
-enum {
-    LETTER_FIGURE_0 = VER(0xB4, 0x53), LETTER_STROKE = 0x15, LAYER_LETTERS = 21, TILES_LAYER_LETTERS = TILES_WINDOWS + 8
-};
+enum { LETTER_STROKE = 0x15, LAYER_LETTERS = 21, TILES_LAYER_LETTERS = TILES_WINDOWS + 8 };
+#define LETTER_FIGURE_0 VER(0xB4, 0x53)
 
 /*
  * @routine C1:050C BattleGfxDrawNameAndNumber
  * WHAT IT DOES: Writes the magic points of the member whose menu is open, as the party window has them drawn, and the
  * number of cost_shown; both are shown beside a list of spells.
- * HOW: Zeros in front of the number stay empty in the US version.
+ * HOW: Zeros in front of the number stay empty in English.
  */
 static void BattleGfxDrawNameAndNumber(void)
 {

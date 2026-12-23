@@ -112,7 +112,7 @@ static const StepTouch step_touches[STEP_COUNT] = {
     [STEP_SHOP_SELL_CHOOSE] = { .here = true, .spots = BACK },
     [STEP_SHOP_SELL_NUMBER] = { .here = true, .spots = AMOUNT },
 
-    [STEP_NAME] = { .here = true, .has_pages = JP, .spots = ERASE | DONE },
+    [STEP_NAME] = { .here = true, .has_pages = true, .spots = ERASE | DONE },
     [STEP_SWORD_NAME_PLACE] = { .here = true, .has_pages = true, .spots = DONE },
     [STEP_SWORD_NAME_LETTER] = { .here = true, .has_pages = true, .spots = BACK | DONE },
 
@@ -551,7 +551,8 @@ static bool swipe(const StepTouch *step)
         } else {
             press(across > 0 ? BUTTON_L : BUTTON_R);
         }
-    } else if (abs(down) >= FAR_ENOUGH && abs(down) > 2 * abs(across) && step->has_pages) {
+    } else if (abs(down) >= FAR_ENOUGH && abs(down) > 2 * abs(across) && step->has_pages
+               && (JP || menu_step != STEP_NAME)) {     /* in English the letters have one page */
         press(BUTTON_R);                /* there are two, and it leads from either to the other */
     } else {
         return false;
@@ -604,8 +605,10 @@ static bool find_way(s16 column, s16 line, Way *way)
     static const Area bag_words = { 56, 8, 248, 40 }, bag_list = { 8, 88, 248, 214 };
     static const Area slots = { 0, 40, 160, 92 }, relic_slots = { 0, 64, 160, 92 }, costs = { 176, 32, 248, 56 };
     static const Area next_page = { 112, 204, 144, 216 }, page_before = { 112, 24, 144, 38 };
-    enum { BAG_USE = 64 + WORD, BAG_RARE = VER(176, 168) + WORD, BAG_LINE = 22 + WORD_LINE };
-    enum { EQUIP = VER(0, 16) + WORD, RELICS = 16 + WORD, GEAR_LINE = 16 + WORD_LINE };
+    enum { BAG_USE = 64 + WORD, BAG_LINE = 22 + WORD_LINE };
+    const int BAG_RARE = VER(176, 168) + WORD;
+    enum { RELICS = 16 + WORD, GEAR_LINE = 16 + WORD_LINE };
+    const int EQUIP = VER(0, 16) + WORD;
 
     *way = (Way){ .until = STEP_COUNT };
     switch (menu_step) {
@@ -839,7 +842,7 @@ static bool may_swipe(const StepTouch *step)
 /* A touch on a character's name brings the system's keyboard, or puts it away. */
 static bool touches_name(bool lifted)
 {
-    static const Area name = { 72, VER(40, 8), 232, VER(72, 40) };
+    const Area name = { 72, VER(40, 8), 232, VER(72, 40) };
 
     return menu_step == STEP_NAME && lifted && typing_needs_keyboard()
         && within_area(name, finger.column, finger.line) && within_area(name, finger.from_column, finger.from_line);

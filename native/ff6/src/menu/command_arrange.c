@@ -35,12 +35,13 @@ static void MenuArrangeLineSpacing(void)
  * @routine C3:459E MenuArrangeCommandLeft
  * @routine C3:45A5 MenuArrangeCommandRight
  * @routine C3:45AD MenuArrangeCommandBottom
- * WHAT IT DOES: Draws a member, if there is one: his name, in the Japanese version what he is, and his four commands
+ * WHAT IT DOES: Draws a member, if there is one: his name, in Japanese what he is, and his four commands
  * in a cross. What he wears is worked out first, since relics change some commands.
  */
 static void draw_member(u8 place)
 {
-    enum { NAME_X = 3, NAME_Y = VER(5, 4), ROWS_APART = 7 };
+    enum { NAME_X = 3, ROWS_APART = 7 };
+    const int NAME_Y = VER(5, 4);
     static const struct { u8 right, down; } cross[COMMAND_SLOTS] = { { 15, 0 }, { 10, 2 }, { 20, 2 }, { 15, 4 } };
     const MenuMember *member = &menu_party[place];
     u8 y = (u8)(NAME_Y + place * ROWS_APART);
@@ -52,9 +53,9 @@ static void draw_member(u8 place)
     BattleDoorEquipmentStats(member->number);
     menu_member = member->character;
     MenuNameDraw(MENU_PLACE(LAYER_3, NAME_X, y), menu_member, LETTERS_3_HEADING);
-#if JP
-    MenuCallingDraw(MENU_PLACE(LAYER_3, NAME_X, (u8)(y + 2)), menu_member, LETTERS_WHITE);
-#endif
+    if (JP) {
+        MenuCallingDraw(MENU_PLACE(LAYER_3, NAME_X, (u8)(y + 2)), menu_member, LETTERS_WHITE);
+    }
     for (slot = 0; slot < COMMAND_SLOTS; slot++) {
         MenuCommandNameOfSlot(MENU_PLACE(LAYER_3, (u8)(NAME_X + cross[slot].right), (u8)(y + cross[slot].down)), slot);
     }

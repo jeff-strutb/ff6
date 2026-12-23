@@ -7,9 +7,7 @@ const Cell (*title_next_rows)[SCENE_MAP_SIDE];
 const Cell (*title_far_cells)[SCENE_MAP_SIDE];
 const Cell (*title_near_cells)[SCENE_MAP_SIDE];
 const Tile *title_far_art, *title_near_art, *title_sprite_art;
-#if JP
 const Cell *title_revealed_cells;
-#endif
 
 const Tile *march_ground_art;
 const Cell (*march_ground_cells)[MARCH_GROUND_SIDE];
@@ -45,9 +43,7 @@ void data_bind_cutscene(void)
     DATA_BIND(title_far_art, "title_far_art", TITLE_FAR_TILES);
     DATA_BIND(title_near_art, "title_near_art", TITLE_NEAR_TILES);
     DATA_BIND(title_sprite_art, "title_sprite_art", TITLE_SPRITE_TILES);
-#if JP
     DATA_BIND(title_revealed_cells, "title_revealed_cells", SCENE_MAP_SIDE);
-#endif
 
     DATA_BIND(march_ground_art, "march_ground_art", MARCH_GROUND_TILES);
     DATA_BIND(march_ground_cells, "march_ground_cells", MARCH_GROUND_SIDE);

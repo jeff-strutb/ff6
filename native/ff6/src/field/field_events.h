@@ -147,10 +147,8 @@ void DialogReset(void);
 void DialogUpdate(void);
 /* One step of the text at dialog_script: a letter, or what a code asks for. */
 void FieldDialogStep(void);
-#if !JP
-/* The same, but a word that does not fit any more goes to a new line first. */
+/* The same, but in English a word that does not fit any more goes to a new line first. */
 void FieldDialogWrapAndStep(void);
-#endif
 
 /* ==== between this part's own files ==== */
 
@@ -231,13 +229,12 @@ extern u8 choice_cells[CHOICE_LINES];   /* $0570: the cell each begins at, where
 extern bool dialog_expanding;           /* $CF: the letters come out of a name, a number or the like, not the script */
 
 void DialogOpenMessage(u16 number);     /* dialog_state.c */
+void DialogOpenAgain(void);             /* the one opened last, from its beginning */
 const u8 *field_touch_message(u16 number); /* touch_messages.c: its words with the touch controls; NULL: the same */
 bool FieldDialogDrawLetter(u16 letter); /* dialog_letters.c: false if it did not fit and is to be drawn again */
 void FieldDialogNewLine(void);
 void FieldDialogNewPage(void);
 void FieldDialogClearStrip(void);
-#if !JP
 u32 DialogMeasureWord(bool expanding);  /* dialog_word_width.c: dots up to the next space */
-#endif
 
 #endif

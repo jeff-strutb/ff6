@@ -112,7 +112,8 @@ void MenuItemListReady(void)
  */
 void MenuItemListTasks(void)
 {
-    enum { MARK_STEP = VER(0x70, 0xEA), MARK_BEGIN = 0x58 };
+    enum { MARK_BEGIN = 0x58 };
+    const int MARK_STEP = VER(0x70, 0xEA);
     MenuTask *mark;
 
     MenuItemListEffects();

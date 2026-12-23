@@ -15,8 +15,8 @@
 enum { ARRANGE_KINDS = 17 };
 extern const u8 *arrange_kinds;
 
-enum { RARE_NAME_LETTERS = VER(13, 8) };
-extern const u8 (*rare_item_names)[RARE_NAME_LETTERS];      /* RARE_ITEMS */
+#define RARE_NAME_LETTERS VER(13, 8)
+extern const u8 (*rare_item_names)[13];      /* RARE_ITEMS */
 
 /* The battle command that goes with each kind of skill, by SkillKind (menu/menu_items.h); the espers have magic's. */
 extern const u8 *skill_kind_commands;   /* 7 */
@@ -27,8 +27,8 @@ extern const u8 (*magic_orders)[4];
 
 extern const u8 *esper_list_order;      /* ESPERS: each one's place in the list */
 
-enum { BONUS_NAME_LETTERS = VER(9, 8) };
-extern const u8 (*esper_bonus_names)[BONUS_NAME_LETTERS];   /* ESPER_BONUSES */
+#define BONUS_NAME_LETTERS VER(9, 8)
+extern const u8 (*esper_bonus_names)[9];   /* ESPER_BONUSES */
 
 /* The buttons of each blitz as cells of layer 1; tile 0 behind the last. */
 enum { BLITZ_SIGNS = 10 };
@@ -48,17 +48,22 @@ typedef enum ItemsText {
     ITEMS_TEXT_RUNIC, ITEMS_TEXT_TWO_HANDS, ITEMS_TEXT_SWORDTECH,       /* what a weapon can be used with */
     ITEMS_TEXT_POWER_SECRET,
     ITEMS_TEXT_OWNED,
-    ITEMS_TEXT_MP_NEEDED,               /* VER(2, 1) */
-    ITEMS_TEXT_WORN_BLANK = ITEMS_TEXT_MP_NEEDED + VER(2, 1),   /* over the message that an esper is taken */
-    ITEMS_TEXT_SKILLS,                  /* 7, by SkillKind */
-    ITEMS_TEXT_MEMBER = ITEMS_TEXT_SKILLS + 7,                  /* 3: level, hit points, magic points */
-    ITEMS_TEXT_STROKES = ITEMS_TEXT_MEMBER + 3,                 /* 2 */
-    ITEMS_TEXT_MAGIC = ITEMS_TEXT_STROKES + 2,                  /* VER(1, 2): the lists' headings */
-    ITEMS_TEXT_SWORDTECHS = ITEMS_TEXT_MAGIC + VER(1, 2),
-    ITEMS_TEXT_BLITZES, ITEMS_TEXT_DANCES, ITEMS_TEXT_ESPERS, ITEMS_TEXT_LORES, ITEMS_TEXT_RAGES,
-    ITEMS_TEXT_ESPER_PAGE,              /* 2: how fast, how far */
-    ITEMS_TEXTS = ITEMS_TEXT_ESPER_PAGE + 2
+    ITEMS_TEXT_MP_NEEDED                /* VER(2, 1) */
 } ItemsText;
+/* From here on the numbers are not the same in the two languages. */
+#define ITEMS_TEXT_WORN_BLANK (ITEMS_TEXT_MP_NEEDED + VER(2, 1))        /* over the message that an esper is taken */
+#define ITEMS_TEXT_SKILLS (ITEMS_TEXT_WORN_BLANK + 1)           /* 7, by SkillKind */
+#define ITEMS_TEXT_MEMBER (ITEMS_TEXT_SKILLS + 7)               /* 3: level, hit points, magic points */
+#define ITEMS_TEXT_STROKES (ITEMS_TEXT_MEMBER + 3)              /* 2 */
+#define ITEMS_TEXT_MAGIC (ITEMS_TEXT_STROKES + 2)               /* VER(1, 2): the lists' headings */
+#define ITEMS_TEXT_SWORDTECHS (ITEMS_TEXT_MAGIC + VER(1, 2))
+#define ITEMS_TEXT_BLITZES (ITEMS_TEXT_SWORDTECHS + 1)
+#define ITEMS_TEXT_DANCES (ITEMS_TEXT_SWORDTECHS + 2)
+#define ITEMS_TEXT_ESPERS (ITEMS_TEXT_SWORDTECHS + 3)
+#define ITEMS_TEXT_LORES (ITEMS_TEXT_SWORDTECHS + 4)
+#define ITEMS_TEXT_RAGES (ITEMS_TEXT_SWORDTECHS + 5)
+#define ITEMS_TEXT_ESPER_PAGE (ITEMS_TEXT_SWORDTECHS + 6)       /* 2: how fast, how far */
+#define ITEMS_TEXTS (ITEMS_TEXT_ESPER_PAGE + 2)
 extern MenuTexts menu_items_texts;
 
 /* Words that go into texts put together; a 0 ends each. */

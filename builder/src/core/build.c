@@ -1,7 +1,7 @@
-/* build.c: checking the player's ROM and assembling the build.
+/* build.c: checking the player's ROMs and assembling the build.
  *
- * Mac: an app bundle, Final Fantasy III.app or Final Fantasy VI.app: the builder's copy of the app
- *   with the game's data in it (Contents/Resources/game.dat), sealed
+ * Mac: an app bundle, Final Fantasy VI.app: the builder's copy of the app with the game's data in it
+ *   (Contents/Resources/game.dat), sealed
  * iPhone: an .ipa, the app (Payload/...app) with game.dat inside, signed with the player's Xcode
  *   signing when this Mac has it (rb_ios_signing), else unsigned for the player to sign
  * Android: an .apk with the data inside, signed with a key of the player's own (apk.c)
@@ -21,11 +21,11 @@
 #define DATA_FILE "game.dat"
 #define COPIER_HEADER 512u                  /* what some copiers put before the ROM (.smc) */
 
-const rb_version rb_versions[RB_VERSIONS] = {
-    { "us", "Final Fantasy III", "FF III", "ff6-us", "Final Fantasy III (USA) (Rev 1)",
-      "544311e104805e926083acf29ec664da", "df9edb46b1fa55c07365421a0cb25115" },
-    { "jp", "Final Fantasy VI", "FF VI", "ff6-jp", "Final Fantasy VI (Japan)",
-      "97bf78e916b80f47cf35edf502be34dc", "0038122da46f7bf8fc1ddccb35e3f53c" },
+#define DATA_MD5 "460170c41a688d65efddb96b33741401"      /* what the converted data must be */
+
+const rb_rom rb_roms[RB_ROMS] = {
+    { "English", "Final Fantasy III (USA) (Rev 1)", "544311e104805e926083acf29ec664da" },
+    { "Japanese", "Final Fantasy VI (Japan)", "97bf78e916b80f47cf35edf502be34dc" },
 };
 
 const char *rb_target_name(int t)
@@ -33,17 +33,17 @@ const char *rb_target_name(int t)
     return t == RB_MACOS ? "the Mac" : t == RB_IOS ? "iPhone and iPad" : t == RB_LINUX ? "Linux" : t == RB_ANDROID ? "Android" : "Windows";
 }
 
-const char *rb_output_name(int v, int t)
+const char *rb_output_name(int t)
 {
     static const char *const ext[] = { [RB_MACOS] = ".app", [RB_IOS] = ".ipa", [RB_WINDOWS] = "", [RB_LINUX] = "", [RB_ANDROID] = ".apk" };
     static _Thread_local char name[64];
-    snprintf(name, sizeof name, "%s%s", rb_versions[v].product, ext[t]);
+    snprintf(name, sizeof name, RB_PRODUCT "%s", ext[t]);
     return name;
 }
 
 void rb_output_path(const rb_job *job, char *out, size_t n)
 {
-    rb_join(out, n, job->dest_dir, rb_output_name(job->version, job->target));
+    rb_join(out, n, job->dest_dir, rb_output_name(job->target));
 }
 
 /* ---- checks --------------------------------------------------------------------------- */
@@ -63,9 +63,8 @@ static int says_ff6(const uint8_t *r)
     return !memcmp(r + 0xFFC0, "FINAL FANTASY 3", 15) || !memcmp(r + 0xFFC0, "FINAL FANTASY 6", 15);
 }
 
-/* the ROM, read, without a copier's header, when it is a dump the builder is for; else NULL, with
- * what it is in out */
-static uint8_t *load_rom(const char *path, rb_check *out)
+/* the ROM `which`, read, without a copier's header; NULL when the file is not that, with what it is in out */
+static uint8_t *load_rom(const char *path, int which, rb_check *out)
 {
     size_t n, header;
     uint8_t *r;
@@ -87,15 +86,20 @@ static uint8_t *load_rom(const char *path, rb_check *out)
         memmove(r, r + header, n);
     }
     md5_hex(r, n, md5);
-    for (v = 0; n == RB_ROM_SIZE && v < RB_VERSIONS; v++) {
-        if (strcmp(md5, rb_versions[v].rom_md5))
+    for (v = 0; n == RB_ROM_SIZE && v < RB_ROMS; v++) {
+        if (strcmp(md5, rb_roms[v].md5))
             continue;
+        if (v != which) {
+            snprintf(out->note, sizeof out->note, "This is %s, the other of the two: here it is %s that is needed.", rb_roms[v].dump,
+                     rb_roms[which].dump);
+            free(r);
+            return NULL;
+        }
         out->ok = 1;
-        out->version = v;
         if (header)
-            snprintf(out->note, sizeof out->note, "%s, with a copier's header: without it its MD5 is %s.", rb_versions[v].dump, md5);
+            snprintf(out->note, sizeof out->note, "%s, with a copier's header: without it its MD5 is %s.", rb_roms[v].dump, md5);
         else
-            snprintf(out->note, sizeof out->note, "%s.", rb_versions[v].dump);
+            snprintf(out->note, sizeof out->note, "%s.", rb_roms[v].dump);
         return r;
     }
     if (n > 4 && r[0] == 'P' && r[1] == 'K' && r[2] == 3)
@@ -109,18 +113,18 @@ static uint8_t *load_rom(const char *path, rb_check *out)
     return NULL;
 }
 
-int rb_check_rom(const char *path, rb_check *out)
+int rb_check_rom(const char *path, int which, rb_check *out)
 {
-    free(load_rom(path, out));
+    free(load_rom(path, which, out));
     return out->ok;
 }
 
 #ifdef __APPLE__
-int rb_ios_signing(int version, char *desc, size_t n)
+int rb_ios_signing(char *desc, size_t n)
 {
     char sh[2048], err[256], line[2048] = "";
-    const char *argv[] = { "sh", sh, "check", rb_versions[version].key, NULL };
-    if (!rb_host_payload(version, "ios-sign", sh, sizeof sh, err, sizeof err) ||
+    const char *argv[] = { "sh", sh, "check", NULL };
+    if (!rb_host_payload("ios-sign", sh, sizeof sh, err, sizeof err) ||
         rb_run("/bin/sh", argv, NULL, NULL, line, sizeof line) != 0 || !line[0])
         return 0;
     line[strcspn(line, "\t")] = 0;                    /* the certificate's name */
@@ -128,9 +132,9 @@ int rb_ios_signing(int version, char *desc, size_t n)
     return 1;
 }
 #else
-int rb_ios_signing(int version, char *desc, size_t n)
+int rb_ios_signing(char *desc, size_t n)
 {
-    (void)version, (void)desc, (void)n;
+    (void)desc, (void)n;
     return 0;
 }
 #endif
@@ -156,7 +160,7 @@ int rb_output_exists(const rb_job *job, int *ours)
         return 0;
     if (ours) {
         if (job->target == RB_IOS) {
-            snprintf(mk, sizeof mk, "Payload/%s/" MARKER, rb_output_name(job->version, RB_MACOS));
+            snprintf(mk, sizeof mk, "Payload/%s/" MARKER, rb_output_name(RB_MACOS));
             *ours = zip_has(out, mk);
         } else if (job->target == RB_ANDROID) {
             *ours = zip_has(out, RB_APK_MARKER);
@@ -204,7 +208,7 @@ static int cancelled(ctx *c)
 static int payload(ctx *c, const char *name, const char *to)
 {
     char src[2048];
-    if (!rb_host_payload(c->job->version, name, src, sizeof src, c->err, c->errlen))
+    if (!rb_host_payload(name, src, sizeof src, c->err, c->errlen))
         return 0;
     if (!rb_copy_tree(src, to)) {
         rb_err(c->err, c->errlen, "cannot copy the game to %s (is the disk full?)", to);
@@ -218,7 +222,7 @@ static int stage(ctx *c)
 {
     char name[256], dir[2048];
     int t = c->job->target;
-    snprintf(name, sizeof name, ".%s.building", rb_output_name(c->job->version, t));
+    snprintf(name, sizeof name, ".%s.building", rb_output_name(t));
     rb_join(c->root, sizeof c->root, c->job->dest_dir, name);
     if (rb_exists(c->root) && !rb_rmtree(c->root)) {        /* a build that stopped partway */
         rb_err(c->err, c->errlen, "cannot clear %s", c->root);
@@ -228,7 +232,7 @@ static int stage(ctx *c)
         rb_err(c->err, c->errlen, "cannot make folders in %s (is it writable?)", c->job->dest_dir);
         return 0;
     }
-    rb_join(c->made, sizeof c->made, c->root, rb_output_name(c->job->version, t));
+    rb_join(c->made, sizeof c->made, c->root, rb_output_name(t));
     if (t == RB_ANDROID)
         return 1;
     if (t == RB_IOS) {
@@ -237,7 +241,7 @@ static int stage(ctx *c)
             rb_err(c->err, c->errlen, "cannot make %s", dir);
             return 0;
         }
-        rb_join(c->res, sizeof c->res, dir, rb_output_name(c->job->version, RB_MACOS));
+        rb_join(c->res, sizeof c->res, dir, rb_output_name(RB_MACOS));
         return payload(c, "ios-app", c->res);
     }
     snprintf(c->res, sizeof c->res, "%s", c->made);
@@ -249,38 +253,35 @@ static int stage(ctx *c)
 static void converting(void *p, double done)
 {
     ctx *c = p;
-    say(c, 0.3 + 0.3 * done, "Converting the game's data from the ROM");
+    say(c, 0.3 + 0.3 * done, "Converting the game's data from the ROMs");
 }
 
-/* the game's data, from the ROM */
+/* the game's data, from both ROMs */
 static int convert(ctx *c)
 {
     char why[256] = "", md5[33];
-    rb_check ck;
-    uint8_t *rom;
-    say(c, 0.2, "Reading the ROM");
-    if (!(rom = load_rom(c->job->rom, &ck))) {
-        rb_err(c->err, c->errlen, "%s: %s", c->job->rom, ck.note);
-        return 0;
+    uint8_t *rom[RB_ROMS] = { NULL };
+    int v, ok = 1;
+    say(c, 0.2, "Reading the ROMs");
+    for (v = 0; ok && v < RB_ROMS; v++) {
+        rb_check ck;
+        if (!(rom[v] = load_rom(c->job->rom[v], v, &ck))) {
+            rb_err(c->err, c->errlen, "%s: %s", c->job->rom[v], ck.note);
+            ok = 0;
+        }
     }
-    if (ck.version != c->job->version) {
-        free(rom);
-        rb_err(c->err, c->errlen, "%s is no longer the ROM it was when it was checked; choose it again", c->job->rom);
-        return 0;
+    if (ok && !cancelled(c)) {
+        c->data = convert_cartridges(rom[RB_US], rom[RB_JP], &c->data_n, converting, c, why, sizeof why);
+        if (!c->data)
+            rb_err(c->err, c->errlen, "converting the game's data failed: %s", why);
     }
-    if (cancelled(c)) {
-        free(rom);
+    for (v = 0; v < RB_ROMS; v++)
+        free(rom[v]);
+    if (!c->data)
         return 0;
-    }
-    c->data = convert_cartridge(rom, ck.version == RB_JP, &c->data_n, converting, c, why, sizeof why);
-    free(rom);
-    if (!c->data) {
-        rb_err(c->err, c->errlen, "converting the game's data failed: %s", why);
-        return 0;
-    }
     md5_hex(c->data, c->data_n, md5);
-    if (strcmp(md5, rb_versions[ck.version].data_md5)) {
-        rb_err(c->err, c->errlen, "the converted data is not what it should be (%s, not %s)", md5, rb_versions[ck.version].data_md5);
+    if (strcmp(md5, DATA_MD5)) {
+        rb_err(c->err, c->errlen, "the converted data is not what it should be (%s, not %s)", md5, DATA_MD5);
         return 0;
     }
     return !cancelled(c);
@@ -294,7 +295,7 @@ static int seal(ctx *c)
     if (t == RB_ANDROID) {
         char base[2048];
         say(c, 0.6, "Packing and signing the .apk");
-        return rb_host_payload(c->job->version, "android", base, sizeof base, c->err, c->errlen) &&
+        return rb_host_payload("android", base, sizeof base, c->err, c->errlen) &&
                rb_apk_make(base, c->data, c->data_n, c->made, c->err, c->errlen);
     }
     say(c, 0.6, "Putting the data into the game");
@@ -319,11 +320,11 @@ static int seal(ctx *c)
         }
     } else if (t == RB_IOS) {
         char sh[2048], dir[2048], who[256], out[1024];
-        const char *sign[] = { "sh", sh, "sign", c->res, rb_versions[c->job->version].key, NULL };
+        const char *sign[] = { "sh", sh, "sign", c->res, NULL };
         const char *zip[] = { "ditto", "-c", "-k", "--norsrc", "--noextattr", "--keepParent", dir, c->made, NULL };
-        if (rb_ios_signing(c->job->version, who, sizeof who)) {
+        if (rb_ios_signing(who, sizeof who)) {
             say(c, 0.75, "Signing the app with your Xcode signing");
-            if (!rb_host_payload(c->job->version, "ios-sign", sh, sizeof sh, c->err, c->errlen))
+            if (!rb_host_payload("ios-sign", sh, sizeof sh, c->err, c->errlen))
                 return 0;
             if (rb_run("/bin/sh", sign, NULL, NULL, out, sizeof out) != 0) {
                 rb_err(c->err, c->errlen, "signing the iPhone app failed; check your certificate in Xcode. %s", out);

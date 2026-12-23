@@ -97,6 +97,9 @@ void BattleGfxOpenNextMenu(void)
     u8 member = 0;
 
     BattleGfxPackMenuQueue();
+    if (BattleGfxFollowLanguage()) {
+        return;
+    }
     while (member < MEMBERS && menu_queue_place[member] != 0) {
         member++;
     }

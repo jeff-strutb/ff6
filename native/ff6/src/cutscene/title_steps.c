@@ -47,16 +47,15 @@ void CutsceneTitleSetUp(void)
  */
 static void CutsceneTitleShowTexts(void)
 {
-#if JP
-    show_text(LIST_TITLE_TEXT_1, 56, 31);
-    CutsceneFadeStart(8, ROW_UPPER_TEXT, COLOURS_TITLE_UPPER_LETTERS);
-#else
-    show_text(LIST_TITLE_TEXT_1, 64, 160);
-    show_text(LIST_TITLE_TEXT_2, 144, 160);
-#endif
+    if (JP) {
+        show_text(LIST_TITLE_TEXT_1, 56, 31);
+        CutsceneFadeStart(8, ROW_UPPER_TEXT, COLOURS_TITLE_UPPER_LETTERS);
+    } else {
+        show_text(LIST_TITLE_TEXT_1, 64, 160);
+        show_text(LIST_TITLE_TEXT_2, 144, 160);
+    }
 }
 
-#if !JP
 /*
  * @routine F0:5155 CutsceneNoticeStart
  * WHAT IT DOES: First step of the US version's page before the title: two sprite texts come up out of the dark and
@@ -88,7 +87,6 @@ void CutsceneNoticeWait(void)
         cutscene_step = SCENE_OVER;
     }
 }
-#endif
 
 /* Starts the lightning over one row of colours. */
 static void start_lightning(u8 row)
@@ -108,9 +106,9 @@ void CutsceneTitleClouds(void)
         { FLICKER_ROW, COLOURS_FLICKER_1 }, { ROW_CLOUDS_3, COLOURS_CLOUDS_5 }
     };
 
-#if JP
-    CutscenePaletteCopy(ROW_UPPER_TEXT, COLOURS_WHITE);
-#endif
+    if (JP) {
+        CutscenePaletteCopy(ROW_UPPER_TEXT, COLOURS_WHITE);
+    }
     CutscenePaletteCopy(ROW_TEXT, COLOURS_TITLE_SPENT);
     CutscenePaletteCopy(ROW_BOLTS, COLOURS_TITLE_LETTERS);
     CutscenePaletteCopy(ROW_WAVE, COLOURS_BLACK);
@@ -158,9 +156,9 @@ void CutsceneTitleWavesOn(void)
         return;
     }
     CutsceneLineScrollOn();
-#if JP
-    CutsceneTaskStart(GROUP_FRONT, CutsceneMapRevealTask);
-#endif
+    if (JP) {
+        CutsceneTaskStart(GROUP_FRONT, CutsceneMapRevealTask);
+    }
     cutscene_countdown = 30;
     cutscene_step++;
 }
@@ -185,7 +183,7 @@ void CutsceneTitleLogo(void)
 
 /*
  * @routine F0:52E0 CutsceneTitleRest
- * WHAT IT DOES: Fifth step: gives the finished logo four seconds. In the Japanese version the first sprite text comes
+ * WHAT IT DOES: Fifth step: gives the finished logo four seconds. In Japanese the first sprite text comes
  * up above it.
  */
 void CutsceneTitleRest(void)
@@ -195,30 +193,16 @@ void CutsceneTitleRest(void)
     }
     cutscene_step++;
     cutscene_countdown = 240;
-#if JP
-    CutsceneTitleShowTexts();
-#endif
+    if (JP) {
+        CutsceneTitleShowTexts();
+    }
 }
 
-#if JP
-/*
- * @routine_jp F0:526A CutsceneTitleTextJp
- * WHAT IT DOES: Sixth step of the Japanese version: the sprite text comes up below the logo and stays for 16 seconds.
- */
-void CutsceneTitleTextJp(void)
-{
-    if (cutscene_countdown != 0) {
-        return;
-    }
-    cutscene_step++;
-    cutscene_countdown = 960;
-    show_text(LIST_TITLE_TEXT_2, 72, 168);
-    CutsceneFadeStart(4, ROW_TEXT, COLOURS_TITLE_LETTERS);
-}
-#else
 /*
  * @routine F0:52EC CutsceneTitleTexts
- * WHAT IT DOES: Sixth step of the US version: the two sprite texts come up below the logo and stay for 16 seconds.
+ * @routine_jp F0:526A CutsceneTitleTextJp
+ * WHAT IT DOES: Sixth step: the two sprite texts come up below the logo, in Japanese the second one, and stay for 16
+ * seconds.
  */
 void CutsceneTitleTexts(void)
 {
@@ -227,10 +211,13 @@ void CutsceneTitleTexts(void)
     }
     cutscene_step++;
     cutscene_countdown = 960;
-    CutsceneTitleShowTexts();
+    if (JP) {
+        show_text(LIST_TITLE_TEXT_2, 72, 168);
+    } else {
+        CutsceneTitleShowTexts();
+    }
     CutsceneFadeStart(4, ROW_TEXT, COLOURS_TITLE_LETTERS);
 }
-#endif
 
 /*
  * @routine F0:533F CutsceneTitleFadeLogo

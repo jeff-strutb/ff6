@@ -9,9 +9,7 @@ const LineRun *main_menu_lines;
 const LineRun *group_vitals_lines;
 const MaskRun *config_mask_lines;
 const MaskRun *pads_mask_lines;
-#if JP
 const LineRun *buttons_lines;
-#endif
 const u16 *config_bar_colours;
 const u16 (*window_first_colours)[7];
 const u8 (*magic_kind_names)[MAGIC_KIND_LETTERS + 1];
@@ -35,9 +33,7 @@ void data_bind_menu_party(void)
     DATA_BIND(group_vitals_lines, "group_vitals_lines", 0);
     DATA_BIND(config_mask_lines, "config_mask_lines", 0);
     DATA_BIND(pads_mask_lines, "pads_mask_lines", 0);
-#if JP
     DATA_BIND(buttons_lines, "buttons_lines", 0);
-#endif
     DATA_BIND(config_bar_colours, "config_bar_colours", 16);
     DATA_BIND(window_first_colours, "window_first_colours", 8);
     DATA_BIND(magic_kind_names, "magic_kind_names", MAGIC_KINDS);

@@ -6,6 +6,7 @@
 #include "field/field_events.h"
 #include "field/field_frame.h"
 #include "field/field_objects.h"
+#include "system/language.h"
 
 #include <string.h>
 
@@ -189,6 +190,7 @@ EventTurn EventSetCharacterName(const u8 *operand)
 
     if (number < CHARACTERS) {
         memcpy(game.characters[number].name, character_names[operand[1]], NAME_LETTERS);
+        language_name_given(&game, number);
     }
     return EventNextCommand(LENGTH);
 }

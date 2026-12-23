@@ -2,8 +2,8 @@
 #include "data/btlgfx_menus_tables.h"
 
 const u8 (*esper_names)[8];
-const u8 (*dance_names)[VER(12, 8)];
-const u8 (*monster_names)[VER(10, 8)];
+const u8 (*dance_names)[12];
+const u8 (*monster_names)[10];
 const u8 *spell_row_text;
 const u8 *lore_row_text;
 const u8 *magitek_row_text;

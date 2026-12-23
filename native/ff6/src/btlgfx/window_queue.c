@@ -101,7 +101,7 @@ static u8 last_member_first(void)
  * WHAT IT DOES: The command menu is closed: settles whose turn at the menu is next, and has the enemies' names brought
  * up to date.
  * HOW: With his order given the member leaves the line. Going back, the last in line comes to the front. Going on, he
- * goes to the end.
+ * goes to the end. Closed for the other language, he keeps his place.
  */
 static Flow BattleGfxFinishCommandMenu(void)
 {
@@ -119,6 +119,8 @@ static Flow BattleGfxFinishCommandMenu(void)
             place = PLACE_FIRST;
         } else if (menu_left_how == MENU_LEFT_FOR_NEXT) {
             place = PLACE_LAST;
+        } else if (menu_left_how == MENU_LEFT_FOR_LANGUAGE) {
+            place = menu_queue_place[member];
         }
         if (menu_queue_place[member] != NOT_QUEUED) {
             menu_queue_place[member] = place;

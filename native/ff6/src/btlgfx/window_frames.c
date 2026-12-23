@@ -12,12 +12,18 @@ enum {
     /* FRAME_LONG_MESSAGE, FRAME_SHORT_MESSAGE */
     FRAME_COMMANDS_SHORT = 0x0D, FRAME_COMMANDS_CONTROL, FRAMES
 };
-static const FrameForm frame_forms[FRAMES] = {
-    { 12, 8, 1, 0 }, { 18, 8, 13, 0 }, { VER(10, 9), 8, VER(2, 3), 0 }, { 30, 8, 1, 0 }, { 30, 8, 1, 0 },
-    { 9, 8, 22, 0 }, { 30, 5, 1, 0 }, { 21, 8, 1, 0 }, { 30, 4, 1, 0 }, { 7, 4, 0, 0 }, { 12, 5, 0, 0 },
-    { VER(30, 28), 4, VER(1, 2), 1 }, { 18, 4, 7, 1 }, { VER(19, 17), 7, VER(2, 3), 0 },
-    { VER(12, 11), 8, VER(2, 3), 0 }
-};
+/* The forms by their numbers above, in the present language. */
+static FrameForm frame_form(u8 kind)
+{
+    const FrameForm frame_forms[FRAMES] = {
+        { 12, 8, 1, 0 }, { 18, 8, 13, 0 }, { VER(10, 9), 8, VER(2, 3), 0 }, { 30, 8, 1, 0 }, { 30, 8, 1, 0 },
+        { 9, 8, 22, 0 }, { 30, 5, 1, 0 }, { 21, 8, 1, 0 }, { 30, 4, 1, 0 }, { 7, 4, 0, 0 }, { 12, 5, 0, 0 },
+        { VER(30, 28), 4, VER(1, 2), 1 }, { 18, 4, 7, 1 }, { VER(19, 17), 7, VER(2, 3), 0 },
+        { VER(12, 11), 8, VER(2, 3), 0 }
+    };
+
+    return frame_forms[kind];
+}
 
 /* The look's tiles, counted from where its ground begins less 32. */
 static const u8 ground_tiles[4][4] = {
@@ -58,7 +64,7 @@ static void BattleGfxClearFrameMap(void)
  */
 static void BattleGfxDrawFrameWith(u8 kind, Cell look, Cell (*map)[FRAME_MAP_COLUMNS])
 {
-    const FrameForm *form = &frame_forms[kind];
+    const FrameForm frame = frame_form(kind), *form = &frame;
     u8 bottom = (u8)(form->row + form->height - 1);
     u8 right = (u8)(form->column + form->width - 1);
 

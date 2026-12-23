@@ -58,8 +58,9 @@ extern const Tile *rival_tiles;         /* any number */
 
 /* ---- names ---- */
 
-/* The letters a name may be made of, ten to a row. The Japanese version's second page begins at 100. */
-enum { NAME_TABLE_COLUMNS = 10, NAME_TABLE_ROWS = VER(7, 20) };
+/* The letters a name may be made of, ten to a row. The second page that there is in Japanese begins at 100. */
+enum { NAME_TABLE_COLUMNS = 10 };
+#define NAME_TABLE_ROWS VER(7, 20)
 extern const u8 *name_letters;
 
 /* ---- the texts, each at its place ---- */
@@ -79,9 +80,9 @@ typedef enum ShopsText {
     SHOPS_TEXT_SAVED_COLON = SHOPS_TEXT_SAVED_TIME + 3,
     SHOPS_TEXT_SAVED_LEVEL = SHOPS_TEXT_SAVED_COLON + 3,
     SHOPS_TEXT_SAVED_STROKE = SHOPS_TEXT_SAVED_LEVEL + 3,
-    SHOPS_TEXT_ASK_NAME = SHOPS_TEXT_SAVED_STROKE + 3,      /* US version */
-    SHOPS_TEXTS = SHOPS_TEXT_ASK_NAME + VER(1, 0)
+    SHOPS_TEXT_ASK_NAME = SHOPS_TEXT_SAVED_STROKE + 3       /* English */
 } ShopsText;
+#define SHOPS_TEXTS (SHOPS_TEXT_ASK_NAME + VER(1, 0))
 
 /* ---- the lists of pictures ---- */
 
@@ -93,8 +94,8 @@ typedef enum ShopsPictures {
     SHOPS_PICTURES_WEARS_IT, SHOPS_PICTURES_BETTER, SHOPS_PICTURES_WORSE, SHOPS_PICTURES_SAME,
     SHOPS_PICTURES_VERSUS,
     SHOPS_PICTURES_CARET,
-    SHOPS_PICTURES_FIRST_PAGE, SHOPS_PICTURES_SECOND_PAGE,                  /* Japanese version: marks of the pages */
-    SHOPS_PICTURES = VER(SHOPS_PICTURES_FIRST_PAGE, SHOPS_PICTURES_SECOND_PAGE + 1)
+    SHOPS_PICTURES_FIRST_PAGE, SHOPS_PICTURES_SECOND_PAGE,                  /* Japanese: marks of the pages */
 } ShopsPictures;
+#define SHOPS_PICTURES VER(SHOPS_PICTURES_FIRST_PAGE, SHOPS_PICTURES_SECOND_PAGE + 1)
 
 #endif

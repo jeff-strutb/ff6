@@ -33,6 +33,26 @@ void MapAnimationLoad(void)
     layer3_clock = 0;
 }
 
+static void put_present_picture(unsigned n)
+{
+    const MovingTiles *group = &moving_tiles[n];
+
+    tiles_write(&field_map_tiles, MOVING_TILES_FIRST + n * GROUP_TILES,
+                moving_tile_pictures[group->pictures[group->clock >> 9 & 3]], GROUP_TILES);
+}
+
+/* The groups as they are now, after the map's other tiles were loaded over them. */
+void MapAnimationPutBack(void)
+{
+    const MovingTileSet *set = &moving_tile_sets[map_properties.moving_tiles];
+
+    for (unsigned n = 0; n < MOVING_GROUPS; n++) {
+        put_present_picture(n);
+        tiles_write(&field_map_tiles, MOVING_TILES_FIRST + (MOVING_GROUPS + n) * GROUP_TILES,
+                    moving_tile_pictures[set->still[n]], GROUP_TILES);
+    }
+}
+
 /*
  * @routine C0:903F MapTileAnimationSend
  * WHAT IT DOES: On every other frame, moves the eight groups of moving tiles on and puts in their present pictures.
@@ -43,11 +63,8 @@ void MapTileAnimationSend(void)
         return;
     }
     for (unsigned n = 0; n < MOVING_GROUPS; n++) {
-        MovingTiles *group = &moving_tiles[n];
-
-        group->clock = (u16)(group->clock + group->speed);
-        tiles_write(&field_map_tiles, MOVING_TILES_FIRST + n * GROUP_TILES,
-                    moving_tile_pictures[group->pictures[group->clock >> 9 & 3]], GROUP_TILES);
+        moving_tiles[n].clock = (u16)(moving_tiles[n].clock + moving_tiles[n].speed);
+        put_present_picture(n);
     }
 }
 

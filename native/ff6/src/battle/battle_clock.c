@@ -52,11 +52,7 @@ void BattleClockOpenWindow(u8 battler)
         return;
     }
     fighter_marks[battler] |= MARK_MENU_ASKED;
-#if JP
-    controls_monster = (fighters[battler].states & STATE_CONTROLS) != 0;
-#else
     controls_monster = fighters[battler].window_as_controller;
-#endif
     BattleGfxRequestCommandWindow(battler, controls_monster);
 }
 

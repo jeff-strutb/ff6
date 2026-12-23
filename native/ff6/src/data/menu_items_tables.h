@@ -78,9 +78,10 @@ extern const EsperRecord *esper_records;    /* ESPERS */
 
 /* ---- what explains a thing ---- */
 
-/* A text by the thing's number: letters, 1 a new line, 0 the end (MenuExplain, menu/menu_items.h). In the Japanese
-   version the marks 0x1C to 0x1F have a letter of a further set behind them. */
-enum { RARE_ITEMS = VER(20, 30), ESPER_BONUSES = 17 };
+/* A text by the thing's number: letters, 1 a new line, 0 the end (MenuExplain, menu/menu_items.h). In Japanese
+   the marks 0x1C to 0x1F have a letter of a further set behind them. */
+enum { ESPER_BONUSES = 17 };
+#define RARE_ITEMS VER(20, 30)
 extern BlockSet item_texts;             /* ITEMS */
 extern BlockSet rare_item_texts;        /* RARE_ITEMS */
 extern BlockSet spell_texts;            /* 54 */

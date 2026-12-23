@@ -10,13 +10,16 @@
 #include "system/game.h"
 #include "video/picture.h"
 
-/* ---- names: letters as they are stored, 0xFF in the places behind a shorter one ---- */
+/* ---- names: letters as they are stored, 0xFF in the places behind a shorter one; the Japanese ones are
+   shorter, and their rows as wide ---- */
 
 enum { ESPER_NAMES = 27, DANCE_NAMES = 8, MONSTER_NAMES = 416 };
-enum { ESPER_NAME_LETTERS = 8, DANCE_NAME_LETTERS = VER(12, 8), MONSTER_NAME_LETTERS = VER(10, 8) };
+enum { ESPER_NAME_LETTERS = 8 };
+#define DANCE_NAME_LETTERS VER(12, 8)
+#define MONSTER_NAME_LETTERS VER(10, 8)
 extern const u8 (*esper_names)[8];              /* ESPER_NAMES */
-extern const u8 (*dance_names)[VER(12, 8)];     /* DANCE_NAMES */
-extern const u8 (*monster_names)[VER(10, 8)];   /* MONSTER_NAMES */
+extern const u8 (*dance_names)[12];     /* DANCE_NAMES */
+extern const u8 (*monster_names)[10];   /* MONSTER_NAMES */
 
 /* ---- what a row of each list says ----
  *
@@ -24,13 +27,13 @@ extern const u8 (*monster_names)[VER(10, 8)];   /* MONSTER_NAMES */
  * operand may be 0). The operand of code 4, colours, is a palette of layer 3.
  */
 enum { ROW_CODES = 24 };                        /* room for the longest */
-extern const u8 *spell_row_text;                /* two spells, three in the Japanese version */
-extern const u8 *lore_row_text;                 /* one, two in the Japanese version */
+extern const u8 *spell_row_text;                /* two spells, three in Japanese */
+extern const u8 *lore_row_text;                 /* one, two in Japanese */
 extern const u8 *magitek_row_text;
 extern const u8 *dance_row_text;
 extern const u8 *rage_row_text;
 extern const u8 *item_row_text;                 /* one item, its count and kind; Japanese: two items and their counts */
-extern const u8 *item_pair_row_text;            /* two items, without counts in the US version: hands, tools */
+extern const u8 *item_pair_row_text;            /* two items, without counts in English: hands, tools */
 extern const u8 *esper_row_text;
 
 /* ---- the steps of the menus ---- */
@@ -70,7 +73,7 @@ extern const u8 *slot_luck_masks;               /* SLOT_SYMBOLS: the bits of the
 
 /* ---- the labels ---- */
 
-enum { LABEL_ROWS = VER(3, 2) };
+#define LABEL_ROWS VER(3, 2)
 extern const Cell (*label_cells)[7];            /* LABEL_ROWS: beside the magic list; TILES_SPRITES is not in yet */
 
 /* ---- gauges and figures ---- */

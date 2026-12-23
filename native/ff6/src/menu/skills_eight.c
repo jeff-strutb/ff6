@@ -60,7 +60,6 @@ static void draw_heading(ItemsText heading)
     MenuStatusPortraitStart();
 }
 
-#if !JP
 /*
  * @routine C3:5337 MenuSwordTechEntry
  * WHAT IT DOES: Writes one sword skill's name, or blanks if it is not known.
@@ -69,7 +68,6 @@ static void draw_swordtech(u8 skill, u8 x, u8 y)
 {
     draw_name(skill == NOTHING ? NULL : swordtech_act_names[skill], sizeof swordtech_act_names[0], x, y);
 }
-#endif
 
 /*
  * @routine C3:52D7 MenuSwordTechDraw
@@ -82,11 +80,11 @@ void MenuSwordTechDraw(void)
 {
     MenuClearMap(LAYER_1, SCREEN_FIRST);
     list_known(game.swordtechs);
-#if JP
-    MenuSmallSwordTechTiles();
-#else
-    draw_lines(draw_swordtech, 3, 17, 1);
-#endif
+    if (JP) {
+        MenuSmallSwordTechTiles();
+    } else {
+        draw_lines(draw_swordtech, 3, 17, 1);
+    }
     draw_heading(ITEMS_TEXT_SWORDTECHS);
 }
 
@@ -103,7 +101,7 @@ static void draw_blitz(u8 blitz, u8 x, u8 y)
 
     if (blitz == NOTHING || touch_shows()) {
         draw_name(blitz == NOTHING ? NULL : attack_names[FIRST_BLITZ - FIRST_OTHER_ATTACK + blitz],
-                  sizeof attack_names[0], x, y);
+                  ATTACK_NAME_LETTERS, x, y);
         return;
     }
     for (unsigned n = 0; n < BLITZ_SIGNS && blitz_signs[blitz][n].tile != 0; n++) {

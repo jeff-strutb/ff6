@@ -31,14 +31,11 @@ enum {
     FIRST_LETTER = 0x20
 };
 
-enum {
-    QUARTER = 15,                       /* frames */
-    LETTERS_IN_PAGE = 256,
-    BLANK = 0xFF,
-    LETTERS_OF_NAMES = VER(0x60, 0),    /* names are stored so far above the letters of texts */
-    DIGIT_0 = VER(0x54, 0x53),
-    BLANK_IN_RUN = VER(0x7F, 0xFF)
-};
+enum { QUARTER = 15 };                  /* frames */
+enum { LETTERS_IN_PAGE = 256, BLANK = 0xFF };
+#define LETTERS_OF_NAMES VER(0x60, 0)        /* names are stored so far above the letters of texts */
+#define DIGIT_0 VER(0x54, 0x53)
+#define BLANK_IN_RUN VER(0x7F, 0xFF)
 
 /* What a code stands for, spelt out as text, ended by a zero; the letters come from here while dialog_expanding. What
    was behind the end stays. */
@@ -52,12 +49,10 @@ static void draw_expanded_letter(void)
     unsigned bytes = 1;
     u16 letter = next[0];
 
-#if JP
-    if (next[0] < FIRST_LETTER) {       /* the letter's page and the letter in it */
+    if (JP && next[0] < FIRST_LETTER) { /* the letter's page and the letter in it */
         letter = (u16)((u8)(next[0] - CODE_LETTER_PAGES) * LETTERS_IN_PAGE + next[1]);
         bytes = 2;
     }
-#endif
     dialog_expanding = true;
     if (!FieldDialogDrawLetter(letter)) {
         return;
@@ -94,8 +89,7 @@ static void expand_name(const u8 *name, unsigned longest)
     begin_expansion(at);
 }
 
-#if JP
-/* The same for a character's name in the fifth page of letters. */
+/* The same for a character's name in the fifth page of letters, which there is in Japanese. */
 static void expand_paged_name(const u8 *name)
 {
     enum { PAGE_CODE = CODE_LETTER_PAGES + 4 };
@@ -108,7 +102,6 @@ static void expand_paged_name(const u8 *name)
     }
     begin_expansion(at);
 }
-#endif
 
 /* Spells out the number that a text can show, seven digits at the most, without leading zeros. No amount is a 0. */
 static void expand_number(void)
@@ -142,25 +135,26 @@ static void expand_blanks(u8 count)
     dialog_script++;
 }
 
-/* One byte that stands for several letters. */
+/* The bytes that stand for several letters: in Japanese for a phrase or a character's name, in English for a pair. */
+enum { FIRST_PHRASE = 0xD8, FIRST_NAME = 0xF0, FIRST_PAIR = 0x80 };
+
 static void expand_phrase(u8 code)
 {
-#if JP
-    enum { FIRST_PHRASE = 0xD8 };
     Bytes phrase = block(&dialog_phrases, code - FIRST_PHRASE);
 
     for (unsigned at = 0; at < phrase.size; at++) {
         expansion[at] = phrase.at[at];
     }
     begin_expansion(phrase.size);
-#else
-    enum { FIRST_PAIR = 0x80 };
+}
+
+static void expand_pair(u8 code)
+{
     const LetterPair *pair = &letter_pairs[code - FIRST_PAIR];
 
     expansion[0] = pair->first;
     expansion[1] = pair->second;
     begin_expansion(2);
-#endif
 }
 
 static void draw_script_letter(u16 letter, unsigned bytes)
@@ -173,36 +167,26 @@ static void draw_script_letter(u16 letter, unsigned bytes)
 /* A byte that is a letter, or stands for several. */
 static void step_letter(u8 code)
 {
-#if JP
-    enum { FIRST_PHRASE = 0xD8, FIRST_NAME = 0xF0 };
-
-    if (code < FIRST_PHRASE || code == BLANK) {
+    if (JP ? code < FIRST_PHRASE || code == BLANK : code < FIRST_PAIR) {
         draw_script_letter(code, 1);
+    } else if (!JP) {
+        expand_pair(code);
     } else if (code < FIRST_NAME) {
         expand_phrase(code);
     } else {
         expand_name(game.characters[code - FIRST_NAME].name, NAME_LETTERS);
     }
-#else
-    enum { FIRST_PAIR = 0x80 };
-
-    if (code < FIRST_PAIR) {
-        draw_script_letter(code, 1);
-    } else {
-        expand_phrase(code);
-    }
-#endif
 }
 
 static void expand_character_name(u8 code)
 {
     const u8 *name = game.characters[code - CODE_NAMES].name;
 
-#if JP
-    expand_paged_name(name);
-#else
-    expand_name(name, NAME_LETTERS);
-#endif
+    if (JP) {
+        expand_paged_name(name);
+    } else {
+        expand_name(name, NAME_LETTERS);
+    }
 }
 
 /* The line of a choice: the hand's place is noted, and a blank is drawn there for it. */
@@ -217,7 +201,7 @@ static void begin_choice_line(void)
  * @routine C0:825F FieldDialogStep
  * WHAT IT DOES: Takes one step through the text: draws one letter, or carries out one code.
  * HOW: While something is spelt out the next letter comes from there. Else it is the script's next byte: a code, a
- * letter, or a byte that stands for more: a pair of letters in the US version; in the Japanese one a phrase, or a
+ * letter, or a byte that stands for more: a pair of letters in English; in Japanese a phrase, or a
  * character's name in the letters of the first page.
  * The code for a spell's name shows the first spell of all, for nothing in the game says which it should be, and no
  * event opens the one message that has it.
@@ -225,7 +209,8 @@ static void begin_choice_line(void)
 void FieldDialogStep(void)
 {
     /* behind the little picture that a name begins with */
-    enum { ITEM_LETTERS = VER(12, 8), SPELL_LETTERS = VER(6, 4) };
+    const int ITEM_LETTERS = VER(12, 8);
+    const int SPELL_LETTERS = VER(6, 4);
     u8 code, operand;
 
     if (dialog_expanding) {
@@ -295,18 +280,16 @@ void FieldDialogStep(void)
     }
 }
 
-#if !JP
 /*
  * @routine C0:824D FieldDialogWrapAndStep
  * WHAT IT DOES: Starts a new line when the word ahead would not fit into the window, or else takes the text's next
- * step. Only the US version wraps words by itself.
+ * step. Only the English text wraps its words; the Japanese one has a line's end wherever it needs one.
  */
 void FieldDialogWrapAndStep(void)
 {
-    if (dialog_pen + DialogMeasureWord(dialog_expanding) >= DIALOG_RIGHT_EDGE) {
+    if (!JP && dialog_pen + DialogMeasureWord(dialog_expanding) >= DIALOG_RIGHT_EDGE) {
         FieldDialogNewLine();
         return;
     }
     FieldDialogStep();
 }
-#endif

@@ -41,7 +41,7 @@ extern const WeaponAnimation *weapon_animations;        /* WEAPON_ANIMATIONS */
 extern const WeaponAnimation *weapon_animations_second; /* WEAPON_ANIMATIONS_SECOND: the other set, by acts' choice */
 
 /* An animation: its script, its pictures and their tiles. */
-enum { ANIMATIONS = VER(650, 649) };
+enum { ANIMATIONS = 650 };
 typedef struct FrameSize { u8 width, height; } FrameSize;       /* in tiles of 16 dots */
 typedef struct AnimPictures {
     u32 tiles;                          /* where its list of tiles begins in anim_tile_list */
@@ -61,7 +61,7 @@ enum { ANIM_SCRIPT_BYTES = 0xCF50 };
 extern const u8 *anim_scripts;          /* ANIM_SCRIPT_BYTES */
 
 /* The parts of a frame, each 16 dots square: frame n has those from anim_frame_starts[n] to where the next begin. */
-enum { ANIM_FRAMES_ALL = VER(2948, 2947) };
+enum { ANIM_FRAMES_ALL = 2948 };
 typedef struct FramePart {
     u8 column, row;                     /* 0 to 15 */
     u8 tile;                            /* of the animation's own, 16 to a row: the upper left of the four */

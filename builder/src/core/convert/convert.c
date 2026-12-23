@@ -1,5 +1,5 @@
-/* convert.c: the conversion's frame: reading the cartridge, memory, and the file's form (src/data/data.c of the game
- * reads it). */
+/* convert.c: the conversion's frame: reading the cartridge, memory, and the one file made of both versions' data
+ * (src/data/data.c of the game reads it). */
 #include "convert.h"
 #include "parts.h"
 
@@ -11,16 +11,25 @@
 
 #define NAME_BYTES 40
 #define ALIGNMENT 16
-#define FORMAT 1
+#define FORMAT 2
 #define MOST_SECTIONS 1024
 #define HEADER_BYTES 24
-#define ENTRY_BYTES (NAME_BYTES + 16)
+#define ENTRY_BYTES (NAME_BYTES + 20)
+#define NO_LETTER 0xFF                          /* behind the names of the language that has the shorter ones */
+
+typedef enum Language { BOTH, ENGLISH, JAPANESE } Language;     /* which one a section is for */
 
 typedef struct Section {
     const char *name;
     const uint8_t *data;
     size_t size, element;
+    Language language;
 } Section;
+
+typedef struct Sections {
+    Section all[MOST_SECTIONS];
+    size_t count;
+} Sections;
 
 typedef struct Memory {
     struct Memory *next;
@@ -60,12 +69,22 @@ static void (*const PARTS[])(void) = {
     convert_sound,
 };
 
+/* What the game goes by, whichever language is shown: from the US version, though the Japanese one's is not the same. */
+static const char *const SHARED[] = {
+    "map_entrance_scripts", "layer_movements", "map_objects", "overlay_pictures", "level_mp_gains", "event_script",
+    "map_screens", "map_triggers", "attack_records", "monster_name_kinds", "script_steps", "animation_records",
+    "anim_pictures", "anim_scripts", "anim_frame_starts", "anim_frame_parts", "short_colours", "animation_colours",
+    "item_records",
+};
+/* From the Japanese version, the only one that has names in it. */
+static const char *const SHARED_JAPANESE[] = { "starting_technique_names" };
+
 bool g_japanese;
 
 static const uint8_t *s_rom;
 static Memory *s_memory;
-static Section s_sections[MOST_SECTIONS];
-static size_t s_section_count;
+static Sections s_versions[2];                  /* the US version's, the Japanese one's */
+static Sections s_merged;
 static jmp_buf s_failed;
 static char *s_error;
 static size_t s_error_size;
@@ -350,10 +369,11 @@ int *found_number(Found *numbers, uint32_t key, int number_if_new)
 
 void pack(const char *name, const void *data, size_t size, size_t element)
 {
-    if (s_section_count == MOST_SECTIONS || strlen(name) >= NAME_BYTES || size % element) {
+    Sections *sections = &s_versions[g_japanese];
+    if (sections->count == MOST_SECTIONS || strlen(name) >= NAME_BYTES || size % element) {
         fail("the section %s cannot be packed: %u bytes, elements of %u", name, (unsigned)size, (unsigned)element);
     }
-    s_sections[s_section_count++] = (Section){ name, data, size, element };
+    sections->all[sections->count++] = (Section){ name, data, size, element, BOTH };
 }
 
 void pack_bytes(const char *name, const Bytes *bytes, size_t element)
@@ -394,12 +414,95 @@ static void write32(uint8_t *to, size_t value)
     }
 }
 
+static const Section *section_named(const Sections *sections, const char *name)
+{
+    for (size_t i = 0; i < sections->count; i++) {
+        if (strcmp(sections->all[i].name, name) == 0) {
+            return &sections->all[i];
+        }
+    }
+    return NULL;
+}
+
+static bool is_among(const char *const *names, size_t count, const char *name)
+{
+    for (size_t i = 0; i < count; i++) {
+        if (strcmp(names[i], name) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void merge(const Section *section, Language language)
+{
+    if (s_merged.count == MOST_SECTIONS) {
+        fail("there are too many sections");
+    }
+    s_merged.all[s_merged.count] = *section;
+    s_merged.all[s_merged.count++].language = language;
+}
+
+/* A list of names with room in each for `element` letters. */
+static Section widened(const Section *section, size_t element)
+{
+    size_t narrow = section->element, count = section->size / narrow, length = strlen(section->name);
+    Section wide = *section;
+    if (narrow == element) {
+        return wide;
+    }
+    if (length < 6 || strcmp(section->name + length - 6, "_names") != 0) {
+        fail("%s: %u and %u bytes for each", section->name, (unsigned)narrow, (unsigned)element);
+    }
+    uint8_t *data = memory(count * element);
+    memset(data, NO_LETTER, count * element);
+    for (size_t i = 0; i < count; i++) {
+        memcpy(data + i * element, section->data + i * narrow, narrow);
+    }
+    wide.data = data;
+    wide.size = count * element;
+    wide.element = element;
+    return wide;
+}
+
+/* One file's sections of both versions'. The game itself is one, the US version's: a section that is the same in both,
+ * or that is in SHARED, is there once. Every other is there twice, for English and for Japanese. Those that only one
+ * version has come with BOTH as well: nothing of the other name is there to be found instead. */
+static void merge_versions(void)
+{
+    const Sections *english = &s_versions[0], *japanese = &s_versions[1];
+    s_merged.count = 0;
+    for (size_t i = 0; i < english->count; i++) {
+        const Section *section = &english->all[i], *other = section_named(japanese, section->name);
+        if (!other) {
+            other = section;
+        }
+        if (is_among(SHARED_JAPANESE, COUNT(SHARED_JAPANESE), section->name)) {
+            merge(other, BOTH);
+        } else if (is_among(SHARED, COUNT(SHARED), section->name)
+                   || (section->element == other->element && section->size == other->size
+                       && (section->size == 0 || memcmp(section->data, other->data, section->size) == 0))) {
+            merge(section, BOTH);
+        } else {
+            size_t element = section->element > other->element ? section->element : other->element;
+            Section wide = widened(section, element), wide_other = widened(other, element);
+            merge(&wide, ENGLISH);
+            merge(&wide_other, JAPANESE);
+        }
+    }
+    for (size_t i = 0; i < japanese->count; i++) {
+        if (!section_named(english, japanese->all[i].name)) {
+            merge(&japanese->all[i], BOTH);
+        }
+    }
+}
+
 static uint8_t *file_of_sections(size_t *size)
 {
-    size_t at = aligned(HEADER_BYTES + ENTRY_BYTES * s_section_count);
+    size_t at = aligned(HEADER_BYTES + ENTRY_BYTES * s_merged.count);
     size_t whole = at;
-    for (size_t i = 0; i < s_section_count; i++) {
-        whole += aligned(s_sections[i].size);
+    for (size_t i = 0; i < s_merged.count; i++) {
+        whole += aligned(s_merged.all[i].size);
     }
     uint8_t *file = calloc(1, whole);
     if (!file) {
@@ -407,17 +510,17 @@ static uint8_t *file_of_sections(size_t *size)
     }
     memcpy(file, "FF6DATA", 8);
     write32(file + 8, FORMAT);
-    write32(file + 12, g_japanese);
-    write32(file + 16, s_section_count);
+    write32(file + 16, s_merged.count);
     write32(file + 20, whole);
-    for (size_t i = 0; i < s_section_count; i++) {
-        const Section *section = &s_sections[i];
+    for (size_t i = 0; i < s_merged.count; i++) {
+        const Section *section = &s_merged.all[i];
         uint8_t *entry = file + HEADER_BYTES + ENTRY_BYTES * i;
         memcpy(entry, section->name, strlen(section->name));
-        write32(entry + NAME_BYTES, section->element);
-        write32(entry + NAME_BYTES + 4, section->size / section->element);
-        write32(entry + NAME_BYTES + 8, at);
-        write32(entry + NAME_BYTES + 12, section->size);
+        write32(entry + NAME_BYTES, section->language);
+        write32(entry + NAME_BYTES + 4, section->element);
+        write32(entry + NAME_BYTES + 8, section->size / section->element);
+        write32(entry + NAME_BYTES + 12, at);
+        write32(entry + NAME_BYTES + 16, section->size);
         if (section->size) {
             memcpy(file + at, section->data, section->size);
         }
@@ -427,24 +530,28 @@ static uint8_t *file_of_sections(size_t *size)
     return file;
 }
 
-uint8_t *convert_cartridge(const uint8_t *rom, int japanese, size_t *size, ConvertProgress *progress, void *context,
-                           char *error, size_t error_size)
+uint8_t *convert_cartridges(const uint8_t *english, const uint8_t *japanese, size_t *size, ConvertProgress *progress,
+                            void *context, char *error, size_t error_size)
 {
-    s_rom = rom;
-    g_japanese = japanese != 0;
-    s_section_count = 0;
+    const uint8_t *const roms[] = { english, japanese };
     s_error = error;
     s_error_size = error_size;
     if (setjmp(s_failed)) {
         memory_free();
         return NULL;
     }
-    for (size_t i = 0; i < COUNT(PARTS); i++) {
-        PARTS[i]();
-        if (progress) {
-            progress(context, (double)(i + 1) / COUNT(PARTS));
+    for (size_t version = 0; version < COUNT(roms); version++) {
+        s_rom = roms[version];
+        g_japanese = version == 1;
+        s_versions[version].count = 0;
+        for (size_t i = 0; i < COUNT(PARTS); i++) {
+            PARTS[i]();
+            if (progress) {
+                progress(context, (double)(version * COUNT(PARTS) + i + 1) / (COUNT(roms) * COUNT(PARTS)));
+            }
         }
     }
+    merge_versions();
     uint8_t *file = file_of_sections(size);
     memory_free();
     return file;

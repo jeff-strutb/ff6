@@ -8,6 +8,7 @@
 #include "menu/menu.h"
 #include "nshvc/nshvc.h"
 #include "sound/sound_state.h"
+#include "system/language.h"
 #include "system/print.h"
 #include "system/quick_save.h"
 #include "system/state.h"
@@ -16,7 +17,7 @@
 #include "world/world_quick.h"
 
 /* What any build can read. FILE_VERSION goes up when anything in it changes. The first one had a place in every file, and
-   no state. */
+   no state. A file from before both languages were in one game is shorter by what has been added at the end of Game. */
 enum { FIRST_VERSION = 1, FILE_VERSION = 2 };
 typedef struct QuickSave {
     u32 version, size;                  /* FILE_VERSION, and that of this record */
@@ -27,6 +28,8 @@ typedef struct QuickSave {
     FieldQuickPlace field;              /* on a map */
     WorldQuickPlace world;              /* on the world */
 } QuickSave;
+enum { ADDED = sizeof(Game) - GAME_BYTES_BEFORE, SIZE_BEFORE = sizeof(QuickSave) - ADDED };
+_Static_assert(_Alignof(QuickSave) == _Alignof(Game), "nothing but that has moved");
 
 /* And behind it the state, which only the build that made it can: first its own bytes, then the sound's. */
 typedef struct StateHead {
@@ -52,23 +55,39 @@ static u32 sum_of(const QuickSave *save)
     const u8 *bytes = (const u8 *)save;
     u32 sum = 2166136261u;
 
-    for (size_t i = offsetof(QuickSave, check) + sizeof save->check; i < sizeof *save; i++) {
+    for (size_t i = offsetof(QuickSave, check) + sizeof save->check; i < save->size; i++) {
         sum = (sum ^ bytes[i]) * PRIME;
     }
     return sum;
 }
 
+/* A shorter record as it is now: what stands behind `game` goes further back. */
+static void make_room(QuickSave *quick)
+{
+    u8 *added = (u8 *)&quick->game + GAME_BYTES_BEFORE;
+    size_t behind = sizeof *quick - offsetof(QuickSave, game) - sizeof quick->game;
+
+    memmove(added + ADDED, added, behind);
+    memset(added, 0, ADDED);
+    quick->size = sizeof *quick;
+}
+
 /* The file of an earlier build may end with the record. */
 static void read_head(void)
 {
-    const QuickSave *quick = &head.quick;
+    QuickSave *quick = &head.quick;
     int bytes;
 
     memset(&head, 0, sizeof head);
+    same_build = false;
     bytes = nshvc_save_read(quick_file, &head, sizeof head);
-    there = bytes >= (int)sizeof *quick && quick->version >= FIRST_VERSION
-        && quick->version <= FILE_VERSION && quick->size == sizeof *quick
+    there = bytes >= (int)SIZE_BEFORE && quick->version >= FIRST_VERSION && quick->version <= FILE_VERSION
+        && (quick->size == sizeof *quick || quick->size == SIZE_BEFORE) && bytes >= (int)quick->size
         && quick->check == sum_of(quick);
+    if (there && quick->size == SIZE_BEFORE) {
+        make_room(quick);
+        return;
+    }
     same_build = there && bytes == (int)sizeof head && head.state.state_bytes != 0 && head.state.program == program
         && head.state.data == game_data;
 }
@@ -158,7 +177,8 @@ bool quick_save_can_load(void)
     return there && (same_build || head.quick.place != QUICK_NOWHERE);
 }
 
-/* The state in the place of the one there is. The saved games are not of it: they stay as they are now. */
+/* The state in the place of the one there is. The saved games are not of it: they stay as they are now. The game is in
+   the language it was in when the state was made, until it changes (language.h). */
 static bool take_state(u8 *state, u8 *sound)
 {
     if (sound != NULL && !sound_state_unpack(sound)) {
@@ -167,6 +187,7 @@ static bool take_state(u8 *state, u8 *sound)
     if (!state_take(state, head.state.state_bytes)) {
         return false;
     }
+    data_language(language_japanese);
     picture_came_back();
     saved_games_read_again();
     sound_state_take(sound);
@@ -214,6 +235,7 @@ bool quick_save_return(void)
     wanted = false;
     game = quick->game;
     game_without_shoes(&game);
+    language_names_fit(&game);
     last_saved_place = quick->last_saved_place;
     menu_game_came_back();
     if (quick->place == QUICK_ON_MAP) {

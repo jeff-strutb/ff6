@@ -3,7 +3,9 @@
 #include "field/field_events.h"
 
 enum { TIMER_CELLS = 5, TIMER_COLUMN = 4, TIMER_ROW = WINDOW_ROWS + 7 };
-enum { TIMER_DIGIT_0 = VER(0xB4, 0x53), TIMER_POINTS = VER(0xC1, 0xCF), TIMER_BLANK = 0xFF };
+enum { TIMER_BLANK = 0xFF };
+#define TIMER_DIGIT_0 VER(0xB4, 0x53)
+#define TIMER_POINTS VER(0xC1, 0xCF)
 
 static bool timer_shown;                /* $ECEF bit 6: taken over with each formation */
 static u8 timer_wait;                   /* $628F: frames until the figures are worked out again */

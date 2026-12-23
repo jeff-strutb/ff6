@@ -331,28 +331,20 @@ static const StepRoutine steps[STEP_COUNT] = {
     [STEP_MAGIC_BACK] = { .waits = MenuStepMagicBack },
     [STEP_SPELL_ON_ALL] = { .run = MenuStepSpellOnAll },
     [STEP_SWORDTECH_LIST] = { .waits = MenuStepSwdTechList },
-#if JP
     [STEP_SWORD_NAME_OPEN] = { .run = MenuStepSwordNameOpen },
     [STEP_SWORD_NAME_PLACE] = { .run = MenuStepSwordNamePlace },
     [STEP_SWORD_NAME_LETTER] = { .run = MenuStepSwordNameLetter },
-#endif
     [STEP_LOOK_OPEN] = { .run = MenuStepLookOpen },
     [STEP_LOOK] = { .run = MenuStepLook },
     [STEP_ARRANGE_OPEN] = { .run = MenuStepArrangeOpen },
     [STEP_ARRANGE_MEMBER] = { .run = MenuStepArrangeMember },
     [STEP_PADS_OPEN] = { .run = MenuStepPadsOpen },
-#if JP
     [STEP_BUTTONS] = { .run = MenuStepButtons },
     [STEP_PADS_OPEN_OWN] = { .run = MenuStepPadsOpenOwn },
-#else
-    [STEP_PADS_OPEN_OWN] = { .run = MenuStepPadsOpen },
-#endif
     [STEP_PADS] = { .run = MenuStepPads },
     [STEP_ESPER_PAGE] = { .waits = MenuStepEsperPage },
-#if JP
     [STEP_SWORD_NAME_SCROLL_DOWN] = { .run = MenuStepSwordNameScrollDown },
     [STEP_SWORD_NAME_SCROLL_UP] = { .run = MenuStepSwordNameScrollUp },
-#endif
     [STEP_CONFIG_SCROLL_DOWN] = { .run = MenuStepConfigScrollDown },
     [STEP_CONFIG_SCROLL_UP] = { .run = MenuStepConfigScrollUp },
     [STEP_SAVED_FADE_IN] = { .run = MenuStepSavedFadeIn },
@@ -369,10 +361,8 @@ static const StepRoutine steps[STEP_COUNT] = {
     [STEP_NAME_OPEN] = { .run = MenuStepNameOpen },
     [STEP_ITEM_DETAILS] = { .run = MenuStepItemDetails },
     [STEP_NAME] = { .run = MenuStepName },
-#if JP
     [STEP_NAME_PAGE_DOWN] = { .run = MenuStepNamePageDown },
     [STEP_NAME_PAGE_UP] = { .run = MenuStepNamePageUp },
-#endif
     [STEP_ARRANGE_FIRST] = { .run = MenuStepArrangeFirst },
     [STEP_ARRANGE_SECOND] = { .run = MenuStepArrangeSecond },
     [STEP_ITEM_USERS] = { .waits = MenuStepItemUsers },
@@ -392,6 +382,7 @@ static const StepRoutine steps[STEP_COUNT] = {
     [STEP_BET] = { .run = MenuStepBet },
     [STEP_LAST_ORDER_OPEN] = { .run = MenuStepLastOrderOpen },
     [STEP_LAST_ORDER] = { .run = MenuStepLastOrder },
+    [STEP_LAST_ORDER_REOPEN] = { .run = MenuStepLastOrderReopen },
     [STEP_FIGHTER_OPEN] = { .run = MenuStepFighterOpen },
     [STEP_FIGHTER] = { .run = MenuStepFighter },
     [STEP_ITEM_REOPEN] = { .run = MenuStepItemReopen },
@@ -442,6 +433,7 @@ Flow MenuLoop(void)
                 picture_lines_off_all();
                 return flow_done();
             }
+            MenuFollowLanguage();
             k->running = menu_step;
             menu_show_first = false;
             step->at = STEP;

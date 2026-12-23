@@ -73,33 +73,20 @@ static void act_on_second_page(void)
  * @routine C3:2379 MenuSettingController
  * @routine_jp C3:23EC MenuSettingTwoPads
  * WHAT IT DOES: Does what A means on the row the hand is at, on the first page. Three settings have a screen of their
- * own, which opens when their second choice is set: how the commands lie, who has which pad, and, in the Japanese
- * version, what the buttons do.
+ * own, which opens when their second choice is set: how the commands lie, who has which pad, and, in
+ * Japanese, what the buttons do.
  */
 static void act_on_first_page(void)
 {
-    enum { ROW_COMMANDS = 3, ROW_PADS = CONFIG_ROWS - 1 };
+    enum { ROW_COMMANDS = 3 };
+    unsigned row = menu_hand.number, last = CONFIG_ROWS - 1;
 
-    switch (menu_hand.number) {
-    case ROW_COMMANDS:
-        if (game.settings.short_commands) {
-            open_screen(STEP_ARRANGE_OPEN);
-        }
-        break;
-#if JP
-    case ROW_PADS - 1:
-        if (game.settings.own_buttons && controls_can_change(0)) {
-            open_screen(STEP_PADS_OPEN);
-        }
-        break;
-#endif
-    case ROW_PADS:
-        if (game.settings.two_pads && controls_can_change(0)) {
-            open_screen(STEP_PADS_OPEN_OWN);
-        }
-        break;
-    default:
-        break;
+    if (row == ROW_COMMANDS && game.settings.short_commands) {
+        open_screen(STEP_ARRANGE_OPEN);
+    } else if (JP && row == last - 1 && game.settings.own_buttons && controls_can_change(0)) {
+        open_screen(STEP_PADS_OPEN);
+    } else if (row == last && game.settings.two_pads && controls_can_change(0)) {
+        open_screen(STEP_PADS_OPEN_OWN);
     }
 }
 

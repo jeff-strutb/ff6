@@ -174,12 +174,13 @@ static Cell sprite_tile_cell(Cell cell)
  * list and the headings of the two hands. The reels are drawn while they are seen
  * (menu_slot_reels.c).
  * HOW: Each label is a line of seven cells with an empty one below it. The first two are kept for
- * the name and the number that are written over them; in the Japanese version the number stands
+ * the name and the number that are written over them; in Japanese the number stands
  * on a blank line instead.
  */
 void BattleGfxDrawSlotAndLabels(void)
 {
-    enum { COLUMN = 0, ROW = WINDOW_ROWS + 21, ROWS = 2 * LABEL_ROWS, LABEL_COLUMN = 23, BLANK_TILE = 0xEE };
+    enum { COLUMN = 0, ROW = WINDOW_ROWS + 21, LABEL_COLUMN = 23, BLANK_TILE = 0xEE };
+    const int ROWS = 2 * LABEL_ROWS;
     enum { HEADING_COLUMN = 32, HEADING_ROW = WINDOW_ROWS + 16 };
     const Cell blank = sprite_tile_cell((Cell){ .tile = BLANK_TILE });
 

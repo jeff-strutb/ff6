@@ -1,7 +1,7 @@
 /*
  * name_spelling.c: what is typed on a keyboard, as the letters of a name (menu_shops.h).
  *
- * The Japanese version's kana are typed as they sound, in Latin letters: "ka" is one, "kya" are two, "tte" is a small
+ * In Japanese the kana are typed as they sound, in Latin letters: "ka" is one, "kya" are two, "tte" is a small
  * tsu and another. They are those of the page that is shown, so its name can be in hiragana or katakana. What does not
  * make a kana yet is kept until it does.
  */
@@ -9,7 +9,6 @@
 
 #include "menu/menu_shops.h"
 
-#if JP
 /* Places on a page of the table, ten to a row. */
 enum {
     AT_A = 0, AT_KA = 10, AT_SA = 20, AT_TA = 30, AT_NA = 40, AT_HA = 50, AT_MA = 60, AT_YA = 70, AT_WA = 73, AT_N = 74,
@@ -179,7 +178,7 @@ static int sign_place(char typed)
     return -1;
 }
 
-unsigned MenuNameSpell(char typed, unsigned page, u8 letters[NAME_SPELLED_MOST])
+static unsigned spell_japanese(char typed, unsigned page, u8 letters[NAME_SPELLED_MOST])
 {
     static const char vowels[] = "aiueo";
     Spelled to = { .letters = letters, .page = page };
@@ -200,21 +199,12 @@ unsigned MenuNameSpell(char typed, unsigned page, u8 letters[NAME_SPELLED_MOST])
     return to.count;
 }
 
-bool MenuNameSpellDrop(void)
-{
-    bool waited = sound[0] != '\0';
-
-    sound[0] = '\0';
-    return waited;
-}
-#else
-unsigned MenuNameSpell(char typed, unsigned page, u8 letters[NAME_SPELLED_MOST])
+static unsigned spell_english(char typed, u8 letters[NAME_SPELLED_MOST])
 {
     enum { CAPITALS = 0x80, SMALL = 0x9A, FIGURES = 0xB4, SIGNS = 0xBE };
     static const char signs[] = "!?/:\"'-.";
     const char *sign = strchr(signs, typed);
 
-    (void)page;
     if (typed >= 'A' && typed <= 'Z') {
         letters[0] = (u8)(CAPITALS + (typed - 'A'));
     } else if (typed >= 'a' && typed <= 'z') {
@@ -229,8 +219,15 @@ unsigned MenuNameSpell(char typed, unsigned page, u8 letters[NAME_SPELLED_MOST])
     return 1;
 }
 
+unsigned MenuNameSpell(char typed, unsigned page, u8 letters[NAME_SPELLED_MOST])
+{
+    return JP ? spell_japanese(typed, page, letters) : spell_english(typed, letters);
+}
+
 bool MenuNameSpellDrop(void)
 {
-    return false;
+    bool waited = sound[0] != '\0';
+
+    sound[0] = '\0';
+    return waited;
 }
-#endif

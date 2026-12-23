@@ -62,6 +62,8 @@ bool FieldDoorWorldEncounter(void);
 void FieldDoorStepEffects(void);
 /* What can be done on the map now, for the touch controls. */
 TouchGame FieldTouchGame(void);
+/* The language is another one now, while the map is on the screen (system/language.h). */
+void FieldLanguageChanged(void);
 /* The four event timers run on for a frame, in a battle or a menu. */
 void FieldDoorTimers(void);
 

@@ -8,8 +8,11 @@
  */
 void MenuEsperSpellText(MenuPlace place, u8 rate, u8 spell)
 {
-    enum { NAME = VER(7, 5), GAP = VER(2, 3), WHOLE = VER(15, 13) };
-    enum { LETTER_COLON = VER(0xC1, 0xCF), LETTER_TIMES = 0xD7 };
+    const int NAME = VER(7, 5);
+    const int GAP = VER(2, 3);
+    const int WHOLE = VER(15, 13);
+    enum { LETTER_TIMES = 0xD7 };
+    const int LETTER_COLON = VER(0xC1, 0xCF);
     BuiltText text = { .length = 0 };
 
     if (spell == NOTHING) {

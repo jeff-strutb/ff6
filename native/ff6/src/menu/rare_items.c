@@ -21,14 +21,14 @@ static void draw_name(u8 entry, u8 column, u8 row)
  * @routine C3:841B MenuRareListRow
  * @routine C3:8436 MenuRareNamesTable
  * @routine C3:8445 MenuRareNameDraw
- * WHAT IT DOES: Lists the rare items the party has and draws them: ten rows of two names, in the Japanese version
+ * WHAT IT DOES: Lists the rare items the party has and draws them: ten rows of two names, in Japanese
  * three.
  * HOW: The list does not scroll, but it begins on the map's row on which the bag's list stood.
  */
 void MenuRareListShow(void)
 {
     enum { ROWS = 10, MAP_ROWS = 32 };
-    static const u8 COLUMNS[] = { 3, VER(17, 12), VER(NOTHING, 21) };
+    const u8 COLUMNS[] = { 3, VER(17, 12), VER(NOTHING, 21) };
     unsigned found = 0;
     u8 row = MenuListFirstRow().row;
 

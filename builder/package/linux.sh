@@ -2,17 +2,17 @@
 # package/linux.sh: what goes beside the game in its folder on Linux: a desktop entry, and install.sh, which puts it in
 # the desktop's menu.
 #
-#   package/linux.sh FOLDER KEY PRODUCT          (KEY: us or jp)
+#   package/linux.sh FOLDER ID PRODUCT           (ID: the game's own, which its window has too)
 set -e
-DIR=$1 KEY=$2 PRODUCT=$3
-cat > "$DIR/ff6-$KEY.desktop" <<EOF
+DIR=$1 ID=$2 PRODUCT=$3
+cat > "$DIR/$ID.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=$PRODUCT
 Exec=ff6
 Icon=applications-games
 Categories=Game;RolePlaying;
-StartupWMClass=ff6-$KEY
+StartupWMClass=$ID
 Terminal=false
 EOF
 cat > "$DIR/install.sh" <<'EOF'

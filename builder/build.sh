@@ -10,10 +10,10 @@
 #                                                          x64: Windows or Android
 #     FinalFantasyVIBuilder-VERSION-Linux-x86_64.AppImage  the GTK builder with the payload in it: Linux or Android
 #
-# The payload is the game (native/ff6) in both its versions, built without its data (FF6_DATA=OFF). The builder makes
-# the data from the player's ROM with the converter compiled into it (src/core/convert). Before anything is packaged,
-# check_payload.py proves that none of it holds the cartridge's data, and the converter's output is compared with that
-# of native/ff6/tools/convert.py, byte for byte, for both ROMs.
+# The payload is the game (native/ff6), built without its data (FF6_DATA=OFF). The builder makes the data from the
+# player's two ROMs, one for each language, with the converter compiled into it (src/core/convert). Before anything is
+# packaged, check_payload.py proves that none of it holds the cartridges' data, and the converter's output is compared
+# with that of native/ff6/tools/convert.py, byte for byte.
 #
 # All of it is built from a commit laid out in build/builder/tree, never from the files being worked on: what is
 # released is what is committed. REV=work builds the files as they are, to try; release.sh does not publish that.
@@ -85,10 +85,10 @@ echo "$TITLE $VERSION, from $REV"
 DEFS=(-DRB_VERSION="\"$VERSION\"" -Ibuilder/src/core)
 CORE=(builder/src/core/*.c builder/src/core/convert/*.c)
 
-product() { [ "$1" = us ] && echo 'Final Fantasy III' || echo 'Final Fantasy VI'; }
-label() { [ "$1" = us ] && echo 'FF III' || echo 'FF VI'; }
-id() { [ "$1" = us ] && echo com.strutb.finalfantasyiii || echo com.strutb.finalfantasyvi; }
-fill() { sed -e "s/@PRODUCT@/$(product "$2")/;s/@LABEL@/$(label "$2")/;s/@ID@/$(id "$2")/;s/@VERSION@/$VERSION/" "$1"; }
+# (the ID, and the folder of the saves, are those of the American version from before both were one game: a build with
+# another would not find the saves of an earlier one)
+PRODUCT='Final Fantasy VI' LABEL='FF VI' ID=com.strutb.finalfantasyiii SAVES=ff6-us
+fill() { sed -e "s/@PRODUCT@/$PRODUCT/;s/@LABEL@/$LABEL/;s/@ID@/$ID/;s/@VERSION@/$VERSION/" "$1"; }
 
 # ---- the converter: the same bytes as convert.py's -----------------------------------------------
 clang -std=c11 -O2 -Wall -Wextra "${DEFS[@]}" builder/tools/convert_main.c builder/src/core/convert/*.c -o "$B/convert"
@@ -98,19 +98,16 @@ mkdir -p "$PY/native/ff6"
 cp -R native/ff6/tools "$PY/native/ff6/tools"
 ln -s "$ROMS" "$PY/references"
 python3 "$PY/native/ff6/tools/convert.py" >/dev/null
-for V in us jp; do
-    ROM=ROM_$V
-    "$B/convert" "${!ROM}" "$B/$V.dat"
-    cmp "$B/$V.dat" "$PY/native/ff6/assets/$V/game.dat" || fail "the converter and convert.py differ ($V)"
-    grep -q "\"$(md5 -q "$B/$V.dat")\"" builder/src/core/build.c || fail "build.c names another MD5 for the data of $V"
-done
-echo "the converter's data is convert.py's in both versions"
+"$B/convert" "$ROM_us" "$ROM_jp" "$B/game.dat"
+cmp "$B/game.dat" "$PY/native/ff6/assets/game.dat" || fail "the converter and convert.py differ"
+grep -q "\"$(md5 -q "$B/game.dat")\"" builder/src/core/build.c || fail "build.c names another MD5 for the data"
+echo "the converter's data is convert.py's"
 
-# ---- the game for one system and version -----------------------------------------------------------
-game() {    # SYSTEM VERSION CMAKE-ARGUMENTS...
-    local d=$B/game-$1-$2 what="$1 $2" v=$2
-    shift 2
-    if ! { cmake -S native/ff6 -B "$d" -G Ninja -DCMAKE_BUILD_TYPE=Release -DNSHVC_ROOT="$NSHVC" -DFF6_VERSION="$v" \
+# ---- the game for one system ------------------------------------------------------------------------
+game() {    # SYSTEM CMAKE-ARGUMENTS...
+    local d=$B/game-$1 what=$1
+    shift
+    if ! { cmake -S native/ff6 -B "$d" -G Ninja -DCMAKE_BUILD_TYPE=Release -DNSHVC_ROOT="$NSHVC" \
                -DFF6_DATA=OFF "$@" && cmake --build "$d" -j "$JOBS"; } > "$d.log" 2>&1; then
         grep -E 'error|Error' "$d.log" | head -20 >&2
         fail "the game did not build for $what ($d.log)"
@@ -126,56 +123,49 @@ mkdir -p "$P"
 # ---- the payload: Android, in all three -------------------------------------------------------------
 STRIP=$(ls "$NDK"/toolchains/llvm/prebuilt/*/bin/llvm-strip | head -1)
 export STRIP
-for V in us jp; do
-    game android $V -DNSHVC_HOST=android -DNSHVC_RENDER=vulkan -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
-        -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON
-    ANDROID_HOME=$SDK builder/package/android.sh "$B/game-android-$V/apk/lib/arm64-v8a/libff6.so" "$B/android-$V.apk" \
-        "$(id $V)" "$(label $V)" "$VERSION" "$CODE"
-done
-android() { cp "$B/android-$1.apk" "$2/android.apk"; }
+game android -DNSHVC_HOST=android -DNSHVC_RENDER=vulkan -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+    -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON
+ANDROID_HOME=$SDK builder/package/android.sh "$B/game-android/apk/lib/arm64-v8a/libff6.so" "$B/android.apk" \
+    "$ID" "$LABEL" "$VERSION" "$CODE"
 
 # ---- the payload: the Mac, universal, and the iPhone --------------------------------------------------
 if [ -n "$DO_MAC" ]; then
-    for V in us jp; do
-        for A in arm64 x86_64; do
-            game macos-$A $V -DNSHVC_HOST=macos -DNSHVC_RENDER=metal -DCMAKE_OSX_ARCHITECTURES=$A -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
-        done
-        APP=$P/macos/$V/mac.app/Contents
-        mkdir -p "$APP/MacOS" "$APP/Resources"
-        lipo -create "$B/game-macos-arm64-$V/ff6.app/Contents/MacOS/ff6" "$B/game-macos-x86_64-$V/ff6.app/Contents/MacOS/ff6" \
-            -output "$APP/MacOS/ff6"
-        strip -S "$APP/MacOS/ff6"
-        cp "$B/game-macos-arm64-$V/ff6.app/Contents/Resources/AppIcon.icns" "$APP/Resources/"
-        fill builder/package/mac-Info.plist $V > "$APP/Info.plist"
-        printf 'APPL????' > "$APP/PkgInfo"
-        codesign --force --sign - "$P/macos/$V/mac.app" 2>/dev/null
-
-        game ios $V -DNSHVC_HOST=ios -DNSHVC_RENDER=metal -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos \
-            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
-        APP=$P/macos/$V/ios.app             # (unsigned: the builder signs it, or the player's tool does)
-        mkdir -p "$APP"
-        xcrun vtool -show-build "$B/game-ios-$V/ff6.app/ff6" | grep -q 'platform IOS$' || fail "the iPhone game is not built for a device"
-        strip -S -o "$APP/ff6" "$B/game-ios-$V/ff6.app/ff6"
-        cp "$B/game-ios-$V/ff6.app/Assets.car" "$APP/"
-        fill builder/package/ios-Info.plist $V > "$APP/Info.plist"
-        printf 'APPL????' > "$APP/PkgInfo"
-        android $V "$P/macos/$V"
+    for A in arm64 x86_64; do
+        game macos-$A -DNSHVC_HOST=macos -DNSHVC_RENDER=metal -DCMAKE_OSX_ARCHITECTURES=$A -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
     done
+    APP=$P/macos/mac.app/Contents
+    mkdir -p "$APP/MacOS" "$APP/Resources"
+    lipo -create "$B/game-macos-arm64/ff6.app/Contents/MacOS/ff6" "$B/game-macos-x86_64/ff6.app/Contents/MacOS/ff6" \
+        -output "$APP/MacOS/ff6"
+    strip -S "$APP/MacOS/ff6"
+    cp "$B/game-macos-arm64/ff6.app/Contents/Resources/AppIcon.icns" "$APP/Resources/"
+    fill builder/package/mac-Info.plist > "$APP/Info.plist"
+    printf 'APPL????' > "$APP/PkgInfo"
+    codesign --force --sign - "$P/macos/mac.app" 2>/dev/null
+
+    game ios -DNSHVC_HOST=ios -DNSHVC_RENDER=metal -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos \
+        -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
+    APP=$P/macos/ios.app                # (unsigned: the builder signs it, or the player's tool does)
+    mkdir -p "$APP"
+    xcrun vtool -show-build "$B/game-ios/ff6.app/ff6" | grep -q 'platform IOS$' || fail "the iPhone game is not built for a device"
+    strip -S -o "$APP/ff6" "$B/game-ios/ff6.app/ff6"
+    cp "$B/game-ios/ff6.app/Assets.car" "$APP/"
+    fill builder/package/ios-Info.plist > "$APP/Info.plist"
+    printf 'APPL????' > "$APP/PkgInfo"
+    cp "$B/android.apk" "$P/macos/"
     cp builder/src/mac/ios_sign.sh "$P/macos/ios_sign.sh"
 fi
 
 # ---- the payload: Windows -----------------------------------------------------------------------------
 if [ -n "$DO_WIN" ]; then
-    for V in us jp; do
-        game windows $V -DNSHVC_HOST=windows -DNSHVC_RENDER=d3d12 -DCMAKE_SYSTEM_NAME=Windows \
-            -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres
-        D=$P/windows/$V/windows
-        mkdir -p "$D"
-        x86_64-w64-mingw32-strip -o "$D/ff6.exe" "$B/game-windows-$V/ff6.exe"
-        builder/package/readme.sh "$(product $V)" "%APPDATA%\\ff6-$V" 'Run ff6.exe. It needs Windows 10 or later, 64-bit, with Direct3D 12 or 11.' |
-            sed 's/$/\r/' > "$D/README.txt"
-        android $V "$P/windows/$V"
-    done
+    game windows -DNSHVC_HOST=windows -DNSHVC_RENDER=d3d12 -DCMAKE_SYSTEM_NAME=Windows \
+        -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres
+    D=$P/windows/windows
+    mkdir -p "$D"
+    x86_64-w64-mingw32-strip -o "$D/ff6.exe" "$B/game-windows/ff6.exe"
+    builder/package/readme.sh "$PRODUCT" "%APPDATA%\\$SAVES" 'Run ff6.exe. It needs Windows 10 or later, 64-bit, with Direct3D 12 or 11.' |
+        sed 's/$/\r/' > "$D/README.txt"
+    cp "$B/android.apk" "$P/windows/"
 fi
 
 # ---- the payload: Linux ---------------------------------------------------------------------------------
@@ -183,20 +173,18 @@ if [ -n "$DO_LINUX" ]; then
     LINUX_SYSROOT=$(cd "$TOOLCHAINS/linux/sysroot" && pwd)
     LLVM_BIN=$(brew --prefix llvm)/bin
     export LINUX_SYSROOT LLVM_BIN
-    for V in us jp; do
-        game linux $V -DNSHVC_HOST=linux -DNSHVC_RENDER=vulkan -DNSHVC_VULKAN_INCLUDE="$(brew --prefix)/include" \
-            -DCMAKE_TOOLCHAIN_FILE="$TREE/builder/package/linux.cmake"
-        D=$P/linux/$V/linux
-        mkdir -p "$D"
-        "$LLVM_BIN/llvm-strip" -o "$D/ff6" "$B/game-linux-$V/ff6"
-        cp "$B/game-linux-$V/icon.png" "$B/game-linux-$V/icon.argb" "$D/"
-        builder/package/linux.sh "$D" $V "$(product $V)"
-        builder/package/readme.sh "$(product $V)" "~/.local/share/ff6-$V" \
-            'Run ff6. It needs a 64-bit x86 system with glibc 2.31 or later and a graphics driver with Vulkan.
+    game linux -DNSHVC_HOST=linux -DNSHVC_RENDER=vulkan -DNSHVC_VULKAN_INCLUDE="$(brew --prefix)/include" \
+        -DCMAKE_TOOLCHAIN_FILE="$TREE/builder/package/linux.cmake"
+    D=$P/linux/linux
+    mkdir -p "$D"
+    "$LLVM_BIN/llvm-strip" -o "$D/ff6" "$B/game-linux/ff6"
+    cp "$B/game-linux/icon.png" "$B/game-linux/icon.argb" "$D/"
+    builder/package/linux.sh "$D" $SAVES "$PRODUCT"
+    builder/package/readme.sh "$PRODUCT" "~/.local/share/$SAVES" \
+        'Run ff6. It needs a 64-bit x86 system with glibc 2.31 or later and a graphics driver with Vulkan.
 install.sh puts it in the menu of your desktop, where Add a Non-Steam Game finds it.' > "$D/README.txt"
-        chmod 755 "$D/ff6"
-        android $V "$P/linux/$V"
-    done
+    chmod 755 "$D/ff6"
+    cp "$B/android.apk" "$P/linux/"
 fi
 
 # ---- macOS: Final Fantasy VI Builder.app ------------------------------------------------------------------
@@ -209,7 +197,7 @@ if [ -n "$DO_MAC" ]; then
         "${CORE[@]}" builder/src/mac/main.m -framework Cocoa -o "$APP/Contents/MacOS/$NAME"
     sed "s/@VERSION@/$VERSION/g" builder/src/mac/Info.plist > "$APP/Contents/Info.plist"
     printf 'APPL????' > "$APP/Contents/PkgInfo"
-    cp "$P/macos/us/mac.app/Contents/Resources/AppIcon.icns" "$APP/Contents/Resources/"
+    cp "$P/macos/mac.app/Contents/Resources/AppIcon.icns" "$APP/Contents/Resources/"
     CHECK+=("$APP/Contents/MacOS/$NAME")
 fi
 
@@ -224,7 +212,7 @@ if [ -n "$DO_WIN" ]; then
 #define RB_VER_MINOR $((10#$FRACTION))
 #define RB_VERSION_STR "$VERSION"
 EOF
-    cp "$B/game-windows-us/ff6-icon/icon.ico" "$W/builder.ico"
+    cp "$B/game-windows/ff6-icon/icon.ico" "$W/builder.ico"
     x86_64-w64-mingw32-windres -I"$W" -Ibuilder/src/win builder/src/win/builder.rc -O coff -o "$W/builder.res.o"
     x86_64-w64-mingw32-gcc -std=gnu11 -municode -mwindows -static -s -O2 -Wall -Wextra -DUNICODE -D_UNICODE "${DEFS[@]}" \
         "${CORE[@]}" builder/src/win/main.c "$W/builder.res.o" -lcomctl32 -lole32 -lshell32 -luuid -lbcrypt -o "$F/$NAME.exe"
@@ -233,7 +221,7 @@ fi
 
 # ---- Linux: the builder ----------------------------------------------------------------------------------------
 if [ -n "$DO_LINUX" ]; then
-    ID=final-fantasy-vi-builder
+    PRG=final-fantasy-vi-builder
     AD=$B/linux/$NAME.AppDir
     rm -rf "${B:?}/linux"
     mkdir -p "$AD/usr/bin" "$AD/usr/share"
@@ -248,7 +236,7 @@ if [ -n "$DO_LINUX" ]; then
     chmod 755 "$AD/usr/bin/$NAME"
     CHECK+=("$AD/usr/bin/$NAME")
 fi
-python3 builder/check_payload.py --rom "$ROM_us" --rom "$ROM_jp" --data "$B/us.dat" --data "$B/jp.dat" "${CHECK[@]}"
+python3 builder/check_payload.py --rom "$ROM_us" --rom "$ROM_jp" --data "$B/game.dat" "${CHECK[@]}"
 
 # ---- the downloads ---------------------------------------------------------------------------------------------------
 if [ -n "$DO_MAC" ]; then
@@ -267,17 +255,17 @@ fi
 if [ -n "$DO_LINUX" ]; then
     # the AppImage runtime with a squashfs of the AppDir after it: the builder (GTK 3, the system's), the payload in
     # usr/share, its launcher and icon at the top
-    cp -R "$P/linux" "$AD/usr/share/$ID"
+    cp -R "$P/linux" "$AD/usr/share/$PRG"
     ln -s usr/bin/$NAME "$AD/AppRun"
-    cp "$P/linux/us/linux/icon.png" "$AD/$ID.png"
-    ln -s $ID.png "$AD/.DirIcon"
-    cat > "$AD/$ID.desktop" <<EOF
+    cp "$P/linux/linux/icon.png" "$AD/$PRG.png"
+    ln -s $PRG.png "$AD/.DirIcon"
+    cat > "$AD/$PRG.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=$TITLE
-Comment=Builds Final Fantasy III or VI from your own copy of it
+Comment=Builds Final Fantasy VI, in English and Japanese, from your own copies of it
 Exec=$NAME
-Icon=$ID
+Icon=$PRG
 Terminal=false
 Categories=Game;
 X-AppImage-Version=$VERSION

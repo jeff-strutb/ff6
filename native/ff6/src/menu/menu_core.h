@@ -24,6 +24,8 @@ void MenuPadsUsualLayout(void);         /* or what they usually do */
 void MenuVariablesClear(void);  /* menu.h's variables to their first values; MenuClearVariables (menu_party) calls it */
 void MenuPartyListClear(void);  /* nobody in menu_party */
 
+void MenuFollowLanguage(void);          /* menu_language.c: the screen opens anew if the language is to be the other */
+
 /* ==== a finger on a menu (menu_touch.c) ==== */
 
 TouchGame MenuTouchGame(void);          /* what the touch controls are to show */
@@ -91,11 +93,9 @@ void MenuArrangeCommandHandPlace(void);
 void MenuPadHandLayout(void);           /* who has which pad */
 void MenuPadHandMove(void);
 void MenuPadHandPlace(void);
-#if JP
 void MenuButtonsHandLayout(void);       /* what the buttons do */
 void MenuButtonsHandMove(void);
 void MenuButtonsHandPlace(void);
-#endif
 
 /* ==== portraits and figures (menu_portraits.c, portrait_tiles.c, character_graphics.c) ==== */
 
@@ -205,10 +205,8 @@ void MenuSkillDescriptionTiles(void);
 void MenuOwnedLettersSend(void);       /* the signs of the elements: four tiles each from LETTERS_3_SMALL on */
 void MenuSmallName(TileSet *tiles, const u8 letters[NAME_LETTERS]);   /* the ending's cast: a name, from tile 0x10 on */
 void MenuSmallNameTiles(void);          /* and its cells in layer 3's map */
-#if JP
 void MenuSmallSwordTechNames(void);     /* the known techniques' names, from LETTERS_3_SMALL on, 18 tiles each */
 void MenuSmallSwordTechTiles(void);     /* and their cells */
-#endif
 
 /* ==== saved games (saved_games.c, save_memory.c) ==== */
 

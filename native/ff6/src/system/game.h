@@ -103,7 +103,7 @@ typedef struct Game {
     u8 spells[MAGIC_USERS][SPELLS];     /* $1A6E: SPELL_LEARNT, or how much is learnt */
     u8 morph_time;                      /* $1CF6 */
     u8 swordtechs;                      /* $1CF7: a bit for each */
-    u8 swordtech_names[8][NAME_LETTERS];    /* $1CF8: the Japanese version's, which the player names */
+    u8 swordtech_names[8][NAME_LETTERS];    /* $1CF8: in Japanese, where the player names them */
     u8 blitzes;                         /* $1D28 */
     u8 lores[3];                        /* $1D29 */
     u8 rages[32];                       /* $1D2C */
@@ -139,7 +139,12 @@ typedef struct Game {
     u16 event_numbers[8];               /* $1FC2 */
     MapPlace character_tiles[CHARACTERS];   /* $1FD3 */
     u8 party_levels[4];                 /* $1FF3: level of the map each party stands on, by its number */
+
+    /* Not the original's. A game saved before these were there ends here (GAME_BYTES_BEFORE). */
+    _Alignas(u32) bool names_japanese;  /* which language the characters' names are in */
+    u8 other_names[CHARACTERS][NAME_LETTERS];       /* theirs in the other one; 0 as a first letter: none yet */
 } Game;
+enum { GAME_BYTES_BEFORE = offsetof(Game, names_japanese) };
 
 extern Game game;
 

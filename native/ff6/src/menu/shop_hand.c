@@ -2,17 +2,9 @@
 #include "menu/menu_shops.h"
 
 static const HandLayout choice_layout = { false, true, 0, 0, 3, 1 };
-static const HandPlace choice_places[] = {
-    { 0x08, 0x34 }, { VER(0x30, 0x28), 0x34 }, { VER(0x60, 0x48), 0x34 }
-};
 
 /* The rows are set to the number of goods when the list is written. */
 static const HandLayout goods_layout = { true, false, 0, 0, 1, SHOP_GOODS };
-enum { GOODS_X = VER(0, 8) };
-static const HandPlace goods_places[SHOP_GOODS] = {
-    { GOODS_X, 0x34 }, { GOODS_X, 0x40 }, { GOODS_X, 0x4C }, { GOODS_X, 0x58 },
-    { GOODS_X, 0x64 }, { GOODS_X, 0x70 }, { GOODS_X, 0x7C }, { GOODS_X, 0x88 }
-};
 
 /*
  * @routine C3:B886 ShopChoiceHandLayout
@@ -39,7 +31,9 @@ void ShopChoiceHandMove(void)
  */
 void ShopChoiceHandPlace(void)
 {
-    MenuHandPlaceAcrossFirst(choice_places);
+    const HandPlace places[] = { { 0x08, 0x34 }, { VER(0x30, 0x28), 0x34 }, { VER(0x60, 0x48), 0x34 } };
+
+    MenuHandPlaceAcrossFirst(places);
 }
 
 /*
@@ -67,5 +61,11 @@ void ShopGoodsHandMove(void)
  */
 void ShopGoodsHandPlace(void)
 {
-    MenuHandPlaceAcrossFirst(goods_places);
+    enum { FIRST_Y = 0x34, ROWS_APART = 12 };
+    HandPlace places[SHOP_GOODS];
+
+    for (unsigned row = 0; row < SHOP_GOODS; row++) {
+        places[row] = (HandPlace){ VER(0, 8), (u8)(FIRST_Y + ROWS_APART * row) };
+    }
+    MenuHandPlaceAcrossFirst(places);
 }

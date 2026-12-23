@@ -7,7 +7,8 @@
 #include "menu/menu_gear.h"
 #include "menu/menu_items.h"
 
-enum { COMMAND_LETTERS = VER(7, 6), POOL = CHARACTERS * COMMAND_SLOTS };
+enum { POOL = CHARACTERS * COMMAND_SLOTS };
+#define COMMAND_LETTERS VER(7, 6)
 
 /* What Gogo may take, NOTHING in front for an empty slot: $7E9D89. */
 static u8 commands_offered[1 + POOL];
@@ -108,7 +109,9 @@ static void MenuCommandChoicePatch(void)
  */
 void MenuCommandChoiceDraw(void)
 {
-    enum { WINDOWS = 2, COLUMN = VER(32, 33), ROW = VER(2, 1) };
+    enum { WINDOWS = 2 };
+    const int COLUMN = VER(32, 33);
+    const int ROW = VER(2, 1);
     u8 height;
 
     list_commands_offered();
@@ -166,7 +169,8 @@ void MenuCommandNameOfSlot(MenuPlace place, u8 slot)
  */
 void MenuStatusCommands(void)
 {
-    enum { COLUMN = 20, ROW = VER(14, 13) };
+    enum { COLUMN = 20 };
+    const int ROW = VER(14, 13);
 
     for (u8 slot = 0; slot < COMMAND_SLOTS; slot++) {
         MenuCommandNameOfSlot(MENU_PLACE(LAYER_3, COLUMN, (u8)(ROW + 2 * slot)), slot);

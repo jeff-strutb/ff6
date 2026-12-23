@@ -8,16 +8,15 @@ Shop shop;
 STATE_LINK(shop.record);
 
 /* The windows of the first page and the bag, of the goods at the right, and of the number asked for below. */
-static const MenuBox windows[] = {
-#if JP
+static const MenuBox windows_japanese[] = {
     { 1, 1, 7, 2 }, { 10, 1, 19, 2 }, { 1, 5, 12, 2 }, { 15, 5, 14, 2 }, { 1, 9, 28, 16 },
     { 33, 1, 7, 2 }, { 42, 1, 19, 2 }, { 33, 19, 28, 6 }, { 33, 5, 17, 12 }, { 52, 5, 9, 12 },
     { 1, 33, 7, 2 }, { 20, 37, 9, 7 }, { 1, 46, 28, 3 }, { 10, 33, 19, 2 }, { 1, 51, 28, 6 }, { 1, 37, 17, 7 }
-#else
+};
+static const MenuBox windows_english[] = {
     { 1, 1, 7, 2 }, { 10, 1, 19, 2 }, { 1, 5, 16, 2 }, { 19, 5, 10, 2 }, { 1, 9, 28, 16 },
     { 33, 1, 7, 2 }, { 42, 1, 19, 2 }, { 33, 19, 28, 6 }, { 33, 5, 28, 12 },
     { 1, 33, 7, 2 }, { 20, 37, 9, 7 }, { 1, 46, 28, 3 }, { 10, 33, 19, 2 }, { 1, 51, 28, 6 }, { 1, 37, 17, 7 }
-#endif
 };
 
 /* Where layer 2 has these pages. */
@@ -173,12 +172,13 @@ void ShopTurnToNumber(void)
  */
 void ShopDrawScreen(void)
 {
-    unsigned i;
+    const MenuBox *windows = VER(windows_english, windows_japanese);
+    unsigned count = VER(COUNT(windows_english), COUNT(windows_japanese));
 
     MenuClearMap(LAYER_2, SCREEN_FIRST);
     MenuClearMap(LAYER_2, SCREEN_RIGHT);
     MenuClearMap(LAYER_2, SCREEN_BELOW);
-    for (i = 0; i < COUNT(windows); i++) {
+    for (unsigned i = 0; i < count; i++) {
         MenuWindow(&windows[i]);
     }
     clear_layer_1();

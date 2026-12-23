@@ -27,9 +27,9 @@ void MenuSkillsDraw(void)
     MenuClearMap(LAYER_3, SCREEN_RIGHT);
     MenuClearMap(LAYER_3, SCREEN_BELOW);
     MenuSkillDescriptionTiles();
-#if JP
-    MenuSmallSwordTechNames();
-#endif
+    if (JP) {
+        MenuSmallSwordTechNames();
+    }
     MenuSkillsMark(menu_party[menu_chosen_number].character, menu_skill_kinds);
     for (unsigned kind = 0; kind < SKILL_KINDS; kind++) {
         MenuTextHere(&menu_items_texts, ITEMS_TEXT_SKILLS + kind,
@@ -56,7 +56,8 @@ void MenuSkillsMemberEsper(void)
  */
 void MenuSkillsDrawMember(void)
 {
-    enum { AILMENTS_X = VER(80, 72), AILMENTS_Y = VER(79, 71) };
+    const int AILMENTS_X = VER(80, 72);
+    const int AILMENTS_Y = VER(79, 71);
     u8 colour;
 
     menu_member = menu_party[menu_chosen_number].character;

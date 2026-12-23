@@ -46,7 +46,8 @@ void MenuBagTake(u8 item);              /* one less; what is not there changes n
 
 /* ==== the bag's list (item_list.c, item_cursor.c, item_scroll.c, item_description.c) ==== */
 
-enum { ITEM_ROWS = 10, ITEM_COLUMNS = VER(1, 2) };
+enum { ITEM_ROWS = 10 };
+#define ITEM_COLUMNS VER(1, 2)
 void MenuItemScreenDraw(void);
 void MenuItemRows(void);                /* the ten that show: the list's page of LIST_ITEMS */
 void MenuItemRowsAnew(void);            /* the same on an empty map */
@@ -103,7 +104,7 @@ void MenuBuildBlanks(BuiltText *text, u8 letters);
 void MenuBuildNumber(BuiltText *text, u32 value, u8 digits);            /* with blanks for leading zeros */
 void MenuItemNameLetters(BuiltText *text, u8 item);     /* its name, sign first, and a colon */
 
-/* One tile a letter; in the Japanese version two, and `place` is the upper one's. */
+/* One tile a letter; in Japanese two, and `place` is the upper one's. */
 void MenuBuiltText(MenuPlace place, const u8 *letters, u8 colour);
 
 /* ==== the skills screen (skills_screen.c, skills_draw.c, skills_hand.c) ==== */
@@ -121,11 +122,9 @@ void MenuSkillsLineTables(void);        /* what is moved from line to line there
 void MenuListScrollTable(void);         /* the skill lists' lines alone, by menu_list.map_row */
 
 /* To another member with L and R, on the screens of one member: menu_step becomes `reopen`. Steady: not while the
-   picture still flickers in blocks (US version). */
+   picture still flickers in blocks (in English). */
 void MenuMemberSwitch(MenuStep reopen);
-#if !JP
 void MenuMemberSwitchSteady(MenuStep reopen);
-#endif
 
 /* The lists' pages, for LIST_MAGIC to LIST_ESPERS, and single rows. */
 void MenuMagicLines(void);

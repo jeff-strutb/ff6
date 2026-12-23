@@ -3,7 +3,6 @@
 #include "menu/menu_core.h"
 #include "menu/menu_party.h"
 
-#if JP
 /*
  * @routine_jp C3:47AB MenuStepButtons
  * WHAT IT DOES: Left and right change the job of the button whose line the hand is on. Start puts the layout in force
@@ -63,4 +62,3 @@ void MenuButtonsLineSpacing(void)
     picture_lines_off(NSHVC_LINE_SCROLL_Y + LAYER_1);
     menu_lines(NSHVC_LINE_SCROLL_Y + LAYER_3, buttons_lines);
 }
-#endif

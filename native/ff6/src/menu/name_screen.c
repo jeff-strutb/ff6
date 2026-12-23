@@ -32,7 +32,8 @@ void MenuNameWrite(void)
  */
 static void MenuNameLettersDraw(void)
 {
-    enum { FIRST_COLUMN = 9, FIRST_ROW = VER(4, 0), GAP_BEHIND = 5 };
+    enum { FIRST_COLUMN = 9, GAP_BEHIND = 5 };
+    const int FIRST_ROW = VER(4, 0);
     enum { VOICED = 0x20, HALF_VOICED = 0x49, PLAIN = 0x53, MARK_VOICED = 0x51, MARK_HALF_VOICED = 0x52 };
     TileMap *map = &menu_maps[LAYER_1];
     unsigned n;
@@ -57,20 +58,18 @@ static void MenuNameLettersDraw(void)
 
 /*
  * @routine C3:6705 MenuNameScreenDraw
- * WHAT IT DOES: Draws the screen for naming a character: windows, the table of letters, the name, and in the US
- * version a line that asks for it.
+ * WHAT IT DOES: Draws the screen for naming a character: windows, the table of letters, the name, and in
+ * English a line that asks for it.
  */
 void MenuNameScreenDraw(void)
 {
-#if JP
-    static const MenuBox windows[] = { { 9, 1, 18, 2 }, { 7, 5, 22, 20 }, { 1, 1, 5, 5 } };
-#else
-    static const MenuBox windows[] = { { 7, 8, 22, 17 }, { 1, 1, 5, 5 }, { 8, 1, 20, 2 }, { 9, 5, 18, 2 } };
-#endif
+    static const MenuBox english[] = { { 7, 8, 22, 17 }, { 1, 1, 5, 5 }, { 8, 1, 20, 2 }, { 9, 5, 18, 2 } };
+    static const MenuBox japanese[] = { { 9, 1, 18, 2 }, { 7, 5, 22, 20 }, { 1, 1, 5, 5 } };
+    const MenuBox *windows = VER(english, japanese);
     unsigned i;
 
     MenuClearMap(LAYER_2, SCREEN_FIRST);
-    for (i = 0; i < COUNT(windows); i++) {
+    for (i = 0; i < VER(COUNT(english), COUNT(japanese)); i++) {
         MenuWindow(&windows[i]);
     }
     MenuClearMap(LAYER_1, SCREEN_FIRST);
@@ -79,9 +78,9 @@ void MenuNameScreenDraw(void)
     MenuClearMap(LAYER_3, SCREEN_FIRST);
     MenuNameLettersDraw();
     MenuNameWrite();
-#if !JP
-    MenuTextHere(&shops_texts, SHOPS_TEXT_ASK_NAME, LETTERS_WHITE);
-#endif
+    if (!JP) {
+        MenuTextHere(&shops_texts, SHOPS_TEXT_ASK_NAME, LETTERS_WHITE);
+    }
 }
 
 /* The lines of the table are scrolled down by `scroll`; those above it, with the name, not at all. */
@@ -92,7 +91,6 @@ static void scroll_lines(s16 scroll)
     menu_lines(NSHVC_LINE_SCROLL_Y + LAYER_1, runs);
 }
 
-#if JP
 s16 name_table_scroll;
 
 /* Slides the table of letters, for the turning of its pages. */
@@ -101,7 +99,6 @@ void MenuNameTableScroll(s16 scroll)
     name_table_scroll = scroll;
     scroll_lines(scroll);
 }
-#endif
 
 /*
  * @routine C3:683C MenuNameLineEffects
@@ -111,14 +108,10 @@ void MenuNameTableScroll(s16 scroll)
 void MenuNameLineEffects(void)
 {
     enum { TABLE_AT = -48, NAME_AT = 256 };
-    static const LineRun across[] = {
+    const LineRun across[] = {
         { VER(0x47, 0x2F), NAME_AT }, { 0x50, 0 }, { 0x50, 0 }, { 0x10, NAME_AT }, { 0, 0 }
     };
 
-#if JP
     MenuNameTableScroll(TABLE_AT);
-#else
-    scroll_lines(TABLE_AT);
-#endif
     menu_lines(NSHVC_LINE_SCROLL_X + LAYER_1, across);
 }

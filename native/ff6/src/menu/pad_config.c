@@ -74,12 +74,15 @@ static void open_pads(void)
 
 /*
  * @routine C3:46AD MenuStepPadsOpen
- * WHAT IT DOES: US version: opens the screen with each member's controller. Japanese version: opens the screen where
+ * WHAT IT DOES: In English: opens the screen with each member's controller. In Japanese: opens the screen where
  * the buttons get their jobs; the other one is opened by MenuStepPadsOpenOwn there.
  */
 void MenuStepPadsOpen(void)
 {
-#if JP
+    if (!JP) {
+        open_pads();
+        return;
+    }
     MenuScreenOff();
     MenuButtonsDraw();
     MenuButtonsLineSpacing();
@@ -89,17 +92,12 @@ void MenuStepPadsOpen(void)
     menu_step = STEP_FADE_IN;
     menu_step_next = STEP_BUTTONS;
     MenuScreenOn();
-#else
-    open_pads();
-#endif
 }
 
-#if JP
 void MenuStepPadsOpenOwn(void)
 {
     open_pads();
 }
-#endif
 
 /*
  * @routine C3:4717 MenuPadsChange

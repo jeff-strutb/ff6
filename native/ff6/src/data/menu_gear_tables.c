@@ -15,13 +15,11 @@ const LineRun *menu_gear_spacing_lines;
 const LineRun *menu_gear_across_lines;
 const LineRun *menu_gear_list_lines;
 MenuPictures menu_gear_pictures;
-#if JP
 const u8 (*character_titles)[TITLE_LETTERS];
 const SwordLetterRow *sword_letter_rows;
 const u8 *sword_gauge_pieces;
 const LineRun *sword_letters_down_lines;
 const LineRun *sword_letters_across_lines;
-#endif
 
 void data_bind_menu_gear(void)
 {
@@ -39,11 +37,9 @@ void data_bind_menu_gear(void)
     DATA_BIND(menu_gear_across_lines, "menu_gear_across_lines", GEAR_ACROSS_RUNS + 1);
     DATA_BIND(menu_gear_list_lines, "menu_gear_list_lines", 6 + 3 * 9 + 2);
     menu_pictures_bind(&menu_gear_pictures, "menu_gear_pictures", GEAR_PICTURES);
-#if JP
     DATA_BIND(character_titles, "character_titles", CHARACTER_TITLES);
     DATA_BIND(sword_letter_rows, "sword_letter_rows", SWORD_LETTER_ROWS);
     DATA_BIND(sword_gauge_pieces, "sword_gauge_pieces", SWORD_GAUGE_PIECES);
     DATA_BIND(sword_letters_down_lines, "sword_letters_down_lines", 0);
     DATA_BIND(sword_letters_across_lines, "sword_letters_across_lines", 0);
-#endif
 }

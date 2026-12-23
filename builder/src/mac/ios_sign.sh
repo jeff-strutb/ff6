@@ -3,13 +3,13 @@
 # this Mac has it: a code-signing certificate in the keychain (Apple
 # Development or Distribution) and an unexpired iOS provisioning profile made
 # for that certificate (Xcode keeps one for each app it has signed), either for
-# any app (a wildcard) or for this one (an app ID ending in "finalfantasyiii" or
-# "finalfantasyvi", by the game's version, us or jp).
+# any app (a wildcard) or for this one (an app ID ending in "finalfantasyiii", the
+# game's from its first builds on, so that a new one keeps the saves of those).
 #
-#   ios_sign.sh check us|jp      the signing found: "identity<TAB>profile<TAB>bundle id";
-#                                exit 1 when there is none
-#   ios_sign.sh sign APP us|jp   sign APP (a .app) with it: the profile embedded, the
-#                                bundle identifier and entitlements the profile's
+#   ios_sign.sh check      the signing found: "identity<TAB>profile<TAB>bundle id";
+#                          exit 1 when there is none
+#   ios_sign.sh sign APP   sign APP (a .app) with it: the profile embedded, the
+#                          bundle identifier and entitlements the profile's
 #
 # Uses only what macOS has: security, plutil, base64, shasum, codesign.
 set -u
@@ -22,9 +22,8 @@ security find-identity -v -p codesigning 2>/dev/null |
     sed -n 's/^ *[0-9][0-9]*) \([0-9A-F]\{40\}\) "\(.*\)"$/\1	\2/p' |
     grep -E '	(Apple Development|Apple Distribution|iPhone Developer|iPhone Distribution):' > "$TMP/ids"
 
-usage() { echo "usage: ios_sign.sh check us|jp | sign APP us|jp" >&2; exit 2; }
-for v in "$@"; do :; done               # (the last argument)
-case "${v:-}" in us) GAME=finalfantasyiii ;; jp) GAME=finalfantasyvi ;; *) usage ;; esac
+usage() { echo "usage: ios_sign.sh check | sign APP" >&2; exit 2; }
+GAME=finalfantasyiii
 
 # the best profile for one of them: one for this app first, then a wildcard
 find_signing() {
@@ -73,7 +72,7 @@ check)
     printf '%s\t%s\t%s\n' "$name" "$(basename "$(printf '%s' "$s" | cut -f2)")" "$(printf '%s' "$s" | cut -f3)"
     ;;
 sign)
-    [ $# = 3 ] || usage
+    [ $# = 2 ] || usage
     app=$2
     s=$(find_signing) || { echo "no signing certificate with a provisioning profile on this Mac" >&2; exit 1; }
     id=$(printf '%s' "$s" | cut -f1)

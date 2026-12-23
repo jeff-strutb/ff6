@@ -219,6 +219,7 @@ void MapOpenEmptiedChests(void);
 void FieldRedrawOpenDoors(void);
 void MapLoadOverlay(void);
 void MapAnimationLoad(void);
+void MapAnimationPutBack(void);
 void MapPaletteCycleLoad(void);
 void ObjectLoadMapObjects(void);
 void ObjectMarkPlacesAll(void);

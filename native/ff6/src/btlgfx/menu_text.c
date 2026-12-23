@@ -30,25 +30,23 @@ void BattleGfxPutTile(TextPen *pen, u8 tile)
 /*
  * @routine_jp C1:66EF BattleGfxPutKana
  * @routine_jp C1:6702 BattleGfxPutVoicedKana
- * WHAT IT DOES: Writes a letter. In the Japanese version the first ones are a plain letter with a voicing mark, which
+ * WHAT IT DOES: Writes a letter. In Japanese the first ones are a plain letter with a voicing mark, which
  * goes over it.
  */
 void BattleGfxPutLetter(TextPen *pen, u8 letter)
 {
-#if JP
     enum { FIRST_WITH_SECOND_MARK = 0x49, FIRST_PLAIN = 0x53 };         /* those before have the first mark */
     enum { TO_PLAIN_FIRST = 0x40, TO_PLAIN_SECOND = 0x17 };
     enum { FIRST_MARK = 0x51, SECOND_MARK = 0x52 };
 
-    if (letter < FIRST_WITH_SECOND_MARK) {
+    if (JP && letter < FIRST_WITH_SECOND_MARK) {
         BattleGfxPutLetterTop(pen, (u8)(letter + TO_PLAIN_FIRST), FIRST_MARK);
         return;
     }
-    if (letter < FIRST_PLAIN) {
+    if (JP && letter < FIRST_PLAIN) {
         BattleGfxPutLetterTop(pen, (u8)(letter + TO_PLAIN_SECOND), SECOND_MARK);
         return;
     }
-#endif
     BattleGfxPutTile(pen, letter);
 }
 

@@ -7,6 +7,7 @@
 #include "menu/menu_gear.h"
 #include "menu/menu_party.h"
 #include "pause/pause_saved.h"
+#include "system/language.h"
 
 /* ---- places and texts ---- */
 
@@ -75,20 +76,18 @@ static bool put_ailments(ArtScreen *screen, const Character *who, unsigned place
     return x != SIGNS_X;
 }
 
-/* The word behind his name: that he has fallen, else in the Japanese version his calling if nothing ails him. */
+/* The word behind his name: that he has fallen, else in Japanese his calling if nothing ails him. */
 static void put_state(ArtScreen *screen, const Character *who, unsigned place, int line)
 {
     enum { WORD_X = 15 * LETTER_DOTS };
 
     if (who->states & MEMBER_FALLEN) {
         art_letters(screen, WORD_X, line, text_fallen, true, LETTERS_1_GREY);
-    } else if (!put_ailments(screen, who, place)) {
-#if JP
+    } else if (!put_ailments(screen, who, place) && JP) {
         u8 title[TITLE_LETTERS + 1] = { 0 };
 
         memcpy(title, character_titles[who->number], TITLE_LETTERS);
         art_letters(screen, WORD_X, line, title, true, LETTERS_WHITE);
-#endif
     }
 }
 
@@ -184,15 +183,19 @@ void saved_draw(ArtScreen *screen, const Game *saved, PausePage page)
 {
     static const u8 boxes[] = { PARTY_BOX_MEMBERS, PARTY_BOX_QUESTION, PARTY_BOX_TIME, PARTY_BOX_STEPS };
 
+    static Game shown;
+
     if (saved == NULL) {
         return;
     }
-    art_look_of(&saved->settings);
+    shown = *saved;
+    language_names_fit(&shown);
+    art_look_of(&shown.settings);
     for (unsigned i = 0; i < COUNT(boxes); i++) {
         art_window(screen, &party_boxes[boxes[i]], 0);
     }
-    put_party(screen, saved);
-    put_figures(screen, saved);
+    put_party(screen, &shown);
+    put_figures(screen, &shown);
     put_question(screen, page);
     art_look_of(NULL);
 }

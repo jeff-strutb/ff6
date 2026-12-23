@@ -3,9 +3,10 @@
 #include <string.h>
 
 #include "menu/menu_core.h"
+#include "system/language.h"
 
 /* A saved game is a file of its own: `game` as it stands, and in front of it what tells a good one. FILE_VERSION goes
-   up when Game changes. */
+   up when Game changes, but for what is added at its end: an older file is as much shorter. */
 enum { FILE_VERSION = 1 };
 typedef struct SavedGame {
     u32 version, size;                  /* FILE_VERSION, and that of Game */
@@ -35,13 +36,13 @@ static Game aside;
  * @routine C3:19D1 MenuSumGame
  * WHAT IT DOES: Makes one number of a game's bytes, that tells a good saved game from a bad one.
  */
-static u32 MenuSumGame(const Game *of)
+static u32 MenuSumGame(const Game *of, size_t size)
 {
     enum { PRIME = 16777619 };
     const u8 *bytes = (const u8 *)of;
     u32 sum = 2166136261u;
 
-    for (size_t i = 0; i < sizeof *of; i++) {
+    for (size_t i = 0; i < size; i++) {
         sum = (sum ^ bytes[i]) * PRIME;
     }
     return sum;
@@ -53,8 +54,10 @@ static u32 MenuSumGame(const Game *of)
  */
 static bool MenuCheckGameSum(const SavedGame *file, int bytes_read)
 {
-    return bytes_read == (int)sizeof *file && file->version == FILE_VERSION && file->size == sizeof file->game
-        && file->check == MenuSumGame(&file->game);
+    return bytes_read >= (int)offsetof(SavedGame, game) && file->version == FILE_VERSION
+        && (file->size == sizeof file->game || file->size == GAME_BYTES_BEFORE)
+        && bytes_read == (int)(offsetof(SavedGame, game) + file->size)
+        && file->check == MenuSumGame(&file->game, file->size);
 }
 
 static u8 common_check(const SavedCommon *common)
@@ -91,6 +94,7 @@ static void read_files(void)
         return;
     }
     files_read = true;
+    memset(saved, 0, sizeof saved);
     for (unsigned i = 0; i < SAVED_GAMES; i++) {
         good[i] = MenuCheckGameSum(&saved[i], nshvc_save_read(game_files[i], &saved[i], sizeof saved[i]));
         any_written = any_written || good[i];
@@ -144,10 +148,15 @@ void saved_random_start_keep(void)
     write_common();
 }
 
+/* With the names in the present language. */
 const Game *saved_game(u8 place)
 {
     read_files();
-    return place >= 1 && place <= SAVED_GAMES && good[place - 1] ? &saved[place - 1].game : NULL;
+    if (place < 1 || place > SAVED_GAMES || !good[place - 1]) {
+        return NULL;
+    }
+    language_names_fit(&saved[place - 1].game);
+    return &saved[place - 1].game;
 }
 
 /* A game over the present one, but for the clock and the event timers, which go on as they are. */
@@ -156,6 +165,7 @@ static void take_game(const Game *from)
     Game now = game;
 
     game = *from;
+    language_names_fit(&game);
     game.hours = now.hours;
     game.minutes = now.minutes;
     game.seconds = now.seconds;
@@ -242,7 +252,7 @@ void MenuSaveGame(u8 place)
     file->version = FILE_VERSION;
     file->size = sizeof file->game;
     memcpy(&file->game, &game, sizeof game);
-    file->check = MenuSumGame(&file->game);
+    file->check = MenuSumGame(&file->game, sizeof file->game);
     good[place - 1] = true;
     any_written = true;
     write_file(game_files[place - 1], file, sizeof *file);

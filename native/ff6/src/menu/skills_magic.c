@@ -8,7 +8,6 @@
 enum { MAP_ROWS = 32, GOGO = 12, LEARNING_COLOUR = 3 };
 enum { LETTER_PER_CENT = 0xCD, LETTER_DOTS = 0xC7 };
 enum { SPELL_X_ZONE = 0x12, SPELL_IMP = 0x23, SPELL_WARP = 0x2A };
-enum { SPELL_NAME_LETTERS = VER(7, 5) };
 
 bool menu_spell_costs;
 bool menu_spell_castable[LIST_PLACES];
@@ -138,7 +137,8 @@ static bool castable(u8 spell)
  */
 static void draw_entry(u8 entry, u8 column, u8 row)
 {
-    enum { ENTRY_LETTERS = VER(11, 8), PROGRESS_LETTERS = VER(4, 3) };
+    const int ENTRY_LETTERS = VER(11, 8);
+    const int PROGRESS_LETTERS = VER(4, 3);
     BuiltText text = { .length = 0 };
     u8 spell = menu_list_entries[entry], colour = LETTERS_1_GREY;
     u8 progress = spell == NOTHING ? 0 : MenuSpellProgress(spell);
@@ -161,9 +161,9 @@ static void draw_entry(u8 entry, u8 column, u8 row)
             }
         } else {
             colour = LEARNING_COLOUR;
-#if !JP
-            MenuBuildLetter(&text, LETTER_DOTS);
-#endif
+            if (!JP) {
+                MenuBuildLetter(&text, LETTER_DOTS);
+            }
             MenuBuildNumber(&text, progress, 2);
             MenuBuildLetter(&text, LETTER_PER_CENT);
         }
@@ -177,13 +177,9 @@ static void draw_entry(u8 entry, u8 column, u8 row)
  */
 void MenuMagicLine(u16 entry, u8 row)
 {
-#if JP
-    static const u8 COLUMNS[] = { 3, 12, 21 };
-#else
-    static const u8 COLUMNS[] = { 3, 16 };
-#endif
+    const u8 COLUMNS[] = { 3, VER(16, 12), 21 };
 
-    for (unsigned n = 0; n < COUNT(COLUMNS); n++) {
+    for (unsigned n = 0; n < VER(2, 3); n++) {
         draw_entry((u8)(entry + n), COLUMNS[n], row);
     }
 }

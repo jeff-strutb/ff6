@@ -1,9 +1,9 @@
 /* btlgfx_windows_tables.c: the sections of btlgfx_windows_tables.h. */
 #include "data/btlgfx_windows_tables.h"
 
-const u8 (*lore_names)[VER(10, 8)];
-const u8 (*magitek_names)[VER(10, 8)];
-const u8 (*enemy_attack_names)[VER(10, 8)];
+const u8 (*lore_names)[10];
+const u8 (*magitek_names)[10];
+const u8 (*enemy_attack_names)[10];
 BlockSet battle_messages;
 BlockSet enemy_texts;
 BlockSet scene_texts;

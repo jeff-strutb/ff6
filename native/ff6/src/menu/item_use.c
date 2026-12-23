@@ -35,7 +35,8 @@ static void draw_count(void)
  */
 static void draw_screen(void)
 {
-    enum { MEMBERS_ACROSS = -64, NAME = VER(13, 9) };
+    enum { MEMBERS_ACROSS = -64 };
+    const int NAME = VER(13, 9);
     BuiltText name = { .length = 0 };
 
     MenuClearMap(LAYER_2, SCREEN_FIRST);
@@ -47,7 +48,7 @@ static void draw_screen(void)
     menu_shows.one_column = true;
     MenuMembersDrawClean();
     MenuTextHere(&menu_items_texts, ITEMS_TEXT_OWNED, LETTERS_WHITE);
-    MenuItemName(&name, menu_hand.number);
+    MenuItemName(&name, menu_chosen_number);
     name.letters[NAME] = 0;             /* without the colon that leads to the count in the list */
     MenuBuiltText(MENU_PLACE(LAYER_3, 1, VER(3, 2)), name.letters, LETTERS_WHITE);
     draw_count();

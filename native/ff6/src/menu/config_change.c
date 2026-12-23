@@ -146,8 +146,7 @@ static void change_reequip(void)
     MenuConfigShowReequip();
 }
 
-#if JP
-/* The Japanese version's ninth setting, which is MenuConfigChangeNinth there: what the buttons do, left for the usual
+/* The ninth setting in Japanese, which is MenuConfigChangeNinth there: what the buttons do, left for the usual
    layout, right for the player's own. */
 static void change_buttons(void)
 {
@@ -159,7 +158,6 @@ static void change_buttons(void)
     game.settings.own_buttons = right_pressed();
     MenuConfigShowButtons();
 }
-#endif
 
 /*
  * @routine C3:3E86 MenuConfigChangeNinth
@@ -215,6 +213,9 @@ static void change_colour_choice(void)
     }
 }
 
+/* The row of the first page that only the game in Japanese has. The last one is right behind it. */
+enum { ROW_BUTTONS = 8 };
+
 /*
  * @routine C3:3D2F MenuConfigChange
  * WHAT IT DOES: Left or right was pressed: changes the setting under the hand. On the second page the hand sounds here,
@@ -222,13 +223,9 @@ static void change_colour_choice(void)
  */
 void MenuConfigChange(void)
 {
-    static void (*const first_page[CONFIG_ROWS])(void) = {
+    static void (*const first_page[])(void) = {
         change_battle_mode, change_battle_speed, change_message_speed, change_command_set, change_gauge, change_sound,
-        change_cursor, change_reequip,
-#if JP
-        change_buttons,
-#endif
-        change_pads
+        change_cursor, change_reequip, change_pads
     };
     static void (*const second_page[])(void) = {
         change_magic_order, change_design, change_colour_choice,
@@ -238,8 +235,10 @@ void MenuConfigChange(void)
     if (config_page != 0) {
         MenuSoundHand();
         second_page[menu_hand.number]();
+    } else if (JP && menu_hand.number == ROW_BUTTONS) {
+        change_buttons();
     } else {
-        first_page[menu_hand.number]();
+        first_page[menu_hand.number < ROW_BUTTONS ? menu_hand.number : ROW_BUTTONS]();
     }
 }
 
@@ -299,13 +298,9 @@ static u8 value_on_second_page(MenuTouched at)
 static u8 value_now(void)
 {
     const Settings *now = &game.settings;
-    const u8 first_page[CONFIG_ROWS] = {
+    const u8 first_page[CONFIG_ROWS_MOST] = {
         now->wait_mode, now->battle_speed, now->message_speed, now->short_commands, now->gauges_off, now->mono,
-        now->cursor_memory, now->relics_leave_empty,
-#if JP
-        now->own_buttons,
-#endif
-        now->two_pads
+        now->cursor_memory, now->relics_leave_empty, VER(now->two_pads, now->own_buttons), now->two_pads
     };
     const u8 second_page[ROW_BARS] = { now->magic_order, now->window_design, now->colour_changed };
 

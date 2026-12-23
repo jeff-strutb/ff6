@@ -27,6 +27,14 @@ Flow BattleGfxQueueWindowTiles(void)
     return BattleGfxSendTiles(MESSAGE_LOOK_TILES_AT, window_look_tiles[chosen_look()], WINDOW_LOOK_TILES);
 }
 
+/* What is not the same in both languages. */
+void BattleGfxLoadLetters(void)
+{
+    battle_tiles_write(SIGN_TILES_AT, window_sign_tiles, WINDOW_SIGN_TILES);
+    battle_tiles_write(LETTER_TILES_AT, window_letter_tiles, WINDOW_LETTERS);
+    battle_letters_write(LETTERS_FONT, small_letters, SMALL_LETTERS);
+}
+
 /*
  * @routine C1:403C BattleGfxLoadWindows
  * WHAT IT DOES: Loads what the battle's windows and texts are drawn with: the chosen look's tiles, the small signs, the
@@ -40,9 +48,7 @@ void BattleGfxLoadWindows(void)
     u8 look = chosen_look();
 
     battle_tiles_write(LOOK_TILES_AT, window_look_tiles[look], WINDOW_LOOK_TILES);
-    battle_tiles_write(SIGN_TILES_AT, window_sign_tiles, WINDOW_SIGN_TILES);
-    battle_tiles_write(LETTER_TILES_AT, window_letter_tiles, WINDOW_LETTERS);
-    battle_letters_write(LETTERS_FONT, small_letters, SMALL_LETTERS);
+    BattleGfxLoadLetters();
 
     for (unsigned i = 0; i < LOOK_COLOURS; i++) {
         battle_colours[COLOURS_WINDOW_LOOK + i] =

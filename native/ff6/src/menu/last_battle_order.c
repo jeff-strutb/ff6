@@ -19,7 +19,8 @@ static u8 placed;
 enum { HAND_RESET = 0, HAND_END = LAST_BATTLE_FIGHTERS + 1 };
 
 /* The two lists on the screen. */
-enum { NAMES_ROW = VER(7, 6), LIST_COLUMN = 6, ORDER_COLUMN = 20 };
+enum { LIST_COLUMN = 6, ORDER_COLUMN = 20 };
+#define NAMES_ROW VER(7, 6)
 enum { NUMBERS_ROW = 7, LIST_NUMBERS_COLUMN = 3, ORDER_NUMBERS_COLUMN = 17, ROWS_APART = 2 };
 
 /*
@@ -134,12 +135,8 @@ static void draw_screen(void)
     draw_list();
 }
 
-/*
- * @routine C3:A9F8 MenuStepLastOrderOpen
- * @routine C3:AC54 MenuLastOrderHandData
- * WHAT IT DOES: Opens the order screen of the last battle.
- */
-void MenuStepLastOrderOpen(void)
+/* Opens the screen with the order as it is. */
+void MenuStepLastOrderReopen(void)
 {
     MenuScreenOff();
     MenuClearScroll();
@@ -147,12 +144,22 @@ void MenuStepLastOrderOpen(void)
     MenuHandLayout(&party_hand_layouts[PARTY_HANDS_LAST_ORDER]);
     place_hand();
     MenuHandTaskStart();
-    reset_order();
     draw_screen();
     MenuGearOfAllLineSpacing();
     menu_step_next = STEP_LAST_ORDER;
     menu_step = STEP_FADE_IN;
     MenuScreenOn();
+}
+
+/*
+ * @routine C3:A9F8 MenuStepLastOrderOpen
+ * @routine C3:AC54 MenuLastOrderHandData
+ * WHAT IT DOES: Opens the order screen of the last battle.
+ */
+void MenuStepLastOrderOpen(void)
+{
+    reset_order();
+    MenuStepLastOrderReopen();
 }
 
 /* Takes the last one chosen out of the order and makes his line white again. */

@@ -150,7 +150,9 @@ bool MenuConfigTouchBar(u8 bar, u8 value)
 static void draw_bar(u8 line, u8 value)
 {
     enum { NUMBER_COLUMN = 16, BAR_COLUMN = 19, FIRST_ROW = 51, ROWS_APART = 2 };
-    enum { TILE_FULL = VER(0xF8, 0x18), TILE_REST = VER(0xF0, 0x10), TILES_A_REST = 2, LETTERS_BARS = 4 };
+    enum { TILES_A_REST = 2, LETTERS_BARS = 4 };
+    const int TILE_FULL = VER(0xF8, 0x18);
+    const int TILE_REST = VER(0xF0, 0x10);
     enum { VALUE_A_TILE = 4, MOST_TILES = PART_MOST / VALUE_A_TILE + 1 };
     u8 row = (u8)(FIRST_ROW + ROWS_APART * line);
     u8 tiles[MOST_TILES + 1] = { 0 };

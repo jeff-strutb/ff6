@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Looks for pointers in the game's state that no STATE_LINK or STATE_LINKS names (src/system/state.h), so that a quick save
-would have them lead nowhere: in the variables, and in the records that routines keep across a wait (flow.h). On macOS, for
-both versions; exits 1 if there are any.
+would have them lead nowhere: in the variables, and in the records that routines keep across a wait (flow.h). On macOS;
+exits 1 if there are any.
 
 It compiles every file by itself, not optimised, so that each variable has its name. Expects nativeshvc beside this
 repository, or where NSHVC_ROOT says."""
@@ -78,11 +78,11 @@ def links_of(source):
     return named
 
 
-def look_through(source, version, folder):
+def look_through(source, folder):
     """How many pointers the file's variables have, and those that are forgotten."""
     name = source.relative_to(SOURCES).as_posix()
-    made = pathlib.Path(folder) / f"{name.replace('/', '-')}.{version}.o"
-    subprocess.run(['cc', '-std=gnu11', '-O0', '-gdwarf-4', '-w', '-c', f'-DJP={version}', '-DSTATE_RUNS_AHEAD=1',
+    made = pathlib.Path(folder) / f"{name.replace('/', '-')}.o"
+    subprocess.run(['cc', '-std=gnu11', '-O0', '-gdwarf-4', '-w', '-c', '-DSTATE_RUNS_AHEAD=1',
                     '-DSTATE_BY_ORDER=0', f'-I{SOURCES}', f'-I{ENGINE / "include"}', str(source), '-o', str(made)], check=True)
     entries, changing, named = debug_entries(made), variables(made), links_of(source)
     count, forgotten = 0, []
@@ -108,13 +108,13 @@ def main():
     sources = [s for s in sorted(SOURCES.rglob('*.c')) if not any(p.search(f'/{s.relative_to(GAME).as_posix()}') for p in skipped)]
     count, forgotten = 0, set()
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(4) as pool:
-        for job in [pool.submit(look_through, source, version, folder) for version in (0, 1) for source in sources]:
+        for job in [pool.submit(look_through, source, folder) for source in sources]:
             found, names = job.result()
             count += found
             forgotten.update(names)
     for line in sorted(forgotten):
         print(line)
-    print(f'{count} pointers in the state of the two versions, {len(forgotten)} forgotten')
+    print(f'{count} pointers in the state, {len(forgotten)} forgotten')
     return 1 if forgotten or not count else 0
 
 

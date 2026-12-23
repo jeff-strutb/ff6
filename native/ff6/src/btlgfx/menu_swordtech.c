@@ -26,7 +26,9 @@ static void put_piece(u8 piece, u8 letter)
  */
 static void draw_bar(void)
 {
-    enum { PIECE_FULL = VER(0xF8, 0x18), PIECE_EMPTY = VER(0xF0, 0x10), HALF = 4 * STEPS_TO_A_TECHNIQUE };
+    enum { HALF = 4 * STEPS_TO_A_TECHNIQUE };
+    const int PIECE_FULL = VER(0xF8, 0x18);
+    const int PIECE_EMPTY = VER(0xF0, 0x10);
     const u8 *part = gauge_tiles[swordtech_bar % HALF * GAUGE_FILLINGS / HALF];
     bool second_half = swordtech_bar >= HALF;
 

@@ -34,7 +34,7 @@ void MenuCastDraw(void)
     menu_shows.one_column = true;
     MenuMembersDrawClean();
     MenuTextList(&menu_items_texts, ITEMS_TEXT_MP_NEEDED, VER(2, 1), LETTERS_WHITE);
-    MenuBuildName(&name, spell_names[spell], sizeof spell_names[spell]);
+    MenuBuildName(&name, spell_names[spell], SPELL_NAME_LETTERS);
     MenuBuiltText(MENU_PLACE(LAYER_3, VER(2, 3), VER(3, 2)), name.letters, LETTERS_WHITE);
     MenuNumber(MENU_PLACE(LAYER_3, VER(3, 5), VER(7, 8)), MenuAttackCost(spell), 2, LETTERS_WHITE);
 }

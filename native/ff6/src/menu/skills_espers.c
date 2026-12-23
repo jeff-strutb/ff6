@@ -173,7 +173,7 @@ static void draw_progress(u8 y, u8 spell)
 /* The page's last line: what the esper gives at a new level, or blanks. */
 static void draw_level_bonus(u8 bonus)
 {
-    enum { LINE_LETTERS = VER(23, 19) };
+    const int LINE_LETTERS = VER(23, 19);
     BuiltText text = { .length = 0 };
 
     if (bonus == NOTHING) {
@@ -193,7 +193,8 @@ static void draw_level_bonus(u8 bonus)
  */
 static void draw_page(void)
 {
-    enum { NAME_ROW = VER(15, 16), FIRST_ROW = VER(17, 18) };
+    const int NAME_ROW = VER(15, 16);
+    const int FIRST_ROW = VER(17, 18);
     const EsperRecord *record = &esper_records[page_esper];
     BuiltText name = { .length = 0 };
 

@@ -84,9 +84,9 @@ void MenuConfigDraw(void)
     MenuConfigShowSound();
     MenuConfigShowCursor();
     MenuConfigShowReequip();
-#if JP
-    MenuConfigShowButtons();
-#endif
+    if (JP) {
+        MenuConfigShowButtons();
+    }
     MenuConfigShowPads();
 
     MenuTextList(&party_texts, PARTY_TEXT_CONFIG_TWO_NAMES, 3, LETTERS_1_BLUE);

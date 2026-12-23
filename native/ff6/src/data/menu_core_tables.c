@@ -23,9 +23,7 @@ BlockSet menu_shading_greys;
 const LineRun *menu_status_lines;
 const MaskRun *menu_mask_lines;
 const HazeRun *ending_haze_lines;
-#if JP
 const TilesInRow *small_technique_tile_rows;
-#endif
 MenuPictures menu_core_pictures;
 
 void data_bind_menu_core(void)
@@ -51,8 +49,6 @@ void data_bind_menu_core(void)
     DATA_BIND(menu_status_lines, "menu_status_lines", 0);
     DATA_BIND(menu_mask_lines, "menu_mask_lines", 0);
     DATA_BIND(ending_haze_lines, "ending_haze_lines", 0);
-#if JP
     DATA_BIND(small_technique_tile_rows, "small_technique_tile_rows", TECHNIQUE_TILE_ROWS);
-#endif
     menu_pictures_bind(&menu_core_pictures, "menu_core_pictures", PICTURE_LISTS);
 }

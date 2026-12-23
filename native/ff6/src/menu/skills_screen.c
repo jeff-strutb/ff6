@@ -134,7 +134,7 @@ static void open_magic(void)
 
 /*
  * @routine C3:216E MenuSkillsOpenLores
- * WHAT IT DOES: Opens the list of lores: one column, in the Japanese version two.
+ * WHAT IT DOES: Opens the list of lores: one column, in Japanese two.
  */
 static void open_lores(void)
 {
@@ -216,14 +216,9 @@ void MenuStepSkills(void)
         open_kind();
         return;
     }
-#if JP
-    MenuMemberSwitch(STEP_SKILLS_OPEN);
-#else
     MenuMemberSwitchSteady(STEP_SKILLS_OPEN);
-#endif
 }
 
-#if !JP
 /*
  * @routine C3:2022 MenuMemberSwitchSteady
  * WHAT IT DOES: Goes to another member with L and R, but not while the picture still flickers in blocks. The Japanese
@@ -235,7 +230,6 @@ void MenuMemberSwitchSteady(MenuStep reopen)
         MenuMemberSwitch(reopen);
     }
 }
-#endif
 
 /*
  * @routine C3:2028 MenuMemberSwitch

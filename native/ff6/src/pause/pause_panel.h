@@ -13,6 +13,7 @@ typedef enum PauseItem {
     ITEM_RESUME = ACTIONS, ITEM_DEFAULTS,
     ITEM_SAVE, ITEM_LOAD,               /* the quick save (system/quick_save.h) */
     ITEM_WINDOW,                        /* full screen, or a window */
+    ITEM_LANGUAGE,                      /* English or Japanese */
     ITEM_TITLE, ITEM_QUIT,
     ITEM_PLAYER_1, ITEM_PLAYER_2,       /* whose controls are shown */
     ITEM_YES, ITEM_NO,                  /* the answers on the quick save's page */
@@ -47,7 +48,7 @@ typedef struct PauseShows {
 
 bool panel_offers(PausePage page, PauseItem item);
 /* The items stand in lines, some of them empty. Gives back how many a line has, from left to right. */
-enum { PANEL_LINES = 1 + ACTIONS + 4, PANEL_LINE_ITEMS = 2 };
+enum { PANEL_LINES = 1 + ACTIONS + 5, PANEL_LINE_ITEMS = 2 };
 unsigned panel_line(PausePage page, unsigned line, PauseItem items[PANEL_LINE_ITEMS]);
 int panel_left(PauseItem item);                         /* how far right an item begins, in dots */
 PauseItem panel_item_at(PausePage page, float x, float y);      /* at a place in the window; ITEM_NONE */

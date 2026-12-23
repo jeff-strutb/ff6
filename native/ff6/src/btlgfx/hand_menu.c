@@ -109,9 +109,9 @@ static bool move_between_hands(void)
         sound_asks.hand_moves = true;
         (*hand)--;
     } else if (pad == BUTTON_DOWN) {
-#if !JP
-        *hand = 0;                      /* the list has only one column */
-#endif
+        if (!JP) {
+            *hand = 0;                  /* the list has only one column */
+        }
         return true;
     }
     return false;

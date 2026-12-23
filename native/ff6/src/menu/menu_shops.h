@@ -33,10 +33,8 @@ void MenuStepSavedFadeWait(void);
 /* a character's name: menu_request.operand is his record's number, 0 to 15 */
 void MenuStepNameOpen(void);
 void MenuStepName(void);
-#if JP
 void MenuStepNamePageDown(void);
 void MenuStepNamePageUp(void);
-#endif
 
 /* the colosseum: the bet, then the fighter; everything goes into `colosseum` (system/game.h) */
 Flow MenuStepBetOpen(void);
@@ -181,10 +179,8 @@ void MenuNamePortraitStart(void);
 void MenuNameScreenDraw(void);
 void MenuNameWrite(void);
 void MenuNameLineEffects(void);
-#if JP
 extern s16 name_table_scroll;           /* $7E9BCD: how far the table of letters is scrolled down */
 void MenuNameTableScroll(s16 scroll);
-#endif
 
 /* ---- the colosseum ---- */
 

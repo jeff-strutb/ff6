@@ -5,7 +5,7 @@
 #include "menu/menu_items.h"
 #include "menu/menu_party.h"
 
-enum { PORTRAIT_Y = VER(56, 48) };
+#define PORTRAIT_Y VER(56, 48)
 
 /*
  * @routine C3:61DA MenuStatusPortraitTask
@@ -87,7 +87,8 @@ void MenuLookPortraitStart(u8 character)
  */
 void MenuStatusAilments(void)
 {
-    enum { SIGNS_X = 0x50, SIGNS_Y = VER(0x20, 0x10) };
+    enum { SIGNS_X = 0x50 };
+    const int SIGNS_Y = VER(0x20, 0x10);
     MenuPlace word = MENU_PLACE(LAYER_1, 10, VER(5, 2));
 
     if (menu_ailments(SIGNS_X, SIGNS_Y, word, FIGURE_FIRST_KIND) != AILS_FALLEN) {

@@ -81,7 +81,7 @@ extern Cell drawn_word_row[5][WINDOW_WORD_LETTERS];     /* $5D31: the word in ro
 extern Cell drawn_word_defend[5][WINDOW_WORD_LETTERS];  /* $5D77 */
 extern Cell drawn_tech_scale[6][12];    /* $5DBD: the numbers 1 to 8 from column 2 of row 1 on ($5DD9), the empty bar in
                                            row 3, its eight pieces from column 2 on */
-extern Cell drawn_conditions[WINDOW_TEXT_ROWS][VER(10, 7)];     /* $5ECD */
+extern Cell drawn_conditions[WINDOW_TEXT_ROWS][10];             /* $5ECD: STATE_NAME_LETTERS of them */
 
 /* What the gauges are drawn from; windows takes them over line by line (BattleGfxTakeLineGauge). */
 extern u8 shown_wait_gauge[MEMBERS];    /* $619E: by member */
@@ -194,16 +194,14 @@ typedef struct TextPen {
     u8 palette;
 } TextPen;
 void BattleGfxPutTile(TextPen *pen, u8 tile);           /* menu_text.c: a tile as it is, nothing over it */
-void BattleGfxPutLetter(TextPen *pen, u8 letter);       /* a letter; in the Japanese version with its mark */
+void BattleGfxPutLetter(TextPen *pen, u8 letter);       /* a letter; in Japanese with its mark */
 void BattleGfxTextBlanks(TextPen *pen, u8 count);
 void BattleGfxTextLetters(TextPen *pen, const u8 *letters, u8 count);
 
 void BattleGfxTextMonsterName(TextPen *pen, u8 line);   /* menu_text_names.c */
 void BattleGfxTextCommandName(TextPen *pen, u8 command);
 void BattleGfxTextAttackName(TextPen *pen, u8 attack);
-#if JP
 void BattleGfxTextMonsterCountJp(TextPen *pen, u8 line);
-#endif
 
 typedef enum { SHOWS_NAME, SHOWS_HP, SHOWS_GAUGE, SHOWS_MP, SHOWS_MOST_MP, SHOWS_MORPH_GAUGE } MemberText;
 void BattleGfxTextPartyLine(TextPen *pen, u8 line, MemberText what);    /* menu_text_party.c */

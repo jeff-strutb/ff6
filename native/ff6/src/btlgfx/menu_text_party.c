@@ -3,7 +3,7 @@
 #include "btlgfx/btlgfx_targets.h"
 #include "data/btlgfx_menus_tables.h"
 
-enum { DIGIT_ZERO = VER(0xB4, 0x53) };
+#define DIGIT_ZERO VER(0xB4, 0x53)
 enum { GAUGE_MIDDLE_TILES = 4, GAUGE_TILES = GAUGE_MIDDLE_TILES + 2 };
 enum { HP_DIGITS = NUMBER_PLACES, MP_DIGITS = 3 };
 
@@ -16,7 +16,9 @@ u8 shown_morph_gauge[MEMBERS];
  */
 static void BattleGfxTextGauge(TextPen *pen, u8 filled)
 {
-    enum { LEFT_END = VER(0xF9, 0x19), RIGHT_END = VER(0xFA, 0x1A), VALUES_TO_A_FILLING = 256 / GAUGE_FILLINGS };
+    enum { VALUES_TO_A_FILLING = 256 / GAUGE_FILLINGS };
+    const int LEFT_END = VER(0xF9, 0x19);
+    const int RIGHT_END = VER(0xFA, 0x1A);
 
     BattleGfxPutTile(pen, LEFT_END);
     for (u8 n = 0; n < GAUGE_MIDDLE_TILES; n++) {
@@ -49,7 +51,7 @@ static void BattleGfxTextFourDigits(TextPen *pen, u16 points)
  */
 static void BattleGfxTextThreeDigits(TextPen *pen, u16 points)
 {
-    enum { NO_DIGIT_HERE = VER(0xC8, 0x67) };
+    const int NO_DIGIT_HERE = VER(0xC8, 0x67);
     u8 digits[NUMBER_PLACES];
     bool leading = true;
 

@@ -201,7 +201,6 @@ void MenuPadHandPlace(void)
     MenuHandPlaceAcrossFirst(&menu_core_hand_places[PLACES_PAD]);
 }
 
-#if JP
 /*
  * @routine_jp C3:4AD4 MenuButtonsHandLayout
  * WHAT IT DOES: Lays out the hand for the screen that gives the buttons their work.
@@ -229,4 +228,3 @@ void MenuButtonsHandPlace(void)
 {
     MenuHandPlaceAcrossFirst(&menu_core_hand_places[PLACES_BUTTONS]);
 }
-#endif

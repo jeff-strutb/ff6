@@ -1,6 +1,6 @@
 /*
  * menu_gear.h: equipment, relics and the status screen, the panels of the four members, how a character's name,
- * calling, esper and ailments are written, the hand beside the members, and, in the Japanese version, the naming of a
+ * calling, esper and ailments are written, the hand beside the members, and, in Japanese, the naming of a
  * sword technique.
  *
  * What the other parts call comes first; from "within this part" on it is for menu_gear's own files.
@@ -16,10 +16,8 @@
 
 /* His name, six letters. MenuNameDrawOf is this too. */
 void MenuNameDraw(MenuPlace place, const Character *character, u8 colour);
-#if JP
 /* The title of his calling, seven letters and a blank. The US version writes none, and has no such routine. */
 void MenuCallingDraw(MenuPlace place, const Character *character, u8 colour);
-#endif
 /* The name of the esper he has, or eight blanks. */
 void MenuEsperNameDraw(MenuPlace place, const Character *character, u8 colour);
 /* What ails menu_member: a sign for each ailment, the first at x, y, ten dots apart; or, when he has fallen, the word
@@ -110,15 +108,14 @@ Flow MenuStepStatus(void);              /* STEP_STATUS; waits: status_screen.c *
 void MenuStepBackOnly(void);            /* STEP_BACK_ONLY */
 void MenuStepCommandChoice(void);       /* STEP_COMMAND_CHOICE: battle_commands.c */
 void MenuStepLookOpen(void);            /* STEP_LOOK_OPEN: status_page.c */
+void MenuLookLeave(void);
 void MenuStepLook(void);                /* STEP_LOOK */
 
-#if JP
 void MenuStepSwordNameOpen(void);       /* STEP_SWORD_NAME_OPEN: sword_names.c */
 void MenuStepSwordNamePlace(void);      /* STEP_SWORD_NAME_PLACE */
 void MenuStepSwordNameLetter(void);     /* STEP_SWORD_NAME_LETTER */
 void MenuStepSwordNameScrollDown(void); /* STEP_SWORD_NAME_SCROLL_DOWN */
 void MenuStepSwordNameScrollUp(void);   /* STEP_SWORD_NAME_SCROLL_UP */
-#endif
 
 /* ======== within this part ======== */
 
@@ -215,7 +212,6 @@ void MenuCommandChoiceHand(void);       /* as many lines as there are commands *
 void MenuCommandChoicePlace(void);
 void MenuStatusCommands(void);
 
-#if JP
 /* sword_name_drawing.c */
 enum { SWORD_HALF_LETTERS = 56 };
 extern bool menu_sword_second_half;     /* $4A: which half of the letters is shown */
@@ -229,6 +225,5 @@ void MenuSwordLetterHandPlace(void);
 void MenuSwordNameScreenDraw(void);
 void MenuSwordPlaceMark(void);
 MenuTaskRoutine MenuSwordHalfMarkTask;
-#endif
 
 #endif

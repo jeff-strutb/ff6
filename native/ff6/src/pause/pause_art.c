@@ -160,25 +160,28 @@ static int place_in(const char *row, u32 sign)
 }
 
 /* The menus' letters, as they follow each other among the tiles. */
-static const struct { u8 first; const char *signs; } letter_rows[] = {
-#if JP
-    { 0x20, "ABCDEFGHIJKLMNOPQRSTUVWXYZ" }, { 0x20, "abcdefghijklmnopqrstuvwxyz" }, { LETTER_ZERO, "0123456789" },
+typedef struct LetterRow { u8 first; const char *signs; } LetterRow;
+static const LetterRow rows_english[] = {
+    { 0x80, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!?/:\"'-.," }, { 0xC8, ";#+()%~" }
+};
+static const LetterRow rows_japanese[] = {
+    { 0x20, "ABCDEFGHIJKLMNOPQRSTUVWXYZ" }, { 0x20, "abcdefghijklmnopqrstuvwxyz" }, { 0x53, "0123456789" },
     { 0x60, "ハはヒひフふヘへホほカかキきクくケけコこサさシしスすセせソそタた" },
     { 0x80, "チちツつテてトとウうアあイいエえオおナなニにヌぬネねノのマまミみ" },
     { 0xA0, "ムむメめモもラらリりルるレれロろヤやユゆヨよワわンんヲをッっャゃ" },
     { 0xC0, "ュゅョょァーィ" }, { 0xC5, "-" }, { 0xC8, "ゥ!ェ?ォ%/:" }, { 0xD2, ".+" }
-#else
-    { 0x80, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!?/:\"'-.," }, { 0xC8, ";#+()%~" }
-#endif
 };
 
 static u8 letter_of(u32 sign)
 {
-    for (size_t i = 0; i < COUNT(letter_rows); i++) {
-        int place = place_in(letter_rows[i].signs, sign);
+    const LetterRow *rows = VER(rows_english, rows_japanese);
+    size_t count = VER(COUNT(rows_english), COUNT(rows_japanese));
+
+    for (size_t i = 0; i < count; i++) {
+        int place = place_in(rows[i].signs, sign);
 
         if (place >= 0) {
-            return (u8)(letter_rows[i].first + place);
+            return (u8)(rows[i].first + place);
         }
     }
     return NO_LETTER;

@@ -138,20 +138,14 @@ void CutsceneShrinkLoad(void);
 /* ---- the title (title_steps.c, title_waves.c, title_lightning.c) ---- */
 
 void CutsceneTitleSetUp(void);
-#if !JP
 void CutsceneNoticeStart(void);
 void CutsceneNoticeWait(void);
-#endif
 void CutsceneTitleClouds(void);
 void CutsceneTitleMusic(void);
 void CutsceneTitleWavesOn(void);
 void CutsceneTitleLogo(void);
 void CutsceneTitleRest(void);
-#if JP
-void CutsceneTitleTextJp(void);
-#else
 void CutsceneTitleTexts(void);
-#endif
 void CutsceneTitleFadeLogo(void);
 void CutsceneTitleTextsOff(void);
 void CutsceneTitleWavesOff(void);
@@ -160,9 +154,7 @@ void CutsceneTitleLastWait(void);
 void CutsceneTitleEnd(void);
 
 void CutsceneLineScrollOn(void);        /* cutscene_setup.c */
-#if JP
 bool CutsceneMapRevealTask(SceneTask *task);
-#endif
 bool CutsceneWaveSideTask(SceneTask *task);
 bool CutsceneWaveSlantTask(SceneTask *task);
 bool CutsceneLogoGrowTask(SceneTask *task);

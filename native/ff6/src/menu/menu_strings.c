@@ -31,7 +31,6 @@ void MenuText(MenuPlace place, const u8 *letters, u8 colour)
     }
 }
 
-#if JP
 /*
  * @routine_jp C3:032C MenuTextTall
  * WHAT IT DOES: Writes a Japanese text into a map, two tiles to a letter: the kana below and its voicing mark, or a
@@ -65,7 +64,6 @@ void MenuTextTall(MenuPlace place, const u8 *letters, u8 colour)
         place.x++;
     }
 }
-#endif
 
 /*
  * @routine C3:02F9 MenuTextHere
@@ -77,12 +75,10 @@ void MenuTextHere(const MenuTexts *set, unsigned n, u8 colour)
     MenuPlace place = MENU_PLACE(text->layer, text->x, text->y);
     const u8 *letters = &set->letters[text->first];
 
-#if JP
     if (text->tall) {
         MenuTextTall(place, letters, colour);
         return;
     }
-#endif
     MenuText(place, letters, colour);
 }
 

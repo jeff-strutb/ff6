@@ -13,7 +13,8 @@ enum { MESSAGE_PALETTE = 4 };
 Flow BattleGfxMessageMapNumbered(void)
 {
     enum { LAYING_OUT, SENDING };
-    enum { FIRST_COLUMN = VER(2, 3), COLUMNS = VER(28, 26) };
+    const int FIRST_COLUMN = VER(2, 3);
+    const int COLUMNS = VER(28, 26);
     FlowStep *step = FLOW_ENTER_PLAIN();
 
     switch (step->at) {

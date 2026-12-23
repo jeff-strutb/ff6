@@ -1,4 +1,4 @@
-/* types.h: the number types, and the two versions of the game. */
+/* types.h: the number types, and the two languages of the game. */
 #ifndef FF6_TYPES_H
 #define FF6_TYPES_H
 
@@ -14,15 +14,11 @@ typedef int8_t s8;
 typedef int16_t s16;
 typedef int32_t s32;
 
-/* JP 1 builds Final Fantasy VI (Japan), 0 Final Fantasy III (USA, Rev 1). */
-#ifndef JP
-#define JP 0
-#endif
-#if JP
-#define VER(us, jp) (jp)
-#else
-#define VER(us, jp) (us)
-#endif
+/* The language the game is in (system/language.h), which can change from one frame to the next: so neither of these is
+   for an array's size, an enum or a table that is made once. */
+extern bool language_japanese;
+#define JP language_japanese
+#define VER(english, japanese) (language_japanese ? (japanese) : (english))
 
 #define COUNT(array) (sizeof(array) / sizeof((array)[0]))
 

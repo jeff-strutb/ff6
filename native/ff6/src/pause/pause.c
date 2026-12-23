@@ -244,6 +244,9 @@ static void choose(PauseItem item)
     case ITEM_WINDOW:
         settings_switch_full_screen();
         break;
+    case ITEM_LANGUAGE:
+        settings_switch_language();
+        break;
     case ITEM_TITLE:
         if (chosen_twice(item)) {
             close_screen();

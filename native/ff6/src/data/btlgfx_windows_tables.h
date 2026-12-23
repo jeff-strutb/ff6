@@ -11,12 +11,13 @@
 
 /* ---- names ----
  *
- * Letters as they are stored, 0xFF in the places behind a shorter name.
+ * Letters as they are stored, 0xFF in the places behind a shorter name; ATTACK_NAME_LETTERS
+ * (btlgfx_targets_tables.h) of them.
  */
 enum { LORE_NAMES = 24, MAGITEK_NAMES = 8, ENEMY_ATTACK_NAMES = 384 };
-extern const u8 (*lore_names)[VER(10, 8)];      /* LORE_NAMES */
-extern const u8 (*magitek_names)[VER(10, 8)];   /* MAGITEK_NAMES */
-extern const u8 (*enemy_attack_names)[VER(10, 8)];      /* ENEMY_ATTACK_NAMES: of each monster's own attack */
+extern const u8 (*lore_names)[10];      /* LORE_NAMES */
+extern const u8 (*magitek_names)[10];   /* MAGITEK_NAMES */
+extern const u8 (*enemy_attack_names)[10];      /* ENEMY_ATTACK_NAMES: of each monster's own attack */
 
 /* ---- messages: letters and codes, each ended by 0 ---- */
 enum { MESSAGES = 256 };

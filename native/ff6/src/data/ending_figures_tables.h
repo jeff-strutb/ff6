@@ -14,7 +14,7 @@
 enum { CAST_MEMBERS = 14, FULL_NAME_WORDS = 2 };        /* by Character.number: Terra first, Umaro last */
 enum { SWAYERS = 6, SWAYER_SETS = 3 };
 enum { SMALL_FIGURES = 4 };
-enum { CREDIT_WORDS = VER(213, 210) };
+#define CREDIT_WORDS VER(213, 210)
 
 extern MenuPictures ending_figures_pictures;            /* its lists: */
 enum {
@@ -29,9 +29,9 @@ enum {
     LIST_PUFF, LIST_ARC, LIST_FLYER, LIST_PAIR_LEFT, LIST_PAIR_RIGHT,
     LIST_SWAYERS,                       /* set by set */
     LIST_FULL_NAMES = LIST_SWAYERS + SWAYER_SETS * SWAYERS,     /* two words for each cast member */
-    LIST_WORDS = LIST_FULL_NAMES + CAST_MEMBERS * FULL_NAME_WORDS,      /* the credits' */
-    ENDING_FIGURES_LISTS = LIST_WORDS + CREDIT_WORDS
+    LIST_WORDS = LIST_FULL_NAMES + CAST_MEMBERS * FULL_NAME_WORDS,      /* CREDIT_WORDS: the credits' */
 };
+#define ENDING_FIGURES_LISTS (LIST_WORDS + CREDIT_WORDS)
 
 /* ---- the credits ---- */
 
@@ -48,9 +48,9 @@ enum {
     CARDS_DESIGNERS = CARDS_PLANNERS + 4,
     CARDS_ENGINEERS = CARDS_DESIGNERS + 7,
     CARDS_THANKS = CARDS_ENGINEERS + 7,
-    CARDS_LAST_NAMES = CARDS_THANKS + 7,
-    CREDIT_CARDS = CARDS_LAST_NAMES + VER(5, 4)
+    CARDS_LAST_NAMES = CARDS_THANKS + 7
 };
+#define CREDIT_CARDS (CARDS_LAST_NAMES + VER(5, 4))
 typedef struct EndingCreditCard { u16 first, count; } EndingCreditCard;         /* lines */
 _Static_assert(sizeof(EndingCreditCard) == 4, "EndingCreditCard");
 extern const EndingCreditCard *ending_credit_cards;

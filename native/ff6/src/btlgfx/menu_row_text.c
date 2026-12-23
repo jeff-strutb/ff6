@@ -1,9 +1,10 @@
 /* menu_row_text.c: the text of a row in a battle menu's list, turned into cells. The text is letters and codes and ends
-   with 0. Every letter takes a cell in the lower line; that over it is blank, or in the Japanese version has the mark
+   with 0. Every letter takes a cell in the lower line; that over it is blank, or in Japanese has the mark
    that some letters carry. */
 #include "btlgfx/btlgfx_windows.h"
 
-enum { NO_NAME = 0xFF, BLANK = 0xFF, FIRST_LETTER = 0x20, DIGIT_ZERO = VER(0xB4, 0x53) };
+enum { NO_NAME = 0xFF, BLANK = 0xFF, FIRST_LETTER = 0x20 };
+#define DIGIT_ZERO VER(0xB4, 0x53)
 
 /* The codes. Each has a byte behind it; menus has those of the names in menu_list_names.c. */
 enum {
@@ -35,23 +36,21 @@ void BattleGfxRowTextPutTile(RowPen *pen, u8 tile)
 /*
  * @routine_jp C1:63D3 BattleGfxRowTextPutKana
  * @routine_jp C1:63E4 BattleGfxRowTextPutMarked
- * WHAT IT DOES: Puts one letter of the text into the row. In the Japanese version letters below 0x53 carry a mark: the
+ * WHAT IT DOES: Puts one letter of the text into the row. In Japanese letters below 0x53 carry a mark: the
  * plain letter goes below and the mark above.
  */
 void BattleGfxRowTextPutLetter(RowPen *pen, u8 letter)
 {
-#if JP
     enum { FIRST_RING = 0x49, FIRST_PLAIN = 0x53, MARK_DOTS = 0x51, MARK_RING = 0x52 };
 
-    if (letter < FIRST_RING) {
+    if (JP && letter < FIRST_RING) {
         put_cells(pen, (u8)(letter + 0x40), MARK_DOTS);
         return;
     }
-    if (letter < FIRST_PLAIN) {
+    if (JP && letter < FIRST_PLAIN) {
         put_cells(pen, (u8)(letter + 0x17), MARK_RING);
         return;
     }
-#endif
     BattleGfxRowTextPutTile(pen, letter);
 }
 
@@ -69,8 +68,8 @@ static void put_name(RowPen *pen, const u8 *letters, u8 count, u8 width, bool no
     }
 }
 
-#define PUT_NAME(pen, names, number, none) \
-    put_name((pen), (none) ? NULL : (names)[number], sizeof (names)[0], sizeof (names)[0], (none))
+#define PUT_NAME(pen, names, letters, number, none) \
+    put_name((pen), (none) ? NULL : (names)[number], (letters), (letters), (none))
 
 /*
  * @routine C1:648B BattleGfxRowTextDigit
@@ -118,32 +117,30 @@ static void BattleGfxRowTextNumberTwo(RowPen *pen, u8 number)
  */
 static void BattleGfxRowTextMagitekName(RowPen *pen, u8 number)
 {
-    PUT_NAME(pen, magitek_names, number, number >= MAGITEK_NAMES);
+    PUT_NAME(pen, magitek_names, ATTACK_NAME_LETTERS, number, number >= MAGITEK_NAMES);
 }
 
 /*
  * @routine C1:6555 BattleGfxRowTextItemName
- * WHAT IT DOES: Writes the name of an item, or blanks for none. In the US version its first letter is the little
+ * WHAT IT DOES: Writes the name of an item, or blanks for none. In English its first letter is the little
  * picture of the item's kind. (The Japanese version has this at C1:6514.)
  */
 static void BattleGfxRowTextItemName(RowPen *pen, u8 item)
 {
-    PUT_NAME(pen, item_names, item, item == NO_NAME);
+    PUT_NAME(pen, item_names, ITEM_NAME_LETTERS, item, item == NO_NAME);
 }
 
-#if !JP
 /*
  * @routine C1:6514 BattleGfxRowTextItemKind
  * WHAT IT DOES: Writes the kind of an item, "SWORD" and so on; blanks for no item, or one without a picture of its
- * kind.
+ * kind. Only the English rows ask for it.
  */
 static void BattleGfxRowTextItemKind(RowPen *pen, u8 item)
 {
     u8 kind = (u8)(item_names[item][0] - FIRST_ITEM_PICTURE);
 
-    PUT_NAME(pen, item_kind_names, kind, item == NO_NAME || kind >= ITEM_KIND_NAMES);
+    PUT_NAME(pen, item_kind_names, sizeof item_kind_names[0], kind, item == NO_NAME || kind >= ITEM_KIND_NAMES);
 }
-#endif
 
 /*
  * @routine C1:6595 BattleGfxRowTextAttackName
@@ -154,12 +151,12 @@ static void BattleGfxRowTextItemKind(RowPen *pen, u8 item)
 static void BattleGfxRowTextAttackName(RowPen *pen, u8 attack, u8 width)
 {
     if (attack == NO_NAME || attack < FIRST_ESPER_ATTACK) {
-        put_name(pen, attack == NO_NAME ? NULL : spell_names[attack], sizeof spell_names[0],
-                 width > sizeof spell_names[0] ? width : sizeof spell_names[0], attack == NO_NAME);
+        put_name(pen, attack == NO_NAME ? NULL : spell_names[attack], SPELL_NAME_LETTERS,
+                 width > SPELL_NAME_LETTERS ? width : SPELL_NAME_LETTERS, attack == NO_NAME);
     } else if (attack < FIRST_OTHER_ATTACK) {
         put_name(pen, esper_names[attack - FIRST_ESPER_ATTACK], sizeof esper_names[0], width, false);
     } else {
-        put_name(pen, attack_names[attack - FIRST_OTHER_ATTACK], sizeof attack_names[0], width, false);
+        put_name(pen, attack_names[attack - FIRST_OTHER_ATTACK], ATTACK_NAME_LETTERS, width, false);
     }
 }
 
@@ -211,14 +208,12 @@ static void BattleGfxRowTextCode(RowPen *pen)
     case CODE_ATTACK:
         BattleGfxRowTextAttackName(pen, operand, 0);
         break;
-#if !JP
     case CODE_ATTACK_WIDE:
         BattleGfxRowTextAttackName(pen, operand, 10);
         break;
     case CODE_ITEM_KIND:
         BattleGfxRowTextItemKind(pen, operand);
         break;
-#endif
     default:
         return;                         /* a code without use has nothing behind it */
     }

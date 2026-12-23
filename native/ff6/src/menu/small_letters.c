@@ -15,7 +15,6 @@ void MenuTileRow(u8 x, u8 y, u8 count, u16 first, u8 palette)
     }
 }
 
-#if JP
 /*
  * @routine_jp C3:AE09 MenuSmallSwordTechTiles
  * WHAT IT DOES: Puts the cells in the map that show the eight names of the sword techniques.
@@ -58,7 +57,6 @@ void MenuSmallSwordTechNames(void)
         }
     }
 }
-#endif
 
 /* The ending's names: where they are drawn, and how many tiles their cells show at most. */
 enum { NAME_FIRST_TILE = 0x10, NAME_TILES = 24 };
@@ -69,7 +67,9 @@ enum { NAME_FIRST_TILE = 0x10, NAME_TILES = 24 };
  */
 void MenuSmallNameTiles(void)
 {
-    enum { X = VER(0, 13), Y = 22, COUNT = VER(12, 6), PALETTE = 1 };
+    enum { Y = 22, PALETTE = 1 };
+    const int X = VER(0, 13);
+    const int COUNT = VER(12, 6);
 
     MenuTileRow(X, Y, COUNT, NAME_FIRST_TILE, PALETTE);
     MenuTileRow(X, Y + 1, COUNT, NAME_FIRST_TILE + 1, PALETTE);
@@ -88,11 +88,7 @@ void MenuSmallName(TileSet *tiles, const u8 letters[NAME_LETTERS])
     MenuLettersBegin(tiles, NAME_FIRST_TILE);
     menu_pen.width = 8;
     while (next < letters + NAME_LETTERS) {
-#if JP
-        MenuLetterJoin(LETTER_SET_4 + *next++);
-#else
-        MenuLetterJoin(MenuLetterNext(&next));
-#endif
+        MenuLetterJoin(JP ? LETTER_SET_4 + *next++ : MenuLetterNext(&next));
     }
 }
 
@@ -112,12 +108,12 @@ static void description_line(u8 x, u8 y, u8 count, u16 first)
  */
 void MenuSkillDescriptionTiles(void)
 {
-#if JP
-    description_line(42, 2, 20, LETTERS_3_STRIP);
-#else
-    description_line(34, 2, 28, LETTERS_3_STRIP);
-    description_line(34, 4, 28, LETTERS_3_STRIP + DESCRIPTION_LINE_TILES);
-#endif
+    if (JP) {
+        description_line(42, 2, 20, LETTERS_3_STRIP);
+    } else {
+        description_line(34, 2, 28, LETTERS_3_STRIP);
+        description_line(34, 4, 28, LETTERS_3_STRIP + DESCRIPTION_LINE_TILES);
+    }
 }
 
 /* Two lines of text over the window's width. */

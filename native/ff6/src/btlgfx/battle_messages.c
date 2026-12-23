@@ -28,6 +28,11 @@ void battle_messages_start(void)
     message_buffer[0] = TEXT_END;
 }
 
+bool battle_message_shows(void)
+{
+    return message_opened;
+}
+
 /*
  * @routine C1:9670 BattleGfxBattlersBehindWindow
  * WHAT IT DOES: Gives all battlers the priority that puts them behind the message window.

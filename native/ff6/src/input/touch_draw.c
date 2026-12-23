@@ -23,50 +23,64 @@ enum { DRAWN_STICK, DRAWN_KNOB, DRAWN_SPOTS /* by TouchSpot */, DRAWN = DRAWN_SP
    large as touch.h has them. */
 enum { STICK_TILES = TOUCH_STICK / LETTER_DOTS, KNOB_TILES = TOUCH_KNOB / LETTER_DOTS };
 enum { HAND_TILES = TOUCH_HAND / LETTER_DOTS, PAUSE_TILES = TOUCH_PAUSE / LETTER_DOTS, SECOND_ROW = 8 + HAND_TILES };
-enum { THIRD_ROW = SECOND_ROW + TOUCH_WORD_ROWS + 2, PROMPT_ROWS = TOUCH_PROMPT_HIGH / LETTER_DOTS - 2 };
-enum { WORDS_SECOND_ROW = 8 + TOUCH_WORD_ROWS + 2, WORDS_THIRD_ROW = WORDS_SECOND_ROW + TOUCH_WORD_ROWS + 2 };
-#define WORD(column, row, letters) { column, row, letters, TOUCH_WORD_ROWS }
-static const MenuBox boxes[DRAWN] = {
-    [DRAWN_STICK] = { 0, 8, STICK_TILES - 2, STICK_TILES - 2 },
-    [DRAWN_KNOB] = { 9, 8, KNOB_TILES - 2, KNOB_TILES - 2 },
-    [DRAWN_SPOTS + SPOT_HAND] = { 12, 8, HAND_TILES - 2, HAND_TILES - 2 },
-    [DRAWN_SPOTS + SPOT_PAUSE] = { 16, 8, PAUSE_TILES - 2, PAUSE_TILES - 2 },
-    [DRAWN_SPOTS + SPOT_BOARD] = WORD(19, 8, VER(5, 2)),
-    [DRAWN_SPOTS + SPOT_MENU] = WORD(26, 8, 4),
-    [DRAWN_SPOTS + SPOT_SAVE] = WORD(9, SECOND_ROW, VER(4, 3)),
-    [DRAWN_SPOTS + SPOT_PARTY] = WORD(15, SECOND_ROW, VER(5, 4)),
-    [DRAWN_SPOTS + SPOT_MAP] = WORD(22, SECOND_ROW, 3),
-    [DRAWN_SPOTS + SPOT_TALK] = { 9, THIRD_ROW, VER(4, 3), PROMPT_ROWS },
-    [DRAWN_SPOTS + SPOT_OPEN] = { 15, THIRD_ROW, VER(4, 3), PROMPT_ROWS },
-    [DRAWN_SPOTS + SPOT_NEXT] = { 22, THIRD_ROW, HAND_TILES - 2, HAND_TILES - 2 },
-    [DRAWN_SPOTS + SPOT_DASH] = WORD(26, THIRD_ROW, 4),
+enum { PROMPT_ROWS = TOUCH_PROMPT_HIGH / LETTER_DOTS - 2 };
 
-    [DRAWN_SPOTS + SPOT_BACK] = WORD(0, 8, VER(4, 3)),
-    [DRAWN_SPOTS + SPOT_DONE] = WORD(6, 8, VER(4, 3)),
-    [DRAWN_SPOTS + SPOT_ERASE] = WORD(12, 8, VER(5, 2)),
-    [DRAWN_SPOTS + SPOT_ALL] = WORD(19, 8, VER(3, 4)),
-    [DRAWN_SPOTS + SPOT_ONE] = WORD(25, 8, 3),
-    [DRAWN_SPOTS + SPOT_COSTS] = WORD(0, WORDS_SECOND_ROW, 2),
-    [DRAWN_SPOTS + SPOT_LESS] = WORD(4, WORDS_SECOND_ROW, 1),
-    [DRAWN_SPOTS + SPOT_MORE] = WORD(7, WORDS_SECOND_ROW, 1),
-    [DRAWN_SPOTS + SPOT_LESS_TEN] = WORD(10, WORDS_SECOND_ROW, 3),
-    [DRAWN_SPOTS + SPOT_MORE_TEN] = WORD(15, WORDS_SECOND_ROW, 3),
-    [DRAWN_SPOTS + SPOT_TYPE] = WORD(20, WORDS_SECOND_ROW, 4),
+/* A window as wide as its word is in the language that is shown. */
+static MenuBox word_box(TouchSpot spot, unsigned column, unsigned row, unsigned rows)
+{
+    return (MenuBox){ (u8)column, (u8)row, (u8)touch_word_letters(spot), (u8)rows };
+}
 
-    [DRAWN_SPOTS + SPOT_RUN] = WORD(0, 8, 3),
-    [DRAWN_SPOTS + SPOT_ROW] = WORD(6, 8, VER(3, 4)),
-    [DRAWN_SPOTS + SPOT_DEFEND] = WORD(12, 8, 4),
-    [DRAWN_SPOTS + SPOT_STOP] = WORD(19, 8, VER(4, 3)),
-    [DRAWN_SPOTS + SPOT_FLY] = WORD(26, 8, VER(3, 2)),
-    [DRAWN_SPOTS + SPOT_STRIKE] = WORD(0, WORDS_SECOND_ROW, VER(6, 3)),
-    [DRAWN_SPOTS + SPOT_ESPER] = WORD(9, WORDS_SECOND_ROW, 5),
-    [DRAWN_SPOTS + SPOT_HANDS] = WORD(17, WORDS_SECOND_ROW, VER(5, 3)),
-    [DRAWN_SPOTS + SPOT_LAND] = WORD(25, WORDS_SECOND_ROW, VER(4, 3)),
-    [DRAWN_SPOTS + SPOT_SLIDE] = WORD(0, WORDS_THIRD_ROW, VER(5, 4)),
-    [DRAWN_SPOTS + SPOT_DECK] = WORD(8, WORDS_THIRD_ROW, VER(4, 3)),
-    [DRAWN_SPOTS + SPOT_RIDE] = WORD(15, WORDS_THIRD_ROW, VER(4, 3)),
-    [DRAWN_SPOTS + SPOT_GET_OFF] = WORD(22, WORDS_THIRD_ROW, VER(7, 3))
-};
+static MenuBox box_of(unsigned which)
+{
+    /* the rows of words, of the first screen and of the two others */
+    const unsigned third = SECOND_ROW + TOUCH_WORD_ROWS + 2;
+    const unsigned words_second = 8 + TOUCH_WORD_ROWS + 2, words_third = words_second + TOUCH_WORD_ROWS + 2;
+    static const struct { u8 row, column; } words[TOUCH_SPOTS] = {
+        [SPOT_BOARD] = { 0, 19 }, [SPOT_MENU] = { 0, 26 },
+
+        [SPOT_BACK] = { 0, 0 }, [SPOT_DONE] = { 0, 6 }, [SPOT_ERASE] = { 0, 12 }, [SPOT_ALL] = { 0, 19 },
+        [SPOT_ONE] = { 0, 25 },
+        [SPOT_COSTS] = { 1, 0 }, [SPOT_LESS] = { 1, 4 }, [SPOT_MORE] = { 1, 7 }, [SPOT_LESS_TEN] = { 1, 10 },
+        [SPOT_MORE_TEN] = { 1, 15 }, [SPOT_TYPE] = { 1, 20 },
+
+        [SPOT_RUN] = { 0, 0 }, [SPOT_ROW] = { 0, 6 }, [SPOT_DEFEND] = { 0, 12 }, [SPOT_STOP] = { 0, 19 },
+        [SPOT_FLY] = { 0, 26 },
+        [SPOT_STRIKE] = { 1, 0 }, [SPOT_ESPER] = { 1, 9 }, [SPOT_HANDS] = { 1, 17 }, [SPOT_LAND] = { 1, 25 },
+        [SPOT_SLIDE] = { 2, 0 }, [SPOT_DECK] = { 2, 8 }, [SPOT_RIDE] = { 2, 15 }, [SPOT_GET_OFF] = { 2, 22 }
+    };
+    TouchSpot spot = (TouchSpot)(which - DRAWN_SPOTS);
+
+    if (which == DRAWN_STICK) {
+        return (MenuBox){ 0, 8, STICK_TILES - 2, STICK_TILES - 2 };
+    }
+    if (which == DRAWN_KNOB) {
+        return (MenuBox){ 9, 8, KNOB_TILES - 2, KNOB_TILES - 2 };
+    }
+    switch (spot) {
+    case SPOT_HAND:
+        return (MenuBox){ 12, 8, HAND_TILES - 2, HAND_TILES - 2 };
+    case SPOT_PAUSE:
+        return (MenuBox){ 16, 8, PAUSE_TILES - 2, PAUSE_TILES - 2 };
+    case SPOT_NEXT:
+        return (MenuBox){ 22, (u8)third, HAND_TILES - 2, HAND_TILES - 2 };
+    case SPOT_SAVE:
+        return word_box(spot, 9, SECOND_ROW, TOUCH_WORD_ROWS);
+    case SPOT_PARTY:
+        return word_box(spot, 15, SECOND_ROW, TOUCH_WORD_ROWS);
+    case SPOT_MAP:
+        return word_box(spot, 22, SECOND_ROW, TOUCH_WORD_ROWS);
+    case SPOT_TALK:
+        return word_box(spot, 9, third, PROMPT_ROWS);
+    case SPOT_OPEN:
+        return word_box(spot, 15, third, PROMPT_ROWS);
+    case SPOT_DASH:
+        return word_box(spot, 26, third, TOUCH_WORD_ROWS);
+    default:
+        return word_box(spot, words[spot].column, (const unsigned[]){ 8, words_second, words_third }[words[spot].row],
+                        TOUCH_WORD_ROWS);
+    }
+}
 
 typedef struct ButtonImage {
     nshvc_image image;
@@ -76,6 +90,7 @@ typedef struct ButtonImage {
 /* What the pictures were made from. */
 typedef struct Made {
     int dot;
+    bool japanese;
     u8 design;
     u16 text, colours[7];
 } Made;
@@ -110,25 +125,25 @@ static void draw_window(ArtScreen *screen, const MenuBox *box)
 /* The stick's window has an arrow at the middle of each side, and the thumb's goes about among them. */
 static void draw_stick(ArtScreen *screen)
 {
-    const MenuBox *box = &boxes[DRAWN_STICK];
-    int left = box->x * LETTER_DOTS, top = box->y * LETTER_DOTS;
+    const MenuBox box = box_of(DRAWN_STICK), knob = box_of(DRAWN_KNOB);
+    int left = box.x * LETTER_DOTS, top = box.y * LETTER_DOTS;
     int middle = (TOUCH_STICK - LETTER_DOTS) / 2, first = LETTER_DOTS, last = TOUCH_STICK - 2 * LETTER_DOTS;
 
-    draw_window(screen, box);
+    draw_window(screen, &box);
     art_arrow(screen, left + middle, top + first, WAY_UP);
     art_arrow(screen, left + middle, top + last, WAY_DOWN);
     art_arrow(screen, left + first, top + middle, WAY_LEFT);
     art_arrow(screen, left + last, top + middle, WAY_RIGHT);
-    draw_window(screen, &boxes[DRAWN_KNOB]);
+    draw_window(screen, &knob);
 }
 
 static void draw_spots(ArtScreen *screen, unsigned first, unsigned end)
 {
     for (unsigned spot = first; spot < end; spot++) {
-        const MenuBox *box = &boxes[DRAWN_SPOTS + spot];
-        int x = (box->x + 1) * LETTER_DOTS, y = (box->y + 1) * LETTER_DOTS;
+        const MenuBox box = box_of(DRAWN_SPOTS + spot);
+        int x = (box.x + 1) * LETTER_DOTS, y = (box.y + 1) * LETTER_DOTS;
 
-        draw_window(screen, box);
+        draw_window(screen, &box);
         if (spot == SPOT_HAND) {        /* two letters wide, and drawn from where the text would begin */
             art_hand(screen, x + 2 * LETTER_DOTS, y + 1);
         } else if (spot == SPOT_PAUSE) {
@@ -136,7 +151,7 @@ static void draw_spots(ArtScreen *screen, unsigned first, unsigned end)
         } else if (spot == SPOT_NEXT) {
             art_next(screen, x, y);
         } else {                        /* on the last row: the marks of the kana stand over it */
-            art_text(screen, x, y + (box->height - 1) * LETTER_DOTS, touch_spot_words[spot], LETTERS_WHITE);
+            art_text(screen, x, y + (box.height - 1) * LETTER_DOTS, touch_spot_word((TouchSpot)spot), LETTERS_WHITE);
         }
     }
 }
@@ -145,9 +160,9 @@ static void draw_spots(ArtScreen *screen, unsigned first, unsigned end)
    see-through. */
 static bool enlarge(const ArtScreen *screen, unsigned which, int dot)
 {
-    const MenuBox *box = &boxes[which];
+    const MenuBox box = box_of(which);
     ButtonImage *picture = &pictures[which];
-    int wide = (box->width + 2) * LETTER_DOTS * dot, high = (box->height + 2) * LETTER_DOTS * dot;
+    int wide = (box.width + 2) * LETTER_DOTS * dot, high = (box.height + 2) * LETTER_DOTS * dot;
     u32 *pixels;
 
     if (wide > picture->wide || high > picture->high) {
@@ -166,7 +181,7 @@ static bool enlarge(const ArtScreen *screen, unsigned which, int dot)
     }
     for (int y = 0; y < high; y++) {
         for (int x = 0; x < wide; x++) {
-            int line = box->y * LETTER_DOTS + y / dot, across = box->x * LETTER_DOTS + x / dot;
+            int line = box.y * LETTER_DOTS + y / dot, across = box.x * LETTER_DOTS + x / dot;
 
             pixels[y * picture->wide + x] = screen->dots[line][across];
         }
@@ -176,7 +191,8 @@ static bool enlarge(const ArtScreen *screen, unsigned which, int dot)
     return true;
 }
 
-/* They are made anew when the player has chosen another design or colour, or the screen another size of them. */
+/* They are made anew when the player has chosen another language, design or colour, or the screen another size of
+   them. */
 static bool follow_settings(int dot)
 {
     static ArtScreen screen;
@@ -185,6 +201,7 @@ static bool follow_settings(int dot)
 
     memset(&now, 0, sizeof now);
     now.dot = dot;
+    now.japanese = JP;
     now.design = settings->window_design;
     now.text = settings->text_colour;
     memcpy(now.colours, settings->window_colours[settings->window_design], sizeof now.colours);

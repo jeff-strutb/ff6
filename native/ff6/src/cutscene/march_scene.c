@@ -166,7 +166,7 @@ void CutsceneMarchStart(void)
 /*
  * @routine F0:5A4C CutsceneMarchCredits
  * WHAT IT DOES: Second step: starts the credits and the flicker of one row of colours, and gives the credits their 110
- * seconds, 102 in the Japanese version.
+ * seconds, 102 in Japanese.
  */
 void CutsceneMarchCredits(void)
 {

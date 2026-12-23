@@ -38,7 +38,7 @@ void BattleGfxListDanceName(RowPen *pen)
 /*
  * @routine C1:6625 BattleGfxListMonsterName
  * @routine_jp C1:6629 BattleGfxListMonsterNameJp
- * WHAT IT DOES: Writes the name of a monster into a row; in the US version with a blank behind it.
+ * WHAT IT DOES: Writes the name of a monster into a row; in English with a blank behind it.
  * Every number is a monster's: a row with an empty place asks for blanks instead.
  */
 void BattleGfxListMonsterName(RowPen *pen)
@@ -46,9 +46,9 @@ void BattleGfxListMonsterName(RowPen *pen)
     u8 monster = read_operand(pen);
 
     write_name(pen, monster_names[monster], MONSTER_NAME_LETTERS);
-#if !JP
-    BattleGfxListBlanks(pen, 1);
-#endif
+    if (!JP) {
+        BattleGfxListBlanks(pen, 1);
+    }
 }
 
 /*
@@ -60,7 +60,7 @@ void BattleGfxListLoreName(RowPen *pen)
 {
     u8 lore = read_operand(pen);
 
-    write_name(pen, lore == NOTHING ? NULL : lore_names[lore], sizeof lore_names[0]);
+    write_name(pen, lore == NOTHING ? NULL : lore_names[lore], ATTACK_NAME_LETTERS);
 }
 
 /*

@@ -47,7 +47,8 @@ typedef struct TouchPlace { int x, y, wide, high; } TouchPlace;
 
 /* Sizes in dots: the stick's own window, the one inside it that goes with the thumb, and the buttons. */
 enum { TOUCH_STICK = 72, TOUCH_KNOB = 24, TOUCH_HAND = 32, TOUCH_PAUSE = 24 };
-enum { TOUCH_WORD_ROWS = VER(1, 2), TOUCH_WORD_HIGH = (TOUCH_WORD_ROWS + 2) * 8 };  /* a row for the kana's marks */
+#define TOUCH_WORD_ROWS VER(1, 2)
+#define TOUCH_WORD_HIGH ((TOUCH_WORD_ROWS + 2) * 8)  /* a row for the kana's marks */
 enum { TOUCH_PROMPT_HIGH = 24 };        /* its words have no marks */
 
 typedef struct TouchStick {
@@ -59,7 +60,7 @@ typedef struct TouchStick {
 } TouchStick;
 
 /* What a button says; NULL: it has a picture. */
-extern const char *const touch_spot_words[TOUCH_SPOTS];
+const char *touch_spot_word(TouchSpot spot);
 unsigned touch_word_letters(TouchSpot spot);
 
 /* Where they are now, and gives back how many pixels a dot of theirs has; 0: there is no room for any. A button that is

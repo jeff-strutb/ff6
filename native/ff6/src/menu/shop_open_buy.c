@@ -15,9 +15,9 @@ void MenuStepShopOpen(void)
 {
     MenuScreenOff();
     MenuClearScroll();
-#if !JP
-    MenuWindowMaskStop();
-#endif
+    if (!JP) {
+        MenuWindowMaskStop();
+    }
     shop.record = &shop_records[menu_request.operand];
     menu_hands_shown = HAND_MAIN;
     menu_list.first_row = 0;

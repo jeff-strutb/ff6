@@ -18,6 +18,7 @@
 /* ==== setting up ==== */
 
 void BattleGfxWindowsStart(void);       /* all of this part's state as at a battle's start (window_look.c) */
+void BattleGfxLoadLetters(void);        /* the letters and small signs alone */
 void BattleGfxLoadWindows(void);        /* the look's tiles, the letters and their colours, while the screen is off */
 void BattleGfxDrawWindowFrames(void);   /* the frames of all windows into battle_map_1 and battle_map_2, likewise */
 void BattleGfxLoadTextColours(void);    /* the 12 of COLOURS_TEXT_BLOCK */
@@ -70,7 +71,7 @@ u8 BattleGfxFindActingLine(void);
 /* Two lines of `width` cells from `cells` on: the marks, then the letters. The text ends with 0. */
 void BattleGfxRowTextWrite(const u8 *text, Cell *cells, u8 width, u8 palette);
 void BattleGfxRowTextPutTile(RowPen *pen, u8 tile);     /* with nothing over it */
-void BattleGfxRowTextPutLetter(RowPen *pen, u8 letter); /* with its mark in the Japanese version */
+void BattleGfxRowTextPutLetter(RowPen *pen, u8 letter); /* with its mark in Japanese */
 
 /* ==== messages ==== */
 
@@ -169,5 +170,6 @@ typedef struct PartyWindowShare {
 extern PartyWindowShare party_window_share;
 void party_window_start(void);
 void battle_messages_start(void);
+bool battle_message_shows(void);        /* the message window is on the screen */
 
 #endif

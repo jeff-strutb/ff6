@@ -5,7 +5,6 @@
  */
 #include "menu/menu_gear.h"
 
-#if JP
 #include <string.h>
 
 #include "data/menu_gear_tables.h"
@@ -338,4 +337,3 @@ void MenuStepSwordNameScrollUp(void)
     }
     set_letter_scroll((s16)(letter_lines[1].value - SCROLL_DOTS));
 }
-#endif

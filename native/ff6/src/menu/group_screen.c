@@ -116,7 +116,9 @@ static void clear_vitals(void)
 void MenuGroupsVitals(void)
 {
     enum { COLUMN = 9, STATES_X = 0x48, STATES_Y = 0x30 };
-    enum { STATES_ROW = VER(8, 7), NAME_ROW = VER(10, 9), ESPER_ROW = VER(12, 11) };
+    const int STATES_ROW = VER(8, 7);
+    const int NAME_ROW = VER(10, 9);
+    const int ESPER_ROW = VER(12, 11);
     u8 who = group_places[group_hand_place()];
 
     clear_vitals();

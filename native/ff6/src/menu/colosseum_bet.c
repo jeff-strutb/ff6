@@ -24,7 +24,7 @@ static void MenuBetTexts(void)
  */
 static void MenuBetDraw(void)
 {
-    static const MenuBox windows[] = {
+    const MenuBox windows[] = {
         { VER(12, 8), 1, VER(17, 21), 2 }, { 1, 1, VER(9, 5), 2 }, { 1, 5, 28, 3 }, { 1, 10, 28, 15 }
     };
     unsigned i;

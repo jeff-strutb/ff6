@@ -32,7 +32,7 @@ static s16 at_distance(s16 whole, s32 distance)
 /* The entries go in pairs from the picture's foot up. */
 void ending_ground_lines(GroundLines *lines)
 {
-    enum { AT_FOOT = VER(224, 225) };
+    const int AT_FOOT = VER(224, 225);
     s16 cosine = EndingCosine(ending_camera.angle), sine = EndingSine(ending_camera.angle);
 
     for (int entry = GROUND_ENTRY_FIRST; entry <= GROUND_ENTRY_LAST; entry++) {

@@ -174,9 +174,7 @@ typedef struct Fighter {
     States states_to_set;               /* $3DD4, $3DE8: marked, and put in force by BattleSettleStates */
     States states_to_clear;             /* $3DFC, $3E10 */
     States states_after_attack;         /* $3E60, $3E74: those he had right after he was attacked, for his script */
-#if !JP
     bool window_as_controller;          /* $3E4D bit 0: set and cleared with STATE_CONTROLS, for the menu's window */
-#endif
     bool rises_as_zombie;               /* bit 1: when he would fall */
     bool always_loses_hp;               /* bit 6: as with STATE_SEIZURE, for good */
     FighterTimers timers;

@@ -2,17 +2,16 @@
  * desktop mode.
  *
  *   1 what to build for: Linux, or Android
- *   2 the player's own ROM, checked by MD5, which says which version it will be, and the folder to
- *     build into
+ *   2 the player's own two ROMs, one for each language, checked by MD5, and the folder to build into
  *   3 the build (core/build.c), with progress
  *   4 the result: the game's folder (which the player can add to the desktop's applications, where
  *     Steam's Add a Non-Steam Game finds it) or the .apk, or what went wrong
  *
- * The game and the Android app of each version are plain files in the payload folder: in the AppImage,
+ * The game and the Android app are plain files in the payload folder: in the AppImage,
  * usr/share/final-fantasy-vi-builder beside usr/bin; else payload/ beside the builder.
  *
  * Arguments fill in the choices for a scripted run, and --build starts it:
- *   --target linux|android  --dest DIR  --rom FILE  --build
+ *   --target linux|android  --dest DIR  --rom-us FILE  --rom-jp FILE  --build
  * --cli builds without a window (the same arguments), its progress on the terminal: over SSH, say. */
 #include <gtk/gtk.h>
 #include <stdio.h>
@@ -24,12 +23,11 @@
 
 #define PRG "final-fantasy-vi-builder"
 
-static GtkWidget *s_win, *s_page_box, *s_bar, *s_status, *s_build, *s_cancel_btn, *s_romtext;
+static GtkWidget *s_win, *s_page_box, *s_bar, *s_status, *s_build, *s_cancel_btn, *s_romtext[RB_ROMS];
 static int s_page, s_target = RB_LINUX;
-static char s_dest[2048], s_rom[2048];
-static int s_checking, s_checked;       /* checks running; s_check is s_rom's */
-static rb_check s_check;
-static int s_version;                   /* the ROM's, once it is checked */
+static char s_dest[2048], s_rom[RB_ROMS][2048];
+static int s_checking[RB_ROMS], s_checked[RB_ROMS];     /* checks running; s_check is s_rom's */
+static rb_check s_check[RB_ROMS];
 static volatile int s_cancel;
 static char s_err[1024], s_out[2048];
 static int s_result;
@@ -51,11 +49,11 @@ static void payload_dir(char *out, size_t n)
         snprintf(out, n, "%s/payload", here);
 }
 
-int rb_host_payload(int version, const char *name, char *path, size_t n, char *err, size_t errlen)
+int rb_host_payload(const char *name, char *path, size_t n, char *err, size_t errlen)
 {
     char dir[2048];
     payload_dir(dir, sizeof dir);
-    snprintf(path, n, "%s/%s/%s", dir, rb_versions[version].key, !strcmp(name, "game") ? "linux" : !strcmp(name, "android") ? "android.apk" : name);
+    snprintf(path, n, "%s/%s", dir, !strcmp(name, "game") ? "linux" : !strcmp(name, "android") ? "android.apk" : name);
     if (access(path, R_OK) != 0) {
         snprintf(err, errlen, "the builder is missing its copy of the game (%s); download it again", name);
         return 0;
@@ -77,22 +75,21 @@ static int cli(void)
     rb_job job = { 0 };
     rb_check c;
     int ok, v;
-    if (!s_rom[0]) {
-        fprintf(stderr, PRG ": it needs your ROM of the game (--rom FILE)\n");
+    if (!s_rom[RB_US][0] || !s_rom[RB_JP][0]) {
+        fprintf(stderr, PRG ": it needs your ROMs of the game, the American and the Japanese one (--rom-us FILE --rom-jp FILE)\n");
         return 2;
     }
-    rb_check_rom(s_rom, &c);
-    for (v = 0; v < RB_VERSIONS; v++)
-        printf("expected MD5   %s  %s\n", rb_versions[v].rom_md5, rb_versions[v].dump);
-    printf("%s\nyour file's    %s  %s\n%s\n", s_rom, c.md5, c.ok ? "matches" : "does not match", c.note);
-    if (!c.ok)
-        return 1;
-    s_version = c.version;
+    for (v = 0; v < RB_ROMS; v++) {
+        rb_check_rom(s_rom[v], v, &c);
+        printf("%s: %s\nexpected MD5   %s\n", rb_roms[v].language, rb_roms[v].dump, rb_roms[v].md5);
+        printf("your file's    %s  %s\n%s\n%s\n", c.md5, c.ok ? "matches" : "does not match", s_rom[v], c.note);
+        if (!c.ok)
+            return 1;
+        job.rom[v] = s_rom[v];
+    }
     job.target = s_target;
-    job.version = s_version;
     job.dest_dir = s_dest;
-    job.rom = s_rom;
-    printf("Building %s for %s into %s\n", rb_versions[s_version].product, rb_target_name(s_target), s_dest);
+    printf("Building " RB_PRODUCT " for %s into %s\n", rb_target_name(s_target), s_dest);
     ok = rb_build(&job, cli_progress, NULL, &s_cancel, s_err, sizeof s_err);
     rb_output_path(&job, s_out, sizeof s_out);
     if (ok)
@@ -110,7 +107,7 @@ static void clear_page(void)
     s_page_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
     gtk_container_set_border_width(GTK_CONTAINER(s_page_box), 24);
     gtk_container_add(GTK_CONTAINER(s_win), s_page_box);
-    s_bar = s_status = s_build = s_cancel_btn = s_romtext = NULL;
+    s_bar = s_status = s_build = s_cancel_btn = s_romtext[RB_US] = s_romtext[RB_JP] = NULL;
 }
 
 static GtkWidget *label(const char *markup, int wrap)
@@ -198,9 +195,8 @@ static void page_target(void)
     s_page = 1;
     clear_page();
     title(RB_BUILDER);
-    text(RB_BUILDER " makes a native build of Final Fantasy VI (Super Nintendo, 1994), or of its American version, Final "
-         "Fantasy III, from your own copy of it: the game as C, compiled for your device, with nothing emulated. Choose what to "
-         "build it for.");
+    text(RB_BUILDER " makes a native build of Final Fantasy VI (Super Nintendo, 1994) from your own copies of it: the "
+         "game as C, in English and in Japanese, compiled for your device, with nothing emulated. Choose what to build it for.");
     for (i = 0; i < 2; i++) {
         char *m = g_markup_printf_escaped("<b>%s</b>", k[i].name);
         GtkWidget *r = gtk_radio_button_new_from_widget(group ? GTK_RADIO_BUTTON(group) : NULL);
@@ -217,7 +213,7 @@ static void page_target(void)
     gtk_widget_show_all(s_win);
 }
 
-/* ---- 2: the player's ROM ------------------------------------------------------------------- */
+/* ---- 2: the player's ROMs ------------------------------------------------------------------- */
 /* a chooser: a folder, or a ROM */
 static int pick(int folder, char *out, size_t n)
 {
@@ -251,66 +247,71 @@ static int pick(int folder, char *out, size_t n)
     return ok;
 }
 
-/* the ROM's lines and the Build button, as things stand */
-static void show_rom(void)
+/* a ROM's lines and the Build button, as things stand */
+static void show_rom(int which)
 {
-    const char *name = strrchr(s_rom, '/') ? strrchr(s_rom, '/') + 1 : s_rom;
+    const char *rom = s_rom[which], *name = strrchr(rom, '/') ? strrchr(rom, '/') + 1 : rom;
+    const rb_check *c = &s_check[which];
     char *m;
     if (s_build)
-        gtk_widget_set_sensitive(s_build, s_checked && s_check.ok && !s_checking);
-    if (!s_romtext || !s_rom[0])
+        gtk_widget_set_sensitive(s_build, s_checked[RB_US] && s_check[RB_US].ok && !s_checking[RB_US] &&
+                                              s_checked[RB_JP] && s_check[RB_JP].ok && !s_checking[RB_JP]);
+    if (!s_romtext[which] || !rom[0])
         return;
-    if (!s_checked)
+    if (!s_checked[which])
         m = g_markup_printf_escaped("<tt>%s: checking...</tt>", name);
     else
-        m = g_markup_printf_escaped("<tt>%s\nYour file's MD5  %s  </tt><span foreground='%s'>%s</span>\n%s", name, s_check.md5,
-                                    s_check.ok ? "#008000" : "#c00000", s_check.ok ? "✓ matches" : "✗ does not match", s_check.note);
-    gtk_label_set_markup(GTK_LABEL(s_romtext), m);
+        m = g_markup_printf_escaped("<tt>%s\nYour file's MD5  %s  </tt><span foreground='%s'>%s</span>\n%s", name, c->md5,
+                                    c->ok ? "#008000" : "#c00000", c->ok ? "✓ matches" : "✗ does not match", c->note);
+    gtk_label_set_markup(GTK_LABEL(s_romtext[which]), m);
     g_free(m);
 }
 
-typedef struct check_job { char path[2048]; rb_check c; } check_job;
+typedef struct check_job { int which; char path[2048]; rb_check c; } check_job;
 
 static gboolean checked(gpointer p)
 {
     check_job *j = p;
-    s_checking--;
-    if (!strcmp(j->path, s_rom)) {             /* (a file chosen since has a check of its own) */
-        s_check = j->c;
-        if (s_check.ok)
-            s_version = s_check.version;
-        s_checked = 1;
+    int which = j->which;
+    s_checking[which]--;
+    if (!strcmp(j->path, s_rom[which])) {      /* (a file chosen since has a check of its own) */
+        s_check[which] = j->c;
+        s_checked[which] = 1;
     }
     free(j);
-    show_rom();
+    show_rom(which);
     return G_SOURCE_REMOVE;
 }
 
 static gpointer check_thread(gpointer p)
 {
     check_job *j = p;
-    rb_check_rom(j->path, &j->c);
+    rb_check_rom(j->path, j->which, &j->c);
     g_idle_add(checked, j);
     return NULL;
 }
 
-static void start_check(void)
+static void start_check(int which)
 {
     check_job *j = calloc(1, sizeof *j);
     if (!j)
         return;
-    snprintf(j->path, sizeof j->path, "%s", s_rom);
-    s_checked = 0;
-    s_checking++;
-    show_rom();
+    j->which = which;
+    snprintf(j->path, sizeof j->path, "%s", s_rom[which]);
+    s_checked[which] = 0;
+    s_checking[which]++;
+    show_rom(which);
     g_thread_unref(g_thread_new("check", check_thread, j));
 }
 
-static void on_pick(void)
+static void on_pick(int which)
 {
-    if (pick(0, s_rom, sizeof s_rom))
-        start_check();
+    if (pick(0, s_rom[which], sizeof s_rom[which]))
+        start_check(which);
 }
+
+static void on_pick_us(void) { on_pick(RB_US); }
+static void on_pick_jp(void) { on_pick(RB_JP); }
 
 static void on_dest(void)
 {
@@ -345,26 +346,30 @@ static void page_rom(void)
     int v;
     s_page = 2;
     clear_page();
-    title("Your copy of the game");
-    text("The game's data is copyrighted, so the builder cannot include it. Provide a ROM of the cartridge (.sfc, or .smc with "
-         "a copier's header): the No-Intro dump of either version below. The ROM says which one is built. The build takes the "
-         "game's data from it; the ROM's code is not used.");
-    choose_row(label("<b>Cartridge ROM</b>", 0), NULL, G_CALLBACK(on_pick));
-    for (v = 0; v < RB_VERSIONS; v++) {
-        char *m = g_markup_printf_escaped("<tt>MD5  %s</tt>  %s", rb_versions[v].rom_md5, rb_versions[v].dump);
+    title("Your copies of the game");
+    text("The game's data is copyrighted, so the builder cannot include it. Provide a ROM of both cartridges (.sfc, or .smc with "
+         "a copier's header), the American one for English and the Japanese one for Japanese: the game has both languages, and its "
+         "pause screen changes between them. The build takes the game's data from the ROMs; their code is not used.");
+    for (v = 0; v < RB_ROMS; v++) {
+        char *m = g_markup_printf_escaped("<b>%s: %s</b>", rb_roms[v].language, rb_roms[v].dump);
+        choose_row(label(m, 0), NULL, v == RB_US ? G_CALLBACK(on_pick_us) : G_CALLBACK(on_pick_jp));
+        g_free(m);
+        m = g_markup_printf_escaped("<tt>MD5  %s</tt>", rb_roms[v].md5);
         put(label(m, 0));
         g_free(m);
+        s_romtext[v] = label("<tt>No file chosen</tt>", 1);
+        put(s_romtext[v]);
     }
-    s_romtext = label("<tt>No file chosen</tt>", 1);
-    put(s_romtext);
     choose_row(label("<b>Build into:</b>", 0), path_label(s_dest), G_CALLBACK(on_dest));
     r = buttons();
     s_build = button(r, "_Build", G_CALLBACK(build), 1);
     button(r, "Bac_k", G_CALLBACK(on_back), 0);
     gtk_widget_show_all(s_win);
-    if (s_rom[0] && !s_checked && !s_checking)
-        start_check();
-    show_rom();
+    for (v = 0; v < RB_ROMS; v++) {
+        if (s_rom[v][0] && !s_checked[v] && !s_checking[v])
+            start_check(v);
+        show_rom(v);
+    }
 }
 
 /* ---- 3: the build --------------------------------------------------------------------------- */
@@ -414,9 +419,9 @@ static gpointer build_thread(gpointer p)
     rb_job job = { 0 };
     (void)p;
     job.target = s_target;
-    job.version = s_version;
     job.dest_dir = s_dest;
-    job.rom = s_rom;
+    job.rom[RB_US] = s_rom[RB_US];
+    job.rom[RB_JP] = s_rom[RB_JP];
     s_result = rb_build(&job, progress, NULL, &s_cancel, s_err, sizeof s_err);
     rb_output_path(&job, s_out, sizeof s_out);
     g_idle_add(built, NULL);
@@ -449,7 +454,6 @@ static void build(void)
     char out[2048], t[4096];
     int ours = 0;
     job.target = s_target;
-    job.version = s_version;
     job.dest_dir = s_dest;
     if (rb_output_exists(&job, &ours)) {
         rb_output_path(&job, out, sizeof out);
@@ -466,7 +470,7 @@ static void build(void)
     s_cancel = 0;
     s_page = 3;
     clear_page();
-    snprintf(t, sizeof t, "Building %s for %s", rb_versions[s_version].product, rb_target_name(s_target));
+    snprintf(t, sizeof t, "Building " RB_PRODUCT " for %s", rb_target_name(s_target));
     title(t);
     s_bar = gtk_progress_bar_new();
     gtk_widget_set_margin_top(s_bar, 20);
@@ -513,31 +517,26 @@ static void on_done(void) { gtk_widget_destroy(s_win); }
 
 static void page_result(void)
 {
-    const rb_version *v = &rb_versions[s_version];
-    char t[512];
     GtkWidget *r;
     s_page = 4;
     clear_page();
     if (s_result) {
-        snprintf(t, sizeof t, "%s is ready", v->product);
-        title(t);
-        text("The build is complete. It carries everything it needs, so your ROM is no longer required to play.");
+        title(RB_PRODUCT " is ready");
+        text("The build is complete. It carries everything it needs, so your ROMs are no longer required to play.");
         r = path_label(s_out);
         gtk_label_set_selectable(GTK_LABEL(r), TRUE);
         put(r);
         if (s_target == RB_ANDROID) {
-            snprintf(t, sizeof t, "Copy the .apk to your phone or tablet and open it there; Android asks once whether to allow "
-                     "installing from where you opened it. There it is called %s.", v->label);
-            text(t);
+            text("Copy the .apk to your phone or tablet and open it there; Android asks once whether to allow installing from where "
+                 "you opened it. There it is called " RB_LABEL ".");
             text("It is signed with a key of your own, made the first time and kept in ~/.local/share/" RB_BUILDER ": builds from this "
                  "machine install over each other and keep your saves. To go on from another computer, copy that folder there. Removing "
                  "the app deletes its saves.");
         } else {
             text("It opens in full screen; Alt+Enter or F11 switches to a window and back. Game controllers work as they are "
                  "connected, one for each of two players. On the keyboard, the arrows move, X confirms, Z cancels, S opens the menu "
-                 "and Escape pauses; the pause screen shows every key and button and changes them.");
-            snprintf(t, sizeof t, "Your saves and settings are in ~/.local/share/%s; building again keeps them.", v->saves);
-            text(t);
+                 "and Escape pauses; the pause screen shows every key and button and changes them, and the language too.");
+            text("Your saves and settings are in ~/.local/share/" RB_SAVES "; building again keeps them.");
             text("Add to Applications puts it in your desktop's menu, where Steam's Add a Non-Steam Game finds it (on a Steam Deck, it "
                  "then plays in Game Mode).");
         }
@@ -592,14 +591,15 @@ int main(int argc, char **argv)
         if (!strcmp(k, "--version")) { printf(RB_BUILDER " %s\n", RB_VERSION); return 0; }
         if (!strcmp(k, "--target")) s_target = !strcmp(v, "android") ? RB_ANDROID : RB_LINUX;
         else if (!strcmp(k, "--dest")) take_path(s_dest, sizeof s_dest, v);
-        else if (!strcmp(k, "--rom")) take_path(s_rom, sizeof s_rom, v);
+        else if (!strcmp(k, "--rom-us")) take_path(s_rom[RB_US], sizeof s_rom[RB_US], v);
+        else if (!strcmp(k, "--rom-jp")) take_path(s_rom[RB_JP], sizeof s_rom[RB_JP], v);
         else continue;
         i++;
     }
     if (nogui)
         return cli();
     if (!gtk_init_check(&argc, &argv)) {
-        fprintf(stderr, PRG ": no display; --cli --rom FILE --dest DIR builds without one\n");
+        fprintf(stderr, PRG ": no display; --cli --rom-us FILE --rom-jp FILE --dest DIR builds without one\n");
         return 1;
     }
     g_set_prgname(PRG);
@@ -609,17 +609,18 @@ int main(int argc, char **argv)
     {
         char icon[2200], dir[2048];
         payload_dir(dir, sizeof dir);
-        snprintf(icon, sizeof icon, "%s/us/linux/icon.png", dir);
+        snprintf(icon, sizeof icon, "%s/linux/icon.png", dir);
         gtk_window_set_icon_from_file(GTK_WINDOW(s_win), icon, NULL);
     }
     g_signal_connect(s_win, "delete-event", G_CALLBACK(on_close), NULL);
     g_signal_connect(s_win, "destroy", G_CALLBACK(gtk_main_quit), NULL);
-    if (go) {                          /* a scripted run: the ROM is checked here, before its page is */
-        s_checked = 1;
-        rb_check_rom(s_rom, &s_check);
-        s_version = s_check.version;
+    if (go) {                          /* a scripted run: the ROMs are checked here, before their page is */
+        for (i = 0; i < RB_ROMS; i++) {
+            s_checked[i] = 1;
+            rb_check_rom(s_rom[i], i, &s_check[i]);
+        }
         page_rom();
-        if (s_check.ok)
+        if (s_check[RB_US].ok && s_check[RB_JP].ok)
             build();
     } else {
         page_target();

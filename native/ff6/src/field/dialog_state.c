@@ -20,6 +20,7 @@ u16 dialog_pause;
 DialogTimeLimit dialog_time_limit;
 u8 dialog_answer;
 
+static u16 message;                     /* the one opened last */
 static bool answer_key_held;            /* a direction button has moved the hand and is still down */
 
 /*
@@ -52,8 +53,15 @@ void DialogOpenMessage(u16 number)
 {
     const u8 *with_touch = field_touch_message(number);
 
+    message = number;
     dialog_script = with_touch != NULL ? with_touch : block(&dialog_messages, number).at;
     dialog_state = DIALOG_RUNS;
+}
+
+/* The open message from its beginning, in the present language. */
+void DialogOpenAgain(void)
+{
+    DialogOpenMessage(message);
 }
 
 /* The two tiles at the left of a choice's line, where the hand stands. */
@@ -214,11 +222,7 @@ void DialogUpdate(void)
         dialog_clear_step--;
         FieldDialogClearPart();
     } else if (dialog_state == DIALOG_RUNS) {
-#if JP
-        FieldDialogStep();
-#else
         FieldDialogWrapAndStep();
-#endif
     } else {
         dialog_window_state = DIALOG_WINDOW_SHUTS;
         dialog_state = DIALOG_NONE;

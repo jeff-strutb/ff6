@@ -240,7 +240,7 @@ void MenuStepBlitzList(void)
 
 /*
  * @routine C3:298E MenuStepSwdTechList
- * WHAT IT DOES: The player looks through the SwdTechs; B goes back to the skills. In the Japanese version A on a known
+ * WHAT IT DOES: The player looks through the SwdTechs; B goes back to the skills. In Japanese A on a known
  * one leaves the menu to give it a new name.
  * HOW: There, an unknown one is refused, and B is still looked at then. The small names are wiped a frame before the
  * list is left.
@@ -255,8 +255,7 @@ Flow MenuStepSwdTechList(void)
         menu_shows.no_description = false;
         MenuEightHandMove();
         MenuExplainListed(&swordtech_texts);
-#if JP
-        if (buttons.pressed & BUTTON_A) {
+        if (JP && buttons.pressed & BUTTON_A) {
             if (MenuChosenEntry() != NOTHING) {
                 menu_next_operand = MenuChosenEntry();
                 menu_request.answer = MENU_ANSWER_SWORD_NAME;
@@ -266,16 +265,15 @@ Flow MenuStepSwdTechList(void)
             }
             refuse();
         }
-#endif
         if (!(buttons.pressed & BUTTON_B)) {
             break;
         }
         step->at = LEAVES;
-#if JP
-        MenuClearMap(LAYER_3, SCREEN_RIGHT);
-        MenuSkillDescriptionTiles();
-        return flow_wait();
-#endif
+        if (JP) {
+            MenuClearMap(LAYER_3, SCREEN_RIGHT);
+            MenuSkillDescriptionTiles();
+            return flow_wait();
+        }
         // fall through
     case LEAVES:
         back_to_skills();

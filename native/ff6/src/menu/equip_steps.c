@@ -4,14 +4,10 @@
 #include "menu/menu_gear.h"
 #include "menu/menu_items.h"
 
-/* In the US version the screen waits until the blur of a wrong choice is over. */
+/* In English the screen waits until the blur of a wrong choice is over. */
 void menu_gear_other_member(MenuStep reopen)
 {
-#if JP
-    MenuMemberSwitch(reopen);
-#else
     MenuMemberSwitchSteady(reopen);
-#endif
 }
 
 /* B on the slots: the hand goes back to the row of choices. */

@@ -110,24 +110,20 @@ bool MenuDescriptionTask(MenuTask *task)
  * @routine C3:A8A9 MenuLetterNumber
  * @routine_jp C3:B205 MenuLetterPartSecond
  * WHAT IT DOES: Finds the next letter of a text among those of dialog_font.
- * HOW: The US version's codes begin at 0x80. In the Japanese one the marks 0x1C to 0x1F each turn to a further set, and
+ * HOW: In English the codes begin at 0x80. In Japanese the marks 0x1C to 0x1F each turn to a further set, and
  * the letter is behind them.
  */
 u16 MenuLetterNext(const u8 **letters)
 {
+    static const u16 SETS[] = { 0x100, LETTER_SET_2, LETTER_SET_3, LETTER_SET_4 };
+    enum { FIRST_MARK = 0x1C, LAST_MARK = 0x1F, FIRST_CODE = 0x80 };
     u8 code = *(*letters)++;
 
-#if JP
-    static const u16 SETS[] = { 0x100, LETTER_SET_2, LETTER_SET_3, LETTER_SET_4 };
-    enum { FIRST_MARK = 0x1C, LAST_MARK = 0x1F };
-
+    if (!JP) {
+        return (u8)(code - FIRST_CODE) + LETTER_SET_1;
+    }
     if (code >= FIRST_MARK && code <= LAST_MARK) {
         return SETS[code - FIRST_MARK] + *(*letters)++;
     }
     return code;
-#else
-    enum { FIRST_CODE = 0x80 };
-
-    return (u8)(code - FIRST_CODE) + LETTER_SET_1;
-#endif
 }

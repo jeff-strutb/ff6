@@ -33,12 +33,10 @@ void MenuStepSlideAcross(void);
 void MenuStepSettings(void);
 void MenuStepConfigScrollDown(void);
 void MenuStepConfigScrollUp(void);
-void MenuStepPadsOpen(void);            /* STEP_PADS_OPEN; in the US version STEP_PADS_OPEN_OWN too */
+void MenuStepPadsOpen(void);            /* STEP_PADS_OPEN: what the buttons do in Japanese, else who has which pad */
 void MenuStepPads(void);
-#if JP
 void MenuStepButtons(void);
-void MenuStepPadsOpenOwn(void);
-#endif
+void MenuStepPadsOpenOwn(void);         /* STEP_PADS_OPEN_OWN: who has which pad */
 
 /* the parties */
 void MenuStepGroupsOpen(void);
@@ -52,6 +50,7 @@ void MenuStepGroupsMessage(void);
 
 /* the last battle's order */
 void MenuStepLastOrderOpen(void);
+void MenuStepLastOrderReopen(void);
 void MenuStepLastOrder(void);
 
 /* ==== for other parts ==== */
@@ -116,7 +115,8 @@ void MenuPartySwapStart(void);
 
 /* the settings */
 extern u8 config_page;                  /* $4A: 0 or 1 */
-enum { CONFIG_ROWS = VER(9, 10) };      /* of the first page */
+enum { CONFIG_ROWS_MOST = 10 };
+#define CONFIG_ROWS VER(9, 10)          /* of the first page: in Japanese one is for what the buttons do */
 void MenuConfigChange(void);            /* the one under the hand, by left or right */
 bool MenuConfigTouch(MenuTouched at);   /* the same, to the value a finger is on; false: it is so already */
 void MenuConfigShowPageOne(void);
@@ -129,9 +129,7 @@ void MenuConfigShowGauge(void);
 void MenuConfigShowSound(void);
 void MenuConfigShowCursor(void);
 void MenuConfigShowReequip(void);
-#if JP
 void MenuConfigShowButtons(void);
-#endif
 void MenuConfigShowPads(void);
 void MenuConfigShowMagicOrder(void);
 void MenuConfigShowDesign(void);
@@ -143,14 +141,12 @@ bool MenuConfigTouchBar(u8 bar, u8 value);              /* 0 to 2, 0 to 31; fals
 void MenuConfigChangeRed(void);
 void MenuConfigChangeGreen(void);
 void MenuConfigChangeBlue(void);
-#if JP
 void MenuButtonsDraw(void);
 void MenuButtonsLineSpacing(void);
 void MenuButtonsLine(u8 line);          /* 0 to 6: its six jobs, the chosen one white */
 void MenuButtonsChange(void);
 void MenuButtonsTouch(MenuTouched at);  /* the job a finger is on, for the button under the hand */
 bool MenuButtonsCheck(void);            /* every job has a button */
-#endif
 
 /* The parties. A place is a number: 0 to 15 those in no party, shown in two rows of eight; from 16 on the parties, four
    places to each. */

@@ -12,7 +12,7 @@
  */
 void MenuGearNameDraw(MenuPlace place, u8 item, bool both_empty, u8 colour)
 {
-    enum { ITEM_LETTERS = VER(13, 9) };
+    const int ITEM_LETTERS = VER(13, 9);
     BuiltText name = { .length = 0 };
 
     if (item == NOTHING && !both_empty) {
@@ -49,15 +49,16 @@ static void MenuGearOfMember(u8 first_row)
  */
 static void gear_of(u8 place)
 {
-    enum { NAME_COLUMN = 2, NAME_ROW = VER(3, 2), GEAR_ROW = 4, ROWS_APART = 8, LABELS = 6 };
+    enum { NAME_COLUMN = 2, GEAR_ROW = 4, ROWS_APART = 8, LABELS = 6 };
+    const int NAME_ROW = VER(3, 2);
     u8 down = (u8)(place * ROWS_APART);
 
     if (menu_party[place].character == NULL) {
         return;
     }
-#if JP
-    MenuTextList(&menu_gear_texts, GEAR_TEXT_ALL_LABELS + place * LABELS, LABELS, LETTERS_1_BLUE);
-#endif
+    if (JP) {
+        MenuTextList(&menu_gear_texts, GEAR_TEXT_ALL_LABELS + place * LABELS, LABELS, LETTERS_1_BLUE);
+    }
     MenuNameDraw(MENU_PLACE(LAYER_1, NAME_COLUMN, (u8)(NAME_ROW + down)), menu_party[place].character, LETTERS_WHITE);
     menu_chosen_number = place;
     MenuGearOfMember((u8)(GEAR_ROW + down));

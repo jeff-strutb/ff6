@@ -14,56 +14,66 @@
 #include "pause/pause_art.h"
 #include "pause/pause_panel.h"
 #include "pause/pause_saved.h"
+#include "system/language.h"
 #include "system/quick_save.h"
 #include "system/settings.h"
 
 /* ---- the texts ---- */
 
+typedef struct Words { const char *english, *japanese; } Words;
+
+static const char *in_words(const Words *of)
+{
+    return VER(of->english, of->japanese);
+}
+
 /* What each action does in the game, by the pad's usual layout. */
-static const char *const action_names[ACTIONS] = {
-    [ACTION_UP] = VER("Move Up", "うえへ"),
-    [ACTION_DOWN] = VER("Move Down", "したへ"),
-    [ACTION_LEFT] = VER("Move Left", "ひだりへ"),
-    [ACTION_RIGHT] = VER("Move Right", "みぎへ"),
-    [ACTION_CONFIRM] = VER("Confirm/Talk", "けってい/はなす"),
-    [ACTION_CANCEL] = VER("Cancel/Dash", "とりけし/ダッシュ"),
-    [ACTION_MENU] = VER("Main Menu", "メインメニュー"),
-    [ACTION_PARTY] = VER("Switch Party", "パーティきりかえ"),
-    [ACTION_PREVIOUS] = VER("Prev. Page/Flee", "まえのページ/にげる"),
-    [ACTION_NEXT] = VER("Next Page/Flee", "つぎのページ/にげる"),
-    [ACTION_MAP] = VER("Mini-map/Finish", "ちず/かんりょう"),
-    [ACTION_PAUSE] = VER("Pause", "ポーズ")
+static const Words action_names[ACTIONS] = {
+    [ACTION_UP] = { "Move Up", "うえへ" },
+    [ACTION_DOWN] = { "Move Down", "したへ" },
+    [ACTION_LEFT] = { "Move Left", "ひだりへ" },
+    [ACTION_RIGHT] = { "Move Right", "みぎへ" },
+    [ACTION_CONFIRM] = { "Confirm/Talk", "けってい/はなす" },
+    [ACTION_CANCEL] = { "Cancel/Dash", "とりけし/ダッシュ" },
+    [ACTION_MENU] = { "Main Menu", "メインメニュー" },
+    [ACTION_PARTY] = { "Switch Party", "パーティきりかえ" },
+    [ACTION_PREVIOUS] = { "Prev. Page/Flee", "まえのページ/にげる" },
+    [ACTION_NEXT] = { "Next Page/Flee", "つぎのページ/にげる" },
+    [ACTION_MAP] = { "Mini-map/Finish", "ちず/かんりょう" },
+    [ACTION_PAUSE] = { "Pause", "ポーズ" }
 };
-static const char *const item_names[ITEMS] = {
-    [ITEM_RESUME] = VER("Resume", "つづける"),
-    [ITEM_DEFAULTS] = VER("Default Controls", "しょきせってい"),
-    [ITEM_SAVE] = VER("Quick Save", "クイックセーブ"),
-    [ITEM_LOAD] = VER("Quick Load", "クイックロード"),
-    [ITEM_WINDOW] = VER("Full Screen", "ぜんがめん"),
-    [ITEM_TITLE] = VER("Quit to Title", "タイトルにもどる"),
-    [ITEM_QUIT] = VER("Quit Game", "ゲームをやめる"),
-    [ITEM_PLAYER_1] = VER("Player 1", "プレイヤー1"),
-    [ITEM_PLAYER_2] = VER("Player 2", "プレイヤー2")
+static const Words item_names[ITEMS] = {
+    [ITEM_RESUME] = { "Resume", "つづける" },
+    [ITEM_DEFAULTS] = { "Default Controls", "しょきせってい" },
+    [ITEM_SAVE] = { "Quick Save", "クイックセーブ" },
+    [ITEM_LOAD] = { "Quick Load", "クイックロード" },
+    [ITEM_WINDOW] = { "Full Screen", "ぜんがめん" },
+    [ITEM_LANGUAGE] = { "English", "English" },
+    [ITEM_TITLE] = { "Quit to Title", "タイトルにもどる" },
+    [ITEM_QUIT] = { "Quit Game", "ゲームをやめる" },
+    [ITEM_PLAYER_1] = { "Player 1", "プレイヤー1" },
+    [ITEM_PLAYER_2] = { "Player 2", "プレイヤー2" }
 };
-static const char text_heading[] = VER("Pause", "ポーズ");
-static const char text_windowed[] = VER("Windowed", "ウィンドウ");
-static const char text_press[] = VER("Press a key/button", "キーかボタンをおしてください");
-static const char text_press_button[] = VER("Press a button", "ボタンをおしてください");
-static const char text_not_saved[] = VER("Lose unsaved data?", "セーブしていないデータがきえます");
-static const char *const words[] = {
-    [SAYS_NO_QUICK_SAVE] = VER("No quick save yet", "クイックセーブがありません"),
-    [SAYS_OTHER_VERSION] = VER("Wrong version", "べつのバージョンのセーブです"),
-    [SAYS_NOT_WRITTEN] = VER("Could not save", "セーブできませんでした"),
-    [SAYS_NOT_LOADED] = VER("Could not load", "ロードできませんでした")
+static const Words text_heading = { "Pause", "ポーズ" };
+static const Words text_windowed = { "Windowed", "ウィンドウ" };
+static const Words text_japanese = { "にほんご", "にほんご" };
+static const Words text_press = { "Press a key/button", "キーかボタンをおしてください" };
+static const Words text_press_button = { "Press a button", "ボタンをおしてください" };
+static const Words text_not_saved = { "Lose unsaved data?", "セーブしていないデータがきえます" };
+static const Words words[] = {
+    [SAYS_NO_QUICK_SAVE] = { "No quick save yet", "クイックセーブがありません" },
+    [SAYS_OTHER_VERSION] = { "Wrong version", "べつのバージョンのセーブです" },
+    [SAYS_NOT_WRITTEN] = { "Could not save", "セーブできませんでした" },
+    [SAYS_NOT_LOADED] = { "Could not load", "ロードできませんでした" }
 };
-static const char text_really[] = VER("Really?", "ほんとうに?");
+static const Words text_really = { "Really?", "ほんとうに?" };
 
 /* ---- where everything is ---- */
 
-/* In tiles, and all of it a little higher, so that as much is free below as above. */
-enum { HIGHER = 4 };
+/* In tiles, and all of it a little higher: from the screen's top to its foot. */
+enum { HIGHER = 8 };
 static const MenuBox players_box = { 1, 1, 19, 1 }, heading_box = { 22, 1, 7, 1 };
-static const MenuBox rows_box = { 1, 4, 28, 15 }, buttons_box = { 1, 21, 28, 5 };
+static const MenuBox rows_box = { 1, 4, 28, 15 }, buttons_box = { 1, 21, 28, 6 };
 
 /* In dots. Texts begin a letter from the edge, and the hand hangs over the edge, as in the game's own menus. */
 typedef struct Place { int x, y, wide; } Place;
@@ -72,16 +82,18 @@ enum {
     PLAYERS_Y = 16 - HIGHER, PLAYER_2_X = 13 * COLUMN, HEADING_X = 24 * COLUMN,
     ROWS_Y = 41 - HIGHER, ROWS_DOWN = 10, KEYS_X = 20 * COLUMN, ROW_WIDE = 27 * COLUMN,
     BUTTONS_Y = 177 - HIGHER, BUTTONS_DOWN = 10, DEFAULTS_X = 12 * COLUMN,
-    WINDOWED_X = 16 * COLUMN, QUIT_X = 19 * COLUMN,
+    SECOND_X = 16 * COLUMN, QUIT_X = 19 * COLUMN,
     PLAYER_WIDE = 8 * COLUMN, HAND_WIDE = 2 * COLUMN
 };
 enum { LINE_PLAYERS, LINE_ROWS, LINE_BUTTONS = LINE_ROWS + ACTIONS };
 
-/* Without the controls: the heading, and below it the choices one below the other, each as high as a finger needs. */
+/* Without the controls: the heading, and below it the choices one below the other, each as high as a finger needs, and
+   the whole in the middle of the screen. */
 static const MenuBox short_heading_box = { 5, 6, 20, 1 };
 enum { SHORT_ROWS = 3, SHORT_DOWN = SHORT_ROWS * LETTER_DOTS, SHORT_BOX_Y = 9, SHORT_X = 7 * COLUMN };
-enum { SHORT_HEADING_Y = 7 * COLUMN - HIGHER, SHORT_WIDE = 19 * COLUMN };
-enum { SHORT_FIRST_Y = (SHORT_BOX_Y + 2) * COLUMN - HIGHER };       /* in the middle of its three rows */
+enum { SHORT_HIGHER = 16 };
+enum { SHORT_HEADING_Y = 7 * COLUMN - SHORT_HIGHER, SHORT_WIDE = 19 * COLUMN };
+enum { SHORT_FIRST_Y = (SHORT_BOX_Y + 2) * COLUMN - SHORT_HIGHER };       /* in the middle of its three rows */
 
 static bool any_controls(void)
 {
@@ -146,7 +158,7 @@ unsigned panel_line(PausePage page, unsigned line, PauseItem items[PANEL_LINE_IT
 {
     static const PauseItem pairs[][PANEL_LINE_ITEMS] = {
         { ITEM_RESUME, ITEM_DEFAULTS }, { ITEM_SAVE, ITEM_LOAD }, { ITEM_WINDOW, ITEM_NONE },
-        { ITEM_TITLE, ITEM_QUIT }
+        { ITEM_LANGUAGE, ITEM_NONE }, { ITEM_TITLE, ITEM_QUIT }
     };
     unsigned count = 0;
 
@@ -199,11 +211,13 @@ static Place item_place(PauseItem item)
         return (Place){ QUIT_X, BUTTONS_Y + BUTTONS_DOWN, 10 * COLUMN };
     case ITEM_WINDOW:
         return (Place){ TEXT_X, BUTTONS_Y + 2 * BUTTONS_DOWN, ROW_WIDE };
+    case ITEM_LANGUAGE:
+        return (Place){ TEXT_X, BUTTONS_Y + 3 * BUTTONS_DOWN, ROW_WIDE };
     case ITEM_TITLE:
-        return (Place){ TEXT_X, BUTTONS_Y + 3 * BUTTONS_DOWN, 13 * COLUMN };
+        return (Place){ TEXT_X, BUTTONS_Y + 4 * BUTTONS_DOWN, 13 * COLUMN };
     case ITEM_QUIT:
         return (Place){
-            panel_offers(PAGE_CONTROLS, ITEM_TITLE) ? QUIT_X : TEXT_X, BUTTONS_Y + 3 * BUTTONS_DOWN, 9 * COLUMN
+            panel_offers(PAGE_CONTROLS, ITEM_TITLE) ? QUIT_X : TEXT_X, BUTTONS_Y + 4 * BUTTONS_DOWN, 9 * COLUMN
         };
     case ITEM_YES:
         return (Place){ SAVED_ANSWERS_X, SAVED_YES_Y, 3 * COLUMN };
@@ -274,10 +288,10 @@ static const char *action_name(unsigned action)
 
     for (unsigned other = 0; other < ACTIONS; other++) {
         if (action_button(other) == works_as) {
-            return action_names[other];
+            return in_words(&action_names[other]);
         }
     }
-    return action_names[action];
+    return in_words(&action_names[action]);
 }
 
 /* A key whose name the game has no letters for goes by its number. */
@@ -307,12 +321,12 @@ static void draw_choice(ArtScreen *screen, int x, int y, const char *text, bool 
 static const char *what_it_says(const PauseShows *shows)
 {
     if (shows->asks_for_key) {
-        return settings_has_window() ? text_press : text_press_button;
+        return in_words(settings_has_window() ? &text_press : &text_press_button);
     }
     if (shows->says != SAYS_NOTHING) {
-        return words[shows->says];
+        return in_words(&words[shows->says]);
     }
-    return shows->asks_again != ITEM_NONE ? text_not_saved : NULL;
+    return shows->asks_again != ITEM_NONE ? in_words(&text_not_saved) : NULL;
 }
 
 /* The upper window: whose controls these are, or what is asked. */
@@ -328,27 +342,41 @@ static void draw_players(ArtScreen *screen, const PauseShows *shows)
         PauseItem item = (PauseItem)(ITEM_PLAYER_1 + player);
 
         if (panel_offers(PAGE_CONTROLS, item)) {
-            draw_choice(screen, item_place(item).x, PLAYERS_Y, item_names[item], shows->player == player);
+            draw_choice(screen, item_place(item).x, PLAYERS_Y, in_words(&item_names[item]), shows->player == player);
         }
     }
+}
+
+/* Each language's name in its own letters. */
+static void draw_languages(ArtScreen *screen, Place place)
+{
+    bool japanese = language_show(false);
+
+    draw_choice(screen, place.x, place.y, in_words(&item_names[ITEM_LANGUAGE]), !japanese);
+    (void)language_show(true);
+    draw_choice(screen, SECOND_X, place.y, in_words(&text_japanese), japanese);
+    (void)language_show(japanese);
 }
 
 static void draw_buttons(ArtScreen *screen, const PauseShows *shows)
 {
     for (unsigned item = ITEM_RESUME; item <= ITEM_QUIT; item++) {
+        const char *name = in_words(&item_names[item]);
         Place place = item_place((PauseItem)item);
 
         if (!panel_offers(PAGE_CONTROLS, (PauseItem)item)) {
             continue;
         }
         if (item == ITEM_LOAD) {
-            draw_choice(screen, place.x, place.y, item_names[item], quick_save_can_load());
+            draw_choice(screen, place.x, place.y, name, quick_save_can_load());
         } else if (item == ITEM_WINDOW) {
-            draw_choice(screen, place.x, place.y, item_names[item], settings_full_screen());
-            draw_choice(screen, WINDOWED_X, place.y, text_windowed, !settings_full_screen());
+            draw_choice(screen, place.x, place.y, name, settings_full_screen());
+            draw_choice(screen, SECOND_X, place.y, in_words(&text_windowed), !settings_full_screen());
+        } else if (item == ITEM_LANGUAGE) {
+            draw_languages(screen, place);
         } else {
-            art_text(screen, place.x, place.y, (PauseItem)item == shows->asks_again ? text_really : item_names[item],
-                     LETTERS_WHITE);
+            art_text(screen, place.x, place.y,
+                     (PauseItem)item == shows->asks_again ? in_words(&text_really) : name, LETTERS_WHITE);
         }
     }
 }
@@ -359,9 +387,9 @@ static void draw_short(ArtScreen *screen, const PauseShows *shows)
     MenuBox box = { short_heading_box.x, SHORT_BOX_Y, short_heading_box.width, 0 };
 
     box.height = (u8)(short_line_of(ITEM_QUIT + 1) * SHORT_ROWS);
-    art_window(screen, &short_heading_box, -HIGHER);
-    art_window(screen, &box, -HIGHER);
-    art_text(screen, SHORT_X, SHORT_HEADING_Y, says != NULL ? says : text_heading,
+    art_window(screen, &short_heading_box, -SHORT_HIGHER);
+    art_window(screen, &box, -SHORT_HIGHER);
+    art_text(screen, SHORT_X, SHORT_HEADING_Y, says != NULL ? says : in_words(&text_heading),
              says != NULL ? LETTERS_WHITE : LETTERS_1_BLUE);
     draw_buttons(screen, shows);
 }
@@ -387,7 +415,7 @@ static void draw_screen(ArtScreen *screen, const PauseShows *shows)
     art_window(screen, &heading_box, -HIGHER);
     art_window(screen, &rows_box, -HIGHER);
     art_window(screen, &buttons_box, -HIGHER);
-    art_text(screen, HEADING_X, PLAYERS_Y, text_heading, LETTERS_1_BLUE);
+    art_text(screen, HEADING_X, PLAYERS_Y, in_words(&text_heading), LETTERS_1_BLUE);
     draw_players(screen, shows);
     for (unsigned action = 0; action < ACTIONS; action++) {
         draw_row(screen, action, shows);
@@ -454,12 +482,16 @@ void panel_show(const PauseShows *shows)
 {
     static ArtScreen drawn;
     Screen at = find_screen();
+    bool before;
     u32 wide = (u32)ceilf(at.dot_wide * SCREEN_WIDTH), high = (u32)ceilf(at.dot_high * SCREEN_LINES);
 
     if (wide == 0 || high == 0 || !image_fits(wide, high)) {
         return;
     }
+    /* The language chosen here is seen here at once; the game behind may take a moment. */
+    before = language_show(settings_japanese());
     draw_screen(&drawn, shows);
+    (void)language_show(before);
     if (memcmp(&drawn, &shown, sizeof drawn) != 0 || memcmp(&at, &shown_at, sizeof at) != 0) {
         enlarge(&drawn, &at, wide, high);
         shown = drawn;

@@ -23,9 +23,7 @@ typedef enum {
     CODE_NEW_LINE = 0x01, CODE_CHARACTER = 0x02, CODE_PAUSE_SECOND = 0x05, CODE_PAUSE = 0x06, CODE_WAIT_BUTTON = 0x07,
     CODE_COMMAND = 0x0C, CODE_ITEM = 0x0E, CODE_ATTACK = 0x0F, CODE_NUMBER_1 = 0x10, CODE_NUMBER_2 = 0x11,
     CODE_NAME = 0x12, CODE_NUMBER_3 = 0x13, CODE_NUMBER_4 = 0x14,
-#if JP
-    CODE_PAGE_1 = 0x1C, CODE_PAGE_4 = 0x1F,     /* one of 256 more letters of the font, by the operand */
-#endif
+    CODE_PAGE_1 = 0x1C, CODE_PAGE_4 = 0x1F,     /* in Japanese one of 256 more letters of the font, by the operand */
     CODES = 0x20
 } MessageCode;
 
@@ -43,18 +41,14 @@ static bool code_has_operand(u8 code)
     case CODE_NAME:
         return true;
     default:
-#if JP
-        return code >= CODE_PAGE_1 && code <= CODE_PAGE_4;
-#else
-        return false;
-#endif
+        return JP && code >= CODE_PAGE_1 && code <= CODE_PAGE_4;
     }
 }
 
 /* A letter as texts and names have it. */
 static Flow print_letter(u8 letter)
 {
-    enum { NUMBER_IN_FONT = VER(0x60, 0) };     /* the font has it so much further up */
+    const int NUMBER_IN_FONT = VER(0x60, 0);     /* the font has it so much further up */
 
     return BattleGfxMessagePutLetter((u8)(letter - NUMBER_IN_FONT));
 }
@@ -161,7 +155,7 @@ static Flow BattleGfxMessageCommandName(u8 command)
     if (command == NO_COMMAND) {
         return FLOW_DONE;
     }
-    return print_letters(command_names[command], sizeof command_names[0]);
+    return print_letters(command_names[command], COMMAND_NAME_LETTERS);
 }
 
 /*
@@ -177,12 +171,12 @@ static Flow BattleGfxMessageAttackName(u8 attack)
         return FLOW_DONE;
     }
     if (attack < FIRST_ESPER_ATTACK) {
-        return print_letters(spell_names[attack] + 1, sizeof spell_names[0] - 1);
+        return print_letters(spell_names[attack] + 1, SPELL_NAME_LETTERS - 1);
     }
     if (attack < FIRST_OTHER_ATTACK) {
         return print_letters(esper_names[attack - FIRST_ESPER_ATTACK], sizeof esper_names[0]);
     }
-    return print_letters(attack_names[attack - FIRST_OTHER_ATTACK], sizeof attack_names[0]);
+    return print_letters(attack_names[attack - FIRST_OTHER_ATTACK], ATTACK_NAME_LETTERS);
 }
 
 /*
@@ -194,9 +188,9 @@ static Flow BattleGfxMessageAttackName(u8 attack)
 static Flow BattleGfxMessageItemName(u8 item)
 {
     if (item == NOTHING) {
-        return BattleGfxMessageBlanks(sizeof item_names[0]);
+        return BattleGfxMessageBlanks(ITEM_NAME_LETTERS);
     }
-    return print_letters(item_names[item] + 1, sizeof item_names[0] - 1);
+    return print_letters(item_names[item] + 1, ITEM_NAME_LETTERS - 1);
 }
 
 /*
@@ -230,7 +224,7 @@ static Flow BattleGfxMessageName(NameKind kind)
 static Flow BattleGfxMessageNumber(u32 number)
 {
     enum { MAKING, WRITING };
-    enum { DIGIT_ZERO = VER(0xB4, 0x53) };
+    const int DIGIT_ZERO = VER(0xB4, 0x53);
     struct {
         u8 digits[LONG_NUMBER_PLACES];
         u8 next;
@@ -346,11 +340,9 @@ static Flow BattleGfxMessageCode(u8 code, u8 operand)
 {
     enum { FRAMES_OF_A_SECOND = 60 };
 
-#if JP
-    if (code >= CODE_PAGE_1 && code <= CODE_PAGE_4) {
+    if (JP && code >= CODE_PAGE_1 && code <= CODE_PAGE_4) {
         return BattleGfxMessagePutLetter((u16)((code - CODE_PAGE_1 + 1) * 256 + operand));
     }
-#endif
     switch (code) {
     case CODE_NEW_LINE:
         return BattleGfxMessageNewLine();

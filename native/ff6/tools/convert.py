@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""convert.py: makes assets/us/game.dat and assets/jp/game.dat from the player's own cartridges.
+"""convert.py: makes assets/game.dat, the game's data in both languages, from the player's own two cartridges.
 
-    python3 native/ff6/tools/convert.py [us|jp]      (from the repository's root; both when not given)
+    python3 native/ff6/tools/convert.py      (from the repository's root)
 
 Each part's tables are described in convert/<part>.py by a function
 build(rom, pack): it reads the cartridge through `rom` (convert/cartridge.py)
@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from convert.cartridge import Cartridge
-from convert.pack import Pack
+from convert.pack import Pack, write
 
 PARTS = (
     'field_map',
@@ -57,17 +57,16 @@ def convert(version):
     pack = Pack()
     for part in PARTS:
         importlib.import_module('convert.' + part).build(rom, pack)
-    out = os.path.join(os.path.dirname(HERE), 'assets', version, 'game.dat')
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    pack.write(out, version)
-    print('%s: %d sections, %d bytes' % (out, len(pack.sections), os.path.getsize(out)))
+    return pack
 
 
 def main(argv):
-    if len(argv) > 1 or argv and argv[0] not in ('us', 'jp'):
+    if argv:
         sys.exit(__doc__)
-    for version in argv or ('us', 'jp'):
-        convert(version)
+    out = os.path.join(os.path.dirname(HERE), 'assets', 'game.dat')
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    sections = write(out, convert('us'), convert('jp'))
+    print('%s: %d sections, %d bytes' % (out, sections, os.path.getsize(out)))
 
 
 if __name__ == '__main__':

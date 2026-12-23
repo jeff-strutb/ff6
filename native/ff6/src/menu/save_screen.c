@@ -124,7 +124,8 @@ static Character *first_member(void)
  */
 static void MenuSavedGameMember(u8 down, Character *who)
 {
-    enum { LEVEL_X = 28, LEVEL_Y = 8, POINTS_X = 21, MOST_X = 26, POINTS_Y = 10, NAME_X = 3, NAME_Y = VER(8, 7) };
+    enum { LEVEL_X = 28, LEVEL_Y = 8, POINTS_X = 21, MOST_X = 26, POINTS_Y = 10, NAME_X = 3 };
+    const int NAME_Y = VER(8, 7);
 
     MenuNumber(MENU_PLACE(LAYER_3, LEVEL_X, (u8)(LEVEL_Y + down)), who->level, 2, LETTERS_WHITE);
     MenuCapHitPoints(who);

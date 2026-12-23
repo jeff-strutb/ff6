@@ -83,27 +83,31 @@ static Room find_room(void)
 
 /* ---- where the buttons and the stick are ---- */
 
-const char *const touch_spot_words[TOUCH_SPOTS] = {
-    [SPOT_BOARD] = VER("Board", "のる"), [SPOT_MENU] = VER("Menu", "メニュー"), [SPOT_SAVE] = VER("Save", "セーブ"),
-    [SPOT_PARTY] = VER("Party", "パーティ"), [SPOT_MAP] = VER("Map", "マップ"),
-    [SPOT_DASH] = VER("Dash", "ダッシュ"),
-    [SPOT_TALK] = VER("Talk", "はなす"), [SPOT_OPEN] = VER("Open", "あける"),
-    [SPOT_BACK] = VER("Back", "もどる"), [SPOT_DONE] = VER("Done", "おわり"), [SPOT_ERASE] = VER("Erase", "けす"),
-    [SPOT_TYPE] = VER("Type", "もじうち"),
-    [SPOT_ALL] = VER("All", "ぜんいん"), [SPOT_ONE] = VER("One", "ひとり"), [SPOT_COSTS] = "MP",
-    [SPOT_LESS] = "-", [SPOT_MORE] = "+", [SPOT_LESS_TEN] = "-10", [SPOT_MORE_TEN] = "+10",
-    [SPOT_RUN] = VER("Run", "にげる"), [SPOT_ROW] = VER("Row", "チェンジ"), [SPOT_DEFEND] = VER("Def.", "ぼうぎょ"),
-    [SPOT_ESPER] = VER("Esper", "げんじゅう"), [SPOT_HANDS] = VER("Hands", "そうび"),
-    [SPOT_STRIKE] = VER("Strike", "はなつ"), [SPOT_STOP] = VER("Stop", "とめる"),
-    [SPOT_FLY] = VER("Fly", "とぶ"), [SPOT_SLIDE] = VER("Slide", "スライド"), [SPOT_LAND] = VER("Land", "おりる"),
-    [SPOT_DECK] = VER("Deck", "デッキ"), [SPOT_RIDE] = VER("Ride", "はしる"), [SPOT_GET_OFF] = VER("Get Off", "おりる")
-};
+const char *touch_spot_word(TouchSpot spot)
+{
+    static const struct { const char *english, *japanese; } words[TOUCH_SPOTS] = {
+        [SPOT_BOARD] = { "Board", "のる" }, [SPOT_MENU] = { "Menu", "メニュー" }, [SPOT_SAVE] = { "Save", "セーブ" },
+        [SPOT_PARTY] = { "Party", "パーティ" }, [SPOT_MAP] = { "Map", "マップ" }, [SPOT_DASH] = { "Dash", "ダッシュ" },
+        [SPOT_TALK] = { "Talk", "はなす" }, [SPOT_OPEN] = { "Open", "あける" },
+        [SPOT_BACK] = { "Back", "もどる" }, [SPOT_DONE] = { "Done", "おわり" }, [SPOT_ERASE] = { "Erase", "けす" },
+        [SPOT_TYPE] = { "Type", "もじうち" }, [SPOT_ALL] = { "All", "ぜんいん" }, [SPOT_ONE] = { "One", "ひとり" },
+        [SPOT_COSTS] = { "MP", "MP" }, [SPOT_LESS] = { "-", "-" }, [SPOT_MORE] = { "+", "+" },
+        [SPOT_LESS_TEN] = { "-10", "-10" }, [SPOT_MORE_TEN] = { "+10", "+10" },
+        [SPOT_RUN] = { "Run", "にげる" }, [SPOT_ROW] = { "Row", "チェンジ" }, [SPOT_DEFEND] = { "Def.", "ぼうぎょ" },
+        [SPOT_ESPER] = { "Esper", "げんじゅう" }, [SPOT_HANDS] = { "Hands", "そうび" },
+        [SPOT_STRIKE] = { "Strike", "はなつ" }, [SPOT_STOP] = { "Stop", "とめる" },
+        [SPOT_FLY] = { "Fly", "とぶ" }, [SPOT_SLIDE] = { "Slide", "スライド" }, [SPOT_LAND] = { "Land", "おりる" },
+        [SPOT_DECK] = { "Deck", "デッキ" }, [SPOT_RIDE] = { "Ride", "はしる" }, [SPOT_GET_OFF] = { "Get Off", "おりる" }
+    };
+
+    return VER(words[spot].english, words[spot].japanese);
+}
 
 unsigned touch_word_letters(TouchSpot spot)
 {
     unsigned letters = 0;
 
-    for (const char *at = touch_spot_words[spot]; at != NULL && *at != '\0'; at++) {
+    for (const char *at = touch_spot_word(spot); at != NULL && *at != '\0'; at++) {
         letters += ((u8)*at & 0xC0) != 0x80;    /* a kana is three bytes */
     }
     return letters;
@@ -175,7 +179,8 @@ static void place_menu_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
    nearly as wide as high, as that of a telephone that unfolds. */
 static bool room_below_windows(const Room *room)
 {
-    enum { WINDOWS_END = 214, ROWS_HIGH = EDGE + 2 * TOUCH_WORD_HIGH + GAP };
+    enum { WINDOWS_END = 214 };
+    const int ROWS_HIGH = EDGE + 2 * TOUCH_WORD_HIGH + GAP;
 
     return view.margin_rows > 0 && line_at(WINDOWS_END) <= room->bottom - ROWS_HIGH * room->dot;
 }

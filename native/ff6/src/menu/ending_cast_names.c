@@ -21,26 +21,18 @@ u16 ending_full_name_wait;
  */
 static void EndingOwnNameCentre(const u8 name[NAME_LETTERS])
 {
-    unsigned right;
-#if JP
     enum { HALF_LETTER = 4 };
-    unsigned empty = 0;
+    enum { FIRST_LETTER = 0x60 };       /* in English names; the dialogue's letters begin with it */
+    unsigned empty = 0, width = 0, right;
 
     for (unsigned i = 0; i < NAME_LETTERS; i++) {
         if (name[i] == LETTER_EMPTY) {
             empty++;
+        } else if (!JP && empty == 0) {
+            width += letter_widths[(u8)(name[i] - FIRST_LETTER)];
         }
     }
-    right = empty * HALF_LETTER;
-#else
-    enum { FIRST_LETTER = 0x60 };       /* in names; the dialogue's letters begin with it */
-    unsigned width = 0;
-
-    for (unsigned i = 0; i < NAME_LETTERS && name[i] != LETTER_EMPTY; i++) {
-        width += letter_widths[(u8)(name[i] - FIRST_LETTER)];
-    }
-    right = SCREEN_WIDTH / 2 - width / 2;
-#endif
+    right = JP ? empty * HALF_LETTER : SCREEN_WIDTH / 2 - width / 2;
     picture.layer[LAYER_3].scroll_x = (s16)-(int)right;
 }
 
@@ -51,7 +43,7 @@ static void EndingOwnNameCentre(const u8 name[NAME_LETTERS])
  */
 void EndingOwnNameLoad(u8 who)
 {
-    enum { QUESTION_MARK = VER(0xBF, 0xCB) };
+    const int QUESTION_MARK = VER(0xBF, 0xCB);
     u8 name[NAME_LETTERS];
 
     memset(name, QUESTION_MARK, sizeof name);

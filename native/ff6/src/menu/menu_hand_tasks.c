@@ -55,7 +55,8 @@ void MenuHandTaskStart(void)
 /* If the row the hand was left on is in the part of the list that is shown. */
 static bool chosen_row_shown(void)
 {
-    enum { COLUMNS = VER(1, 2), ROWS_SHOWN = 10 };     /* the bag's, the only list with such a hand */
+    enum { ROWS_SHOWN = 10 };
+    const int COLUMNS = VER(1, 2);     /* the bag's, the only list with such a hand */
     unsigned row = menu_chosen_number / COLUMNS;
 
     return row >= menu_list.first_row && row < menu_list.first_row + (unsigned)ROWS_SHOWN;

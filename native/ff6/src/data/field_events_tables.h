@@ -21,9 +21,10 @@ static inline u32 script_place(const u8 *at) { return at[0] | (u32)at[1] << 8 | 
 enum { DIALOG_MESSAGES = 3084 };
 extern BlockSet dialog_messages;
 
-/* The letters of the messages. A script byte is a letter of the first 256; the Japanese version has four pages more.
+/* The letters of the messages. A script byte is a letter of the first 256; in Japanese there are four pages more.
    The first 32 of all are the script's own codes and are blank here. */
-enum { DIALOG_LETTERS = VER(0x100, 0x500), DIALOG_LETTER_ROWS = 11, DIALOG_LETTER_COLUMNS = 12 };
+#define DIALOG_LETTERS VER(0x100, 0x500)
+enum { DIALOG_LETTER_ROWS = 11, DIALOG_LETTER_COLUMNS = 12 };
 typedef struct DialogLetter {
     u8 dots[DIALOG_LETTER_ROWS][DIALOG_LETTER_COLUMNS];     /* 1 where the letter is */
 } DialogLetter;
@@ -31,17 +32,15 @@ _Static_assert(sizeof(DialogLetter) == DIALOG_LETTER_ROWS * DIALOG_LETTER_COLUMN
 extern const DialogLetter *dialog_font;
 extern const u8 *letter_widths;         /* by the same number: dots to the next letter */
 
-#if JP
-/* What a script byte from 0xD8 to 0xEF spells out: letters, each of another page with that page's code before it. */
+/* In Japanese: what a script byte from 0xD8 to 0xEF spells out: letters, each of another page with that page's code before it. */
 enum { DIALOG_PHRASES = 24 };
 extern BlockSet dialog_phrases;
-#else
-/* The two letters that a script byte from 0x80 on stands for. */
+
+/* In English: the two letters that a script byte from 0x80 on stands for. */
 typedef struct LetterPair { u8 first, second; } LetterPair;
 _Static_assert(sizeof(LetterPair) == 2, "LetterPair");
 enum { DIALOG_LETTER_PAIRS = 128 };
 extern const LetterPair *letter_pairs;
-#endif
 
 /* The hand at a line of a choice, with its shadow: the upper tile and the lower. */
 extern const Tile *choice_cursor;

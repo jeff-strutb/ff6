@@ -97,7 +97,9 @@ static void show_hand(const u8 *columns, const ListCursor *cursor)
  */
 void BattleGfxSpellList(void)
 {
-    enum { LAST_TOP = VER(0x17, 0x0E), LAST_COLUMN = VER(1, 2), LINE_HEIGHT = VER(0x0190, 0x0292) };
+    const int LAST_TOP = VER(0x17, 0x0E);
+    const int LAST_COLUMN = VER(1, 2);
+    const int LINE_HEIGHT = VER(0x0190, 0x0292);
     ListCursor *cursor = &menu_cursors[open_menu_member].spells;
     const SpellListEntry *spell;
 
@@ -189,11 +191,12 @@ void BattleGfxEsperWindow(void)
 
 /*
  * @routine C1:8305 BattleGfxLoreList
- * WHAT IT DOES: One frame of the Lore list: one column in the US version, two in the Japanese one.
+ * WHAT IT DOES: One frame of the Lore list: one column in English, two in Japanese.
  */
 void BattleGfxLoreList(void)
 {
-    enum { LAST_TOP = VER(0x14, 0x08), LINE_HEIGHT = VER(0x01CD, 0x0480) };
+    const int LAST_TOP = VER(0x14, 0x08);
+    const int LINE_HEIGHT = VER(0x01CD, 0x0480);
     ListCursor *cursor = &menu_cursors[open_menu_member].lores;
     const SpellListEntry *lore;
 
@@ -365,12 +368,13 @@ static bool choose_picked(const PickedItem *picked)
 
 /*
  * @routine C1:86B2 BattleGfxThrowList
- * WHAT IT DOES: One frame of the list of things to throw: one column in the US version, two in the
+ * WHAT IT DOES: One frame of the list of things to throw: one column in English, two in the
  * Japanese one. An empty place is refused.
  */
 void BattleGfxThrowList(void)
 {
-    enum { LAST_TOP = VER(0xFC, 0x7C), LINE_HEIGHT = VER(0x0025, 0x004B) };
+    const int LAST_TOP = VER(0xFC, 0x7C);
+    const int LINE_HEIGHT = VER(0x0025, 0x004B);
     ListCursor *cursor = &menu_cursors[open_menu_member].throwing;
 
     if (list_closes(MENU_STEP_CLOSE_THROW)) {

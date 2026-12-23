@@ -33,7 +33,7 @@ void MenuItemListPlace(void)
 
 /*
  * @routine C3:7D44 MenuRareItemsLayout
- * WHAT IT DOES: The hand to the first of the rare items: ten rows, two columns, three in the Japanese version.
+ * WHAT IT DOES: The hand to the first of the rare items: ten rows, two columns, three in Japanese.
  */
 void MenuRareItemsLayout(void)
 {

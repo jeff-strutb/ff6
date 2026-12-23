@@ -1,7 +1,8 @@
 # Final Fantasy VI on the native engine: the design and the standard
 
-The record is `src/ff6` (certified C) and `asm/ff6`; they are never edited. The native game is `native/ff6`: ordinary typed
-C on the nativeshvc engine, whose contract is `../nativeshvc/docs/api.md`. Both versions build from one source (`JP` 0 or 1).
+The record is `src/ff6` (certified C) and `asm/ff6`; they are never edited. The native game is `native/ff6`: ordinary typed C on
+the nativeshvc engine, whose contract is `../nativeshvc/docs/api.md`. It is one game, in English and in Japanese, and changes
+from one to the other while it is played (section 9).
 
 **Native end to end.** The game is a nativeshvc game: its picture is the engine's layers, sprites, windows and blends, its sound its own
 synthesizer through the engine's `mix`, its input, saves and frame the engine's. Nothing of the console is imitated anywhere: no
@@ -120,7 +121,9 @@ it comes from the cartridge. No game data is committed.
    changes nothing is dropped.
 10. Every routine keeps its header: `@routine BB:AAAA Name` (every one it stands for when several are merged) and
     `WHAT IT DOES:`, with `HOW:` where the code does not say it. No `Entry`, `Exit` or `WAITS` lines, no opcodes, registers or
-    addresses in the text. `#if JP` where the versions differ, both readings kept.
+    addresses in the text. Where the original's versions differ both readings are kept, side by side: `VER(english, japanese)` for
+    a value, `if (JP)` for the rest. Both are asked as the game runs, so neither can size an array or stand in a `static` table:
+    such a table is there twice, `x_english` and `x_japanese`.
 11. Warnings clean at `-Wall -Wextra`. C11. Four spaces, braces on every body, lines up to 120 columns. No em or en dashes.
 12. No console format at run time: no bit planes, packed map words, packed samples, unpackers, port or register values.
 13. No stub, no "later", no silent default. A routine that is missing is an error at link, never a stand-in.
@@ -136,13 +139,12 @@ nothing reaches (the record's header says so) is left out and listed.
 From the repository's root, with both cartridges in `references/` and nativeshvc beside this repository:
 
     python3 native/ff6/tools/convert.py
-    cmake -S native/ff6 -B native/ff6/build/us -DFF6_VERSION=us && cmake --build native/ff6/build/us
-    cmake -S native/ff6 -B native/ff6/build/jp -DFF6_VERSION=jp && cmake --build native/ff6/build/jp
+    cmake -S native/ff6 -B native/ff6/build && cmake --build native/ff6/build
 
-On a Mac the games are `native/ff6/build/us/ff6.app` and `native/ff6/build/jp/ff6.app`.
+On a Mac the game is `native/ff6/build/ff6.app`.
 
 `-DFF6_DATA=OFF` builds the game without its data. The builder ([builder/](../../../builder/README.md)) carries it so, for all five
-systems and in both versions, and adds the data on the player's own computer from their ROM, with `convert.py` written again in C
+systems, and adds the data on the player's own computer from their two ROMs, with `convert.py` written again in C
 (`builder/src/core/convert/`). A change to what `convert.py` makes is made there too, and the new MD5 goes into
 `builder/src/core/build.c`: `builder/build.sh` stops when the two differ.
 
@@ -179,7 +181,7 @@ pause screen has no page of them otherwise, and Config's lines about buttons and
 control. The game's own table of letters stays, and both ways can be mixed.
 
 - Backspace erases, Return ends the name, Escape pauses. The arrows lead the hand in the table, Space takes the letter it is on, and
-  Tab turns the page of the Japanese version. Shift and Caps Lock make capitals. What is not in the table does nothing.
+  Tab turns the page of the Japanese table. Shift and Caps Lock make capitals. What is not in the table does nothing.
 - A phone or a tablet without a keyboard has a button, Type, that brings up the system's own and puts it away; so does a touch on the
   name. Small letters, capitals, figures and signs come as they were typed (the engine's `nshvc_text_typed`), so a name can be typed
   wholly on it.
@@ -187,15 +189,16 @@ control. The game's own table of letters stays, and both ways can be mixed.
   katakana by the page that is shown. For the name of a sword technique, which is made of 111 kanji, what is typed is how one is
   read: it leads the hand to the first that is read so, and Space takes it (`menu/sword_names.c`).
 
-The pause screen (`src/pause/`) stops the game anywhere: its updates do not run, the sound holds, and the picture stays as it
-is under it, neither dimmed nor blurred; only a window that takes another shape, or a phone that is turned, has it drawn anew in that shape. It is one of the game's own menus to look at: laid out as Config is, on the screen of
-256 by 224 dots, of the game's own tiles (`pause_art.c`): windows in the design and colours the player has set, shaded as the
-menus are, the menus' letters in the player's colour, blue for what a line is, grey for what is not chosen, and the hand. The
-Japanese version's is in Japanese. It has
-a page of controls for each player, and Resume, Default Controls (of the player shown), Quick Save, Quick Load, Full Screen or
-Windowed, Quit to Title (not on the title) and Quit Game. The two that quit ask to be chosen twice. On it the arrows, Return and Escape, and a
-controller's d-pad, stick, bottom and right buttons always work, whatever the controls are; so does the mouse. A key belongs
-to one action of one player: given to another, the two change places. The battle's own pause on Start is gone.
+The pause screen (`src/pause/`) stops the game anywhere: its updates do not run, the sound holds, and the picture stays as it is
+under it, neither dimmed nor blurred; only a window that takes another shape, or a phone that is turned, has it drawn anew in
+that shape. It is one of the game's own menus to look at: laid out as Config is, on the screen of 256 by 224 dots, of the game's
+own tiles (`pause_art.c`): windows in the design and colours the player has set, shaded as the menus are, the menus' letters in
+the player's colour, blue for what a line is, grey for what is not chosen, and the hand. It is in the language that is chosen on
+it. It has a page of controls for each player, and Resume, Default Controls (of the player shown), Quick Save, Quick Load, Full
+Screen or Windowed, the language (English or にほんご, section 9), Quit to Title (not on the title) and Quit Game. The two that quit
+ask to be chosen twice. On it the arrows, Return and Escape, and a controller's d-pad, stick, bottom and right buttons always
+work, whatever the controls are; so does the mouse. A key belongs to one action of one player: given to another, the two change
+places. The battle's own pause on Start is gone.
 
 There is one quick save (`src/system/quick_save.c`), kept in `quick.sav` beside the saved games. It is made and loaded anywhere: in a
 battle, a menu, a dialogue, the middle of a scene, on the title. The game goes on from the very frame, and the song from the
@@ -270,7 +273,7 @@ anywhere.
   - An item that is held for a moment is carried to another line, or into a hand after Hands.
 - **On a ride** the stick points two ways at once: left and right steer, up and down climb and sink. All the way to a side is the quick
   turn of L and R.
-- **Messages that name a button** say what is on the screen instead (`field/touch_messages.c`): twelve in the US version, ten in the
+- **Messages that name a button** say what is on the screen instead (`field/touch_messages.c`): twelve in English, ten in
   Japanese.
 - **Nothing tells of a hidden treasure:** the hand is always there on a map, and finds it as the A button does.
 - **They are drawn** as small windows of the game's own, in the player's design and colours, with the menus' letters, arrows and
@@ -287,5 +290,42 @@ A phone or a tablet has them from the start, any other screen from the first tou
 until the next touch. Where there is no button to touch but Pause, that one is still there. On the pause screen a touch chooses
 what it is on.
 
-The controls and full screen are kept in `settings.sav`, beside the saved games. The game opens in full screen until a
-window is chosen.
+The controls, full screen and the language are kept in `settings.sav`, beside the saved games. The game opens in full screen
+until a window is chosen.
+
+## 9. The two languages
+
+The original's American and Japanese versions are one game here. `game.dat` has the data of both cartridges: a section that is the
+same in both is there once, any other once for each (`tools/convert/pack.py`). `language_japanese` says which the game is in, `JP`
+and `VER` ask it, and `data_language` binds every table's pointer to its section of that language. All of the file stays in memory,
+so a pointer taken before a change still leads to what it did.
+
+The player chooses on the pause screen, which shows the choice at once. `settings.sav` keeps it, and the first time it is English.
+What else is different between the versions goes with the language: the layout of the screens, the title, the small rules, and the
+player's own button layout, which only the Japanese Config has.
+
+The language is of the game's state, so a quick save has it. The wish is of the settings, and is not in it. Where the two are not
+the same the game changes as soon as what is on the screen can be put into the other words (`system/language.c`), in an update of
+its own and never in one that is run ahead:
+
+| What goes on | When, and how |
+| --- | --- |
+| On a map | At once: the tiles, the message window, the timer's figures (`field/field_language.c`). An open message begins again, the map's name stays for the rest of its time |
+| The world map and its rides | At once: nothing is written there |
+| A menu | Between two frames of a screen, which opens anew (`menu/menu_language.c` has the step for each). A screen that fades, slides or tells something for a while first ends that. What was chosen first is chosen again; the order for the last battle and the parties that are being formed stay |
+| Naming a sword technique | When it is done, since it is there in Japanese alone |
+| A battle | Once no window moves and no message is being read. An open command menu closes, the windows are drawn anew, and it opens again for the same member (`btlgfx/battle_language.c`); the reels of Slot are first played out. The names of enemies and attacks are found anew each time they are written |
+| The title | It begins again |
+| The opening and the ending | When they are over |
+
+The cursors that the game keeps from menu to menu are forgotten, since the lists are not as wide in both.
+
+**Names.** The Japanese cartridge has no small Latin letters and the American one no kana, so a name cannot be shown in the other
+language. `Game` therefore has each character's name twice: the one in use, and the other's (`other_names`), and says which
+language the one in use is in (`names_japanese`). A change exchanges them. A name that is not there yet is the game's own for that
+character. One that the player has given stays with the language it was given in. The names of the sword techniques are seen in
+Japanese alone and are there once.
+
+These two stand at the end of `Game`. A saved game or a quick save from before them is shorter by that much and is read all the
+same, with its names taken to be English. The saves are in the folder of the American version (`ff6-us`); those of a Japanese build
+of its own (`ff6-jp`) are not looked for.

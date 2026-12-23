@@ -6,8 +6,11 @@
 #include "menu/menu_items.h"
 #include "menu/menu_shops.h"
 
-/* Rows of layer 3: the names stand a row higher in the Japanese version, whose letters are two tiles high. */
-enum { GOODS_ROW = VER(7, 6), GOODS_COLUMN = VER(2, 3), PRICE_COLUMN = VER(15, 14), PRICE_BELOW = VER(0, 1) };
+/* Rows of layer 3: the names stand a row higher in Japanese, where the letters are two tiles high. */
+#define GOODS_ROW VER(7, 6)
+#define GOODS_COLUMN VER(2, 3)
+#define PRICE_COLUMN VER(15, 14)
+#define PRICE_BELOW VER(0, 1)
 
 /*
  * @routine C3:C068 ShopCopyItemName
@@ -16,11 +19,10 @@ enum { GOODS_ROW = VER(7, 6), GOODS_COLUMN = VER(2, 3), PRICE_COLUMN = VER(15, 1
  */
 void ShopDrawItemName(MenuPlace place, u8 item)
 {
-    enum { LETTERS = VER(13, 9) };
-    u8 letters[LETTERS + 1];
+    u8 letters[sizeof item_names[0] + 1];
 
-    memcpy(letters, item_names[item], LETTERS);
-    letters[LETTERS] = 0;
+    memcpy(letters, item_names[item], ITEM_NAME_LETTERS);
+    letters[ITEM_NAME_LETTERS] = 0;
     MenuBuiltText(place, letters, LETTERS_WHITE);
 }
 

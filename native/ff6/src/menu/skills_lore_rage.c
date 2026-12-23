@@ -5,7 +5,8 @@
 #include "menu/menu_items.h"
 #include <string.h>
 
-enum { MAP_ROWS = 32, LETTER_DOTS = 0xC7, NAME_IN_LIST = VER(10, 8) };
+enum { MAP_ROWS = 32, LETTER_DOTS = 0xC7 };
+#define NAME_IN_LIST VER(10, 8)
 
 /*
  * @routine C3:520F MenuLoreList
@@ -27,7 +28,7 @@ static void list_lores(void)
  */
 static void draw_lore(u8 entry, u8 column, u8 row)
 {
-    enum { ENTRY_LETTERS = NAME_IN_LIST + 4 };
+    const int ENTRY_LETTERS = NAME_IN_LIST + 4;
     BuiltText text = { .length = 0 };
     u8 lore = menu_list_entries[entry];
 
@@ -48,9 +49,9 @@ static void draw_lore(u8 entry, u8 column, u8 row)
 void MenuLoreLine(u16 entry, u8 row)
 {
     draw_lore((u8)entry, 3, row);
-#if JP
-    draw_lore((u8)(entry + 1), 17, row);
-#endif
+    if (JP) {
+        draw_lore((u8)(entry + 1), 17, row);
+    }
 }
 
 /*

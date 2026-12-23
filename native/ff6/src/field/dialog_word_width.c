@@ -3,7 +3,6 @@
 #include "data/field_events_tables.h"
 #include "field/field_events.h"
 
-#if !JP
 /* The bytes of a text that count here. */
 enum {
     CODE_NAMES = 0x02, CODE_NAMES_END = 0x10, CODE_ITEM = 0x1A, FIRST_LETTER = 0x20, SPACE = 0x7F, FIRST_PAIR = 0x80
@@ -69,4 +68,3 @@ u32 DialogMeasureWord(bool expanding)
         }
     }
 }
-#endif

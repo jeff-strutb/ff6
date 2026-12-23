@@ -44,7 +44,7 @@ fi
 
 NOTES=$(mktemp)
 cat > "$NOTES" <<EOF
-Final Fantasy VI Builder makes a native build of **Final Fantasy VI** (Super Nintendo, 1994), or of its American version, **Final Fantasy III**, from your own copy of the cartridge: the whole game as C, compiled for your device, with nothing emulated.
+Final Fantasy VI Builder makes a native build of **Final Fantasy VI** (Super Nintendo, 1994) from your own copies of its American cartridge (Final Fantasy III) and its Japanese one: the whole game as C, in both languages, compiled for your device, with nothing emulated. The pause screen changes between English and Japanese while you play.
 
 | The builder runs on | and builds the game for |
 |---|---|
@@ -52,32 +52,33 @@ Final Fantasy VI Builder makes a native build of **Final Fantasy VI** (Super Nin
 | Windows | Windows, Android |
 | Linux | Linux (the Steam Deck too), Android |
 
-The game's data is copyrighted, so the builder does not include it: you provide your ROM, the builder checks it by MD5, converts the data in it into the game's own form (the ROM's code is not used), and makes a game that runs on its own. The ROM is not needed once the build is done. No developer tools are needed for any of them.
+The game's data is copyrighted, so the builder does not include it: you provide your two ROMs, the builder checks them by MD5, converts the data in them into the game's own form (the ROMs' code is not used), and makes a game that runs on its own. The ROMs are not needed once the build is done. No developer tools are needed for any of them.
 
 ### Download
 - **macOS** (12 or later, Apple silicon and Intel): \`FinalFantasyVIBuilder-$VERSION-macOS.zip\`. Unzip and open Final Fantasy VI Builder. It is not notarized: if macOS refuses to open it, allow it in System Settings, Privacy & Security.
 - **Windows** (10 or later, 64-bit): \`FinalFantasyVIBuilder-$VERSION-Windows.zip\`. Unzip all of it and run \`FinalFantasyVIBuilder.exe\` from the unzipped folder (the \`payload\` folder beside it holds the game's code). It is not signed: if SmartScreen stops it, choose More info, then Run anyway.
-- **Linux** (x86_64, glibc 2.31 or later, GTK 3): \`FinalFantasyVIBuilder-$VERSION-Linux-x86_64.AppImage\`. Make it executable and run it. Without a desktop it builds from the terminal: \`./FinalFantasyVIBuilder-$VERSION-Linux-x86_64.AppImage --cli --rom YOUR_ROM.sfc --dest FOLDER\` (with \`--target android\` for the .apk). Where the system cannot mount AppImages, add \`--appimage-extract-and-run\` first.
+- **Linux** (x86_64, glibc 2.31 or later, GTK 3): \`FinalFantasyVIBuilder-$VERSION-Linux-x86_64.AppImage\`. Make it executable and run it. Without a desktop it builds from the terminal: \`./FinalFantasyVIBuilder-$VERSION-Linux-x86_64.AppImage --cli --rom-us AMERICAN_ROM.sfc --rom-jp JAPANESE_ROM.sfc --dest FOLDER\` (with \`--target android\` for the .apk). Where the system cannot mount AppImages, add \`--appimage-extract-and-run\` first.
 
 ### What it needs
-One of these two dumps. The ROM you give says which version is built.
+Both of these dumps, one for each language.
 
-| Your dump | MD5 |
-|---|---|
-| Final Fantasy III (USA) (Rev 1), \`.sfc\` | \`544311e104805e926083acf29ec664da\` |
-| Final Fantasy VI (Japan), \`.sfc\` | \`97bf78e916b80f47cf35edf502be34dc\` |
+| Language | Your dump | MD5 |
+|---|---|---|
+| English | Final Fantasy III (USA) (Rev 1), \`.sfc\` | \`544311e104805e926083acf29ec664da\` |
+| Japanese | Final Fantasy VI (Japan), \`.sfc\` | \`97bf78e916b80f47cf35edf502be34dc\` |
 
 The same dumps with a copier's header (\`.smc\`) are taken too. Other versions of the cartridge are not supported.
 
 ### What it makes
-Each build has the name of its version, Final Fantasy III or Final Fantasy VI, and both can be installed side by side.
+One game, Final Fantasy VI, with both languages in it. It goes on with the saves of an earlier Final Fantasy III build; on a phone it installs over that one. A separate Japanese build's saves (\`ff6-jp\`) are not taken over.
 - **Mac** (macOS 12 or later): an app.
-- **iPhone and iPad** (iOS 15 or later): an \`.ipa\`. When your Mac has Xcode signing (a development certificate with a provisioning profile for it), it is signed with it, ready to install from Xcode (Devices and Simulators) or Apple Configurator. Otherwise the builder says so and the .ipa is unsigned, for you to sign and install with a tool such as AltStore or Sideloadly. On the device it is called FF III or FF VI.
-- **Android** (8 or later, 64-bit ARM, with Vulkan): an \`.apk\`. Copy it to the phone or tablet and open it there. It is signed with a key of your own, made the first time and kept on your computer, so a later build from the same computer installs over it and keeps your saves. On the device it is called FF III or FF VI.
+- **iPhone and iPad** (iOS 15 or later): an \`.ipa\`. When your Mac has Xcode signing (a development certificate with a provisioning profile for it), it is signed with it, ready to install from Xcode (Devices and Simulators) or Apple Configurator. Otherwise the builder says so and the .ipa is unsigned, for you to sign and install with a tool such as AltStore or Sideloadly. On the device it is called FF VI.
+- **Android** (8 or later, 64-bit ARM, with Vulkan): an \`.apk\`. Copy it to the phone or tablet and open it there. It is signed with a key of your own, made the first time and kept on your computer, so a later build from the same computer installs over it and keeps your saves. On the device it is called FF VI.
 - **Windows** (10 or later, 64-bit, Direct3D 12 or 11): a folder with \`ff6.exe\` in it.
 - **Linux** (x86_64, glibc 2.31 or later, Vulkan): a folder with \`ff6\` in it. Add to Applications puts it in your desktop's menu, where Steam's Add a Non-Steam Game finds it.
 
 ### The game
+- English and Japanese in one game: the pause screen changes the language at any time, and the game goes on where it was. A character you have named keeps a name of his own in each language.
 - A picture of your window's shape: a wider or a taller one shows more of the maps, the world and the battlefield.
 - The original's bugs are fixed, each one listed in [ORIGINAL_BUGS.md](https://github.com/jeff-strutb/ff6/blob/$REV/docs/ff6/native/ORIGINAL_BUGS.md).
 - The battlefield fills the screen, with the battle's windows over it.
@@ -85,7 +86,7 @@ Each build has the name of its version, Final Fantasy III or Final Fantasy VI, a
 - Keyboard and game controllers for two players, all changed on the pause screen.
 - On phones and tablets, touch controls that go by what the game is doing: menus, commands and whoever is aimed at are touched themselves, and a stick moves the party. An arrow shows while a dialogue waits to be read. Names can be typed on a keyboard, the phone's own too.
 - Phones and tablets can be held upright or on their side, and turned at any time.
-- Saves are kept apart from the build, so building again keeps them: \`~/Library/Application Support/ff6-us\` (or \`ff6-jp\`) on the Mac, \`%APPDATA%\ff6-us\` on Windows, \`~/.local/share/ff6-us\` on Linux, and with the app on phones, where deleting the app deletes them.
+- Saves are kept apart from the build, so building again keeps them: \`~/Library/Application Support/ff6-us\` on the Mac, \`%APPDATA%\ff6-us\` on Windows, \`~/.local/share/ff6-us\` on Linux, and with the app on phones, where deleting the app deletes them.
 
 What has and has not been tested is in the [README](https://github.com/jeff-strutb/ff6/blob/$REV/README.md#not-done).
 

@@ -1,15 +1,14 @@
 /* main.c: the release builder's Windows front end (Win32, common controls 6).
  *
  *   1 what to build for: Windows, or Android
- *   2 the player's own ROM, checked by MD5, which says which version it will be, and the folder to
- *     build into
+ *   2 the player's own two ROMs, one for each language, checked by MD5, and the folder to build into
  *   3 the build (core/build.c), with progress
  *   4 the result: the game's folder or the .apk, or what went wrong
  *
- * The game and the Android app of each version are plain files in the payload folder beside it.
+ * The game and the Android app are plain files in the payload folder beside it.
  *
  * Arguments fill in the choices for a scripted run, and --build starts it:
- *   --target windows|android  --dest DIR  --rom FILE  --build
+ *   --target windows|android  --dest DIR  --rom-us FILE  --rom-jp FILE  --build
  * A scripted run quits when the build is done, its exit code 0 on success,
  * and writes its result to builder-result.txt beside the builder. */
 #define WIN32_LEAN_AND_MEAN
@@ -27,17 +26,16 @@
 #define WM_RB_CHECKED  (WM_APP + 2)
 #define WM_RB_DONE     (WM_APP + 3)
 
-enum { ID_DEST = 100, ID_NEXT, ID_BACK, ID_BUILD, ID_CANCEL, ID_SHOW, ID_PLAY, ID_DONE, ID_PICK_ROM, ID_WINDOWS, ID_ANDROID };
-#define BOTTOM 420                       /* the buttons' row */
+enum { ID_DEST = 100, ID_NEXT, ID_BACK, ID_BUILD, ID_CANCEL, ID_SHOW, ID_PLAY, ID_DONE, ID_PICK_US, ID_PICK_JP, ID_WINDOWS, ID_ANDROID };
+#define BOTTOM 440                       /* the buttons' row */
 
-static HWND s_wnd, s_bar, s_status, s_build, s_romtext;
+static HWND s_wnd, s_bar, s_status, s_build, s_romtext[RB_ROMS];
 static HFONT s_font, s_bold, s_title, s_mono;
 static HWND s_ctl[64];
 static int s_nctl, s_page, s_target = RB_WINDOWS;
 static wchar_t s_dest[MAX_PATH];
-static wchar_t s_rom[MAX_PATH];
-static int s_ok, s_checking, s_scripted;
-static int s_version;                    /* the ROM's, once it is checked */
+static wchar_t s_rom[RB_ROMS][MAX_PATH];
+static int s_ok[RB_ROMS], s_checking[RB_ROMS], s_scripted;
 static volatile int s_cancel;
 static wchar_t s_status_text[256];
 static double s_fraction;
@@ -49,14 +47,14 @@ static void to8(const wchar_t *w, char *out, int n) { WideCharToMultiByte(CP_UTF
 static void to16(const char *s, wchar_t *out, int n) { MultiByteToWideChar(CP_UTF8, 0, s, -1, out, n); }
 
 /* the pieces in the payload folder */
-int rb_host_payload(int version, const char *name, char *path, size_t n, char *err, size_t errlen)
+int rb_host_payload(const char *name, char *path, size_t n, char *err, size_t errlen)
 {
     wchar_t src[MAX_PATH], *s;
     GetModuleFileNameW(NULL, src, MAX_PATH);
     if ((s = wcsrchr(src, L'\\')) != NULL)
         *s = 0;
-    swprintf(src + wcslen(src), MAX_PATH - wcslen(src), L"\\payload\\%hs\\%ls",
-             rb_versions[version].key, !strcmp(name, "game") ? L"windows" : !strcmp(name, "android") ? L"android.apk" : L"?");
+    swprintf(src + wcslen(src), MAX_PATH - wcslen(src), L"\\payload\\%ls",
+             !strcmp(name, "game") ? L"windows" : !strcmp(name, "android") ? L"android.apk" : L"?");
     if (GetFileAttributesW(src) == INVALID_FILE_ATTRIBUTES) {
         snprintf(err, errlen, "the builder's payload folder is missing a piece (%s); unzip the whole download and run the "
                  "builder from that folder", name);
@@ -75,7 +73,7 @@ static void clear_page(void)
     for (i = 0; i < s_nctl; i++)
         DestroyWindow(s_ctl[i]);
     s_nctl = 0;
-    s_bar = s_status = s_build = s_romtext = NULL;
+    s_bar = s_status = s_build = s_romtext[RB_US] = s_romtext[RB_JP] = NULL;
 }
 
 static HWND add(const wchar_t *cls, const wchar_t *text, DWORD style, int x, int y, int w, int h, int id, HFONT font)
@@ -108,16 +106,16 @@ static void page_intro(void)
     s_page = 1;
     clear_page();
     text(L"Final Fantasy VI Builder", 24, 20, 540, 32, s_title);
-    text(L"Final Fantasy VI Builder makes a native build of Final Fantasy VI (Super Nintendo, 1994), or of its American "
-         L"version, Final Fantasy III, from your own copy of it: the game as C, compiled for your device, with nothing "
-         L"emulated. Choose what to build it for.", 24, 60, 540, 62, s_font);
+    text(L"Final Fantasy VI Builder makes a native build of Final Fantasy VI (Super Nintendo, 1994) from your own "
+         L"copies of it: the game as C, in English and in Japanese, compiled for your device, with nothing emulated. "
+         L"Choose what to build it for.", 24, 60, 540, 62, s_font);
     a = choice(L"Windows", 130, ID_WINDOWS, 1);
     text(L"A program for this PC (Windows 10 or later, 64-bit, with Direct3D 12 or 11), played with the keyboard or "
          L"game controllers.", 44, 156, 520, 40, s_font);
     b = choice(L"Android (an .apk)", 210, ID_ANDROID, 0);
     text(L"An app for Android phones and tablets (Android 8 or later, 64-bit ARM, with Vulkan), played by touch or with a "
          L"game controller.", 44, 236, 520, 40, s_font);
-    text(L"It needs your ROM of the cartridge once, to build.", 24, 300, 540, 24, s_font);
+    text(L"It needs your ROMs of the American and the Japanese cartridge once, to build.", 24, 300, 540, 24, s_font);
     SetWindowLongPtrW(button(L"Continue", 464, BOTTOM, 100, ID_NEXT, 1), GWL_STYLE,
                       WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_GROUP | BS_DEFPUSHBUTTON);
     SetFocus(s_target == RB_ANDROID ? b : a);
@@ -126,36 +124,38 @@ static void page_intro(void)
 static void update_build(void)
 {
     if (s_build)
-        EnableWindow(s_build, s_ok && !s_checking);
+        EnableWindow(s_build, s_ok[RB_US] && s_ok[RB_JP] && !s_checking[RB_US] && !s_checking[RB_JP]);
 }
 
-static void start_check(const wchar_t *path);
+static void start_check(int which, const wchar_t *path);
 
 static void page_rom(void)
 {
     int y = 140, v;
     s_page = 2;
     clear_page();
-    text(L"Your copy of the game", 24, 20, 540, 32, s_title);
-    text(L"The game's data is copyrighted, so the builder cannot include it. Provide a ROM of the cartridge (.sfc, or .smc "
-         L"with a copier's header): the No-Intro dump of either version below. The ROM says which one is built. The build "
-         L"takes the game's data from it; the ROM's code is not used.", 24, 58, 540, 74, s_font);
-    text(L"Cartridge ROM", 24, y, 300, 22, s_bold);
-    button(L"Choose...", 464, y - 3, 100, ID_PICK_ROM, 0);
-    for (v = 0; v < RB_VERSIONS; v++) {
+    text(L"Your copies of the game", 24, 20, 540, 32, s_title);
+    text(L"The game's data is copyrighted, so the builder cannot include it. Provide a ROM of both cartridges (.sfc, or .smc "
+         L"with a copier's header), the American one for English and the Japanese one for Japanese: the game has both languages, "
+         L"and its pause screen changes between them. The build takes the game's data from the ROMs; their code is not used.", 24, 58, 540, 74, s_font);
+    for (v = 0; v < RB_ROMS; v++) {
         wchar_t t[160];
-        swprintf(t, 160, L"%hs  %hs", rb_versions[v].rom_md5, rb_versions[v].dump);
-        text(t, 24, y + 28 + 18 * v, 540, 18, s_mono);
+        swprintf(t, 160, L"%hs: %hs", rb_roms[v].language, rb_roms[v].dump);
+        text(t, 24, y, 430, 22, s_bold);
+        button(L"Choose...", 464, y - 3, 100, ID_PICK_US + v, 0);
+        swprintf(t, 160, L"MD5  %hs", rb_roms[v].md5);
+        text(t, 24, y + 25, 430, 18, s_mono);
+        s_romtext[v] = text(s_rom[v][0] ? L"" : L"No file chosen", 24, y + 43, 540, 66, s_mono);
+        y += 116;
     }
-    s_romtext = text(s_rom[0] ? L"" : L"No file chosen", 24, y + 72, 540, 82, s_mono);
-    y += 166;
     text(L"Build into:", 24, y + 4, 100, 22, s_bold);
     add(L"STATIC", s_dest, SS_LEFT | SS_NOPREFIX | SS_PATHELLIPSIS, 124, y + 5, 330, 20, 0, s_mono);
     button(L"Choose...", 464, y - 1, 100, ID_DEST, 0);
     button(L"Back", 352, BOTTOM, 100, ID_BACK, 0);
     s_build = button(L"Build", 464, BOTTOM, 100, ID_BUILD, 1);
-    if (s_rom[0])
-        start_check(s_rom);
+    for (v = 0; v < RB_ROMS; v++)
+        if (s_rom[v][0])
+            start_check(v, s_rom[v]);
     update_build();
 }
 
@@ -165,7 +165,7 @@ static void page_build(void)
     clear_page();
     {
         wchar_t t[128];
-        swprintf(t, 128, L"Building %hs for %hs", rb_versions[s_version].product, rb_target_name(s_target));
+        swprintf(t, 128, L"Building " RB_PRODUCT L" for %hs", rb_target_name(s_target));
         text(t, 24, 20, 540, 32, s_title);
     }
     s_bar = add(PROGRESS_CLASSW, L"", 0, 24, 80, 540, 22, 0, s_font);
@@ -176,30 +176,26 @@ static void page_build(void)
 
 static void page_result(void)
 {
-    const rb_version *v = &rb_versions[s_version];
     wchar_t t[2048];
     s_page = 4;
     clear_page();
     if (s_result) {
-        swprintf(t, 2048, L"%hs is ready", v->product);
-        text(t, 24, 20, 540, 32, s_title);
-        text(L"The build is complete. It carries everything it needs, so your ROM is no longer required to play.",
+        text(L"" RB_PRODUCT L" is ready", 24, 20, 540, 32, s_title);
+        text(L"The build is complete. It carries everything it needs, so your ROMs are no longer required to play.",
              24, 60, 540, 40, s_font);
         to16(s_out, t, 2048);
         add(L"STATIC", t, SS_LEFT | SS_NOPREFIX | SS_PATHELLIPSIS, 24, 110, 540, 22, 0, s_mono);
         if (s_target == RB_ANDROID) {
-            swprintf(t, 2048, L"Copy the .apk to your phone or tablet and open it there; Android asks once whether to allow "
-                     L"installing from where you opened it. There it is called %hs.", v->label);
-            text(t, 24, 150, 540, 40, s_font);
+            text(L"Copy the .apk to your phone or tablet and open it there; Android asks once whether to allow "
+                 L"installing from where you opened it. There it is called " RB_LABEL L".", 24, 150, 540, 40, s_font);
             text(L"It is signed with a key of your own, made the first time and kept in %APPDATA%\\Final Fantasy VI Builder: "
                  L"builds from this PC install over each other and keep your saves. To go on from another computer, copy that "
                  L"folder there. Removing the app deletes its saves.", 24, 200, 540, 80, s_font);
         } else {
             text(L"It opens in full screen; Alt+Enter or F11 switches to a window and back. Game controllers work as they are "
                  L"connected, one for each of two players. On the keyboard, the arrows move, X confirms, Z cancels, S opens the "
-                 L"menu and Escape pauses; the pause screen shows every key and button and changes them.", 24, 150, 540, 76, s_font);
-            swprintf(t, 2048, L"Your saves and settings are in %%APPDATA%%\\%hs; building again keeps them.", v->saves);
-            text(t, 24, 236, 540, 40, s_font);
+                 L"menu and Escape pauses; the pause screen shows every key and button and changes them, and the language too.", 24, 150, 540, 76, s_font);
+            text(L"Your saves and settings are in %APPDATA%\\" RB_SAVES L"; building again keeps them.", 24, 236, 540, 40, s_font);
             button(L"Play", 464, BOTTOM, 100, ID_PLAY, 1);
         }
         button(L"Open Folder", s_target == RB_ANDROID ? 464 : 352, BOTTOM, 100, ID_SHOW, s_target == RB_ANDROID);
@@ -214,32 +210,33 @@ static void page_result(void)
 }
 
 /* ---- checks ------------------------------------------------------------------------------ */
-typedef struct check_job { wchar_t path[MAX_PATH]; rb_check c; } check_job;
+typedef struct check_job { int which; wchar_t path[MAX_PATH]; rb_check c; } check_job;
 
 static DWORD WINAPI check_thread(LPVOID p)
 {
     check_job *j = (check_job *)p;
     char path[MAX_PATH * 3];
     to8(j->path, path, sizeof path);
-    rb_check_rom(path, &j->c);
+    rb_check_rom(path, j->which, &j->c);
     PostMessageW(s_wnd, WM_RB_CHECKED, 0, (LPARAM)j);
     return 0;
 }
 
-static void start_check(const wchar_t *path)
+static void start_check(int which, const wchar_t *path)
 {
     check_job *j = calloc(1, sizeof *j);
     HANDLE h;
+    j->which = which;
     wcsncpy(j->path, path, MAX_PATH - 1);
-    if (s_rom != path)
-        wcsncpy(s_rom, path, MAX_PATH - 1);
-    s_ok = 0;
-    if (s_romtext) {
+    if (s_rom[which] != path)
+        wcsncpy(s_rom[which], path, MAX_PATH - 1);
+    s_ok[which] = 0;
+    if (s_romtext[which]) {
         wchar_t t[MAX_PATH + 32];
         swprintf(t, MAX_PATH + 32, L"%ls: checking...", wcsrchr(path, L'\\') ? wcsrchr(path, L'\\') + 1 : path);
-        SetWindowTextW(s_romtext, t);
+        SetWindowTextW(s_romtext[which], t);
     }
-    s_checking++;
+    s_checking[which]++;
     update_build();
     h = CreateThread(NULL, 0, check_thread, j, 0, NULL);
     if (h)
@@ -248,18 +245,17 @@ static void start_check(const wchar_t *path)
 
 static void checked(check_job *j)
 {
-    s_checking--;
-    if (!wcscmp(j->path, s_rom)) {
+    int which = j->which;
+    s_checking[which]--;
+    if (!wcscmp(j->path, s_rom[which])) {
         wchar_t t[1024];
         const wchar_t *name = wcsrchr(j->path, L'\\') ? wcsrchr(j->path, L'\\') + 1 : j->path;
-        s_ok = j->c.ok;
-        if (s_ok)
-            s_version = j->c.version;
+        s_ok[which] = j->c.ok;
         swprintf(t, 1024, L"%ls\r\nYour file's MD5  %hs  %ls%ls%hs", name, j->c.md5,
                  j->c.ok ? L"\x2713 matches" : L"\x2717 does not match", j->c.note[0] ? L"\r\n" : L"", j->c.note);
-        if (s_romtext) {
-            SetWindowTextW(s_romtext, t);
-            InvalidateRect(s_romtext, NULL, TRUE);
+        if (s_romtext[which]) {
+            SetWindowTextW(s_romtext[which], t);
+            InvalidateRect(s_romtext[which], NULL, TRUE);
         }
     }
     free(j);
@@ -309,14 +305,15 @@ static void progress(void *ctx, double f, const char *s)
 static DWORD WINAPI build_thread(LPVOID p)
 {
     rb_job job = { 0 };
-    char dest[MAX_PATH * 3], rom[MAX_PATH * 3];
+    char dest[MAX_PATH * 3], us[MAX_PATH * 3], jp[MAX_PATH * 3];
     (void)p;
     to8(s_dest, dest, sizeof dest);
-    to8(s_rom, rom, sizeof rom);
+    to8(s_rom[RB_US], us, sizeof us);
+    to8(s_rom[RB_JP], jp, sizeof jp);
     job.target = s_target;
-    job.version = s_version;
     job.dest_dir = dest;
-    job.rom = rom;
+    job.rom[RB_US] = us;
+    job.rom[RB_JP] = jp;
     s_err[0] = 0;
     s_result = rb_build(&job, progress, NULL, &s_cancel, s_err, sizeof s_err);
     rb_output_path(&job, s_out, sizeof s_out);
@@ -333,7 +330,6 @@ static void build(void)
     HANDLE h;
     to8(s_dest, dest, sizeof dest);
     job.target = s_target;
-    job.version = s_version;
     job.dest_dir = dest;
     if (rb_output_exists(&job, &ours)) {
         rb_output_path(&job, out, sizeof out);
@@ -385,8 +381,9 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
         HDC dc = (HDC)wp;
         HWND c = (HWND)lp;
         SetBkMode(dc, TRANSPARENT);
-        if (c == s_romtext && s_rom[0] && !s_checking)
-            SetTextColor(dc, s_ok ? RGB(0, 128, 0) : RGB(192, 0, 0));
+        for (int v = 0; v < RB_ROMS; v++)
+            if (c == s_romtext[v] && s_rom[v][0] && !s_checking[v])
+                SetTextColor(dc, s_ok[v] ? RGB(0, 128, 0) : RGB(192, 0, 0));
         return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
     }
     case WM_COMMAND:
@@ -399,10 +396,10 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
         case ID_ANDROID: s_target = RB_ANDROID; break;
         case ID_NEXT: page_rom(); break;
         case ID_BACK: if (s_page == 4) page_rom(); else page_intro(); break;
-        case ID_PICK_ROM: {
+        case ID_PICK_US: case ID_PICK_JP: {
             wchar_t p[MAX_PATH];
             if (pick(0, p, L"SNES ROM (*.sfc;*.smc)", L"*.sfc;*.smc"))
-                start_check(p);
+                start_check(LOWORD(wp) - ID_PICK_US, p);
             break;
         }
         case ID_BUILD: build(); break;
@@ -514,7 +511,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show)
             const wchar_t *k = argv[i], *v = i + 1 < argc ? argv[i + 1] : L"";
             if (!wcscmp(k, L"--build")) { s_scripted = 1; continue; }
             if (!wcscmp(k, L"--dest")) wcsncpy(s_dest, v, MAX_PATH - 1);
-            else if (!wcscmp(k, L"--rom")) wcsncpy(s_rom, v, MAX_PATH - 1);
+            else if (!wcscmp(k, L"--rom-us")) wcsncpy(s_rom[RB_US], v, MAX_PATH - 1);
+            else if (!wcscmp(k, L"--rom-jp")) wcsncpy(s_rom[RB_JP], v, MAX_PATH - 1);
             else if (!wcscmp(k, L"--target")) s_target = !wcscmp(v, L"android") ? RB_ANDROID : RB_WINDOWS;
             else continue;
             i++;
@@ -522,16 +520,20 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show)
         LocalFree(argv);
         page_intro();
         ShowWindow(s_wnd, show);
-        if (s_scripted) {                  /* a scripted run: the ROM is checked here, before its page is */
-            char rom[MAX_PATH * 3];
-            rb_check c;
-            to8(s_rom, rom, sizeof rom);
-            if (rb_check_rom(rom, &c)) {
-                s_version = c.version;
+        if (s_scripted) {                  /* a scripted run: the ROMs are checked here, before their page is */
+            int good = 1;
+            for (i = 0; good && i < RB_ROMS; i++) {
+                char rom[MAX_PATH * 3];
+                rb_check c;
+                to8(s_rom[i], rom, sizeof rom);
+                good = rb_check_rom(rom, i, &c);
+                if (!good)
+                    snprintf(s_err, sizeof s_err, "%s", s_rom[i][0] ? c.note : i == RB_US ? "no --rom-us given" : "no --rom-jp given");
+            }
+            if (good) {
                 page_rom();
                 build();
             } else {
-                snprintf(s_err, sizeof s_err, "%s", s_rom[0] ? c.note : "no --rom given");
                 PostMessageW(s_wnd, WM_RB_DONE, 0, 0);
             }
         }

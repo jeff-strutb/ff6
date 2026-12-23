@@ -196,9 +196,7 @@ static void monsters_clear(void)
     for (int battler = MEMBERS; battler < BATTLERS; battler++) {
         fighter_marks[battler] = 0;
         battler_act_marks[battler] = 0;
-#if !JP
         fighters[battler].window_as_controller = false;
-#endif
         fighters[battler].rises_as_zombie = false;
         fighters[battler].always_loses_hp = false;
         battlers[battler].monster_number = NO_MONSTER;

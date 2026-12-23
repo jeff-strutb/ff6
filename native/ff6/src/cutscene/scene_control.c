@@ -117,11 +117,7 @@ static Flow CutsceneTitleLoop(void)
 {
     static const SceneStep steps[] = {
         CutsceneTitleClouds, CutsceneTitleMusic, CutsceneTitleWavesOn, CutsceneTitleLogo, CutsceneTitleRest,
-#if JP
-        CutsceneTitleTextJp,
-#else
         CutsceneTitleTexts,
-#endif
         CutsceneTitleFadeLogo, CutsceneTitleTextsOff, CutsceneTitleWavesOff, CutsceneTitleScrollOn,
         CutsceneTitleLastWait, CutsceneTitleEnd
     };
@@ -129,7 +125,6 @@ static Flow CutsceneTitleLoop(void)
     return play_steps(steps, true);
 }
 
-#if !JP
 /*
  * @routine F0:504E CutsceneScreenOff
  * WHAT IT DOES: Turns the screen black.
@@ -141,8 +136,8 @@ static void CutsceneScreenOff(void)
 
 /*
  * @routine F0:50F7 CutsceneNoticeLoop
- * WHAT IT DOES: Shows the page the US version has before its title, which no button can leave, and puts step, scroll
- * and tasks back to their start for the title.
+ * WHAT IT DOES: Shows the page that the game in English has before its title, which no button can leave, and puts step,
+ * scroll and tasks back to their start for the title.
  */
 static Flow CutsceneNoticeLoop(void)
 {
@@ -179,7 +174,6 @@ static Flow notice_and_title(void)
     }
     return flow_done();
 }
-#endif
 
 /*
  * @routine F0:5000 CutsceneEntryFirst

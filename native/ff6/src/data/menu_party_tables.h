@@ -54,17 +54,13 @@ typedef enum PartyText {
     PARTY_TEXT_LAST_ORDER = PARTY_TEXT_VITALS_STROKES + 2,      /* 3 */
 
     PARTY_TEXTS_BOTH = PARTY_TEXT_LAST_ORDER + 3,
-#if JP
-    /* what the buttons do */
+    /* in Japanese: what the buttons do */
     PARTY_TEXT_BUTTONS_USUAL = PARTY_TEXTS_BOTH, PARTY_TEXT_BUTTONS_OWN,
     PARTY_TEXT_BUTTONS_HEADINGS,        /* 8 */
     PARTY_TEXT_BUTTONS_NAMES = PARTY_TEXT_BUTTONS_HEADINGS + 8,         /* 7 */
-    PARTY_TEXT_BUTTONS_JOBS = PARTY_TEXT_BUTTONS_NAMES + 7,     /* for each of the seven buttons the six jobs */
-    PARTY_TEXTS = PARTY_TEXT_BUTTONS_JOBS + 7 * 6
-#else
-    PARTY_TEXTS = PARTY_TEXTS_BOTH
-#endif
+    PARTY_TEXT_BUTTONS_JOBS = PARTY_TEXT_BUTTONS_NAMES + 7      /* for each of the seven buttons the six jobs */
 } PartyText;
+#define PARTY_TEXTS VER(PARTY_TEXTS_BOTH, PARTY_TEXT_BUTTONS_JOBS + 7 * 6)
 
 typedef enum PartyPictures { PARTY_PICTURES_PAGE_DOWN, PARTY_PICTURES_PAGE_UP, PARTY_PICTURES } PartyPictures;
 
@@ -79,9 +75,9 @@ typedef enum PartyBox {
     PARTY_BOX_GROUPS_POOL,
     PARTY_BOX_GROUPS_FIRST,             /* 3 */
     PARTY_BOX_LAST_ORDER = PARTY_BOX_GROUPS_FIRST + 3,
-    PARTY_BOX_BUTTONS,                  /* 2, Japanese version */
-    PARTY_BOXES = PARTY_BOX_BUTTONS + VER(0, 2)
+    PARTY_BOX_BUTTONS                   /* 2, Japanese */
 } PartyBox;
+#define PARTY_BOXES (PARTY_BOX_BUTTONS + VER(0, 2))
 extern const MenuBox *party_boxes;
 
 /* ---- the hand: layouts, and where in the places each one's begin ---- */
@@ -107,15 +103,13 @@ extern const LineRun *main_menu_lines;          /* layer 3's scroll down */
 extern const LineRun *group_vitals_lines;       /* layer 1's */
 extern const MaskRun *config_mask_lines;        /* window 2's edges */
 extern const MaskRun *pads_mask_lines;
-#if JP
-extern const LineRun *buttons_lines;            /* layer 3's scroll down */
-#endif
+extern const LineRun *buttons_lines;            /* in Japanese: layer 3's scroll down */
 
 /* ---- the settings ---- */
 
 extern const u16 *config_bar_colours;           /* 16, from COLOURS_WINDOWS on while the settings are shown */
 extern const u16 (*window_first_colours)[7];    /* 8: each window design's colours as the game comes with them */
-enum { MAGIC_KINDS = 3, CONFIG_MAGIC_ORDERS = 6, MAGIC_KIND_LETTERS = VER(10, 4) };
+enum { MAGIC_KINDS = 3, CONFIG_MAGIC_ORDERS = 6, MAGIC_KIND_LETTERS = 10 };
 extern const u8 (*magic_kind_names)[MAGIC_KIND_LETTERS + 1];    /* healing, attack, effect; a 0 ends each */
 extern const u8 (*config_magic_orders)[MAGIC_KINDS];            /* by the setting: the kinds from the top */
 

@@ -4,7 +4,7 @@
 #include "input/pads.h"
 
 enum { MOST_OF_AN_ITEM = 99, MARK_ASIDE = 3 };
-enum { LAST_TOP_LINE = VER(0xFC, 0x7C) };       /* the bag's last place is in the last line then */
+#define LAST_TOP_LINE VER(0xFC, 0x7C)       /* the bag's last place is in the last line then */
 
 static const BattleItem no_item = { .item = NOTHING, .flags = BATTLE_ITEM_NOT_USED };
 
@@ -48,7 +48,7 @@ BattleItem *BattleGfxFindEmptyItemPlace(void)
 /*
  * @routine C1:89BB BattleGfxItemUnderHand
  * WHAT IT DOES: Finds the bag's place that the pointer in the item menu is on. The list has one
- * column in the US version and two in the Japanese one.
+ * column in English and two in Japanese.
  */
 static u8 BattleGfxItemUnderHand(void)
 {
@@ -261,9 +261,9 @@ static bool move_in_list(void)
     ListCursor moved;
     ListScroll scroll;
 
-#if !JP
-    cursor->column = 0;
-#endif
+    if (!JP) {
+        cursor->column = 0;
+    }
     moved = *cursor;
     scroll = BattleGfxMoveListCursor(&moved, VER(0, 1));
     if (scroll == SCROLL_DOWN) {
@@ -307,7 +307,8 @@ static bool move_in_list(void)
  */
 void BattleGfxItemMenu(void)
 {
-    enum { LINE_HEIGHT = VER(0x0025, 0x004B), LIST_TOP = 0xA4 };
+    enum { LIST_TOP = 0xA4 };
+    const int LINE_HEIGHT = VER(0x0025, 0x004B);
     const ListCursor *cursor = &menu_cursors[open_menu_member].items;
 
     battle_menu_hand.shown = false;

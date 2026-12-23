@@ -111,9 +111,9 @@ static void MenuStatusFigures(u8 number)
     MenuNumber(MENU_PLACE(LAYER_3, WORN_COLUMN, 30), worn.magic_defence, DIGITS, LETTERS_WHITE);
     MenuNumber(MENU_PLACE(LAYER_3, WORN_COLUMN, 32), worn.magic_evasion, DIGITS, LETTERS_WHITE);
     MenuNameDraw(MENU_PLACE(LAYER_1, 3, VER(5, 4)), menu_member, LETTERS_WHITE);
-#if JP
-    MenuCallingDraw(MENU_PLACE(LAYER_1, 10, 4), menu_member, LETTERS_WHITE);
-#endif
+    if (JP) {
+        MenuCallingDraw(MENU_PLACE(LAYER_1, 10, 4), menu_member, LETTERS_WHITE);
+    }
     MenuEsperNameDraw(MENU_PLACE(LAYER_1, 20, VER(5, 4)), menu_member, LETTERS_WHITE);
     MenuStatusCommands();
     MenuVitals(&menu_gear_vitals[VITALS_STATUS], LETTERS_WHITE);
@@ -194,6 +194,12 @@ static void MenuLookDraw(void)
     MenuLookPortraitStart(menu_looked_at);
 }
 
+/* The menu is what it was before the look. */
+void MenuLookLeave(void)
+{
+    menu_request.which = mode_kept;
+}
+
 /*
  * @routine C3:631D MenuStepLookOpen
  * WHAT IT DOES: STEP_LOOK_OPEN: opens the status screen of a character who is not in the party, to look at while
@@ -223,6 +229,6 @@ void MenuStepLook(void)
         MenuSoundHandAlways();
         menu_step_next = menu_step_after_status;
         menu_step = STEP_FADE_OUT;
-        menu_request.which = mode_kept;
+        MenuLookLeave();
     }
 }

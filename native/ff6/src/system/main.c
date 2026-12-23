@@ -1,5 +1,4 @@
 /* main.c: the game's entry on the engine, and the frame (system.h). */
-#include "data/data.h"
 #include "field/field.h"
 #include "input/controls.h"
 #include "input/pads.h"
@@ -9,6 +8,7 @@
 #include "sound/sound.h"
 #include "sound/sound_state.h"
 #include "system/flow.h"
+#include "system/language.h"
 #include "system/quick_save.h"
 #include "system/settings.h"
 #include "system/state.h"
@@ -43,7 +43,7 @@ static void init(void)
 {
     state_start();
     settings_start();
-    data_load();
+    language_start();
     sound_state_start();
     quick_save_start();
     picture_reset();
@@ -85,7 +85,9 @@ static void update(const nshvc_input *input)
     if (!pause_update(input)) {
         turned = false;
         pads_read();
+        language_update();
         run_frame();
+        language_update_ends();
         run_ahead_by(0);
     } else if (other_view || turned) {
         turned = true;
@@ -116,8 +118,8 @@ static void draw(float between)
 int main(int argc, char **argv)
 {
     static const nshvc_game game = {
-        .title = VER("Final Fantasy III", "Final Fantasy VI"),
-        .id = VER("ff6-us", "ff6-jp"),
+        .title = "Final Fantasy VI",
+        .id = "ff6-us",                 /* where the saved games are, as before the Japanese text came in */
         .update_hz = 60,
         .init = init,
         .update = update,

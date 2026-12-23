@@ -2,13 +2,12 @@
  *
  *   1 what to build for: the Mac, the iPhone and iPad (signed with the player's own
  *     Xcode signing when this Mac has it, else an unsigned .ipa), or Android
- *   2 the player's own ROM, checked by MD5, which says which version it will be, and the folder to
- *     build into
+ *   2 the player's own two ROMs, one for each language, checked by MD5, and the folder to build into
  *   3 the build (core/build.c), with progress
  *   4 the result: the app, the .ipa or the .apk, or what went wrong
  *
  * Arguments fill in the choices for a scripted run, and --build starts it:
- *   --target mac|ios|android  --dest DIR  --rom FILE  --build
+ *   --target mac|ios|android  --dest DIR  --rom-us FILE  --rom-jp FILE  --build
  * RB_SNAPSHOT=DIR writes each page the window shows to DIR as a PNG.
  */
 #import <Cocoa/Cocoa.h>
@@ -17,16 +16,14 @@
 #include <string.h>
 #include "rb.h"
 
-/* the pieces in Resources/payload: ios_sign.sh, and a folder for each version */
-int rb_host_payload(int version, const char *name, char *path, size_t n, char *err, size_t errlen)
+/* the pieces in Resources/payload */
+int rb_host_payload(const char *name, char *path, size_t n, char *err, size_t errlen)
 {
     @autoreleasepool {
         static NSDictionary<NSString *, NSString *> *map;
         if (!map)
-            map = @{ @"game": @"mac.app", @"ios-app": @"ios.app", @"android": @"android.apk" };
+            map = @{ @"game": @"mac.app", @"ios-app": @"ios.app", @"android": @"android.apk", @"ios-sign": @"ios_sign.sh" };
         NSString *rel = map[@(name)];
-        rel = !strcmp(name, "ios-sign") ? @"ios_sign.sh"
-            : rel ? [@(rb_versions[version].key) stringByAppendingPathComponent:rel] : nil;
         NSString *src = rel ? [[[NSBundle mainBundle] resourcePath] stringByAppendingPathComponent:
                                   [@"payload" stringByAppendingPathComponent:rel]] : nil;
         if (!src || ![NSFileManager.defaultManager fileExistsAtPath:src]) {
@@ -39,14 +36,18 @@ int rb_host_payload(int version, const char *name, char *path, size_t n, char *e
 }
 
 @interface Builder : NSObject <NSApplicationDelegate, NSWindowDelegate>
+{
+    NSString *_rom[RB_ROMS];                  /* the files chosen, by the ROM each is to be */
+    BOOL _romOK[RB_ROMS];
+    NSTextField *_romRow[RB_ROMS];
+}
 @property (strong) NSWindow *window;
-@property int target, version;                /* version: the ROM's, once it is checked */
+@property int target;
 @property (copy) NSString *signing;          /* the iPhone build's signing, nil: unsigned */
 @property BOOL destChosen;                    /* else the target's own: Applications, or the Desktop for a phone's */
 @property BOOL buildNow;                      /* --build: a scripted run */
-@property (copy) NSString *dest, *rom;
-@property BOOL romOK;
-@property (strong) NSTextField *destLabel, *romRow;
+@property (copy) NSString *dest;
+@property (strong) NSTextField *destLabel;
 @property (strong) NSButton *buildButton;
 @property (strong) NSProgressIndicator *bar;
 @property (strong) NSTextField *status;
@@ -127,7 +128,8 @@ static void progress_cb(void *ctx, double f, const char *s)
             if ([k isEqualToString:@"--build"]) { self.buildNow = YES; continue; }
             if ([k isEqualToString:@"--target"]) self.target = [v isEqualToString:@"ios"] ? RB_IOS : [v isEqualToString:@"android"] ? RB_ANDROID : RB_MACOS;
             else if ([k isEqualToString:@"--dest"]) { self.dest = v; self.destChosen = YES; }
-            else if ([k isEqualToString:@"--rom"]) self.rom = v;
+            else if ([k isEqualToString:@"--rom-us"]) _rom[RB_US] = v;
+            else if ([k isEqualToString:@"--rom-jp"]) _rom[RB_JP] = v;
             else continue;
             i++;
         }
@@ -142,14 +144,14 @@ static void progress_cb(void *ctx, double f, const char *s)
     self.window.delegate = self;
     [self.window center];
     if (self.buildNow) {
-        rb_check c;
-        self.romOK = self.rom && rb_check_rom(self.rom.fileSystemRepresentation, &c);
-        if (!self.romOK) {              /* a scripted run: its result on stdout, its status the exit code */
-            printf("failed: %s\n", self.rom ? c.note : "no --rom given");
-            exit(1);
+        for (int v = 0; v < RB_ROMS; v++) {
+            rb_check c;
+            _romOK[v] = _rom[v] && rb_check_rom(_rom[v].fileSystemRepresentation, v, &c);
+            if (!_romOK[v]) {           /* a scripted run: its result on stdout, its status the exit code */
+                printf("failed: %s\n", _rom[v] ? c.note : v == RB_US ? "no --rom-us given" : "no --rom-jp given");
+                exit(1);
+            }
         }
-        self.version = c.version;
-        [self findSigning];
         [self toRom:nil];
         [self startBuild];
     } else {
@@ -162,7 +164,7 @@ static void progress_cb(void *ctx, double f, const char *s)
 - (void)findSigning
 {
     char d[512];
-    self.signing = rb_ios_signing(self.version, d, sizeof d) ? @(d) : nil;
+    self.signing = rb_ios_signing(d, sizeof d) ? @(d) : nil;
 }
 
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)a { return YES; }
@@ -249,8 +251,8 @@ static void progress_cb(void *ctx, double f, const char *s)
     next.keyEquivalent = @"\r";
     [self setPage:vstack(@[
         label(@RB_BUILDER, 20, YES),
-        label(@RB_BUILDER " makes a native build of Final Fantasy VI (Super Nintendo, 1994), or of its American version, "
-              @"Final Fantasy III, from your own copy of it: the game as C, compiled for your device, with nothing emulated. "
+        label(@RB_BUILDER " makes a native build of Final Fantasy VI (Super Nintendo, 1994) from your own copies of it: "
+              @"the game as C, in English and in Japanese, compiled for your device, with nothing emulated. "
               @"Choose what to build it for.", 13, NO),
         vstack(@[ mac, macWhat ], 2),
         vstack(@[ ios, iosWhat, sign ], 2),
@@ -284,12 +286,9 @@ static void progress_cb(void *ctx, double f, const char *s)
     }];
 }
 
-/* ---- 2: the player's ROM -------------------------------------------------------------------- */
+/* ---- 2: the player's ROMs -------------------------------------------------------------------- */
 - (void)toRom:(id)s
 {
-    NSButton *b = [self button:@"Choose..." action:@selector(chooseFile:)];
-    self.romRow = mono(@"No file chosen");
-    self.romRow.lineBreakMode = NSLineBreakByTruncatingMiddle;
     self.destLabel = mono(self.dest);
     self.destLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
     [self.destLabel setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
@@ -297,72 +296,72 @@ static void progress_cb(void *ctx, double f, const char *s)
     self.buildButton = [self button:@"Build" action:@selector(build:)];
     self.buildButton.keyEquivalent = @"\r";
     [self setPage:vstack(@[
-        label(@"Your copy of the game", 20, YES),
-        label(@"The game's data is copyrighted, so the builder cannot include it. Provide a ROM of the cartridge (.sfc, or .smc "
-              @"with a copier's header): the No-Intro dump of either version below. The ROM says which one is built. The build "
-              @"takes the game's data from it; the ROM's code is not used.", 13, NO),
-        vstack(@[ hstack(@[ label(@"Cartridge ROM", 13, YES), b ]),
-                  mono([self expected:RB_US]), mono([self expected:RB_JP]), self.romRow ], 4),
+        label(@"Your copies of the game", 20, YES),
+        label(@"The game's data is copyrighted, so the builder cannot include it. Provide a ROM of both cartridges (.sfc, or .smc "
+              @"with a copier's header), the American one for English and the Japanese one for Japanese: the game has both languages, "
+              @"and its pause screen changes between them. The build takes the game's data from the ROMs; their code is not used.", 13, NO),
+        [self rowOf:RB_US], [self rowOf:RB_JP],
         vstack(@[ label(@"Build into:", 13, YES),
                   hstack(@[ self.destLabel, [self button:@"Choose..." action:@selector(chooseDest:)] ]) ], 4),
     ], 14) buttons:@[ back, self.buildButton ]];
-    if (self.rom)
-        [self check:self.rom];
+    for (int v = 0; v < RB_ROMS; v++)
+        if (_rom[v])
+            [self check:_rom[v] as:v];
     [self updateBuildButton];
 }
 
-- (NSString *)expected:(int)version
+/* what one ROM is to be, and the file chosen for it */
+- (NSView *)rowOf:(int)which
 {
-    return [NSString stringWithFormat:@"MD5  %s  %s", rb_versions[version].rom_md5, rb_versions[version].dump];
+    const rb_rom *r = &rb_roms[which];
+    NSButton *b = [self button:@"Choose..." action:@selector(chooseFile:)];
+    b.tag = which;
+    _romRow[which] = mono(@"No file chosen");
+    _romRow[which].lineBreakMode = NSLineBreakByTruncatingMiddle;
+    return vstack(@[ hstack(@[ label([NSString stringWithFormat:@"%s: %s", r->language, r->dump], 13, YES), b ]),
+                     mono([NSString stringWithFormat:@"MD5  %s", r->md5]), _romRow[which] ], 4);
 }
 
 - (void)backToTarget:(id)s { [self showTarget]; }
 
 - (void)updateBuildButton
 {
-    self.buildButton.enabled = self.romOK && atomic_load(&g_checks) == 0;
+    self.buildButton.enabled = _romOK[RB_US] && _romOK[RB_JP] && atomic_load(&g_checks) == 0;
 }
 
 - (void)chooseFile:(NSButton *)b
 {
+    int which = (int)b.tag;
     NSOpenPanel *p = [NSOpenPanel openPanel];
     p.canChooseFiles = YES;
     p.canChooseDirectories = NO;
     [p beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r) {
         if (r == NSModalResponseOK)
-            [self check:p.URL.path];
+            [self check:p.URL.path as:which];
     }];
 }
 
-- (void)check:(NSString *)path
+- (void)check:(NSString *)path as:(int)which
 {
-    NSTextField *row = self.romRow;
+    NSTextField *row = _romRow[which];
     NSString *name = path.lastPathComponent;
-    self.rom = path;
-    self.romOK = NO;
+    _rom[which] = [path copy];
+    _romOK[which] = NO;
     row.stringValue = [NSString stringWithFormat:@"%@: checking...", name];
     row.textColor = NSColor.secondaryLabelColor;
     atomic_fetch_add(&g_checks, 1);
     [self updateBuildButton];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         rb_check cc;
-        char who[512] = "";
-        rb_check_rom(path.fileSystemRepresentation, &cc);
-        if (cc.ok)
-            rb_ios_signing(cc.version, who, sizeof who);
-        NSString *signing = who[0] ? @(who) : nil;
+        rb_check_rom(path.fileSystemRepresentation, which, &cc);
         dispatch_async(dispatch_get_main_queue(), ^{
             atomic_fetch_sub(&g_checks, 1);
-            if ([self.rom isEqualToString:path]) {
+            if ([self->_rom[which] isEqualToString:path]) {
                 NSString *verdict = cc.ok ? @"✓ matches" : @"✗ does not match";
                 NSString *note = cc.note[0] ? [NSString stringWithFormat:@"\n%s", cc.note] : @"";
                 row.stringValue = [NSString stringWithFormat:@"%@\nYour file's MD5  %s  %@%@", name, cc.md5, verdict, note];
                 row.textColor = cc.ok ? NSColor.systemGreenColor : NSColor.systemRedColor;
-                self.romOK = cc.ok;
-                if (cc.ok) {
-                    self.version = cc.version;
-                    self.signing = signing;
-                }
+                self->_romOK[which] = cc.ok;
             }
             [self updateBuildButton];
             [self snapshot];
@@ -376,20 +375,19 @@ static void progress_cb(void *ctx, double f, const char *s)
     rb_job job = { 0 };
     int ours = 0;
     job.target = self.target;
-    job.version = self.version;
     job.dest_dir = self.dest.fileSystemRepresentation;
     if (rb_output_exists(&job, &ours)) {
         char out[2048];
         rb_output_path(&job, out, sizeof out);
         NSAlert *a = [NSAlert new];
         if (!ours) {
-            a.messageText = [NSString stringWithFormat:@"%s already exists", rb_output_name(self.version, self.target)];
+            a.messageText = [NSString stringWithFormat:@"%s already exists", rb_output_name(self.target)];
             a.informativeText = [NSString stringWithFormat:@"%s was not made by " RB_BUILDER ", so it will not be replaced. "
                                                            @"Move it away or choose another folder.", out];
             [a beginSheetModalForWindow:self.window completionHandler:nil];
             return;
         }
-        a.messageText = [NSString stringWithFormat:@"Replace %s?", rb_output_name(self.version, self.target)];
+        a.messageText = [NSString stringWithFormat:@"Replace %s?", rb_output_name(self.target)];
         a.informativeText = [NSString stringWithFormat:@"An earlier build is at %s. Your saves and settings are kept: they are %s, "
                                                        @"not in the build.", out,
                                                        self.target == RB_MACOS ? "in your Library" : "with the app on your device"];
@@ -413,27 +411,28 @@ static void progress_cb(void *ctx, double f, const char *s)
     self.bar.maxValue = 100;
     [self.bar.widthAnchor constraintEqualToConstant:540].active = YES;
     self.status = label(@"Starting", 13, NO);
-    [self setPage:vstack(@[ label([NSString stringWithFormat:@"Building %s for %s", rb_versions[self.version].product,
-                                                       rb_target_name(self.target)], 20, YES),
+    [self setPage:vstack(@[ label([NSString stringWithFormat:@"Building " RB_PRODUCT " for %s", rb_target_name(self.target)], 20, YES),
                             self.bar, self.status ], 14) buttons:@[ cancel ]];
     g_cancel = 0;
-    int target = self.target, version = self.version;
-    NSString *dest = self.dest, *rom = self.rom;
+    int target = self.target;
+    NSString *dest = self.dest, *us = _rom[RB_US], *jp = _rom[RB_JP];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         rb_job job = { 0 };
         char err[1024] = "", out[2048];
         /* the paths copied: fileSystemRepresentation's are autoreleased, and a
            build can wait minutes (a keychain prompt when signing) */
-        char *d = strdup(dest.fileSystemRepresentation), *r = strdup(rom.fileSystemRepresentation);
+        char *d = strdup(dest.fileSystemRepresentation), *u = strdup(us.fileSystemRepresentation),
+             *j = strdup(jp.fileSystemRepresentation);
         job.target = target;
-        job.version = version;
         job.dest_dir = d;
-        job.rom = r;
-        int ok = d && r && rb_build(&job, progress_cb, (__bridge void *)self, &g_cancel, err, sizeof err);
+        job.rom[RB_US] = u;
+        job.rom[RB_JP] = j;
+        int ok = d && u && j && rb_build(&job, progress_cb, (__bridge void *)self, &g_cancel, err, sizeof err);
         if (d)
             rb_output_path(&job, out, sizeof out);
         free(d);
-        free(r);
+        free(u);
+        free(j);
         NSString *e = @(err), *o = @(out);
         dispatch_async(dispatch_get_main_queue(), ^{ [self showResult:ok error:e output:o]; });
     });
@@ -454,8 +453,7 @@ static void progress_cb(void *ctx, double f, const char *s)
     if (ok) {
         NSButton *show = [self button:@"Show in Finder" action:@selector(reveal:)];
         NSButton *done = [self button:@"Done" action:@selector(terminate:)];
-        const rb_version *v = &rb_versions[self.version];
-        NSString *how, *there = [NSString stringWithFormat:@"On the device it is called %s.", v->label];
+        NSString *how, *there = @"On the device it is called " RB_LABEL ".";
         NSArray<NSButton *> *buttons;
         show.identifier = out;
         if (self.target != RB_MACOS) {
@@ -476,15 +474,15 @@ static void progress_cb(void *ctx, double f, const char *s)
             NSButton *play = [self button:@"Open the Game" action:@selector(play:)];
             play.identifier = out;
             play.keyEquivalent = @"\r";
-            how = [NSString stringWithFormat:@"It opens in full screen; Control-Command-F switches to a window and back. Game controllers "
+            how = @"It opens in full screen; Control-Command-F switches to a window and back. Game controllers "
                   @"work as they are connected, one for each of two players. On the keyboard, the arrows move, X confirms, Z cancels, S opens "
-                  @"the menu and Escape pauses; the pause screen shows every key and button and changes them. Your saves and settings are in "
-                  @"your Library (Application Support, %s); building again keeps them.", v->saves];
+                  @"the menu and Escape pauses; the pause screen shows every key and button and changes them, and the language too. Your saves "
+                  @"and settings are in your Library (Application Support, " RB_SAVES "); building again keeps them.";
             buttons = @[ done, show, play ];
         }
-        [self setPage:vstack(@[ label([NSString stringWithFormat:@"%s is ready", v->product], 20, YES),
+        [self setPage:vstack(@[ label(@RB_PRODUCT " is ready", 20, YES),
                                 label([NSString stringWithFormat:@"The build is complete. It carries everything it needs, so your "
-                                                                 @"ROM is no longer required to play. %@", how], 13, NO),
+                                                                 @"ROMs are no longer required to play. %@", how], 13, NO),
                                 mono(out) ], 14) buttons:buttons];
     } else {
         NSButton *back = [self button:@"Back" action:@selector(toRom:)];

@@ -127,13 +127,14 @@ void MenuNewFiguresWipe(void)
  */
 static void MenuWearListName(BuiltText *text, u8 item)
 {
-    enum { ITEM_LETTERS = VER(13, 9), COLON = 0xCF };
+    enum { COLON = 0xCF };
+    const int ITEM_LETTERS = VER(13, 9);
 
     text->length = 0;
     MenuBuildName(text, item_names[item], ITEM_LETTERS);
-#if JP
-    MenuBuildLetter(text, COLON);
-#endif
+    if (JP) {
+        MenuBuildLetter(text, COLON);
+    }
 }
 
 /*
@@ -147,10 +148,10 @@ void MenuWearListRow(u16 entry, u8 row)
     u8 colour = MenuEquipMayTake(entry, menu_row_kept) ? LETTERS_WHITE : LETTERS_1_GREY;
     BuiltText name;
 
-#if JP
-    MenuNumber(MENU_PLACE(LAYER_1, COUNT_COLUMN, (u8)(row + 1)), game.bag_counts[menu_gear_list.places[entry]],
-               COUNT_DIGITS, colour);
-#endif
+    if (JP) {
+        MenuNumber(MENU_PLACE(LAYER_1, COUNT_COLUMN, (u8)(row + 1)), game.bag_counts[menu_gear_list.places[entry]],
+                   COUNT_DIGITS, colour);
+    }
     MenuWearListName(&name, menu_gear_list_item(entry));
     MenuBuiltText(MENU_PLACE(LAYER_1, NAME_COLUMN, VER((u8)(row + 1), row)), name.letters, colour);
 }

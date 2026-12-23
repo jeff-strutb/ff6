@@ -4,10 +4,10 @@
 in *Final Fantasy III* (US, Rev 1), in *Final Fantasy VI* (Japan) and in the
 sound driver they share is filed as assembly and typed C. M1 and M2 stand at
 100%. One C and one assembly tree build both versions. The native game,
-**Final Fantasy VI Remastered**, is built on nativeshvc and runs both versions
-from one source; it is new, and most of it has not been played yet
-([below](#the-native-game-final-fantasy-vi-remastered)). The game is
-decompiled twice, to one standard:
+**Final Fantasy VI Remastered**, is built on nativeshvc and has both versions
+in one, in English and in Japanese; it is new, and most of it has not been
+played yet ([below](#the-native-game-final-fantasy-vi-remastered)). The game
+is decompiled twice, to one standard:
 
 | | Decompilation | Exact when |
 |---|---|---|
@@ -49,8 +49,9 @@ chosen over the Unlicense, which has the same intent but no fallback.
 `native/ff6` is the whole game on
 [nativeshvc](https://github.com/jeff-strutb/nativeshvc), a native engine for
 SNES games: field, events, world map, battles, menus, cutscenes, ending and
-sound, as ordinary typed C written from the certified decompilation. One
-source builds *Final Fantasy III* (US, Rev 1) and *Final Fantasy VI* (Japan).
+sound, as ordinary typed C written from the certified decompilation. It is
+one game in two languages: *Final Fantasy III* (US, Rev 1) and *Final Fantasy
+VI* (Japan), changed from one to the other on the pause screen.
 Each `update` is one 60 Hz frame of the original's work; `draw` describes the
 picture from the game's state. The game's C reaches the engine only through
 its calls (`nshvc_*`): no processor instructions run, there is no imitated
@@ -99,6 +100,11 @@ last is 21:9:
   is unchanged by it ([PLAN.md](docs/ff6/native/PLAN.md), section 2).
 - **No waiting for the console.** Work the original spread over frames only
   because it could not send or unpack it in one is done at once.
+- **English and Japanese in one game.** The pause screen changes the language
+  while the game is played, in a dialogue, a menu or a battle too, and the game
+  goes on where it was. Each character has a name in each language, and one you
+  give stays with the language you gave it in
+  ([PLAN.md](docs/ff6/native/PLAN.md), section 9).
 - **Keyboard and controllers, for two players.** Each player has keys and a
   controller of his own, and the left stick works as the d-pad.
 - **Dash instead of Sprint Shoes.** The party walks twice as fast on the maps
@@ -134,15 +140,18 @@ last is 21:9:
 - **Names typed on a keyboard**, on a computer, a phone or a tablet, beside the
   game's own table of letters. A phone's own keyboard comes with the button Type.
 - **A builder.** An app for macOS, Windows and Linux that makes the game from
-  your own ROM, with no developer tools
+  your own ROMs, with no developer tools
   ([below](#final-fantasy-vi-builder)).
 
 ### Not done
 
-- **Testing.** Both versions have been played from power on through the opening
-  and the first battle, won, and the airship and the main menu have been seen
-  running. The rest of the game has not been played through, and most of
-  the bug fixes have not been seen in play.
+- **The change of language** has not been tried at all: the game with both
+  languages in it builds, and has not been run.
+- **Testing.** Before both languages were in one game each version had been
+  played from power on through the opening and the first battle, won, and the
+  airship and the main menu have been seen running. The rest of the game has
+  not been played through, and most of the bug fixes have not been seen in
+  play.
 - **Wide and tall windows** have been looked at only in still pictures: the
   title, the opening, a first battle, two menus, the world map, its rides and
   scenes, and the ending. Large spells, most dungeons and later story scenes
@@ -162,8 +171,9 @@ last is 21:9:
 - **Turning a phone or a tablet** has been compiled but not yet run, on a device or a
   simulator.
 - **The builder** has been run on macOS, where it made the Mac, iPhone and
-  Android builds of both versions. Its Windows and Linux apps have been built
-  but not run, and none of its phone builds has been installed.
+  Android builds of each version, before it asked for both ROMs. It has not
+  been run since. Its Windows and Linux apps have been built but not run, and
+  none of its phone builds has been installed.
 - **Run-ahead on Windows:** there is none, so the game there answers buttons as
   late as the original.
 - **The quick save** has been tried on macOS in the US version: made on the
@@ -179,9 +189,10 @@ last is 21:9:
 ### Final Fantasy VI Builder
 
 [`builder/`](builder/README.md) is an app that builds the native game from your
-own copy of the cartridge, with nothing else to install. It checks your ROM by
-its MD5, converts the data in it and puts that into the game it carries, which
-has none of it. The ROM says which version you get.
+own copies of its two cartridges, the American one for English and the Japanese
+one for Japanese, with nothing else to install. It checks your ROMs by their
+MD5s, converts the data in them and puts that into the game it carries, which
+has none of it.
 
 | The builder on | builds for |
 |---|---|
@@ -198,13 +209,12 @@ The build expects nativeshvc's checkout, 6.30 or later, beside this one
 
 ```bash
 python3 native/ff6/tools/convert.py     # writes native/ff6/assets, the game's data from your ROMs; never committed
-cmake -S native/ff6 -B native/ff6/build/us -DFF6_VERSION=us && cmake --build native/ff6/build/us
-cmake -S native/ff6 -B native/ff6/build/jp -DFF6_VERSION=jp && cmake --build native/ff6/build/jp
+cmake -S native/ff6 -B native/ff6/build && cmake --build native/ff6/build
 ```
 
-On a Mac the games are `native/ff6/build/us/ff6.app` and
-`native/ff6/build/jp/ff6.app`. The keys: arrows, X for A, Z for B, S for X, A
-for Y, Q and W for L and R, Return for Start, Shift for Select.
+On a Mac the game is `native/ff6/build/ff6.app`. The keys: arrows, X for A, Z
+for B, S for X, A for Y, Q and W for L and R, Return for Start, Shift for
+Select.
 
 ### Checks
 
@@ -214,7 +224,7 @@ its original address, or listed in
 The engine's own flags run the game without a window and repeat a run exactly:
 
 ```bash
-native/ff6/build/us/ff6.app/Contents/MacOS/ff6 --headless --updates 2600 --shots DIR --sound FILE
+native/ff6/build/ff6.app/Contents/MacOS/ff6 --headless --updates 2600 --shots DIR --sound FILE
 ```
 
 ## The Decompilation Standard

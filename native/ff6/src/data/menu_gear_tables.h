@@ -28,11 +28,9 @@ extern const CommandChange *relic_command_changes;
 enum {
     GEAR_HANDS_MAIN_MENU, GEAR_HANDS_MEMBERS, GEAR_HANDS_EQUIP_OPTIONS, GEAR_HANDS_EQUIP_SLOTS, GEAR_HANDS_LIST,
     GEAR_HANDS_RELIC_OPTIONS, GEAR_HANDS_RELIC_SLOTS, GEAR_HANDS_COMMANDS,
-#if JP
-    GEAR_HANDS_SWORD_NAME, GEAR_HANDS_SWORD_LETTERS,
-#endif
-    GEAR_HANDS
+    GEAR_HANDS_SWORD_NAME, GEAR_HANDS_SWORD_LETTERS     /* Japanese */
 };
+#define GEAR_HANDS (GEAR_HANDS_SWORD_NAME + VER(0, 2))
 enum {
     GEAR_PLACES_MAIN_MENU = 0,
     GEAR_PLACES_MEMBERS = GEAR_PLACES_MAIN_MENU + 7,
@@ -43,9 +41,9 @@ enum {
     GEAR_PLACES_RELIC_SLOTS = GEAR_PLACES_RELIC_OPTIONS + 2,
     GEAR_PLACES_COMMANDS = GEAR_PLACES_RELIC_SLOTS + 2,
     GEAR_PLACES_SWORD_NAME = GEAR_PLACES_COMMANDS + 16,
-    GEAR_PLACES_SWORD_LETTERS = GEAR_PLACES_SWORD_NAME + 6,
-    GEAR_HAND_PLACES = VER(GEAR_PLACES_SWORD_NAME, GEAR_PLACES_SWORD_LETTERS + 56)
+    GEAR_PLACES_SWORD_LETTERS = GEAR_PLACES_SWORD_NAME + 6
 };
+#define GEAR_HAND_PLACES VER(GEAR_PLACES_SWORD_NAME, GEAR_PLACES_SWORD_LETTERS + 56)
 extern const HandLayout *menu_gear_hand_layouts;
 extern const HandPlace *menu_gear_hand_places;
 
@@ -56,9 +54,9 @@ enum {
     GEAR_BOX_ALL = GEAR_BOXES_SCREEN + 6,       /* what everybody wears */
     GEAR_BOXES_STATUS,                  /* 3 */
     GEAR_BOXES_COMMANDS = GEAR_BOXES_STATUS + 3,        /* 2: the commands Gogo may take; the height is filled in */
-    GEAR_BOXES_SWORD = GEAR_BOXES_COMMANDS + 2, /* 3: Japanese version */
-    GEAR_BOXES = GEAR_BOXES_SWORD + VER(0, 3)
+    GEAR_BOXES_SWORD = GEAR_BOXES_COMMANDS + 2  /* 3: Japanese */
 };
+#define GEAR_BOXES (GEAR_BOXES_SWORD + VER(0, 3))
 extern const MenuBox *menu_gear_boxes;
 
 /* ---- texts ---- */
@@ -76,18 +74,19 @@ enum {
     GEAR_TEXT_FIGURES_MORE = GEAR_TEXT_FIGURES + 14,            /* 4 */
     GEAR_TEXT_STATUS_PLAIN = GEAR_TEXT_FIGURES_MORE + 4,        /* 4 */
     GEAR_TEXT_STATUS_GREY = GEAR_TEXT_STATUS_PLAIN + 4,         /* 3 */
-    GEAR_TEXT_STATUS_TITLES = GEAR_TEXT_STATUS_GREY + 3,
-    GEAR_STATUS_TITLES = VER(15, 12),
-    GEAR_TEXT_STATUS_TITLES_MORE = GEAR_TEXT_STATUS_TITLES + GEAR_STATUS_TITLES,        /* 6 */
-    GEAR_TEXT_PANEL_LABELS = GEAR_TEXT_STATUS_TITLES_MORE + 6,  /* 3 for each member */
-    GEAR_TEXT_PANEL_STROKES = GEAR_TEXT_PANEL_LABELS + 12,      /* 2 for each */
-    /* Japanese version */
-    GEAR_TEXT_ABILITIES = GEAR_TEXT_PANEL_STROKES + 8,          /* 5 */
-    GEAR_TEXT_ALL_LABELS = GEAR_TEXT_ABILITIES + 5,             /* 6 for each member */
-    GEAR_TEXT_SWORD_HEADING = GEAR_TEXT_ALL_LABELS + 24,
-    GEAR_TEXT_SWORD_GAUGE,
-    GEAR_TEXTS = VER(GEAR_TEXT_ABILITIES, GEAR_TEXT_SWORD_GAUGE + 1)
+    GEAR_TEXT_STATUS_TITLES = GEAR_TEXT_STATUS_GREY + 3         /* GEAR_STATUS_TITLES */
 };
+/* From here on the numbers are not the same in the two languages. */
+#define GEAR_STATUS_TITLES VER(15, 12)
+#define GEAR_TEXT_STATUS_TITLES_MORE (GEAR_TEXT_STATUS_TITLES + GEAR_STATUS_TITLES)     /* 6 */
+#define GEAR_TEXT_PANEL_LABELS (GEAR_TEXT_STATUS_TITLES_MORE + 6)       /* 3 for each member */
+#define GEAR_TEXT_PANEL_STROKES (GEAR_TEXT_PANEL_LABELS + 12)   /* 2 for each */
+/* Japanese */
+#define GEAR_TEXT_ABILITIES (GEAR_TEXT_PANEL_STROKES + 8)       /* 5 */
+#define GEAR_TEXT_ALL_LABELS (GEAR_TEXT_ABILITIES + 5)          /* 6 for each member */
+#define GEAR_TEXT_SWORD_HEADING (GEAR_TEXT_ALL_LABELS + 24)
+#define GEAR_TEXT_SWORD_GAUGE (GEAR_TEXT_SWORD_HEADING + 1)
+#define GEAR_TEXTS VER(GEAR_TEXT_ABILITIES, GEAR_TEXT_SWORD_GAUGE + 1)
 extern MenuTexts menu_gear_texts;
 
 enum { FALLEN_LETTERS = 8 };
@@ -114,14 +113,13 @@ enum { GEAR_ACROSS_RUNS = 4 };
 
 enum {
     GEAR_PICTURES_AILMENTS,             /* 7: float, stone, imp, vanish, poison, zombie, darkness */
-    GEAR_PICTURES_SWORD_PLACE = GEAR_PICTURES_AILMENTS + 7,     /* Japanese version: the hand left on the name */
-    GEAR_PICTURES_SWORD_HALVES,         /* 2: the mark for each half of the letters */
-    GEAR_PICTURES = VER(GEAR_PICTURES_SWORD_PLACE, GEAR_PICTURES_SWORD_HALVES + 2)
+    GEAR_PICTURES_SWORD_PLACE = GEAR_PICTURES_AILMENTS + 7,     /* Japanese: the hand left on the name */
+    GEAR_PICTURES_SWORD_HALVES          /* 2: the mark for each half of the letters */
 };
+#define GEAR_PICTURES VER(GEAR_PICTURES_SWORD_PLACE, GEAR_PICTURES_SWORD_HALVES + 2)
 extern MenuPictures menu_gear_pictures;
 
-#if JP
-/* ---- the Japanese version's titles, and the letters of a sword technique's name ---- */
+/* ---- in Japanese: the characters' titles, and the letters of a sword technique's name ---- */
 
 enum { CHARACTER_TITLES = 45, TITLE_LETTERS = 7 };
 extern const u8 (*character_titles)[TITLE_LETTERS];     /* by Character.number */
@@ -135,6 +133,5 @@ enum { SWORD_GAUGE_PIECES = 7 };
 extern const u8 *sword_gauge_pieces;
 extern const LineRun *sword_letters_down_lines;         /* layer 3; the second and third runs move with the letters */
 extern const LineRun *sword_letters_across_lines;       /* layer 3 */
-#endif
 
 #endif

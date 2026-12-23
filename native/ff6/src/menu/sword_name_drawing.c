@@ -1,7 +1,6 @@
 /* sword_name_drawing.c: the Japanese version's screen for naming a sword technique: what it shows, and its hand. */
 #include "menu/menu_gear.h"
 
-#if JP
 #include "data/menu_gear_tables.h"
 #include "data/menu_items_tables.h"
 #include "menu/menu_items.h"
@@ -288,4 +287,3 @@ bool MenuSwordHalfMarkTask(MenuTask *task)
     MenuTaskDraw(task);
     return true;
 }
-#endif

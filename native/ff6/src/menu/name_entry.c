@@ -6,8 +6,10 @@
 
 enum { LAST_LETTER = NAME_LETTERS - 1 };
 
-/* The letters are chosen from pages; the US version has one, the Japanese one two of ten rows. */
-enum { PAGE_ROWS = VER(NAME_TABLE_ROWS, 10), LAST_ROW = PAGE_ROWS - 1, PAGE_TWO = 100 };
+/* The letters are chosen from pages: in English there is one, in Japanese there are two of ten rows. */
+enum { PAGE_TWO = 100, PAGE_ROWS_MOST = 10 };
+#define PAGE_ROWS VER(NAME_TABLE_ROWS, 10)
+#define LAST_ROW (PAGE_ROWS - 1)
 
 u8 name_caret;
 static u8 first_letter;                 /* $4A: the page's, in the table */
@@ -18,7 +20,7 @@ static u8 first_letter;                 /* $4A: the page's, in the table */
  */
 static void MenuNameHand(void)
 {
-    static const HandLayout layout = { false, true, 0, 0, NAME_TABLE_COLUMNS, PAGE_ROWS };
+    const HandLayout layout = { false, true, 0, 0, NAME_TABLE_COLUMNS, PAGE_ROWS };
 
     MenuHandLayout(&layout);
 }
@@ -29,8 +31,9 @@ static void MenuNameHand(void)
  */
 static void MenuNameHandPlace(void)
 {
-    enum { FIRST_X = 0x38, FIRST_Y = VER(0x58, 0x38), STEP = 0x10, GAP_BEHIND = 5, GAP = 8 };
-    HandPlace places[PAGE_ROWS * NAME_TABLE_COLUMNS];
+    enum { FIRST_X = 0x38, STEP = 0x10, GAP_BEHIND = 5, GAP = 8 };
+    const int FIRST_Y = VER(0x58, 0x38);
+    HandPlace places[PAGE_ROWS_MOST * NAME_TABLE_COLUMNS];
     unsigned row, column;
 
     for (row = 0; row < PAGE_ROWS; row++) {
@@ -86,7 +89,6 @@ static bool caret_task(MenuTask *task)
     return true;
 }
 
-#if JP
 /*
  * @routine C3:68A3 MenuNameMarkTask
  * @routine C3:68AB MenuNameMarkBegin
@@ -103,7 +105,6 @@ static bool page_mark_task(MenuTask *task)
     MenuTaskDraw(task);
     return true;
 }
-#endif
 
 /*
  * @routine C3:652D MenuStepNameOpen
@@ -112,7 +113,8 @@ static bool page_mark_task(MenuTask *task)
  */
 void MenuStepNameOpen(void)
 {
-    enum { CARET_Y = VER(64, 32), MARK_X = 144, MARK_Y = 40 };
+    enum { MARK_X = 144, MARK_Y = 40 };
+    const int CARET_Y = VER(64, 32);
 
     MenuScreenOff();
     menu_member = &game.characters[menu_request.operand];
@@ -124,9 +126,9 @@ void MenuStepNameOpen(void)
     MenuHandTaskStart();
     MenuNameScreenDraw();
     MenuNameCaretBegin();
-#if JP
-    shops_task_start(TASKS_HANDS, page_mark_task, SHOPS_PICTURES_FIRST_PAGE, MARK_X, MARK_Y);
-#endif
+    if (JP) {
+        shops_task_start(TASKS_HANDS, page_mark_task, SHOPS_PICTURES_FIRST_PAGE, MARK_X, MARK_Y);
+    }
     MenuNameLineEffects();
     MenuNamePortraitColours();
     MenuNamePortraitTiles();
@@ -137,7 +139,6 @@ void MenuStepNameOpen(void)
     MenuScreenOn();
 }
 
-#if JP
 enum { SCROLL_FRAMES = 21, SCROLL_DOTS = 8 };
 
 /*
@@ -205,7 +206,6 @@ static void turn_over_edge(void)
         menu_wait_frames = SCROLL_FRAMES;
     }
 }
-#endif
 
 /* Start: the name is done, if there is any letter at all. */
 static void name_done(void)
@@ -291,13 +291,11 @@ static bool read_typed(void)
  */
 void MenuStepName(void)
 {
-#if JP
-    if (buttons.pressed & (BUTTON_L | BUTTON_R)) {
+    if (JP && buttons.pressed & (BUTTON_L | BUTTON_R)) {
         MenuNamePageSwitch();
-    } else {
+    } else if (JP) {
         turn_over_edge();
     }
-#endif
     MenuNameHandMove();
     MenuNameWrite();
     if (read_typed()) {

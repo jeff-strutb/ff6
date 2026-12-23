@@ -2,7 +2,6 @@
 #include "menu/menu_core.h"
 #include "menu/menu_party.h"
 
-#if JP
 /* The buttons that have a line, and the jobs there are, numbered from 1. */
 enum { BUTTON_LINES = 7, JOBS = 6 };
 
@@ -90,7 +89,6 @@ bool MenuButtonsCheck(void)
     }
     return true;
 }
-#endif
 
 /*
  * @routine C3:48F7 MenuForgetHands

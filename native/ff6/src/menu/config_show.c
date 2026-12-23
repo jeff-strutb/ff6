@@ -117,7 +117,6 @@ void MenuConfigShowReequip(void)
     show_choice(PARTY_TEXT_REEQUIP_OPTIMUM, game.settings.relics_leave_empty);
 }
 
-#if JP
 /*
  * @routine_jp C3:3DDA MenuConfigShowButtons
  * WHAT IT DOES: Draws whether the usual buttons or the player's own are in force, and puts that layout in force.
@@ -131,7 +130,6 @@ void MenuConfigShowButtons(void)
     }
     show_controls_choice(PARTY_TEXT_BUTTONS_USUAL, game.settings.own_buttons);
 }
-#endif
 
 /*
  * @routine C3:3D06 MenuConfigShowPads
@@ -153,7 +151,8 @@ void MenuConfigShowPads(void)
  */
 void MenuConfigShowMagicOrder(void)
 {
-    enum { NUMBERS_ROW = 37, KINDS_COLUMN = 16, KINDS_ROW = VER(39, 38), ROWS_APART = 2 };
+    enum { NUMBERS_ROW = 37, KINDS_COLUMN = 16, ROWS_APART = 2 };
+    const int KINDS_ROW = VER(39, 38);
     const u8 *order = config_magic_orders[game.settings.magic_order];
 
     show_number(PARTY_TEXT_MAGIC_ORDERS, NUMBERS_ROW, game.settings.magic_order);

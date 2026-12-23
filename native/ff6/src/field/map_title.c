@@ -8,21 +8,13 @@ u8 map_name_clock;
 /* How many dots long a title is. */
 static u8 title_width(const u8 *text)
 {
+    enum { LETTER_DOTS = 12, FIRST_WHOLE_CODE = 0x20 };     /* in Japanese a code below is the first half of a letter */
     u8 width = 0;
 
-#if JP
-    enum { LETTER_DOTS = 12, FIRST_WHOLE_CODE = 0x20 };     /* a code below is the first half of a letter */
-
     while (*text != 0) {
-        text += *text < FIRST_WHOLE_CODE ? 2 : 1;
-        width = (u8)(width + LETTER_DOTS);
+        width = (u8)(width + (JP ? LETTER_DOTS : letter_widths[*text]));
+        text += JP && *text < FIRST_WHOLE_CODE ? 2 : 1;
     }
-#else
-    while (*text != 0) {
-        width = (u8)(width + letter_widths[*text]);
-        text++;
-    }
-#endif
     return width;
 }
 
@@ -47,11 +39,7 @@ void MapShowTitle(void)
     dialog_pen = (u8)(DIALOG_RIGHT_EDGE - title_width(dialog_script)) / 2;
     dialog_cell = dialog_pen / CELL_DOTS;
     do {
-#if JP
-        FieldDialogStep();
-#else
         FieldDialogWrapAndStep();
-#endif
     } while (dialog_state != DIALOG_ENDED);
     dialog_key_wait = DIALOG_KEY_NONE;
     dialog_clear_step = 0;

@@ -6,7 +6,9 @@ u8 menu_relics_before[2];
 
 /* Where the names of what is worn stand on both screens, two rows apart: hands, head and body, or relics in the last
    two. */
-enum { WORN_COLUMN = 9, WORN_ROW = VER(7, 6), RELICS_ROW = WORN_ROW + 4 };
+enum { WORN_COLUMN = 9 };
+#define WORN_ROW VER(7, 6)
+#define RELICS_ROW (WORN_ROW + 4)
 
 /*
  * @routine C3:93F2 MenuTakeUpChosenMember
@@ -75,12 +77,12 @@ static void MenuGearMemberName(void)
 {
     const Character *member = MenuTakeUpChosenMember();
 
-#if JP
-    MenuNameDraw(MENU_PLACE(LAYER_3, 19, 10), member, LETTERS_WHITE);
-    MenuCallingDraw(MENU_PLACE(LAYER_3, 19, 12), member, LETTERS_WHITE);
-#else
-    MenuNameDraw(MENU_PLACE(LAYER_3, 23, 13), member, LETTERS_WHITE);
-#endif
+    if (JP) {
+        MenuNameDraw(MENU_PLACE(LAYER_3, 19, 10), member, LETTERS_WHITE);
+        MenuCallingDraw(MENU_PLACE(LAYER_3, 19, 12), member, LETTERS_WHITE);
+    } else {
+        MenuNameDraw(MENU_PLACE(LAYER_3, 23, 13), member, LETTERS_WHITE);
+    }
 }
 
 /*
@@ -110,7 +112,6 @@ static void MenuGearScreenDraw(void)
     MenuTextList(&menu_gear_texts, GEAR_TEXT_FIGURES_MORE, 4, LETTERS_3_BLUE);
 }
 
-#if JP
 /*
  * @routine_jp C3:99D6 MenuGearAbilitiesWrite
  * @routine C3:922E MenuGearAbilityColour
@@ -129,7 +130,6 @@ static void MenuGearAbilitiesWrite(void)
         }
     }
 }
-#endif
 
 /*
  * @routine C3:93FC MenuEquipHandsWrite
@@ -158,9 +158,9 @@ void MenuEquipWornDraw(void)
 {
     MenuEquipHandNames();
     MenuGearFiguresDraw();
-#if JP
-    MenuGearAbilitiesWrite();
-#endif
+    if (JP) {
+        MenuGearAbilitiesWrite();
+    }
     write_equipment();
 }
 
