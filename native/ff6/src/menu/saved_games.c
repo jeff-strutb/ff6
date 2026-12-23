@@ -62,6 +62,27 @@ static u8 common_check(const SavedCommon *common)
     return (u8)~(common->written ^ common->random_start ^ common->last_place);
 }
 
+/* The original's Sprint Shoes are not in this game (tools/convert/left_out.py). A game saved while they still were may
+   have them in the bag or on somebody. */
+void game_without_shoes(Game *of)
+{
+    enum { ITEM_SPRINT_SHOES = 0xE6 };
+
+    for (unsigned place = 0; place < BAG_PLACES; place++) {
+        if (of->bag_items[place] == ITEM_SPRINT_SHOES) {
+            of->bag_items[place] = NOTHING;
+            of->bag_counts[place] = 0;
+        }
+    }
+    for (unsigned n = 0; n < CHARACTERS; n++) {
+        for (unsigned place = 0; place < GEAR_PLACES; place++) {
+            if (of->characters[n].gear[place] == ITEM_SPRINT_SHOES) {
+                of->characters[n].gear[place] = NOTHING;
+            }
+        }
+    }
+}
+
 static void read_files(void)
 {
     SavedCommon common;
@@ -73,6 +94,7 @@ static void read_files(void)
     for (unsigned i = 0; i < SAVED_GAMES; i++) {
         good[i] = MenuCheckGameSum(&saved[i], nshvc_save_read(game_files[i], &saved[i], sizeof saved[i]));
         any_written = any_written || good[i];
+        game_without_shoes(&saved[i].game);
     }
     if (nshvc_save_read(common_file, &common, sizeof common) == (int)sizeof common && common.version == FILE_VERSION
         && common.last_place <= SAVED_GAMES && common.check == common_check(&common)) {

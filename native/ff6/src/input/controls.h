@@ -23,7 +23,7 @@ enum { PLAYERS = 2 };
 typedef enum Action {
     ACTION_UP, ACTION_DOWN, ACTION_LEFT, ACTION_RIGHT,
     ACTION_CONFIRM,                     /* A: and talk, look, go forward on a mount */
-    ACTION_CANCEL,                      /* B: and get off a mount */
+    ACTION_CANCEL,                      /* B: and get off a mount; held on a map, dash */
     ACTION_MENU,                        /* X: in a battle the next member */
     ACTION_PARTY,                       /* Y: the other party; in a battle the member before */
     ACTION_PREVIOUS, ACTION_NEXT,       /* L, R: pages and members; both held run from a battle */

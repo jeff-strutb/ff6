@@ -23,7 +23,8 @@
  * ride it points two at once, to turn and to climb.
  *
  * A button on foot is kept in mind for a moment after a tap, as the party answers only when it stands square on a
- * tile; for the menu, the saved games, the airship and another party it stops there meanwhile.
+ * tile; for the menu, the saved games, the airship and another party it stops there meanwhile. Dash works for as long
+ * as it is held, and like the stick it stays held through a door or a scene.
  *
  * On a phone or a tablet they are there from the start, elsewhere from the first touch; a key or a controller's button
  * puts them away until the next one. What a finger holds as the pause screen closes does not count until it is lifted.

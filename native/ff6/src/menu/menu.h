@@ -63,6 +63,7 @@ void MenuDoorButtonsMember(u8 member);  /* `buttons` from the pad of who steers 
 Buttons MenuPadsWork(Buttons button);   /* what a button of the pad does, by the player's own layout if he has one */
 void MenuDoorPlayTime(void);            /* once a frame: the clock of `game` goes on; it stops at 99:59 */
 void MenuDoorReload(void);       /* the game last saved or loaded comes back; menu_request.answer 0, or 0xFF for none */
+void game_without_shoes(Game *of);      /* takes out of an older saved game what is no more */
 void saved_games_read_again(void);      /* a quick save has them as they were when it was made */
 void menu_game_came_back(void);  /* after a quick save took the place of `game`: buttons, stereo or mono, cursors */
 void MenuDoorEquipMember(void);     /* the character menu_request.operand, if in the party, puts on the best there is */

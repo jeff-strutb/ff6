@@ -2,6 +2,7 @@
 (src/data/field_map_tables.h)."""
 import struct
 
+from .left_out import SHOES_MONEY, SPRINT_SHOES
 from .pictures import cells, tiles
 
 MAPS = 415
@@ -124,6 +125,8 @@ def chests(rom, pack):
     for n in range(starts[-1]):
         x, y, low, high, contents = rom.u8(CHESTS + n * 5, 5)
         kind = 1 if high & 0x80 else 2 if high & 0x40 else 3 if high & 0x20 else 0
+        if kind == 2 and contents == SPRINT_SHOES:
+            kind, contents = 1, SHOES_MONEY
         rows.append((x, y, (low | high << 8) & 0x1FF, kind, contents))
     pack.numbers('chest_starts', 'u16', starts)
     pack.records('chests', 'BBHBB', rows)

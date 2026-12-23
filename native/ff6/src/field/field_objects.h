@@ -386,6 +386,8 @@ const Object *field_person_ahead(void); /* whom the standing party can speak to,
 
 /* party_walk_level.c */
 bool FieldStartStep(Object *leader, Direction direction);       /* false when the step is refused */
+bool field_may_dash(void);              /* here and now: the button for it does something */
+u8 field_walk_speed(void);
 void FieldLeaderHeadToFront(void);
 void FieldLeaderHeadUnderBridge(Direction direction);
 void FieldLeaderPriorityHere(void);

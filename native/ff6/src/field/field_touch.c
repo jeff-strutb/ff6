@@ -50,6 +50,9 @@ TouchGame FieldTouchGame(void)
     if (event_running() || leader_object()->movement.mover != MOVED_BY_PLAYER) {
         return (TouchGame){ .layout = TOUCH_WATCH, .may_pass = true };
     }
+    if (field_may_dash()) {
+        now.spots |= SPOT_BIT(SPOT_DASH);
+    }
     if (!event_flag(FLAG_NO_MENU)) {
         now.spots |= SPOT_BIT(SPOT_MENU);
         if (event_flag(FLAG_SAVING_ALLOWED)) {

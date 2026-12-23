@@ -1,4 +1,5 @@
 """field_events.py: the event scripts, the messages and their letters (src/data/field_events_tables.h)."""
+from .left_out import message as message_left
 from .pictures import tiles
 
 SCRIPTS = 0xCA0000
@@ -28,7 +29,7 @@ def message(rom, place):
 def messages(rom):
     second_bank_first = rom.u16(0xCCE600)[0]
     offsets = rom.u16(0xCCE602, MESSAGES)
-    return [message(rom, (0xCD0000 if n < second_bank_first else 0xCE0000) + offset)
+    return [message_left(n, message(rom, (0xCD0000 if n < second_bank_first else 0xCE0000) + offset))
             for n, offset in enumerate(offsets)]
 
 

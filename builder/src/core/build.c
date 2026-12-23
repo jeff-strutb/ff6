@@ -23,9 +23,9 @@
 
 const rb_version rb_versions[RB_VERSIONS] = {
     { "us", "Final Fantasy III", "FF III", "ff6-us", "Final Fantasy III (USA) (Rev 1)",
-      "544311e104805e926083acf29ec664da", "3b946ecfa9cc96cc49f66ba935a514cb" },
+      "544311e104805e926083acf29ec664da", "df9edb46b1fa55c07365421a0cb25115" },
     { "jp", "Final Fantasy VI", "FF VI", "ff6-jp", "Final Fantasy VI (Japan)",
-      "97bf78e916b80f47cf35edf502be34dc", "62853cfd8c15818a2be249a9787a6e38" },
+      "97bf78e916b80f47cf35edf502be34dc", "0038122da46f7bf8fc1ddccb35e3f53c" },
 };
 
 const char *rb_target_name(int t)

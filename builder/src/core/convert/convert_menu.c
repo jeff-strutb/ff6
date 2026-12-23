@@ -893,7 +893,16 @@ void convert_menu_shops(void)
         const uint8_t *record = rom_at(0xC47AC0 + n * SHOP, SHOP);
         put8(&out, record[0] & 7);
         put8(&out, record[0] >> 3 & 7);
-        put(&out, record + 1, SHOP - 1);
+        int left = 0;                           /* the goods but for the shoes; those behind them move up */
+        for (int i = 1; i < SHOP; i++) {
+            if (record[i] != ITEM_SPRINT_SHOES) {
+                put8(&out, record[i]);
+                left++;
+            }
+        }
+        for (; left < SHOP - 1; left++) {
+            put8(&out, NO_ITEM);
+        }
     }
     pack_bytes("shop_records", &out, 10);
 

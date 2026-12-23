@@ -189,7 +189,7 @@ typedef struct WornStats {
     u8 effects_near_death;              /* $11D9 */
     u8 weapon_effects[2];               /* $11DA */
     u8 run_speed;                       /* $11DC */
-    u8 party_effects;                   /* $11DF: the whole party's: bits 0 and 1 the rate of battles, 5 a faster walk */
+    u8 party_effects;                   /* $11DF: the whole party's: bits 0 and 1 the rate of battles */
 } WornStats;
 extern WornStats worn;
 

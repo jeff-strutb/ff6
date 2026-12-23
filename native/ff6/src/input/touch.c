@@ -85,6 +85,7 @@ static Room find_room(void)
 const char *const touch_spot_words[TOUCH_SPOTS] = {
     [SPOT_BOARD] = VER("Board", "のる"), [SPOT_MENU] = VER("Menu", "メニュー"), [SPOT_SAVE] = VER("Save", "セーブ"),
     [SPOT_PARTY] = VER("Party", "パーティ"), [SPOT_MAP] = VER("Map", "マップ"),
+    [SPOT_DASH] = VER("Dash", "ダッシュ"),
     [SPOT_TALK] = VER("Talk", "はなす"), [SPOT_OPEN] = VER("Open", "あける"),
     [SPOT_BACK] = VER("Back", "もどる"), [SPOT_DONE] = VER("Done", "おわり"), [SPOT_ERASE] = VER("Erase", "けす"),
     [SPOT_TYPE] = VER("Type", "もじうち"),
@@ -216,7 +217,7 @@ static void place_ride_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
 }
 
 /* On foot the hand, or the airship's button, is in the corner under the thumb; the menu and the saved games stand above
-   it, always in the same place, and the other party beside it. */
+   it, always in the same place. Dashing is beside it, and the other party above that. */
 static void place_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
 {
     int dot = room->dot, right = room->right - EDGE * dot, bottom = room->bottom - EDGE * dot;
@@ -229,7 +230,8 @@ static void place_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
     places[SPOT_BOARD] = word_place(room, SPOT_BOARD, right, bottom);
     places[SPOT_MENU] = word_place(room, SPOT_MENU, right, above);
     places[SPOT_SAVE] = word_place(room, SPOT_SAVE, right, above - (TOUCH_WORD_HIGH + GAP) * dot);
-    places[SPOT_PARTY] = word_place(room, SPOT_PARTY, beside, bottom);
+    places[SPOT_DASH] = word_place(room, SPOT_DASH, beside, bottom);
+    places[SPOT_PARTY] = word_place(room, SPOT_PARTY, beside, bottom - (TOUCH_WORD_HIGH + GAP) * dot);
     places[SPOT_MAP] = word_place(room, SPOT_MAP, right, room->top + (EDGE + TOUCH_WORD_HIGH) * dot);
     places[SPOT_PAUSE] = (TouchPlace){ room->left + EDGE * dot, room->top + EDGE * dot, pause, pause };
     places[SPOT_NEXT] = places[SPOT_HAND];
@@ -357,6 +359,7 @@ static const struct { Action action; u8 lasts; bool stops, as_long; } spot_works
     [SPOT_HAND] = { ACTION_CONFIRM, SHORTLY, false, true }, [SPOT_BOARD] = { ACTION_CONFIRM, MOMENT, true, false },
     [SPOT_MENU] = { ACTION_MENU, MOMENT, true, false }, [SPOT_SAVE] = { ACTIONS, MOMENT, true, false },
     [SPOT_PARTY] = { ACTION_PARTY, MOMENT, true, false }, [SPOT_MAP] = { ACTION_MAP, MOMENT, false, false },
+    [SPOT_DASH] = { ACTION_CANCEL, 0, false, true },
     [SPOT_TALK] = { ACTION_CONFIRM, SHORTLY, false, true }, [SPOT_OPEN] = { ACTION_CONFIRM, SHORTLY, false, true },
     [SPOT_PAUSE] = { ACTION_PAUSE, 0, false, false },
     [SPOT_NEXT] = { ACTION_CANCEL, 0, false, true },            /* a menu's notice; for a dialogue see came_down */
@@ -372,10 +375,11 @@ static const struct { Action action; u8 lasts; bool stops, as_long; } spot_works
 };
 
 /* What a finger on a button holds. One that has gone meanwhile does nothing any more; but scripts on foot look for a
-   button that is down, so there the hand's is as long as it is. */
+   button that is down, so there the hand's is as long as it is. Dash is only where it is offered: a finger may stay on
+   it from one map to the world or to a scene. */
 static u16 spot_holds(TouchSpot spot)
 {
-    if (doing.layout != TOUCH_WALK && !(doing.spots >> spot & 1)) {
+    if ((doing.layout != TOUCH_WALK || spot == SPOT_DASH) && !(doing.spots >> spot & 1)) {
         return 0;
     }
     if (doing.layout == TOUCH_BATTLE) {
@@ -444,15 +448,17 @@ static void give_point_up(void)
     point.given_up = true;
 }
 
-/* What a finger is on belongs to the controls that were there; only the thumb stays on the stick, for when the party
-   can walk again. */
+/* What a finger is on belongs to the controls that were there; only the thumbs stay on the stick and on Dash, for when
+   the party can walk again. */
 static void change_layout(TouchGame now)
 {
     doing = now;
     forget_asked();
     give_point_up();
     for (unsigned i = 0; i < finger_count; i++) {
-        if (fingers[i].on != ON_STICK) {
+        bool dashes = fingers[i].on == ON_SPOT && fingers[i].spot == SPOT_DASH;
+
+        if (fingers[i].on != ON_STICK && !dashes) {
             fingers[i].on = ON_NOTHING;
         }
         fingers[i].holds = 0;

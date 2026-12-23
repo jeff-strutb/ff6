@@ -213,6 +213,7 @@ bool quick_save_return(void)
     }
     wanted = false;
     game = quick->game;
+    game_without_shoes(&game);
     last_saved_place = quick->last_saved_place;
     menu_game_came_back();
     if (quick->place == QUICK_ON_MAP) {

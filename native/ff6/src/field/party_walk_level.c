@@ -2,6 +2,7 @@
    between them, and how the leader is drawn against them. */
 #include "field/field_map.h"
 #include "field/field_objects.h"
+#include "input/pads.h"
 
 u8 tiles_round_leader[ROUND_ROWS * ROUND_COLUMNS];
 u8 tile_above_leader_floors;
@@ -61,17 +62,32 @@ static bool place_is_free(u8 ahead, MapPlace spot)
     }
 }
 
+/* The scenes in which the party must not hurry have an event flag for it. */
+bool field_may_dash(void)
+{
+    enum { FLAG_NO_DASH = 0x1C1 };
+
+    return !event_flag(FLAG_NO_DASH);
+}
+
+/* The number of the speed the next step has. The party dashes while the button is held. */
+u8 field_walk_speed(void)
+{
+    enum { WALKING = 2, DASHING = 3 };
+
+    return (buttons.held & BUTTON_B) && field_may_dash() ? DASHING : WALKING;
+}
+
 /*
  * @routine C0:4E16 FieldStartStep
  * WHAT IT DOES: Tries to start a step of the leader up, right, down or left.
  * HOW: It is refused when his tile does not let one out that way, when the tile ahead is a wall or lies on another
  * floor, or when an object is there that is not on the bridge above. If it is allowed the tile ahead is taken, but
- * not when he goes under a bridge, and his floor, his depth and the direction are set. The relic that quickens the
- * walk is out of use while an event flag says so.
+ * not when he goes under a bridge, and his floor, his depth and the direction are set. In the original a relic
+ * quickened the walk; here a button does.
  */
 bool FieldStartStep(Object *leader, Direction direction)
 {
-    enum { NORMAL_SPEED = 2, QUICK_SPEED = 3, EFFECT_QUICK_WALK = 0x20, FLAG_NO_QUICK_WALK = 0x1C1 };
     static const u8 exits[] = {
         [DIRECTION_UP] = EXIT_UP, [DIRECTION_RIGHT] = EXIT_RIGHT,
         [DIRECTION_DOWN] = EXIT_DOWN, [DIRECTION_LEFT] = EXIT_LEFT
@@ -79,8 +95,7 @@ bool FieldStartStep(Object *leader, Direction direction)
     u8 ahead = tile_floors[kind_ahead(direction)];
     MapPlace spot;
 
-    leader->speed = (worn.party_effects & EFFECT_QUICK_WALK) && !event_flag(FLAG_NO_QUICK_WALK)
-        ? QUICK_SPEED : NORMAL_SPEED;
+    leader->speed = field_walk_speed();
     if (!(leader_tile_exits & exits[direction]) || (ahead & FLOOR_BITS) == FLOOR_BITS || !floors_meet(ahead)) {
         return false;
     }

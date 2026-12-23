@@ -36,6 +36,14 @@ static inline uint16_t word_at(const uint8_t *data, size_t at)
 /* A number of so many bits in a run of bytes, lowest bit first. */
 uint32_t bits_at(const uint8_t *data, int first, int width);
 
+/* ---- what the native game leaves out ---- */
+
+/* The Sprint Shoes, as native/ff6/tools/convert/left_out.py has it: the party dashes while a button is held. */
+enum {
+    ITEM_SPRINT_SHOES = 0xE6, NO_ITEM = 0xFF,
+    SHOES_MONEY = 15                    /* hundreds: their price, which their chest has in their place */
+};
+
 /* ---- bytes put one after the other ---- */
 
 typedef struct Bytes {

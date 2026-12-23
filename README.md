@@ -101,6 +101,11 @@ last is 21:9:
   because it could not send or unpack it in one is done at once.
 - **Keyboard and controllers, for two players.** Each player has keys and a
   controller of his own, and the left stick works as the d-pad.
+- **Dash instead of Sprint Shoes.** The party walks twice as fast on the maps
+  while the cancel button is held (Z, the controller's right button, or Dash on
+  a touch screen). The world map keeps its pace. The Sprint Shoes are gone from
+  the shops, the chest and the messages that had them, and from older saved
+  games.
 - **A pause screen.** Escape, Return or the controller's menu button stops the
   game anywhere. There both players' controls can be changed, each named by what
   it does (on a phone or a tablet a controller's, while there is one), and the game switched between full screen and a window, taken back to
@@ -112,8 +117,8 @@ last is 21:9:
   game's own save menu shows a saved game, with the party, levels, HP and MP,
   time, steps and money.
 - **Touch controls.** On phones and tablets a stick moves the party, with a
-  button for each thing that can be done just then: talk, menu, save, board the
-  airship. Talk and Open show over a person who has something to say and over a
+  button for each thing that can be done just then: talk, dash, menu, save,
+  board the airship. Talk and Open show over a person who has something to say and over a
   shut chest. A dialogue goes on with a touch or with the arrow that shows while
   it waits, and an answer is chosen by touching it. In the menus one touch does what is touched, a finger held down shows it
   first, lists are dragged, members and items are dragged to change places, a

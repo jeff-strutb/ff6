@@ -154,7 +154,7 @@ Each player has keys and a controller of his own. These are the usual ones; the 
 | --- | --- | --- | --- |
 | Move | arrows | R, F, D, G | d-pad (the left stick always moves) |
 | Confirm / talk | X | J | bottom button |
-| Cancel / get off | Z | K | right button |
+| Cancel / get off / dash (held on a map) | Z | K | right button |
 | Main menu (in a battle the next member) | S | U | top button |
 | Switch party (in a battle the member before) | A | I | left button |
 | Previous page / flee, next page / flee (both held to flee) | Q, W | Y, O | left and right shoulder |
@@ -164,6 +164,13 @@ Each player has keys and a controller of his own. These are the usual ones; the 
 Escape always pauses too. The first controller connected is player 1's, the second player 2's, and each stays with its
 player until it is disconnected. Player 2 steers members in battles once Config, Controller is set to Multiple in the main
 menu; until then every controller is player 1's.
+
+**Dash.** On a map, but not on the world map, the party goes twice as fast while the button that cancels is held. It is the
+speed the original's Sprint Shoes gave, and they are gone: the converter leaves them out (`tools/convert/left_out.py`) of seven
+shops, a chest, which has their price of 1500 in their place, one character's first gear and two messages, and a saved game
+that still has any loses them as it is read (`game_without_shoes`). The scenes that kept the shoes from working keep the dash
+from it too (event flag 0x1C1), and then the button for it is not on a touch screen either (`field_may_dash`). Dash alone keeps
+its finger, as the stick does, through doors and scenes.
 
 On a phone or a tablet there are controls to see and to change only while a controller is connected, and only its buttons: the
 pause screen has no page of them otherwise, and Config's lines about buttons and controllers are grey (`controls_can_change`).
@@ -214,7 +221,7 @@ anywhere.
 
 | What goes on | Controls |
 | --- | --- |
-| On a map | A stick at the lower left. At the lower right the hand (talk, look, open), Menu where it may be opened, Save on a save point, Party where there is more than one |
+| On a map | A stick at the lower left. At the lower right the hand (talk, look, open), Menu where it may be opened, Save on a save point, Party where there is more than one, and Dash (held) beside the hand |
 | The world map on foot | The stick, Menu, Board on the airship's square. A touch on the small map puts it away, and Map brings it back |
 | A dialogue | At the lower right an arrow while the text waits to be read, which goes on, as a touch anywhere else does. An answer is chosen by touching it |
 | An event or a scene | None. A touch anywhere is the A button |

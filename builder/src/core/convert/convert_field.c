@@ -1,4 +1,6 @@
 /* convert_field.c: the field: its maps, objects, events and main loop (the game's src/data/field_*_tables.h). */
+#include <string.h>
+
 #include "parts.h"
 
 /* ---- the maps ---- */
@@ -175,8 +177,10 @@ static void pack_chests(void)
         int high = chest[3];
         put(&out, chest, 2);
         put16(&out, word_at(chest, 2) & 0x1FF);
-        put8(&out, high & 0x80 ? 1 : high & 0x40 ? 2 : high & 0x20 ? 3 : 0);
-        put8(&out, chest[4]);
+        int kind = high & 0x80 ? 1 : high & 0x40 ? 2 : high & 0x20 ? 3 : 0;
+        bool shoes = kind == 2 && chest[4] == ITEM_SPRINT_SHOES;
+        put8(&out, shoes ? 1 : kind);
+        put8(&out, shoes ? SHOES_MONEY : chest[4]);
     }
     pack_bytes("chests", &out, 6);
 
@@ -534,7 +538,10 @@ static void pack_characters(void)
     Bytes out = { 0 };
     for (uint32_t number = 0; number < 64; number++) {
         const uint8_t *start = rom_at(0xED7CA0 + number * START_BYTES, START_BYTES);
-        put(&out, start, 21);
+        put(&out, start, 19);
+        for (int relic = 19; relic < 21; relic++) {
+            put8(&out, start[relic] == ITEM_SPRINT_SHOES ? NO_ITEM : start[relic]);
+        }
         put8(&out, start[21] & 3);
         put8(&out, start[21] >> 4 & 1);
         put8(&out, rom8(changes + (start[21] >> 2 & 3)));
@@ -568,12 +575,38 @@ static bool has_second_byte(int code)
     return code == 0x11 || code == 0x14 || (code >= 0x16 && code <= 0x18) || (code >= 0x1C && code <= 0x1F);
 }
 
+/* The two messages that speak of the Sprint Shoes, without what they say of them: the second page of the one, and the
+ * first line of the other's. `from` is where the message begins, and it ends the bytes. */
+static void leave_shoes_out(Bytes *bytes, size_t from, uint32_t number)
+{
+    enum { NEW_LINE = 0x01, NEW_PAGE = 0x13, DOUBLES_MY_SPEED = 184, RELICS_EXPLAINED = 1746 };
+    if (number != DOUBLES_MY_SPEED && number != RELICS_EXPLAINED) {
+        return;
+    }
+    size_t page = from, line;
+    while (page < bytes->size && bytes->data[page] != NEW_PAGE) {
+        page++;
+    }
+    for (line = page; line < bytes->size && bytes->data[line] != NEW_LINE; line++) {
+    }
+    if (number == DOUBLES_MY_SPEED && page < bytes->size) {
+        bytes->data[page] = 0;
+        bytes->size = page + 1;
+    } else if (number == RELICS_EXPLAINED && line < bytes->size) {
+        memmove(bytes->data + page + 1, bytes->data + line + 1, bytes->size - line - 1);
+        bytes->size -= line - page;
+    } else {
+        fail("message %u is not as expected", (unsigned)number);
+    }
+}
+
 static void pack_messages(void)
 {
     uint32_t second_bank_first = rom16(0xCCE600);
     Blocks messages = { 0 };
     for (uint32_t n = 0; n < MESSAGES; n++) {
         uint32_t place = (n < second_bank_first ? 0xCD0000 : 0xCE0000) + rom16(0xCCE602 + n * 2);
+        size_t from = messages.data.size;
         int code;
         do {
             code = rom8(place++);
@@ -582,6 +615,7 @@ static void pack_messages(void)
                 put8(&messages.data, rom8(place++));
             }
         } while (code != 0);
+        leave_shoes_out(&messages.data, from, n);
         block_ends(&messages);
     }
     pack_blocks("dialog_messages", &messages);

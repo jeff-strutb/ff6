@@ -70,6 +70,7 @@ static void start_slope_step(Object *leader, Direction direction)
     u8 floors = leader_tile_floors & FLOOR_EITHER;
 
     leader->direction = direction;
+    leader->speed = field_walk_speed();
     if (!(leader_tile_floors & FLOOR_BRIDGE) && floors != FLOOR_EITHER) {
         party_level = floors;
     }

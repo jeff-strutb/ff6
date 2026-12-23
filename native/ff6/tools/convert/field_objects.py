@@ -1,4 +1,5 @@
 """field_objects.py: the map objects' pictures and movement, and what the characters' levels bring."""
+from convert.left_out import first_gear
 from convert.pictures import tiles
 
 PICTURES = 0xD50000             # of people and things, set after set, then the tiles all maps share
@@ -83,7 +84,7 @@ def build_characters(rom, pack):
     changes = rom.s8(rom.ver(0xC0A228, 0xC0A15D), 4)
     rows = []
     for number in range(64):
-        start = rom.u8(0xED7CA0 + number * START_BYTES, START_BYTES)
+        start = first_gear(rom.u8(0xED7CA0 + number * START_BYTES, START_BYTES))
         rows.append(start[:21] + [start[21] & 3, start[21] >> 4 & 1, changes[start[21] >> 2 & 3]])
     pack.records('character_starts', '23Bb', rows)
     pack.raw('character_names', rom.bytes(0xC478C0, 384), 6)

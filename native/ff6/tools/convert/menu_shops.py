@@ -1,4 +1,5 @@
 """menu_shops.py: shops, the colosseum's screen, names and saved games (src/data/menu_shops_tables.h)."""
+from convert.left_out import goods
 from convert.menu_core import pointers, sprite_lists, text, texts
 from convert.pictures import cells, tiles
 
@@ -23,7 +24,7 @@ def shops(rom):
     rows = []
     for n in range(SHOPS):
         record = rom.u8(0xC47AC0 + n * SHOP, SHOP)
-        rows.append((record[0] & 7, record[0] >> 3 & 7, *record[1:]))
+        rows.append((record[0] & 7, record[0] >> 3 & 7, *goods(record[1:])))
     return rows
 
 

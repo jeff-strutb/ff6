@@ -27,6 +27,7 @@ typedef enum TouchSpot {
     SPOT_MENU,
     SPOT_SAVE,                          /* the saved games at once, on a save point */
     SPOT_PARTY,                         /* the next party */
+    SPOT_DASH,                          /* held: the party goes twice as fast, on a map but not on the world */
     SPOT_MAP,                           /* brings the small map back; a touch on the map itself puts it away */
     SPOT_PAUSE,
     SPOT_TALK,                          /* the two prompts: beside a person, or a chest that is shut */
