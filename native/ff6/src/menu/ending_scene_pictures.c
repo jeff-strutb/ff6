@@ -121,11 +121,24 @@ static void place_screen(TileMap *map, u32 x, const Cell cells[][SCREEN])
     map_changed(map, 0, ENDING_FLAT_ROWS);
 }
 
+/* What lies behind is the light on the table. It falls aslant: the same cell is in every row one column further left. So
+   it goes on beside the screen, up to where it is darkest. */
+static Cell cell_of_light(int row, int column)
+{
+    enum { LAST_ROW = ENDING_FLAT_ROWS - 1, LAST_COLUMN = SCREEN - 1 };
+    int slant = row + column;
+
+    if (column < 0) {
+        return ending_behind_cells[slant < 0 ? 0 : slant][0];
+    }
+    return ending_behind_cells[LAST_ROW][slant - LAST_ROW > LAST_COLUMN ? LAST_COLUMN : slant - LAST_ROW];
+}
+
 /*
  * @routine C3:EE90 EndingSceneSharedPictures
  * @routine C3:EF10 EndingSceneMapCopy
  * WHAT IT DOES: Puts up the tiles and maps that all cast scenes share: layer 1 has its picture twice side by side, and
- * layer 2 what lies behind it, whose outer columns go on at both sides.
+ * layer 2 what lies behind it, which goes on at both sides.
  */
 void EndingSceneSharedPictures(void)
 {
@@ -134,9 +147,11 @@ void EndingSceneSharedPictures(void)
     place_screen(&menu_maps[LAYER_1], 0, ending_flat_cells);
     place_screen(&menu_maps[LAYER_1], SCREEN, ending_flat_cells);
     place_screen(&menu_maps[LAYER_2], 0, ending_behind_cells);
-    for (u32 row = 0; row < ENDING_FLAT_ROWS; row++) {
-        map_fill(&menu_maps[LAYER_2], SCREEN, row, SCREEN / 2, 1, ending_behind_cells[row][SCREEN - 1]);
-        map_fill(&menu_maps[LAYER_2], SCREEN + SCREEN / 2, row, SCREEN / 2, 1, ending_behind_cells[row][0]);
+    for (int row = 0; row < ENDING_FLAT_ROWS; row++) {
+        for (int beside = 0; beside < SCREEN / 2; beside++) {
+            map_put(&menu_maps[LAYER_2], (u32)(SCREEN + beside), (u32)row, cell_of_light(row, SCREEN + beside));
+            map_put(&menu_maps[LAYER_2], (u32)(2 * SCREEN - 1 - beside), (u32)row, cell_of_light(row, -1 - beside));
+        }
     }
 
     tiles_clear(&ending_scene_tiles, 0, ending_scene_tiles.count);

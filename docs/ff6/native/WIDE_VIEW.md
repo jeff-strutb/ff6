@@ -26,7 +26,7 @@ from 256 and 224 (`src/video/view.h`, `src/video/picture.h`). A screen says that
 | Menus | The original's screen in the middle, and the ground of the player's window pattern all round it (`picture.side_ground`), shaded once from top to bottom. The saved games' windows are shaded each for itself, the ground round them is not (`src/menu/line_table_channels.c`) |
 | Title, the march with the credits, the two scenes of the breaking world | All of it: sky, clouds, mountains, ground and snow go on to the edges, the logo and the credits stay in the middle |
 | Rides and scenes of the world map | The mine cart's tunnel fills the picture; the original had black bands above and below it. The beams, rays and blasts reach the edges |
-| Ending | The ground, sky and backdrops go on to the edges; the credits and names stay in the middle. What comes in from the side begins past the picture's edge, early enough to be on the old screen when it always was. The airship that hangs in from above stays at the top. The stars of THE END fly to the edges |
+| Ending | The ground, sky and backdrops go on to the edges; the credits and names stay in the middle. The table of the cast scenes goes on at both sides, and the light on it falls off aslant there as it does on the old screen (`cell_of_light`). What comes in from the side begins past the picture's edge, early enough to be on the old screen when it always was. The airship that hangs in from above stays at the top. The stars of THE END fly to the edges |
 
 Known limits:
 
