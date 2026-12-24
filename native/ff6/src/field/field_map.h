@@ -249,14 +249,16 @@ void MapBuildRow(unsigned layer);
 void MapBuildColumn(unsigned layer);
 /* map_sides.c: what stands beside a map that is narrower than the picture. A column of a layer's page shows one of the
    layer's, or, past the map's edge, what its side has. */
-typedef enum { SIDE_NONE, SIDE_CURTAIN } SideKind;
+typedef enum { SIDE_NONE, SIDE_COLUMN, SIDE_CURTAIN } SideKind;
 typedef struct PageColumn {
-    SideKind side;                      /* SIDE_NONE: `column` as it is */
+    SideKind side;                      /* SIDE_NONE: `column` as the map has it */
     u8 column;
+    bool turned;                        /* as in a mirror */
 } PageColumn;
 PageColumn map_page_column(unsigned layer, unsigned column);
 void map_page_cells(unsigned layer, unsigned column, u8 row, Cell cells[CORNERS]);
 bool map_has_sides(void);
+void map_sides_frame(int dot);          /* the map's in the first column that the original showed */
 void map_sides_load_tiles(void);        /* after the map's own */
 void map_sides_load_colours(void);
 /* map_strips_send.c */

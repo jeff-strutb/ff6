@@ -119,12 +119,6 @@ static int find_slide(Way way)
     return slide > seen.last - seen.own_last ? seen.last - seen.own_last : slide;
 }
 
-/* Whether there is something to see beside the map; a picture of the original's width has no room for it. */
-static bool goes_on_beside(Way way)
-{
-    return way == ACROSS && view.margin > 0 && map_has_sides();
-}
-
 /* The columns or lines that show the map. */
 static void find_cut(Way way, int slide, s16 *cut_first, s16 *cut_last)
 {
@@ -133,7 +127,7 @@ static void find_cut(Way way, int slide, s16 *cut_first, s16 *cut_last)
     int corner = own_dot(way, LAYER_1) - own_first;                     /* the dot in column or on line 0 */
     int from, to, first, end;
 
-    if (goes_on_beside(way)) {
+    if (way == ACROSS && map_has_sides()) {     /* there is something to see beside it */
         from = seen.first;
         to = seen.last;
     } else if (find_edges(way, &first, &end)) {
@@ -157,6 +151,7 @@ static void find_cut(Way way, int slide, s16 *cut_first, s16 *cut_last)
  */
 void field_view_frame(void)
 {
+    map_sides_frame(own_dot(ACROSS, LAYER_1));
     field_slide = (s16)find_slide(ACROSS);
     field_slide_down = (s16)find_slide(DOWN);
     find_cut(ACROSS, field_slide, &field_cut.left, &field_cut.right);
