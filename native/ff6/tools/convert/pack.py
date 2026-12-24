@@ -26,8 +26,8 @@ SHARED = {
     'anim_pictures', 'anim_scripts', 'anim_frame_starts', 'anim_frame_parts', 'short_colours', 'animation_colours',
     'item_records',
 }
-# From the Japanese version, the only one that has names in it.
-SHARED_JAPANESE = {'starting_technique_names'}
+# From the Japanese version: the only names there are, and what the title has, which is that version's in both languages.
+SHARED_JAPANESE = {'starting_technique_names', 'cutscene_palettes', 'scene_pictures', 'scene_picture_pieces'}
 CODES = {'u8': 'B', 's8': 'b', 'u16': 'H', 's16': 'h', 'u32': 'I', 's32': 'i'}
 
 

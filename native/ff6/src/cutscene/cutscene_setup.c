@@ -38,16 +38,13 @@ static void fill_lines(nshvc_line_field field, unsigned first, unsigned count, s
  */
 static void CutsceneFirstLayerLines(void)
 {
-    enum { SKY_DOWN = 0x011F, BAND_FIRST = 63, LOGO_ACROSS = TITLE_LOGO_COLUMN * 8 };
-    const int BAND_LINES = VER(65, 49);
+    enum { SKY_DOWN = 0x011F, BAND_FIRST = 63, BAND_LINES = 49, LOGO_ACROSS = TITLE_LOGO_COLUMN * 8 };
 
     fill_lines(NSHVC_LINE_SCROLL_X + LAYER_1, 0, SCREEN_LINES, 0);
     fill_lines(NSHVC_LINE_SCROLL_Y + LAYER_1, 0, SCREEN_LINES, SKY_DOWN);
     fill_lines(NSHVC_LINE_SCROLL_X + LAYER_1, BAND_FIRST, BAND_LINES, LOGO_ACROSS);
-    if (JP) {
-        /* the row under the logo, which is there from the start and comes up cell by cell */
-        fill_lines(NSHVC_LINE_SCROLL_Y + LAYER_1, 104, 8, 0);
-    }
+    /* the row under the logo, which is there from the start and comes up cell by cell */
+    fill_lines(NSHVC_LINE_SCROLL_Y + LAYER_1, 104, 8, 0);
 }
 
 /*

@@ -23,7 +23,7 @@
 #define COPIER_HEADER 512u                  /* what some copiers put before the ROM (.smc) */
 
 /* what the converted data must be: without the bonus content, and with it */
-static const char *const DATA_MD5[2] = { "75cd64383c2fc5410cad00baf2efcf41", "317c68c44d0d5ee2afae2b5746814319" };
+static const char *const DATA_MD5[2] = { "f33871bb6e44d7898e87b70a37d747d4", "9a6a75763b5827aa2705e7f920bd9aca" };
 /* the ROMs with the bonus content, Final Fantasy VI Advance (USA) and (Japan) */
 static const char *const ADVANCE_MD5[RB_ROMS] = { "d1c3d1798a3f347fbab41f151c99dece", "09daf6531ded19b7921367084e439b2f" };
 

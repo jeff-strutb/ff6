@@ -451,7 +451,7 @@ static const uint16_t PALETTES[][2] = {
     { 0x6470, 0x641B }, { 0x6490, 0x643B }, { 0x6410, 0x63BB }, { 0x6430, 0x63DB }, { 0x6450, 0x63FB },
     { 0x6400, 0x63AB }, { 0x6CD2, 0x6C5E },  /* the shrinking picture */
     { 0x717D, 0x7109 }, { 0x71BD, 0x7149 }, { 0x71DD, 0x7169 }, { 0x719D, 0x7129 },     /* the split */
-    { 0x5135, 0x7AE5 },  /* one for each version */
+    { 0x5135, 0x7AE5 },  /* the Japanese title's upper letters */
 };
 
 static const uint8_t *program_at(uint32_t place, size_t size)
@@ -481,11 +481,13 @@ static void pack_shared_tiles(const char *name, size_t first, size_t size, int p
     pack_art(name, &s_shared, first, size, (size + tile - 1) / tile, planes);
 }
 
-/* The title's big picture: four screens in two rows of two. The second has the logo, in the fourth is nothing. */
+/* The title is the Japanese version's in both languages, so its cartridge alone gives it.
+ *
+ * Its big picture: four screens in two rows of two. The second has the logo, in the fourth is nothing. */
 static void put_title_row(Bytes *out, int screen, size_t row)
 {
-    int empty = (int)ver(0x0777, 0x0787);       /* one dark tile */
-    size_t logo = ver(0x200, 0x140) / 2;
+    const int empty = 0x0787;       /* one dark tile */
+    const size_t logo = 0x140 / 2;
     for (size_t column = 0; column < ROW; column++) {
         size_t cell = row * ROW + column;
         if (screen == 0) {
@@ -493,7 +495,7 @@ static void put_title_row(Bytes *out, int screen, size_t row)
         } else if (screen == 2) {
             put_word_cells(out, 0x2BC0 + cell * 2, 2, 0);
         } else if (screen == 1 && cell >= 8 * ROW && cell < 8 * ROW + logo) {
-            put_word_cells(out, ver(0x8BE0, 0x8B60) + (cell - 8 * ROW) * 2, 2, (int)ver(0x0777, 0x0780));
+            put_word_cells(out, 0x8B60 + (cell - 8 * ROW) * 2, 2, 0x0780);
         } else {
             put_cell(out, empty);
         }
@@ -515,29 +517,25 @@ static void pack_title(void)
     pack_bytes("title_next_rows", &out, 32 * CELL);
 
     uint8_t art[1024 * 32] = { 0 };
-    size_t size = ver(0x1110, 0x0C00);
     memcpy(art, rom_at(0xDFDB00 + rom24(0xDFDA00 + 75 * 3), 0x2000), 0x2000);
     memcpy(art + 0x2000, part_of(&s_shared, 0x33C0, 0x4200), 0x4200);
-    memcpy(art + ver(0x377, 0x380) * 32, part_of(&s_shared, ver(0x8DE0, 0x8CE0), size), size);
+    memcpy(art + 0x7000, part_of(&s_shared, 0x8CE0, 0x0C00), 0x0C00);
     out = (Bytes){ 0 };
     put_tiles(&out, art, sizeof art, 4);
     pack_bytes("title_picture_tiles", &out, TILE);
 
-    size = ver(0x200, 0x1C0);
     out = (Bytes){ 0 };
-    put_word_cells(&out, 0x7930, size, 0x1400);
+    put_word_cells(&out, 0x7930, 0x1C0, 0x1400);
     pack_bytes("title_near_cells", &out, 32 * CELL);
-    pack_shared_tiles("title_near_art", ver(0x7B30, 0x7AF0), 0x6B0, 2);
+    pack_shared_tiles("title_near_art", 0x7AF0, 0x6B0, 2);
     out = (Bytes){ 0 };
-    put_word_cells(&out, ver(0x81E0, 0x81A0), size, 0);
+    put_word_cells(&out, 0x81A0, 0x1C0, 0);
     pack_bytes("title_far_cells", &out, 32 * CELL);
-    pack_shared_tiles("title_far_art", ver(0x83E0, 0x8360), 0x800, 4);
-    pack_shared_tiles("title_sprite_art", ver(0x9EF0, 0x98E0), ver(0x0FB8, 0x1160), 4);
-    if (g_japanese) {
-        out = (Bytes){ 0 };
-        put_word_cells(&out, 0x8CA0, 0x40, 0x0780);
-        pack_bytes("title_revealed_cells", &out, CELL);
-    }
+    pack_shared_tiles("title_far_art", 0x8360, 0x800, 4);
+    pack_shared_tiles("title_sprite_art", 0x98E0, 0x1160, 4);
+    out = (Bytes){ 0 };
+    put_word_cells(&out, 0x8CA0, 0x40, 0x0780);
+    pack_bytes("title_revealed_cells", &out, CELL);
 }
 
 static void pack_march_ground(void)
@@ -769,7 +767,9 @@ void convert_cutscene(void)
 {
     s_program = unpack(0xC2686C);
     s_shared = unpack(0xD8F000);
-    pack_title();
+    if (g_japanese) {
+        pack_title();
+    }
     pack_march();
 
     Bytes data = unpack(0xD94E96), out = { 0 };

@@ -9,6 +9,14 @@ Merged into another routine:
 Several small routines that are states of one task, or doors to one scene, stand together in one routine with all their
 tags in its header.
 
+Of the US version's title, which is not used: the title is the Japanese version's in both languages, and that one has no page
+before it.
+
+- F0:50F7 CutsceneNoticeLoop
+- F0:5155 CutsceneNoticeStart
+- F0:51A5 CutsceneNoticeWait
+- F0:504E CutsceneScreenOff: merged into `picture_reset` where the other scenes call it
+
 Hardware only:
 
 - F0:5062 CutsceneSetInterrupts: `system_frame_work` in `run_scene` (scene_control.c) takes its place

@@ -22,7 +22,7 @@ PALETTES = (
     (0x6470, 0x641B), (0x6490, 0x643B), (0x6410, 0x63BB), (0x6430, 0x63DB), (0x6450, 0x63FB), (0x6400, 0x63AB),
     (0x6CD2, 0x6C5E),                                                       # the shrinking picture
     (0x717D, 0x7109), (0x71BD, 0x7149), (0x71DD, 0x7169), (0x719D, 0x7129),                         # the split
-    (0x5135, 0x7AE5),                                                       # one for each version
+    (0x5135, 0x7AE5),                                                       # the Japanese title's upper letters
 )
 
 HOLD, AGAIN = 0xFE, 0xFF        # frames of a list's last entry
@@ -69,10 +69,9 @@ def padded(data, size):
 
 
 def title(rom, pack, shared):
-    ver = rom.ver
-    fill = [ver(0x0777, 0x0787)]            # one dark tile
-    logo = words(shared[ver(0x8BE0, 0x8B60):][:ver(0x200, 0x140)], ver(0x0777, 0x0780))
-    beside = fill * (8 * 32) + logo
+    """The title is the Japanese version's in both languages, so its cartridge alone gives it."""
+    fill = [0x0787]                         # one dark tile
+    beside = fill * (8 * 32) + words(shared[0x8B60:][:0x140], 0x0780)       # the logo
     beside += fill * (SCREEN - len(beside))
     screens = [words(shared[0x1BC0:0x23C0]), beside, words(shared[0x2BC0:0x33C0]), fill * SCREEN]
     rows = []
@@ -85,19 +84,15 @@ def title(rom, pack, shared):
     art = bytearray(1024 * 32)
     art[:0x2000] = rom.bytes(0xDFDB00 + rom.u24(0xDFDA00 + 75 * 3)[0], 0x2000)
     art[0x2000:0x6200] = shared[0x33C0:0x75C0]
-    at, size = ver(0x377, 0x380) * 32, ver(0x1110, 0x0C00)
-    art[at:at + size] = shared[ver(0x8DE0, 0x8CE0):][:size]
+    art[0x7000:0x7C00] = shared[0x8CE0:0x98E0]
     pack.raw('title_picture_tiles', tiles(bytes(art), 4), TILE)
 
-    size = ver(0x200, 0x1C0)
-    pack.raw('title_near_cells', cells(words(shared[0x7930:][:size], 0x1400)), 32 * CELL)
-    pack.raw('title_near_art', tiles(shared[ver(0x7B30, 0x7AF0):][:0x6B0], 2), TILE)
-    pack.raw('title_far_cells', cells(words(shared[ver(0x81E0, 0x81A0):][:size])), 32 * CELL)
-    pack.raw('title_far_art', tiles(shared[ver(0x83E0, 0x8360):][:0x800], 4), TILE)
-    art = shared[ver(0x9EF0, 0x98E0):][:ver(0x0FB8, 0x1160)]
-    pack.raw('title_sprite_art', tiles(padded(art, 32), 4), TILE)
-    if rom.jp:
-        pack.raw('title_revealed_cells', cells(words(shared[0x8CA0:0x8CE0], 0x0780)), CELL)
+    pack.raw('title_near_cells', cells(words(shared[0x7930:0x7AF0], 0x1400)), 32 * CELL)
+    pack.raw('title_near_art', tiles(shared[0x7AF0:0x81A0], 2), TILE)
+    pack.raw('title_far_cells', cells(words(shared[0x81A0:0x8360])), 32 * CELL)
+    pack.raw('title_far_art', tiles(shared[0x8360:0x8B60], 4), TILE)
+    pack.raw('title_sprite_art', tiles(padded(shared[0x98E0:0xAA40], 32), 4), TILE)
+    pack.raw('title_revealed_cells', cells(words(shared[0x8CA0:0x8CE0], 0x0780)), CELL)
 
 
 def march(rom, pack, program, shared):
@@ -224,7 +219,8 @@ def build(rom, pack):
     program = Program(rom)
     shared = rom.unpack(0xD8F000)
 
-    title(rom, pack, shared)
+    if rom.jp:
+        title(rom, pack, shared)
     march(rom, pack, program, shared)
 
     data = rom.unpack(0xD94E96)

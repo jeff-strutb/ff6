@@ -38,7 +38,7 @@
 /* What menu_request.which holds after a scene: whether the A button ended it (the title and the march only). */
 enum { SCENE_RAN_TO_ITS_END = 0, SCENE_CUT_SHORT = 0xFF };
 
-extern bool cutscene_title_shows;       /* the title is on, or the notice before it */
+extern bool cutscene_title_shows;       /* the title is on */
 
 Flow CutsceneDoorFirst(void);           /* the title; it and the march end with all sound stopped */
 Flow CutsceneDoorSecond(void);          /* the march through the snow, with the credits */

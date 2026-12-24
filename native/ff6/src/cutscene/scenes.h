@@ -138,8 +138,6 @@ void CutsceneShrinkLoad(void);
 /* ---- the title (title_steps.c, title_waves.c, title_lightning.c) ---- */
 
 void CutsceneTitleSetUp(void);
-void CutsceneNoticeStart(void);
-void CutsceneNoticeWait(void);
 void CutsceneTitleClouds(void);
 void CutsceneTitleMusic(void);
 void CutsceneTitleWavesOn(void);

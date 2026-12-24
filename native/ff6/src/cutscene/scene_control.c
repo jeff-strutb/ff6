@@ -126,63 +126,13 @@ static Flow CutsceneTitleLoop(void)
 }
 
 /*
- * @routine F0:504E CutsceneScreenOff
- * WHAT IT DOES: Turns the screen black.
- */
-static void CutsceneScreenOff(void)
-{
-    picture.off = true;
-}
-
-/*
- * @routine F0:50F7 CutsceneNoticeLoop
- * WHAT IT DOES: Shows the page that the game in English has before its title, which no button can leave, and puts step,
- * scroll and tasks back to their start for the title.
- */
-static Flow CutsceneNoticeLoop(void)
-{
-    static const SceneStep steps[] = { CutsceneNoticeStart, CutsceneNoticeWait };
-
-    if (play_steps(steps, false) == FLOW_WAITS) {
-        return FLOW_WAITS;
-    }
-    cutscene_step = 0;
-    picture.layer[LAYER_1].scroll_x = 0;
-    picture.layer[LAYER_1].scroll_y = 0;
-    CutsceneTasksClear();
-    CutsceneScreenOff();
-    return FLOW_DONE;
-}
-
-/* The page before the title, then the title. */
-static Flow notice_and_title(void)
-{
-    enum { NOTICE, TITLE };
-    FlowStep *step = FLOW_ENTER_PLAIN();
-
-    switch (step->at) {
-    case NOTICE:
-        if (CutsceneNoticeLoop() == FLOW_WAITS) {
-            return FLOW_WAITS;
-        }
-        step->at = TITLE;
-        // fall through
-    case TITLE:
-        if (CutsceneTitleLoop() == FLOW_WAITS) {
-            return FLOW_WAITS;
-        }
-    }
-    return flow_done();
-}
-
-/*
  * @routine F0:5000 CutsceneEntryFirst
  * @routine F0:500C CutsceneTitleRun
  * WHAT IT DOES: The whole title scene, from the empty screen to the sound's stop.
  */
 Flow CutsceneTitleRun(void)
 {
-    Flow flow = run_scene(CutsceneTitleSetUp, VER(notice_and_title, CutsceneTitleLoop), true);
+    Flow flow = run_scene(CutsceneTitleSetUp, CutsceneTitleLoop, true);
 
     cutscene_title_shows = flow == FLOW_WAITS;
     return flow;

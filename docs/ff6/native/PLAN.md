@@ -301,8 +301,8 @@ and `VER` ask it, and `data_language` binds every table's pointer to its section
 so a pointer taken before a change still leads to what it did.
 
 The player chooses on the pause screen, which shows the choice at once. `settings.sav` keeps it, and the first time it is English.
-What else is different between the versions goes with the language: the layout of the screens, the title, the small rules, and the
-player's own button layout, which only the Japanese Config has.
+What else is different between the versions goes with the language: the layout of the screens, the small rules, and the player's own
+button layout, which only the Japanese Config has. The title does not: it is the Japanese version's, *Final Fantasy VI*, in both.
 
 The language is of the game's state, so a quick save has it. The wish is of the settings, and is not in it. Where the two are not
 the same the game changes as soon as what is on the screen can be put into the other words (`system/language.c`), in an update of

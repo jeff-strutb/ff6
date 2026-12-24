@@ -13,7 +13,7 @@ static s16 wave_offset(u8 angle, u8 height)
 
 /*
  * @routine_jp F0:535D CutsceneMapRevealStep
- * WHAT IT DOES: The task that shows in Japanese the row under the logo from left to right, a cell more each frame.
+ * WHAT IT DOES: The task that shows the row under the logo from left to right, a cell more each frame.
  */
 bool CutsceneMapRevealTask(SceneTask *task)
 {
@@ -88,8 +88,7 @@ bool CutsceneWaveSlantTask(SceneTask *task)
  */
 static void CutsceneLogoPress(u8 height, u8 full_height)
 {
-    enum { TOP_LINE = 63, EMPTY_PART = 256 };
-    const unsigned FOOT_LINE = VER(126, 102);
+    enum { TOP_LINE = 63, FOOT_LINE = 102, EMPTY_PART = 256 };
     s32 *down = picture_lines(NSHVC_LINE_SCROLL_Y + LAYER_1);
     unsigned lines_each = full_height * 256u / height;  /* of the picture, in 256ths, for a line of the screen */
 
@@ -108,7 +107,7 @@ static void CutsceneLogoPress(u8 height, u8 full_height)
  */
 bool CutsceneLogoGrowTask(SceneTask *task)
 {
-    const int FULL_HEIGHT = VER(64, 42);
+    enum { FULL_HEIGHT = 42 };
 
     if (task->state == 0) {
         task->state = 1;

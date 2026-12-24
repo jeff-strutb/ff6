@@ -58,14 +58,14 @@ its calls (`nshvc_*`): no processor instructions run, there is no imitated
 video, sound chip or bus, and no console format is read while the game runs.
 The design is in [docs/ff6/native/PLAN.md](docs/ff6/native/PLAN.md).
 
-| ![The US title over storm clouds](docs/ff6/native/shots/title-us.png)<br>*Final Fantasy III*, the US version's title | ![The Japanese title and its emblem](docs/ff6/native/shots/title-jp.png)<br>*Final Fantasy VI*, the Japanese version's title |
+| ![The title and its emblem over storm clouds](docs/ff6/native/shots/title-jp.png)<br>The title, *Final Fantasy VI* as in Japan, in both languages | ![Three suits of Magitek armour on a snowy cliff above Narshe](docs/ff6/native/shots/cliff.png)<br>The opening: Magitek armour on the cliffs above Narshe |
 |---|---|
-| ![Three suits of Magitek armour on a snowy cliff above Narshe](docs/ff6/native/shots/cliff.png)<br>The opening: Magitek armour on the cliffs above Narshe | ![Two guards stop the party in the streets of Narshe](docs/ff6/native/shots/narshe.png)<br>The guards in the streets of Narshe |
-| ![A red Fire Beam strikes a guard in the US version](docs/ff6/native/shots/battle-us.png)<br>The first battle: Fire Beam | ![The same battle in the Japanese version](docs/ff6/native/shots/battle-jp.png)<br>The same battle in the Japanese version |
-| ![The airship over a coast, with the map in the corner](docs/ff6/native/shots/airship.png)<br>The airship over the World of Balance | ![The main menu with Terra, Locke, Edgar and Sabin](docs/ff6/native/shots/menu.png)<br>The main menu |
+| ![Two guards stop the party in the streets of Narshe](docs/ff6/native/shots/narshe.png)<br>The guards in the streets of Narshe | ![A red Fire Beam strikes a guard in the US version](docs/ff6/native/shots/battle-us.png)<br>The first battle: Fire Beam |
+| ![The same battle in the Japanese version](docs/ff6/native/shots/battle-jp.png)<br>The same battle in the Japanese version | ![The airship over a coast, with the map in the corner](docs/ff6/native/shots/airship.png)<br>The airship over the World of Balance |
+| ![The main menu with Terra, Locke, Edgar and Sabin](docs/ff6/native/shots/menu.png)<br>The main menu |  |
 
 *Pictures the native game drew at 1024 x 768 on Metal, run without a window on
-December 22, 2026. The first six are from the game played from power on; the
+December 22, 2026. The first five are from the game played from power on; the
 airship and the menu were started at their scene by a test entry to the same code.*
 
 The window's shape sets how much of the game is seen. These are 16:9, and the
@@ -81,7 +81,7 @@ last is 21:9:
 
 ### What it adds
 
-- **The original's bugs are fixed.** All 436 that were found: evasion counts
+- **The original's bugs are fixed.** All 433 that were found: evasion counts
   against blows, Vanish no longer opens the way for a deadly spell, a failed
   Sketch draws nothing out of nowhere. Each is listed with what the original
   did and what happens now, beside the oddities left alone because they may
