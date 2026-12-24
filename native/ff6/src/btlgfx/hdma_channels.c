@@ -333,10 +333,11 @@ static void show_modes_and_layers(void)
 }
 
 /* A window's edges in the battle's picture. Of the original's screen 8 dots at each side are never seen; a window that
-   is open from there to there is open all across. */
+   was opened from there to there, or from the first column on, is open all across. A shape's line that comes to reach
+   as far has its own edges, so that a circle is round at the sides too. */
 static LineEdges edges_in_picture(LineEdges edges)
 {
-    if (edges.left <= WINDOW_LEFTMOST && edges.right >= WINDOW_RIGHTMOST) {
+    if ((edges.left == WINDOW_LEFTMOST || edges.left == 0) && edges.right == WINDOW_RIGHTMOST) {
         return (LineEdges){ PICTURE_LEFT, PICTURE_RIGHT };
     }
     return edges;
