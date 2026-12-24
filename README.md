@@ -100,6 +100,10 @@ last is 21:9:
   is unchanged by it ([PLAN.md](docs/ff6/native/PLAN.md), section 2).
 - **No waiting for the console.** Work the original spread over frames only
   because it could not send or unpack it in one is done at once.
+- **The art as it was drawn.** What was censored in America is the Japanese
+  version's in both languages: Siren, Starlet, Chadarnook, the Goddess, the last
+  battle's figures and a few other enemies, and the signs that say PUB, not CAFE
+  ([PLAN.md](docs/ff6/native/PLAN.md), section 9).
 - **English and Japanese in one game.** The pause screen changes the language
   while the game is played, in a dialogue, a menu or a battle too, and the game
   goes on where it was. Each character has a name in each language, and one you

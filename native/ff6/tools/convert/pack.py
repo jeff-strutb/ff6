@@ -26,8 +26,14 @@ SHARED = {
     'anim_pictures', 'anim_scripts', 'anim_frame_starts', 'anim_frame_parts', 'short_colours', 'animation_colours',
     'item_records',
 }
-# From the Japanese version: the only names there are, and what the title has, which is that version's in both languages.
-SHARED_JAPANESE = {'starting_technique_names', 'cutscene_palettes', 'scene_pictures', 'scene_picture_pieces'}
+# From the Japanese version, in both languages: the only names there are, what the title has, and the art that was
+# censored for America (enemies and espers, the last battle's figures, the signs of the pubs). A map's tile sets go with
+# its art: the tiles do not have the same numbers in both.
+SHARED_JAPANESE = {
+    'starting_technique_names', 'cutscene_palettes', 'scene_pictures', 'scene_picture_pieces',
+    'enemy_pictures', 'enemy_picture_tiles', 'rival_pictures', 'rival_tiles', 'background_tiles', 'map_graphics',
+    'map_tile_sets',
+}
 CODES = {'u8': 'B', 's8': 'b', 'u16': 'H', 's16': 'h', 'u32': 'I', 's32': 'i'}
 
 

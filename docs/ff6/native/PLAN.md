@@ -304,6 +304,18 @@ The player chooses on the pause screen, which shows the choice at once. `setting
 What else is different between the versions goes with the language: the layout of the screens, the small rules, and the player's own
 button layout, which only the Japanese Config has. The title does not: it is the Japanese version's, *Final Fantasy VI*, in both.
 
+Nor does the art that was censored for America: it is the Japanese version's in both (`SHARED_JAPANESE` in `pack.py` and in the
+builder's `convert.c`). Of all the art the two cartridges have, only this differs beside letters and words:
+
+| Art | In America |
+| --- | --- |
+| Dahling, Madam, Barb-e and L.90 Magic, who share one picture; Critic; Chadarnook; the Goddess; the espers Siren and Starlet | covered more |
+| Two of the last battle's backgrounds, which hold its figures | covered more |
+| The signs of the pubs, on the maps and behind the battles in Zozo | CAFE, or a cup, where Japan has PUB |
+| The sword on a sign in Vector | drawn a little differently |
+
+The sign that Mute shows is a word in each language and stays with the language.
+
 The language is of the game's state, so a quick save has it. The wish is of the settings, and is not in it. Where the two are not
 the same the game changes as soon as what is on the screen can be put into the other words (`system/language.c`), in an update of
 its own and never in one that is run ahead:
