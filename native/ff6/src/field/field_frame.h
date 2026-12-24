@@ -32,6 +32,7 @@ void FieldHideSprites(void);
 /* ---- other programs ---- */
 
 void FieldNewGameInit(void);
+void field_game_clear(void);            /* a new game's state, while a script goes on */
 Flow FieldRunWorldMap(void);
 Flow FieldEnterBattle(void);
 Flow FieldCallMenu(void);               /* menu_request says which; its answer is there after */

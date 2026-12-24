@@ -6,13 +6,12 @@
 #include "field/field_frame.h"
 #include "field/field_map.h"
 #include "field/field_objects.h"
+#include "field/field_watch.h"
+#include "field/story_choice.h"
 
-/*
- * @routine C0:BD8D FieldNewGameInit
- * WHAT IT DOES: Gives the game its state at the start of a new one, and sets the opening event going: nobody in the
- * records, an empty bag, no skills but the first rages, lores and names of techniques, nothing met and nothing done.
- */
-void FieldNewGameInit(void)
+/* The game as it is at the start of a new one: nobody in the records, an empty bag, no skills but the first rages, lores
+   and names of techniques, nothing met and nothing done. */
+void field_game_clear(void)
 {
     enum { WHITE = 0x7FFF, PARTIES_LEVEL = FLOOR_UPPER };
 
@@ -52,12 +51,23 @@ void FieldNewGameInit(void)
     }
 
     map_change.reload_wanted = false;
-    EventReset();
+    field_watch_reset();
+    story_choice_reset();
     field_same_map = false;
     camera_held = false;
     FieldClearEventFlags();
     ObjectResetShownFlags();
     FieldClearChestFlags();
+}
+
+/*
+ * @routine C0:BD8D FieldNewGameInit
+ * WHAT IT DOES: Gives the game its state at the start of a new one, and sets the opening event going.
+ */
+void FieldNewGameInit(void)
+{
+    field_game_clear();
+    EventReset();
     event_start(SCRIPT_NEW_GAME);
     objects[0].movement_kept = (ObjectMovement){ .mover = MOVED_BY_PLAYER };
     object_frame_count = 0;

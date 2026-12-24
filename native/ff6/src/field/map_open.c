@@ -2,6 +2,7 @@
 #include "data/field_events_tables.h"
 #include "field/field_frame.h"
 #include "field/field_map.h"
+#include "field/field_watch.h"
 
 u16 map_number;
 bool map_wanted;
@@ -39,6 +40,7 @@ static void load_map(void)
 
     FieldScreenOff();
     if (!field_same_map) {
+        field_watchers_forget();
         begin_new_map();
     }
     ObjectBuildOrder();

@@ -121,6 +121,27 @@ static void BattleFall(u8 target)
     }
 }
 
+/* The prisoners on whom Kefka tries his magic (tools/convert/kefka_trials.py): nothing fells one of them until the
+   spell it was brought in for has struck it. */
+static bool holds_out(u8 target)
+{
+    enum { RETURNER = 55, CAPTAIN = 64, ABOMINABLE = 367 };
+    enum { SPELL_FIRE = 0, SPELL_POISON = 3, SPELL_BIO = 8 };
+    static const struct { u16 monster, spell; } trials[] = {
+        { RETURNER, SPELL_FIRE }, { CAPTAIN, SPELL_POISON }, { ABOMINABLE, SPELL_BIO }
+    };
+
+    if (target < MEMBERS) {
+        return false;
+    }
+    for (unsigned n = 0; n < COUNT(trials); n++) {
+        if (battlers[target].monster_number == trials[n].monster) {
+            return fighters[target].suffered.attack != trials[n].spell;
+        }
+    }
+    return false;
+}
+
 /*
  * @routine C2:1323 BattleChangeHitPoints
  * @routine C2:133D BattleLoseHitPoints
@@ -140,7 +161,9 @@ static bool BattleChangeHitPoints(u8 target)
         fighter->hp = points > fighter->hp_most ? fighter->hp_most : (u16)points;
         return false;
     }
-    if (points <= 0) {
+    if (points <= 0 && holds_out(target)) {
+        fighter->hp = 1;
+    } else if (points <= 0) {
         BattleFall(target);
     } else {
         fighter->hp = (u16)points;

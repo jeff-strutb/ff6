@@ -3,6 +3,7 @@
 #include "field/field_frame.h"
 #include "field/field_map.h"
 #include "field/field_objects.h"
+#include "field/field_watch.h"
 #include "input/pads.h"
 #include "input/touch.h"
 #include "menu/menu.h"
@@ -36,7 +37,8 @@ void FieldCheckMenuButton(void)
         || touch_state != TOUCH_NONE || event_running()) {
         return;
     }
-    if (leader->direction != DIRECTION_NONE || !object_on_whole_tile(leader) || event_flag(FLAG_NO_MENU)) {
+    if (leader->direction != DIRECTION_NONE || !object_on_whole_tile(leader) || field_menu_script_start()
+        || event_flag(FLAG_NO_MENU)) {
         return;
     }
     field_menu_wanted = true;

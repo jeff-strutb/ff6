@@ -247,6 +247,9 @@ EventTurn EventRaiseToAverageLevel(const u8 *operand);
 EventTurn EventTakeOffEquipment(const u8 *operand);
 EventTurn EventSetCharacterName(const u8 *operand);
 EventTurn EventSetUpCharacter(const u8 *operand);
+EventTurn EventSetLevel(const u8 *operand);
+EventTurn EventPutInHand(const u8 *operand);
+EventTurn EventTeachSpell(const u8 *operand);
 void EventLearnSkillsOfLevel(const Character *character);
 
 /* character_places.c, object_character_flags.c: between the objects and `game` */

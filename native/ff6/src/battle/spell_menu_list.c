@@ -27,6 +27,17 @@ static u8 cost_with_relics(u8 member, u8 cost)
     return cost;
 }
 
+/* When Kefka is played nobody is with him but Terra, and he has Locke's row. */
+const u8 *BattleSpellsOf(u8 character)
+{
+    enum { KEFKAS_ROW = 1 };
+
+    if (character == CHARACTER_KEFKA) {
+        return game.spells[KEFKAS_ROW];
+    }
+    return character < MAGIC_USERS ? game.spells[character] : NULL;
+}
+
 /*
  * @routine C2:56E9 BattleSpellListJudgeEntry
  * @routine C2:5704 BattleSpellListKeepIfKnown
@@ -36,10 +47,12 @@ static u8 cost_with_relics(u8 member, u8 cost)
  */
 static bool entry_stays(u8 character, u8 spell, bool is_lore)
 {
-    if (spell == NOTHING || character > CHARACTER_GOGO) {
+    const u8 *spells = BattleSpellsOf(character);
+
+    if (spell == NOTHING || (spells == NULL && character != CHARACTER_GOGO)) {
         return false;
     }
-    return character == CHARACTER_GOGO || is_lore || game.spells[character][spell] == SPELL_LEARNT;
+    return character == CHARACTER_GOGO || is_lore || spells[spell] == SPELL_LEARNT;
 }
 
 /*

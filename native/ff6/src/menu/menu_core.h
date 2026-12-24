@@ -214,12 +214,10 @@ enum { SAVED_GAMES = 3 };
 extern u8 save_cursor_place;            /* $0224: which place the hand is on when the screen opens */
 extern u8 saved_last_place;             /* $307FF0: the place saved to last, kept beside the games */
 
-const Game *saved_game(u8 place);       /* 1 to 3, to look at; NULL when there is no good one */
 /* All of it over `game`, but for the clock and the event timers, which go on as they are. False, and nothing changed,
    when there is no good one. The record's sums at $91 are this answer. */
 bool MenuReadGame(u8 place);
 void MenuTimersFromSave(u8 place);      /* the event timers as they were saved */
-void menu_clock_from_save(u8 place);    /* the clock as it was saved */
 void MenuSaveGame(u8 place);            /* with clock and timers; it is the last place then. MenuSaveGameMasked too */
 void MenuSetGameAside(void);            /* while saved ones are looked at */
 void MenuTakeGameBack(void);            /* clock and timers go on as they are */

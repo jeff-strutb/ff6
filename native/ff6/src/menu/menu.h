@@ -62,6 +62,8 @@ void MenuDoorButtonsMember(u8 member);  /* `buttons` from the pad of who steers 
                                            battle */
 Buttons MenuPadsWork(Buttons button);   /* what a button of the pad does, by the player's own layout if he has one */
 void MenuDoorPlayTime(void);            /* once a frame: the clock of `game` goes on; it stops at 99:59 */
+const Game *saved_game(u8 place);       /* 1 to 3, to look at; NULL when there is no good one */
+void menu_clock_from_save(u8 place);    /* the clock as it was saved */
 void MenuDoorReload(void);       /* the game last saved or loaded comes back; menu_request.answer 0, or 0xFF for none */
 void game_without_shoes(Game *of);      /* takes out of an older saved game what is no more */
 void saved_games_read_again(void);      /* a quick save has them as they were when it was made */

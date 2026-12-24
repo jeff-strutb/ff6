@@ -2,6 +2,7 @@
 #include "battle/battle_commands.h"
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
+#include "battle/kefkas_pupil.h"
 #include "data/menu_items_tables.h"
 
 SpellListEntry member_spell_lists[MEMBERS][SPELL_LIST_ENTRIES];
@@ -99,13 +100,13 @@ void BattleItemListBuild(void)
     }
 }
 
-/* Whether anybody in the party has learnt a spell. */
+/* Whether anybody in the party who chooses for himself has learnt a spell. */
 static bool party_knows(u8 spell)
 {
     for (int member = 0; member < MEMBERS; member++) {
-        u8 who = battlers[member].character;
+        const u8 *spells = BattleSpellsOf(battlers[member].character);
 
-        if (who < MAGIC_USERS && game.spells[who][spell] == SPELL_LEARNT) {
+        if (spells != NULL && spells[spell] == SPELL_LEARNT && !BattleIsPupil((u8)member)) {
             return true;
         }
     }

@@ -28,8 +28,11 @@ extern u8 member_of_character[CHARACTERS];      /* $3000: the member who is that
 enum {
     CHARACTER_TERRA = 0, CHARACTER_CYAN = 2, CHARACTER_SHADOW = 3, CHARACTER_SABIN = 5, CHARACTER_CELES = 6,
     CHARACTER_STRAGO = 7, CHARACTER_MOG = 10, CHARACTER_GAU = 11, CHARACTER_GOGO = 12,
-    CHARACTER_GHOST_1 = 16, CHARACTER_GHOST_2 = 17
+    CHARACTER_GHOST_1 = 16, CHARACTER_GHOST_2 = 17,
+    CHARACTER_KEFKA = 40                /* as he is played himself (tools/convert/kefka_trials.py) */
 };
+/* What a character has learnt of each spell (game.spells); NULL for one who learns none. */
+const u8 *BattleSpellsOf(u8 character);
 
 extern u8 summons_used;                 /* $3F2E: a set of members who have called their esper */
 extern u8 blitz_count;                  /* $3A80: how many are known */

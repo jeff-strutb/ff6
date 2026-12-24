@@ -14,7 +14,7 @@ typedef struct MapTrigger {
     u8 x, y;
 } MapTrigger;
 _Static_assert(sizeof(MapTrigger) == 8, "MapTrigger is as the converter writes it");
-enum { TRIGGER_MAPS = 432 };
+enum { TRIGGER_MAPS = 438 };
 extern const u16 *map_trigger_starts;   /* [TRIGGER_MAPS + 1] */
 extern const MapTrigger *map_triggers;
 

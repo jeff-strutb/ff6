@@ -5,6 +5,8 @@
 #include "field/field_frame.h"
 #include "field/field_map.h"
 #include "field/field_objects.h"
+#include "field/field_watch.h"
+#include "field/story_choice.h"
 #include "menu/menu.h"
 #include "system/quick_save.h"
 #include "world/world.h"
@@ -40,6 +42,7 @@ static void begin_turn(void)
     leader_tile = (MapPlace){ .x = (u8)(object_dots_x(leader) >> 4), .y = (u8)(object_dots_y(leader) >> 4) };
     FieldTimerStartEvent();
     FieldTileTriggerStartEvent();
+    field_watchers_look();
     FieldTimersCount();
 }
 
@@ -127,6 +130,9 @@ Flow FieldMainLoop(void)
                 map_change.reload_wanted = false;
                 event_place = NO_SCRIPT;
                 event_depth = 0;
+                if (field_defeat_script_start()) {
+                    break;
+                }
                 step->at = RELOAD;
             } else if (battle_wanted) {
                 battle_wanted = false;

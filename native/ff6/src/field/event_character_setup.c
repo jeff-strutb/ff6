@@ -195,11 +195,50 @@ EventTurn EventSetCharacterName(const u8 *operand)
     return EventNextCommand(LENGTH);
 }
 
+/* A level, with the full points and the experience that go with it. */
+static void set_level(Character *character, int level)
+{
+    character->level = (u8)(level < 1 ? 1 : level > TOP_LEVEL ? TOP_LEVEL : level);
+    EventHitPointsForLevel(character);
+    character->hp = character->hp_most;
+    EventMagicPointsForLevel(character);
+    character->mp = character->mp_most;
+    EventExperienceForLevel(character);
+}
+
+/* Event command 0xA4: gives a character a level of the script's own choice. */
+EventTurn EventSetLevel(const u8 *operand)
+{
+    u8 number = EventCharacterOffset(operand[0]);
+
+    if (number < CHARACTERS) {
+        set_level(&game.characters[number], operand[1]);
+    }
+    return EventNextCommand(3);
+}
+
+/* Event command 0x68: puts an item into a character's right hand; what was there is gone. */
+EventTurn EventPutInHand(const u8 *operand)
+{
+    u8 number = EventCharacterOffset(operand[0]);
+
+    if (number < CHARACTERS) {
+        game.characters[number].gear[GEAR_RIGHT_HAND] = operand[1];
+    }
+    return EventNextCommand(3);
+}
+
+/* Event command 0xA3: a row of game.spells has a spell in full from now on. */
+EventTurn EventTeachSpell(const u8 *operand)
+{
+    game.spells[operand[0]][operand[1]] = SPELL_LEARNT;
+    return EventNextCommand(3);
+}
+
 /* Makes the record anew from a set of starting figures, at a level that suits the characters found so far. */
 static void make_character(Character *character, u8 set)
 {
     const CharacterStart *start = &character_starts[set];
-    int level;
 
     memcpy(character->commands, start->commands, sizeof character->commands);
     character->vigor = start->vigor;
@@ -212,13 +251,7 @@ static void make_character(Character *character, u8 set)
     }
     character->number = set;
 
-    level = EventAverageLevel() + start->level_change;
-    character->level = (u8)(level < 1 ? 1 : level > TOP_LEVEL ? TOP_LEVEL : level);
-    EventHitPointsForLevel(character);
-    character->hp = character->hp_most;
-    EventMagicPointsForLevel(character);
-    character->mp = character->mp_most;
-    EventExperienceForLevel(character);
+    set_level(character, EventAverageLevel() + start->level_change);
 }
 
 /*

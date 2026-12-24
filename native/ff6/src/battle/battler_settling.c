@@ -3,6 +3,7 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefkas_pupil.h"
 
 u16 fighter_marks[BATTLERS];
 TurnMarks battler_turn_marks[BATTLERS];
@@ -148,7 +149,8 @@ static bool chooses_himself(u8 member)
 {
     enum { CHARACTER_UMARO = 13 };
 
-    return battlers[member].character != CHARACTER_UMARO && !goes_by_script(member) && !colosseum_match;
+    return battlers[member].character != CHARACTER_UMARO && !goes_by_script(member) && !colosseum_match
+        && !BattleIsPupil(member);
 }
 
 /*

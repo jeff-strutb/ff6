@@ -18,7 +18,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from convert import bonus
+from convert import bonus, kefka_arena, kefka_chapter, kefka_trials
 from convert.cartridge import Cartridge
 from convert.pack import Pack, write
 
@@ -71,6 +71,9 @@ def main(argv):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     (us, english), (jp, japanese) = convert('us'), convert('jp')
     has_bonus = bonus.build((us, jp), english, japanese)
+    kefka_trials.build((english, japanese))
+    kefka_arena.build((english, japanese))
+    kefka_chapter.build((english, japanese))
     sections = write(out, english, japanese)
     print('%s: %d sections, %d bytes%s' % (out, sections, os.path.getsize(out),
                                            ', with the bonus content' if has_bonus else ''))

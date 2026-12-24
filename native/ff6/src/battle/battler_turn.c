@@ -1,6 +1,7 @@
 /* battler_turn.c: a battler's turn: the next act is taken from his line, carried out, and remembered for Mimic. */
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefkas_pupil.h"
 
 CommandChoice command_given;
 BattlerSet act_targets;
@@ -253,6 +254,7 @@ Flow BattleTurnTake(u8 battler)
             return FLOW_WAITS;
         }
         BattleMimicRemember(battler);
+        BattlePupilFollows(battler);
         if (!end_turn(battler)) {
             return flow_done();
         }

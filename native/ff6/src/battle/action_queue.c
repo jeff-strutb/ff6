@@ -1,6 +1,7 @@
 /* action_queue.c: a battler's line of acts: taking them out, filling it, and how long each act is waited for. */
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefkas_pupil.h"
 
 WaitingAct waiting_acts[WAITING_ACTS];
 u8 turn_queue[BATTLERS];
@@ -136,7 +137,9 @@ void BattleGaugeFullChooseAction(u8 battler)
     }
 
     members_changed &= (u8)~members_of(battler_bit(battler));
-    if (goes_by_script(battler)) {
+    if (BattleIsPupil(battler)) {
+        BattlePupilCures(battler);
+    } else if (goes_by_script(battler)) {
         BattleMonsterScriptRun(battler);
     } else if (turn_queue[battler] != NO_ACT) {
         prepare_line(battler);

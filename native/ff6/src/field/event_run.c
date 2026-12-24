@@ -7,6 +7,8 @@
 #include "field/field_frame.h"
 #include "field/field_map.h"
 #include "field/field_objects.h"
+#include "field/field_watch.h"
+#include "field/story_choice.h"
 
 u32 event_place;
 u8 event_depth;
@@ -72,15 +74,19 @@ static EventCommand *const event_commands[COMMANDS] = {
     [0x65] = EventMovingTilesSpeed,
     [0x66] = EventToTitle,
     [0x69] = EventShrineBattle,
+    [0x68] = EventPutInHand,
     [0x6A] = EventChangeMapWithFade,
     [0x6B] = EventChangeMap,
     [0x6C] = EventSetParentMap,
+    [0x6E] = EventStoryChoice,
+    [0x6F] = EventDressAsLead,
     [0x70] = EventScrollLayer,
     [0x71] = EventScrollLayer,
     [0x72] = EventScrollLayer,
     [0x73] = EventChangeTilesNow,
     [0x74] = EventChangeTiles,
     [0x75] = EventShowTileChanges,
+    [0x76] = EventChapterWon,
     [0x77] = EventRaiseToAverageLevel,
     [0x78] = EventObjectPassThrough,
     [0x79] = EventSetPartyMap,
@@ -115,9 +121,14 @@ static EventCommand *const event_commands[COMMANDS] = {
     [0x96] = EventFadeIn,
     [0x97] = EventFadeOut,
     [0x9C] = EventEquipCharacter,
+    [0x9E] = EventChaptersWon,
+    [0x9F] = EventSavedGameAgain,
     [0xA0] = EventStartTimer,
     [0xA1] = EventStopTimer,
     [0xA2] = EventHideSpareSprites,
+    [0xA3] = EventTeachSpell,
+    [0xA4] = EventSetLevel,
+    [0xA5] = EventDefeatScript,
     [0xA6] = EventLightOff,
     [0xA7] = EventLightOn,
     [0xAC] = EventStartLoadedGame,
@@ -179,6 +190,9 @@ static EventCommand *const event_commands[COMMANDS] = {
     [0xE9] = EventNumberAdd,
     [0xEA] = EventNumberSubtract,
     [0xEB] = EventNumberCompare,
+    [0xEC] = EventWatch,
+    [0xED] = EventWatchEnd,
+    [0xEE] = EventMenuScript,
     [0xEF] = EventPlaySongAtVolume,
     [0xF0] = EventPlaySong,
     [0xF1] = EventFadeInSong,

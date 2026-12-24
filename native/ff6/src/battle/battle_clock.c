@@ -2,6 +2,7 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefkas_pupil.h"
 
 u16 clock_steps;
 u8 clock_frame;
@@ -70,6 +71,9 @@ static void fill_gauge(u8 battler)
     u32 gauge = (u32)who->gauge + gauge_step[battler];
     bool waited;
 
+    if (gauge >= FULL && BattlePupilWaits(battler)) {
+        return;
+    }
     who->gauge = (u16)gauge;
     if (gauge < FULL) {
         return;
