@@ -170,6 +170,13 @@ void enemy_crumble_clear(void);
 void BattleGfxEnemyFromBackground(u8 enemy);
 Flow BattleGfxEnemyCrumbles(void);
 
+/* enemy_beside.c. In a wide picture the ghost train and Poltergeist go on where their pictures are cut off. For
+   everybody else these do nothing. */
+bool enemy_is_long_train(u8 enemy);
+void enemy_beside_load(u8 enemy);       /* the tiles for it, when his picture is in enemy_work */
+void enemy_beside_put(u8 enemy, bool mirrored, bool upside_down, s16 top, u8 priority);     /* it, as he is drawn */
+void enemy_beside_on_layer(Cell *cells);    /* 64 of a row of layer 1: beside his picture, if that is in it */
+
 /* battle_background.c */
 /* A cell of a background's map as battle_map_2 has it. */
 Cell ground_cell(const BattleBackground *background, Cell cell, bool next);

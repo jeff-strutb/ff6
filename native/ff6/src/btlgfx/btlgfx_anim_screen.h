@@ -89,6 +89,9 @@ typedef struct LaidGround {
 } LaidGround;
 /* Makes it for a background, `rows` of those below; `next`: for one that comes in beside the present one. */
 void ground_lay(u8 number, bool next, unsigned rows, LaidGround *to);
+/* ABOVE_CLOUDS: the 32 cells beside a row of the background's, of any number, from the right end on. The later ones
+   are those before its left end. */
+void ground_beside_ship(u8 number, bool next, int row, Cell *beside);
 
 /* ==== chance ==== */
 

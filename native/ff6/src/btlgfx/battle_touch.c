@@ -17,6 +17,7 @@
  * those of the pad. So it is read behind the pad, for the step of the next frame (frame_services.c).
  */
 #include "battle/battle.h"
+#include "btlgfx/btlgfx_enemies.h"
 #include "btlgfx/btlgfx_menus.h"
 #include "btlgfx/btlgfx_party.h"
 #include "btlgfx/btlgfx_targets.h"
@@ -168,6 +169,9 @@ static int away_from_enemy(u8 enemy, s16 column, s16 line)
                 return away_from_member(member, column, line);
             }
         }
+    }
+    if (enemy_is_long_train(enemy) && column > figure->middle_x == (figure->faces_left != figure->mirror_now)) {
+        column = figure->middle_x;      /* he goes on beside his picture */
     }
     return away_from(figure->middle_x, figure->middle_y, 8 * figure->width, 8 * figure->height, column, line);
 }

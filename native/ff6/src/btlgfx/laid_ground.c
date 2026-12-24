@@ -1,4 +1,5 @@
-/* laid_ground.c: what a background has below its last row and above its first in a tall picture.
+/* laid_ground.c: what a background has below its last row and above its first in a tall picture, and what is beside the
+ * airship in a wide one.
  *
  * The cartridge has 19 rows of tiles for each background; a picture narrower than 4:3 shows more. On ordinary ground
  * the rest is laid from the background's own floor tiles, each chosen by how well its edges go on from the tiles
@@ -296,12 +297,28 @@ static const Cell *cloud_cell(int row, int column)
     return &background_maps[CLOUDS][(CLOUDS_FIRST + row % CLOUD_ROWS) * SIDE + column % SIDE];
 }
 
-/* The deck goes on below, with the clouds beside it. The pictures have one row more than the windows left of them. It
-   says how wide the ship is there; but in one of the three the deck itself is missing from it. */
+/* The deck goes on below: back up from its last row, the other way up, and down again. The pictures have one row more
+   than the windows left of them; but in one of the three the deck itself is missing from it. */
+typedef struct DeckRow { int row; bool turned; } DeckRow;   /* of the picture */
+
+static DeckRow deck_row(u8 number, int down)
+{
+    enum { DECK_ROWS = 2 };
+    int more = number == 37 ? 0 : 1, last = OWN_ROWS - 1 + more;
+    int past = (down + 2 * DECK_ROWS - more) % (2 * DECK_ROWS);
+
+    if (down < more) {
+        return (DeckRow){ last, false };
+    }
+    return past < DECK_ROWS ? (DeckRow){ last - past, true } : (DeckRow){ last + 1 - 2 * DECK_ROWS + past, false };
+}
+
+enum { FIRST_IN_ROUND = 5 };            /* the picture begins with this row of the round of clouds */
+
+/* The clouds are beside the deck. The row that the windows left over says how wide the ship is there. */
 static void lay_deck(const Laying *laying, u8 number)
 {
-    enum { FIRST_IN_ROUND = 5, DECK_ROWS = 2 };    /* the picture begins with this row of the round */
-    int aside = clouds_to_side(number), more = number == 37 ? 0 : 1, last = OWN_ROWS - 1 + more;
+    int aside = clouds_to_side(number);
 
     for (int row = 0; row < CLOUD_ROWS; row++) {
         for (int column = 0; column < SIDE; column++) {
@@ -311,20 +328,63 @@ static void lay_deck(const Laying *laying, u8 number)
         }
     }
     for (int down = 0; down < (int)laying->rows; down++) {
-        int past = (down + 2 * DECK_ROWS - more) % (2 * DECK_ROWS);    /* back up from the last row, and down again */
-        bool mirrored = past < DECK_ROWS && down >= more;
-        int row = down < more ? last : mirrored ? last - past : last + 1 - 2 * DECK_ROWS + past;
+        DeckRow deck = deck_row(number, down);
 
         for (int column = 0; column < SIDE; column++) {
-            Cell cell = *own_cell(laying, row, column);
+            Cell cell = *own_cell(laying, deck.row, column);
 
             if (same_cell(own_cell(laying, OWN_ROWS, column), cloud_cell(FIRST_IN_ROUND - 1, column + aside))) {
                 cell = *cloud_cell(down + FIRST_IN_ROUND - 1, column + aside);
-            } else if (mirrored) {
+            } else if (deck.turned) {
                 cell.vflip = !cell.vflip;
             }
             laying->to->below[down][column] = ground_cell(laying->background, cell, laying->next);
         }
+    }
+}
+
+/* The clouds behind the ship in a row of its picture: ten rows of their map, over and over. */
+static const Cell *cloud_behind(int row, int column)
+{
+    enum { FIRST = 20, ROUND = 10, BEGINS = 3 };
+
+    return cloud_cell(FIRST + (row + BEGINS) % ROUND, column);
+}
+
+/* Beside the ship are more clouds. One of the three pictures has the whole of it. The other two have the same ship
+   further to the right, where the screen cut its bow off: it goes on there as it is in the first. That one has less of
+   the deck, and below its last row the ship's other half is there instead, the other way round. */
+void ground_beside_ship(u8 number, bool next, int row, Cell *beside)
+{
+    enum { WHOLE = 37, WHOLE_TO_SIDE = 11, BOW_COLUMNS = 8, BOTH_ENDS = 53 };
+    const BattleBackground *background = &battle_backgrounds[number];
+    const Cell *whole = background_maps[battle_backgrounds[WHOLE].maps[0]];
+    const Cell *own = background_maps[background->maps[0]];
+    int aside = clouds_to_side(number);
+
+    for (int past = 0; past < SIDE; past++) {
+        int column = SIDE + past;
+        Cell cell = row < 0 ? *cloud_cell(row + CLOUD_ROWS + FIRST_IN_ROUND, column + aside)
+                  : row < OWN_ROWS ? *cloud_behind(row, column + aside)
+                  : *cloud_cell(row - OWN_ROWS + FIRST_IN_ROUND - 1, column + aside);
+
+        if (number != WHOLE && past < BOW_COLUMNS && row >= 0) {
+            if (row < OWN_ROWS) {
+                const Cell *ship = &whole[row * SIDE + column - WHOLE_TO_SIDE];
+
+                if (!same_cell(ship, cloud_behind(row, column - WHOLE_TO_SIDE))) {
+                    cell = *ship;
+                }
+            } else if (!same_cell(&own[OWN_ROWS * SIDE + BOTH_ENDS - column],
+                                  cloud_cell(FIRST_IN_ROUND - 1, BOTH_ENDS - column + aside))) {
+                DeckRow deck = deck_row(number, row - OWN_ROWS);
+
+                cell = own[deck.row * SIDE + BOTH_ENDS - column];
+                cell.hflip = !cell.hflip;
+                cell.vflip = cell.vflip != deck.turned;
+            }
+        }
+        beside[past] = ground_cell(background, cell, next);
     }
 }
 

@@ -8,10 +8,13 @@ enum {
     CUT_SMALL_TILES = 768, CUT_SMALL_PLACES = 64, CUT_SMALL_IN_ROW = 8,
     TILES_IN_ROW = 16
 };
+enum { SIDE_SPRITES = 672 };            /* the ghost train from end to end */
 
 Sprite battle_sprites[SPRITES];
 static Sprite spare_sprites[SPRITES];   /* for those who come when all places are taken */
 static u8 next_place;                   /* $71 */
+static Sprite side_sprites[SIDE_SPRITES], side_sprites_shown[SIDE_SPRITES];
+static u16 side_sprite_count;           /* taken in this frame */
 static u8 large_cut, small_cut;         /* places used in this frame */
 
 /*
@@ -24,6 +27,12 @@ void battle_sprites_clear(void)
         battle_sprites[place] = (Sprite){ 0 };
     }
     next_place = SPRITES_FRAME;
+    side_sprite_count = 0;
+}
+
+Sprite *battle_side_sprite_take(void)
+{
+    return side_sprite_count < SIDE_SPRITES ? &side_sprites[side_sprite_count++] : NULL;
 }
 
 Sprite *battle_sprites_take(u8 count)
@@ -40,7 +49,7 @@ Sprite *battle_sprites_take(u8 count)
 /* The tile `across` and `down` from a sprite's first one. */
 static u16 tile_of_sprite(u16 first, u8 across, u8 down)
 {
-    return (u16)((first & 0x100) | ((first + down * TILES_IN_ROW) & 0xF0) | ((first + across) & 0x0F));
+    return (u16)((first & ~0xFFu) | ((first + down * TILES_IN_ROW) & 0xF0) | ((first + across) & 0x0F));
 }
 
 /* Gives the sprite a copy of its picture of which only the rows above the windows are left. False when no room is
@@ -106,6 +115,16 @@ void battle_sprites_show(void)
         }
         picture.sprites[place] = sprite;
     }
+    picture.side_sprites = side_sprites_shown;
+    picture.side_sprite_count = 0;
+    for (u16 n = 0; n < side_sprite_count; n++) {
+        Sprite sprite = side_sprites[n];
+
+        if (sprite.y + picture.sprite_small <= windows
+            || (sprite.y < windows && cut_picture(&sprite, picture.sprite_small, (u8)(windows - sprite.y)))) {
+            side_sprites_shown[picture.side_sprite_count++] = sprite;
+        }
+    }
 }
 
 void sprite_list_start(void)
@@ -115,6 +134,7 @@ void sprite_list_start(void)
         spare_sprites[place] = (Sprite){ 0 };
     }
     next_place = SPRITES_FRAME;
+    side_sprite_count = 0;
     large_cut = 0;
     small_cut = 0;
 }

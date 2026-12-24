@@ -170,7 +170,7 @@ Sprite *BattleGfxPutMemberSprites(u8 member, MemberPicture which)
 /*
  * @routine C1:3932 BattleGfxPutEnemySprites
  * WHAT IT DOES: Draws an enemy: the large sprites his picture is made of, or his reflection: upside down below him and
- * behind more of the picture.
+ * behind more of the picture. Two of them go on beside their pictures in a wide one.
  */
 void BattleGfxPutEnemySprites(u8 enemy, bool reflection)
 {
@@ -195,4 +195,5 @@ void BattleGfxPutEnemySprites(u8 enemy, bool reflection)
             .shown = true
         };
     }
+    enemy_beside_put(enemy, mirrored, upside_down, top, reflection ? PRIORITY_UNDER : figure->priority);
 }

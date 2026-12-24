@@ -218,6 +218,7 @@ void BattleGfxDrawFormation(void)
         if (battlers[figure_of_enemy(enemy)].monster_number != NO_MONSTER) {
             enemy_picture_load(enemy);
             BattleGfxEnemyFromBackground(enemy);
+            enemy_beside_load(enemy);
         }
     }
 }

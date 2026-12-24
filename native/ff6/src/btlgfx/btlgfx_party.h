@@ -109,12 +109,13 @@ extern Buttons battle_pad_pressed;      /* $6268: of the bare buttons those that
 /* ==== shared by the files of this part ==== */
 
 /* video_memory_send.c */
-extern TileSet battle_sprite_tiles;     /* the sprites' 512 tiles, and room for 512 more: pictures cut off
-                                           at the windows */
+extern TileSet battle_sprite_tiles;     /* the sprites' 512 tiles, and room for more: 512 for pictures cut off at the
+                                           windows, 1024 for what enemy_beside.c has */
 void video_memory_start(void);
 
 /* sprite_list.c */
 void battle_sprites_clear(void);        /* the places a frame takes anew */
+Sprite *battle_side_sprite_take(void);  /* one for the sides of a wide picture, behind the others; NULL: no more */
 void battle_sprites_show(void);
 void sprite_list_start(void);
 

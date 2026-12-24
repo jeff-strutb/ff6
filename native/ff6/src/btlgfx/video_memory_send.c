@@ -5,7 +5,7 @@ enum { SPRITES_OWN_TILES = 512 };       /* those of the sprites that battle_tile
 
 static TileSet battle_tiles = TILES(16, BATTLE_TILES);          /* layers 1 and 2 */
 static TileSet battle_letters = TILES(4, BATTLE_LETTERS);       /* layer 3 */
-TileSet battle_sprite_tiles = TILES(16, 2 * SPRITES_OWN_TILES);
+TileSet battle_sprite_tiles = TILES(16, 4 * SPRITES_OWN_TILES);
 
 TileMap battle_map_1 = MAP(64, 64);
 TileMap battle_map_2 = MAP(64, 64);

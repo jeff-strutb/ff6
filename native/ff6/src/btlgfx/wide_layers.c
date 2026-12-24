@@ -1,9 +1,11 @@
 /* wide_layers.c: what the battle's layers show beside the original's screen, in the picture's rows.
  *
  * The background goes on at both sides: over again where its two ends fit together, and else as in a mirror, so that no
- * edge is seen. The layers for animations are 512 dots round in large tiles and 256 in small ones. What lies there
- * beside the screen was never seen; here a picture in small tiles is shown once, one that fills the screen goes on at
- * the sides, and a layer that was moved out of sight stays out of sight.
+ * edge is seen. What must not be there twice is left out, and the airship has its own sky beside it (laid_ground.c).
+ *
+ * The layers for animations are 512 dots round in large tiles and 256 in small ones. What lies there beside the screen
+ * was never seen; here a picture in small tiles is shown once, one that fills the screen goes on at the sides, and a
+ * layer that was moved out of sight stays out of sight.
  *
  * The windows lie over the picture, so the background goes on below the original's last line too, beside them and under
  * them, and with it an animation that fills the screen.
@@ -62,11 +64,11 @@ static void put_windows(TileMap *map, TileMap *from)
 
 /* Whether a background's right end goes on in its left one, in this row. The others would show a seam. Of the ride in
    the cart only the walls do, which move past; the cart, below them, stands still. */
-static bool goes_round(u8 background, u32 row)
+static bool goes_round(u8 background, int row)
 {
     enum { CART_RIDE = 44, CART_FIRST_ROW = 11 };
     static const u8 numbers[] = {
-        2, 7, 11, 12, 14, 15, 16, 21, 22, 23, 24, 26, 27, 28, 29, 31, 33, 35, 36, 37, 40, 44, 45, 46, 47, 53, 54, 55
+        2, 7, 12, 15, 16, 21, 23, 24, 27, 28, 29, 31, 33, 35, 44, 46, 47, 54
     };
 
     if (background == CART_RIDE && row >= CART_FIRST_ROW) {
@@ -75,19 +77,81 @@ static bool goes_round(u8 background, u32 row)
     return memchr(numbers, background, sizeof numbers) != NULL;
 }
 
-/* A row of a background, and beside it the same once more or its mirror image. */
-static void put_ground_row(u32 row, const Cell *from, bool round)
+static Cell turned(Cell cell)
 {
+    cell.hflip = !cell.hflip;
+    return cell;
+}
+
+/* A row's first cells as they are seen between two mirrors, one at each end of them: to and fro. */
+static Cell between_mirrors(const Cell *row, unsigned cells, unsigned past)
+{
+    past %= 2 * cells;
+    return past < cells ? turned(row[past]) : row[2 * cells - 1 - past];
+}
+
+/* The cell of a background's row that is `past` cells to the left of its first one. A mirror at the edge would show
+   some things twice that are there only once: a tree in the field, and the figures of the last battle's three statues.
+   Beside those is what the same picture has elsewhere: the hills without the tree, the lights in the dark, the clouds
+   before the first torch. */
+static Cell ground_to_left(u8 background, int row, const Cell *from, unsigned past)
+{
+    enum { FIELD = 6, TREE_FIRST = 4, TREE_END = 9, HILLS = 1 };
+    enum { STATUE_1 = 51, LIGHTS_1 = 17, LOW_ROW = 11, LOW_LIGHTS_1 = 30, STATUE_2 = 52, LIGHTS_2 = 26 };
+    enum { STATUE_3 = 53, CLOUDS_3 = 6 };
+    enum { TOWN = 36 };                 /* a rock is at its right end, and can stand before the houses at its left */
+
+    switch (background) {
+    case FIELD:
+        return between_mirrors(from, row >= TREE_FIRST && row < TREE_END ? HILLS : HALF, past);
+    case STATUE_1:
+        return between_mirrors(from, HALF, past + (row < LOW_ROW ? LIGHTS_1 : LOW_LIGHTS_1));
+    case STATUE_2:
+        return between_mirrors(from, HALF, past + LIGHTS_2);
+    case STATUE_3:
+        return between_mirrors(from, CLOUDS_3, past);
+    case TOWN:
+        return from[HALF - 1 - past];
+    default:
+        return goes_round(background, row) ? from[HALF - 1 - past] : between_mirrors(from, HALF, past);
+    }
+}
+
+/* The same to the right of its last one. Of the second statue only the lights before it are seen again. */
+static Cell ground_to_right(u8 background, int row, const Cell *from, unsigned past)
+{
+    enum { STATUE_2 = 52, LIGHTS = 8 };
+
+    if (background == STATUE_2 && past >= LIGHTS) {
+        return from[HALF - 2 * LIGHTS + past];
+    }
+    return goes_round(background, row) ? from[past] : turned(from[HALF - 1 - past]);
+}
+
+/* A row of a background, and what is beside it. `row` is its number in the background: below 0 for what is laid above,
+   and from the background's end on for what is laid below. */
+static void put_ground_row(u32 to, const Cell *from, bool next, int row)
+{
+    u8 background = next ? next_ground_loaded : ground_loaded;
     Cell cells[MAP_COLUMNS];
 
     memcpy(cells, from, HALF * sizeof *cells);
-    for (unsigned column = 0; column < HALF; column++) {
-        cells[HALF + column] = from[round ? column : HALF - 1 - column];
-        if (!round) {
-            cells[HALF + column].hflip = !cells[HALF + column].hflip;
+    if (ground_above(background) == ABOVE_CLOUDS) {
+        ground_beside_ship(background, next, row, &cells[HALF]);
+    } else {
+        for (unsigned past = 0; past < QUARTER; past++) {
+            cells[HALF + past] = ground_to_right(background, row, from, past);
+            cells[MAP_COLUMNS - 1 - past] = ground_to_left(background, row, from, past);
         }
     }
-    put_row(&wide_maps[LAYER_2], row, cells);
+    put_row(&wide_maps[LAYER_2], to, cells);
+}
+
+/* Whether what goes on below a background, and above it, is laid for it. In a wide picture only the airship's deck and
+   its clouds are, for a mirror would show another ship there. */
+static bool is_laid(u8 background)
+{
+    return view.margin_rows > 0 || (view.margin > 0 && ground_above(background) == ABOVE_CLOUDS);
 }
 
 /* What is laid for the background and for the next one. It is laid anew only for another background or a taller
@@ -101,7 +165,7 @@ static Laid laid[2];
 
 static void lay_ground(bool next)
 {
-    enum { TILE = 8, AT_ONCE = 32 };
+    enum { TILE = 8, AT_ONCE = 32, OWN_ROWS = GROUND_ROWS / TILE };
     Laid *it = &laid[next];
     LaidGround ground = { 0 };
     u8 background = next ? next_ground_loaded : ground_loaded;
@@ -109,7 +173,7 @@ static void lay_ground(bool next)
 
     rows = (rows + AT_ONCE - 1) / AT_ONCE * AT_ONCE;
     rows = rows < LAID_ROWS ? rows : LAID_ROWS;
-    if (view.margin_rows == 0 || background >= BATTLE_BACKGROUNDS
+    if (background >= BATTLE_BACKGROUNDS || !is_laid(background)
         || (it->background == background && it->rows == rows)) {
         return;
     }
@@ -118,13 +182,13 @@ static void lay_ground(bool next)
     it->background = background;
     it->rows = (u16)rows;
     for (u32 row = 0; row < rows; row++) {
-        put_ground_row((next ? NEXT_BELOW : GROUND_BELOW) + row, ground.below[row], false);
+        put_ground_row((next ? NEXT_BELOW : GROUND_BELOW) + row, ground.below[row], next, OWN_ROWS + (int)row);
     }
     for (u32 row = 0; row < rows && !next && ground_parts_at(background) != 0; row++) {
-        put_ground_row(GROUND_BETWEEN + row, ground.between[row], false);
+        put_ground_row(GROUND_BETWEEN + row, ground.between[row], next, OWN_ROWS + (int)row);
     }
     for (u32 row = 0; row < CLOUD_ROWS; row++) {
-        put_ground_row((next ? NEXT_ABOVE : GROUND_ABOVE) + row, ground.above[row], goes_round(background, 0));
+        put_ground_row((next ? NEXT_ABOVE : GROUND_ABOVE) + row, ground.above[row], next, (int)row - CLOUD_ROWS);
     }
 }
 
@@ -148,9 +212,10 @@ static void make_ground(void)
         lay_ground(true);
     }
     for (u32 row = 0; row < PART_ROWS; row++) {
-        put_ground_row(AS_IT_IS + row, ground_row_seen(false, row), goes_round(ground_loaded, row));
+        put_ground_row(AS_IT_IS + row, ground_row_seen(false, row), false, (int)row);
         if (next_background_above) {
-            put_ground_row(NEXT_GROUND + row, ground_row_seen(true, row), goes_round(next_ground_loaded, row));
+            put_ground_row(NEXT_GROUND + row, ground_row_seen(true, row), true,
+                           (int)row - NEXT_GROUND_ROW);
         }
     }
     put_windows(&wide_maps[LAYER_2], &battle_map_2);
@@ -159,7 +224,8 @@ static void make_ground(void)
 /* The backgrounds end with row GROUND_ROWS - 1, for the windows covered what is below. Beside the windows of a wide
    picture they go on as in a mirror, back to this row and down again from there: far enough down that nothing which
    stands on the ground, or lies at its far end, is seen a second time. 0 for the skies, whose maps are full and go
-   round. In a tall picture the lines still move by these rows, but what is seen is laid (laid_ground.c). */
+   round. In a tall picture the lines still move by these rows, but what is seen is laid (laid_ground.c), and so is the
+   airship's deck in a wide one. */
 static const u8 ground_turns[BATTLE_BACKGROUNDS] = {
     80, 80, 80, 80, 80, 80, 80, 0, 100, 80, 80, 80, 80, 128, 96, 112,
     136, 80, 80, 104, 80, 80, 80, 96, 104, 96, 96, 88, 88, 88, 112, 0,
@@ -214,7 +280,7 @@ int wide_ground_map_row(bool next, int row)
         return GROUND_BETWEEN * TILE + between % LAID;
     }
     if (row < 0) {
-        switch (view.margin_rows > 0 ? ground_above(background) : ABOVE_NOTHING) {
+        switch (is_laid(background) ? ground_above(background) : ABOVE_NOTHING) {
         case ABOVE_CLOUDS:
         case ABOVE_DARK:
             return (next ? NEXT_ABOVE : GROUND_ABOVE) * TILE + ROUND - 1 - (-1 - row) % ROUND;
@@ -226,7 +292,7 @@ int wide_ground_map_row(bool next, int row)
             return first + (past < GROUND_ROWS ? past : 2 * GROUND_ROWS - 1 - past);
         }
     }
-    if (row < GROUND_ROWS || view.margin_rows == 0 || ground_turns[background] == 0) {
+    if (row < GROUND_ROWS || !is_laid(background) || ground_turns[background] == 0) {
         return first + wide_ground_row(background, row);
     }
     past = (row - GROUND_ROWS) % (2 * LAID);
@@ -366,6 +432,9 @@ static void make_animation_layer(unsigned layer, TileMap *from, bool big_tiles, 
         memcpy(cells, nothing, sizeof cells);
         if (!big_tiles) {               /* the picture once, and an empty half */
             memcpy(cells, own, HALF * sizeof *cells);
+            if (layer == LAYER_1 && view.margin > 0) {
+                enemy_beside_on_layer(cells);
+            }
         } else if (wide->fills >= 0) {  /* the half that fills the screen, over and over */
             for (unsigned at = 0; at < MAP_COLUMNS; at += QUARTER) {
                 memcpy(&cells[at], &own[wide->fills * QUARTER], QUARTER * sizeof *cells);
@@ -387,7 +456,7 @@ static void make_ground_on_layer_1(void)
         put_row(&wide_maps[LAYER_1], AS_IT_IS + row, ground);
         put_row(&wide_maps[LAYER_1], FOR_SIDES + row, ground);
     }
-    for (u32 row = GROUND_ABOVE; view.margin_rows > 0 && row < NEXT_BELOW; row++) {
+    for (u32 row = GROUND_ABOVE; is_laid(ground_loaded) && row < NEXT_BELOW; row++) {
         put_row(&wide_maps[LAYER_1], row, map_at(&wide_maps[LAYER_2], 0, row));
     }
     put_windows(&wide_maps[LAYER_1], &battle_map_1);
