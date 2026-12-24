@@ -41,8 +41,8 @@ emulator in it.
   dungeons. No Sprint Shoes needed.
 - **Quick save anywhere,** in a battle or in the middle of a scene, and go on
   from the very same frame.
-- **Buttons answer sooner.** The one to three frames that the original took to
-  show an answer are gone (not on Windows yet).
+- **Including runahead for instant gameplay.** The one to three frames that the
+  original took to show an answer are gone (not on Windows yet).
 - **No waiting for the console.** Work that the original had to spread over
   several frames is done at once.
 - **A pause screen** that stops the game anywhere, made of the game's own
