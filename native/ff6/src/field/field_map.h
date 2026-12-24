@@ -103,9 +103,12 @@ extern CameraLimits camera_limits;      /* $062C */
        640 to 703  the tiles that move or stand still beside them, 16 groups of four
        704 to 711  the curtain at the sides of the opera's castle (map_sides.c)
        736 to 763  the window's frame (field_frame)
-       768 to 895  two tiles in one, where Figaro Castle dives (castle_dive.c) */
+       768 to 895  two tiles in one, where Figaro Castle dives (castle_dive.c)
+       768 to 991  the study on the chapter palace map only (study.c) */
 enum { MOVING_TILES_FIRST = 640, WINDOW_TILES_FIRST = 736, JOINED_TILES_FIRST = 768, JOINED_TILES = 128 };
-enum { MAP_TILES = JOINED_TILES_FIRST + JOINED_TILES };
+enum { STUDY_FIRST = 768, STUDY_TILES = 14 * 16, MAP_TILES = STUDY_FIRST + STUDY_TILES };
+bool study_cells(unsigned layer, u8 column, u8 row, Cell cells[CORNERS]);
+void study_frame(void);
 extern TileSet field_map_tiles;
 /* The tiles of layer 3: the map's own 256, then the dialogue's from DIALOG_FIRST_TILE on (field_events). */
 enum { FIELD_LAYER3_TILES = 512 };

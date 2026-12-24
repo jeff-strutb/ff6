@@ -16,6 +16,9 @@ void MapTileCells(unsigned layer, u8 column, u8 row, Cell cells[CORNERS])
         MapLayer3TileCells(tile, cells);
         return;
     }
+    if (study_cells(layer, column, row, cells)) {
+        return;
+    }
     if (castle_dive_cells(layer, column, row, cells)) {
         return;
     }

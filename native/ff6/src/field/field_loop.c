@@ -224,6 +224,7 @@ void FieldVblank(void)
 
     FieldFadeFrame();
     memcpy(picture.colours, field_colours, sizeof picture.colours);
+    study_frame();
     memcpy(picture.sprites, field_sprites, sizeof picture.sprites);
     MapSendRedrawnLayers();
     send_strips();

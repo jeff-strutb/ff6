@@ -20,8 +20,8 @@ WITH_RETURNERS, WITH_CAPTAIN, WITH_ABOMINABLE = 563, 564, 565
 FIRST_TEXT = 160
 OWN_COLOURS = {RETURNER: 657, ABOMINABLE: 659, CAPTAIN: 661}       # sets that no picture has
 
-FIRE, POISON, BIO = 0, 3, 8
-ELEMENT_FIRE, ELEMENT_POISON = 0x01, 0x08
+FIRE, BOLT, POISON, BIO, CURE = 0, 2, 3, 8, 0x2D
+ELEMENT_BOLT, ELEMENT_POISON = 0x04, 0x08
 STATE_POISON, STATE_WOUND = 0x04, 0x80
 NOTHING, EMPTY = 0xFF, 0x1FF
 
@@ -83,8 +83,8 @@ def says(number, *conditions):
 # What is said, a line at a time.
 TEXTS = (
     ('RETURNER: You\'ll pay for this,', 'Kefka!'),
-    ('KEFKA: No, no, NO!', 'I want to see them BURN!'),
-    ('KEFKA: Still on their feet!?', 'Then I\'ll use Fire!'),
+    ('KEFKA: What am I doing!?', 'I came to try out Bolt!'),
+    ('KEFKA: Still on their feet!?', 'Then I\'ll use Bolt!'),
     ('RETURNER: Aaargh!', 'M…magic!?'),
     ('KEFKA: Now, let\'s see what', 'Poison does to you!'),
     ('KEFKA: No, not like that!', 'I want to see the Poison work!'),
@@ -106,7 +106,7 @@ def it_says(number, *conditions):
 
 SCRIPTS = {                             # for its turns, and for when it was struck
     RETURNER: ((*says(0), one_of(BATTLE, BATTLE, SPECIAL), PAUSE, (BATTLE,), END),
-               (*says(3, struck_by(FIRE)), *says(2, not_yet(3), nearly_down(1)),
+               (*says(3, struck_by(BOLT)), *says(2, not_yet(3), nearly_down(1)),
                 *says(1, not_yet(3), struck_by_command(FIGHT)), END)),
     CAPTAIN: ((*says(4), one_of(BATTLE, BATTLE, SPECIAL), PAUSE, one_of(BATTLE, SPECIAL, SPECIAL), END),
               (*says(7, struck_by(POISON)), *says(6, not_yet(7), nearly_down(1)),
@@ -133,13 +133,13 @@ GUARD, NARSHES_MARSHAL, UMARO = 0, 100, 272
 ONE_AND_A_HALF_BLOWS, TWO_BLOWS = 0x20, 0x21    # how hard the special attack is
 MONSTERS = {                            # what it is like, its name and its figures
     RETURNER: (GUARD, 'Returner', dict(
-        hp=430, level=11, speed=30, attack=15, special=ONE_AND_A_HALF_BLOWS, defence=100, magic_defence=130,
-        weak=ELEMENT_FIRE, guards=STATE_WOUND)),
+        hp=260, level=8, speed=22, attack=9, special=ONE_AND_A_HALF_BLOWS, defence=100, magic_defence=130,
+        weak=ELEMENT_BOLT, guards=STATE_WOUND)),
     CAPTAIN: (NARSHES_MARSHAL, 'Captain', dict(
-        hp=1700, level=12, speed=34, attack=28, special=TWO_BLOWS, defence=120, magic_defence=135,
+        hp=940, level=10, speed=24, attack=15, special=ONE_AND_A_HALF_BLOWS, defence=120, magic_defence=135,
         weak=ELEMENT_POISON, guards=STATE_WOUND)),
     ABOMINABLE: (UMARO, 'Abominable', dict(
-        hp=2000, level=14, speed=34, attack=22, special=TWO_BLOWS, defence=120, magic_defence=135,
+        hp=1120, level=11, speed=26, attack=16, special=TWO_BLOWS, defence=120, magic_defence=135,
         weak=0, guards=STATE_WOUND | STATE_POISON)),
 }
 

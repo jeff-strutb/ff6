@@ -117,7 +117,7 @@ def beginning(s):
     s.say('GUARD: …He\'s on the throne, Sir.\nBut wait until he speaks to you!')
     s.move(GUARD, face(DOWN))
     s.move(LEADER, face(LEFT), rest(8), face(DOWN), rest(4))
-    s.say('KEFKA: Everybody stops talking when they see me. What are they hiding…?')
+    s.say('KEFKA: Funny… I could hear \'em a mile away till I got here.')
     play_on(s)
 
 
@@ -136,11 +136,11 @@ TALKS = (
     (2, LOOKOUT_2, SPEAKER_2, 5, 2, RIGHT, KNOWS_CHEERS,
      'SOLDIER: Did you hear them cheer when General Leo rode out?\fSOLDIER: The Emperor heard it, too. '
      'He was at the window.\n…He wasn\'t smiling.',
-     'KEFKA: Nobody ever cheers for ME!\n……They\'ll be sorry!'),
+     'KEFKA: Hmph! I could\'ve used a little applause myself.'),
     (3, LOOKOUT_3, SPEAKER_3, 4, 2, RIGHT, KNOWS_ESPER,
      'GUARD: He asked about Narshe again. That frozen Esper is all he thinks about.\f'
      'GUARD: And there\'s nobody here he trusts to go and get it.',
-     'KEFKA: Nobody? NOBODY!?\nWhat about ME!?'),
+     'KEFKA: Well, I like THAT!'),
 )
 
 
@@ -169,7 +169,7 @@ def palace(s, dark_tile):
         s.say('S…Sir Kefka!')
         s.say('KEFKA: Well, go on!\nWhat were you saying?')
         s.say('Nothing, Sir.\nNothing at all.')
-        s.say('KEFKA: They won\'t say a word while I\'m standing here. I\'ll have to sneak up on them.')
+        s.say('KEFKA: Oh, goody. Now I get to tiptoe.')
         s.go('seen over %d' % n)
         s.label('seen again %d' % n)
         s.say('Sir Kefka!\n……')
@@ -208,7 +208,7 @@ def palace(s, dark_tile):
              (KNOWS_ESPER, 'The Emperor wants that Esper in Narshe. But he doesn\'t trust anyone here to get it.'))
     for number, _ in known:
         s.when(number, 'knows something')
-    s.say('KEFKA: They only talk when I\'m not around. So I\'ll sneak up behind them and listen!')
+    s.say('KEFKA: If I can get behind those two…')
     s.back()
     s.label('knows something')
     for number, text in known:
@@ -294,7 +294,7 @@ def audience(s):
     gestahl(s, '……I heard it.')
     s.move(GESTAHL, rest(12), face(DOWN), rest(4))
     gestahl(s, 'Do they cheer that loud for me?')
-    s.ask(None, ('Leo\'s is much louder!', 'much louder'), ('(Say nothing.)', 'says nothing'))
+    s.ask(None, ('Not even close!', 'much louder'), ('(Say nothing.)', 'says nothing'))
     s.label('much louder')
     s.move(GESTAHL, rest(8))
     gestahl(s, 'Watch your tongue!')
@@ -355,7 +355,7 @@ def audience(s):
     fade_in(s)
     s.when(WAS_DISMISSED, 'dismissed again')
     s.flag(WAS_DISMISSED)
-    s.say('KEFKA: The old fool wasn\'t listening! I have to make him think it\'s HIS idea…')
+    s.say('KEFKA: Oh, that\'s right. His Majesty has to think of it FIRST!')
     s.label('dismissed again')
     play_on(s)
 
@@ -452,12 +452,12 @@ def testing(s):
     s.say('SOLDIER: Did it work, Sir?')
     s.say('KEFKA: They\'re still SWIMMING!\nI\'ll have to make it stronger.')
     s.say('SOLDIER: That much would make a man sick for a month, Sir.')
-    s.say('KEFKA: Sick!?\nWho wants them SICK!?')
+    s.say('KEFKA: What am I running here, a hospital!?')
     s.go('gives a jar')
     s.label('third jar')
     s.when(LOST_JAR, 'gives a jar')
     s.say('SOLDIER: Two out of three? That\'s enough to beat any army, Sir.')
-    s.say('KEFKA: What about the third one?\nThere\'s always one left over.\nI HATE that!')
+    s.say('KEFKA: And have the third one run off and tell everybody!?')
     s.say('SOLDIER: ……\nThen you\'ll need every last jar, Sir.')
     s.label('gives a jar')
     s.flag(LOST_JAR, False)
@@ -494,7 +494,7 @@ def testing(s):
     fade_in(s)
     s.when(COMPLAINED, 'back in the tent')
     s.flag(COMPLAINED)
-    s.say('KEFKA: He took it right out of my hands! How DARE he! That General Goody-goody!')
+    s.say('KEFKA: Of all the nerve!\nI oughta send him a bill!')
     s.label('back in the tent')
     play_on(s)
 
@@ -555,7 +555,7 @@ def testing(s):
     s.quarters(3)
     dies(s, FISH_2)
     s.quarters(6)
-    s.say('KEFKA: …That one\'s STILL swimming! Why won\'t it die!?')
+    s.say('KEFKA: …You again!?')
     s.label('river clears')
     s.do(0xB0, 8, 0x51, 0x60, 0x31, 0x3A, 0xB4, 6, 0xB1)
     s.back()
@@ -736,7 +736,7 @@ def river(s):
         s.move(LEADER, face(DOWN), rest(3))
         s.when(COMPLAINED, 'nothing more', False)
         s.flag(COMPLAINED, False)
-        s.say('KEFKA: Why do I have to do EVERYTHING myself!?')
+        s.say('KEFKA: Huff…puff…\nWhere\'s a flunky when you need one!?')
         s.back()
 
     s.label('witness')
@@ -832,7 +832,8 @@ def lengthened(pack, starts_name, name, element, more):
 
 
 def people(rows, place_of):
-    return [(place_of(event), PRESENT, x, y, *picture, 2, 0, facing, *[0] * 8, *[0] * 6)
+    return [(place_of(event), PRESENT, x, y, *picture, 2, 0, facing,
+             *(kefka_room.STONE_LOOK if picture == kefka_room.IS_MAGICITE else [0] * 8), *[0] * 6)
             for x, y, picture, facing, event in rows]
 
 

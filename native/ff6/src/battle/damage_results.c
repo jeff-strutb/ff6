@@ -126,9 +126,9 @@ static void BattleFall(u8 target)
 static bool holds_out(u8 target)
 {
     enum { RETURNER = 55, CAPTAIN = 64, ABOMINABLE = 367 };
-    enum { SPELL_FIRE = 0, SPELL_POISON = 3, SPELL_BIO = 8 };
+    enum { SPELL_BOLT = 2, SPELL_POISON = 3, SPELL_BIO = 8 };
     static const struct { u16 monster, spell; } trials[] = {
-        { RETURNER, SPELL_FIRE }, { CAPTAIN, SPELL_POISON }, { ABOMINABLE, SPELL_BIO }
+        { RETURNER, SPELL_BOLT }, { CAPTAIN, SPELL_POISON }, { ABOMINABLE, SPELL_BIO }
     };
 
     if (target < MEMBERS) {
