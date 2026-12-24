@@ -2,12 +2,15 @@
 #include "world/world_flight.h"
 #include "world/world_ground.h"
 
+#include <string.h>
+
 /* The haze's columns are counted from the first on the screen; there are more before it and after the last. */
 enum { HAZE_LEFT = 8, HAZE_APART = 16 };
 #define COLUMNS_BEFORE(margin) (((margin) + HAZE_LEFT + HAZE_APART - 1) / HAZE_APART)
 
-Sprite world_side_haze[2 * COLUMNS_BEFORE(MARGIN_MOST) * WORLD_HAZE_ROWS];
+static Sprite side_haze[2 * COLUMNS_BEFORE(MARGIN_MOST) * WORLD_HAZE_ROWS];
 u32 world_side_haze_count;
+static Sprite side_haze_shown[COUNT(side_haze)];
 
 enum { SLOPE_PLACES = 32 };             /* across the screen */
 
@@ -73,7 +76,15 @@ static Sprite *haze(unsigned row, int column)
     if (column >= 0 && column < WORLD_HAZE_COLUMNS) {
         return &world_sprites[WORLD_SPRITE_HAZE + (int)row * WORLD_HAZE_COLUMNS + column];
     }
-    return &world_side_haze[beside * WORLD_HAZE_ROWS + (int)row];
+    return &side_haze[beside * WORLD_HAZE_ROWS + (int)row];
+}
+
+/* What was made for the next frame is shown together with the sprites of the screen, and not before them. */
+void world_side_haze_show(void)
+{
+    memcpy(side_haze_shown, side_haze, world_side_haze_count * sizeof *side_haze);
+    picture.side_sprites = side_haze_shown;
+    picture.side_sprite_count = world_side_haze_count;
 }
 
 /* A sprite of the screen keeps the size its place was given: scenes use some of them for pictures.

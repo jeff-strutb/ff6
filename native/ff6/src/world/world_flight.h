@@ -91,8 +91,8 @@ extern Sprite world_sprites[SPRITES];   /* $7E:6B30: worked out in one frame; th
                                            of the same frame */
 
 /* The haze along the horizon goes on at the sides of a wide picture. */
-extern Sprite world_side_haze[];
 extern u32 world_side_haze_count;       /* 0 when the haze is not shown */
+void world_side_haze_show(void);        /* in the frame's work, with the other sprites */
 
 /* What chooses and moves the pictures in each frame. */
 typedef enum WorldPictureRoutine {

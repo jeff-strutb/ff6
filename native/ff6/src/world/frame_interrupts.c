@@ -16,8 +16,7 @@ static void show_leader(void)
 static void show_sprites(void)
 {
     memcpy(picture.sprites, world_sprites, sizeof picture.sprites);
-    picture.side_sprites = world_side_haze;
-    picture.side_sprite_count = world_side_haze_count;
+    world_side_haze_show();
 }
 
 /* The turned layer with the dot (x, y) of the map at the place of the screen where the view's centre lies, and turned
