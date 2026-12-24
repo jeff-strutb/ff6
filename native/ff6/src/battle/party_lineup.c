@@ -162,7 +162,7 @@ static void seat_member(const Seat *seat, u8 member)
  */
 void BattleLineUpParty(void)
 {
-    enum { FIRST_COLOSSEUM_BATTLE = 0x23E };
+    enum { COLOSSEUM_SHADOW = 0x23E, COLOSSEUM_RIVAL = 0x23F };     /* the bonus content's battles come after them */
     Seat seats[MEMBERS];
 
     for (int member = 0; member < MEMBERS; member++) {
@@ -171,7 +171,7 @@ void BattleLineUpParty(void)
     members_of_battle = 0;
     if (last_battle) {
         fill_from_order(seats);
-    } else if (first_battle >= FIRST_COLOSSEUM_BATTLE) {
+    } else if (first_battle == COLOSSEUM_SHADOW || first_battle == COLOSSEUM_RIVAL) {
         seats[0].character = colosseum.fighter;
         members_of_battle = (u8)battler_bit(0);
         colosseum_match = true;
