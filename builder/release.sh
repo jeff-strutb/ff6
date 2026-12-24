@@ -88,13 +88,13 @@ One game, Final Fantasy VI, with both languages in it. It goes on with the saves
 - English and Japanese in one game: the pause screen changes the language at any time, and the game goes on where it was. A character you have named keeps a name of his own in each language.
 - With the Game Boy Advance version's two ROMs, its bonus content: the Dragon's Den, the Soul Shrine, the espers Leviathan, Cactuar, Diabolos and Gilgamesh with what leads to them, the spells Flood, Valor and Gravija, and fifteen new weapons and other gear, in each language with that version's own words.
 - Saving after the ending: behind THE END the game asks whether to save, and goes on from there on the airship, before the last tower.
-- A picture of your window's shape: a wider or a taller one shows more of the maps, the world and the battlefield.
+- A picture of your window's shape: a wider one shows more of the maps, the world and the battlefield, and so does one a little narrower than 4:3, down to 8:7. A window narrower than that has black above and below.
 - The original's bugs are fixed, each one listed in [ORIGINAL_BUGS.md](https://github.com/jeff-strutb/ff6/blob/$REV/docs/ff6/native/ORIGINAL_BUGS.md).
 - The battlefield fills the screen, with the battle's windows over it.
 - Quick Save and Quick Load on the pause screen, anywhere: in battles, menus and scenes too. After building the game anew, only a quick save made while the party walked free still loads.
 - Keyboard and game controllers for two players, all changed on the pause screen.
 - On phones and tablets, touch controls that go by what the game is doing: menus, commands and whoever is aimed at are touched themselves, and a stick moves the party. An arrow shows while a dialogue waits to be read. Names can be typed on a keyboard, the phone's own too.
-- Phones and tablets can be held upright or on their side, and turned at any time.
+- On phones and tablets the game is always on its side.
 - Saves are kept apart from the build, so building again keeps them: \`~/Library/Application Support/ff6-us\` on the Mac, \`%APPDATA%\ff6-us\` on Windows, \`~/.local/share/ff6-us\` on Linux, and with the app on phones, where deleting the app deletes them.
 
 What has and has not been tested is in the [README](https://github.com/jeff-strutb/ff6/blob/$REV/README.md#not-done).

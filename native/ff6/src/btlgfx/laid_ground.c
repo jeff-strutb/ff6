@@ -1,7 +1,7 @@
 /* laid_ground.c: what a background has below its last row and above its first in a tall picture.
  *
- * The cartridge has 19 rows of tiles for each background; a window held upright shows three times as many. On ordinary
- * ground the rest is laid from the background's own floor tiles, each chosen by how well its edges go on from the tiles
+ * The cartridge has 19 rows of tiles for each background; a picture narrower than 4:3 shows more. On ordinary ground
+ * the rest is laid from the background's own floor tiles, each chosen by how well its edges go on from the tiles
  * above and beside it, and none again soon after it was used. So nothing hangs upside down or comes back in bands.
  *
  * Where the battle stands at a drawn place the picture is shown once, right above the windows, and what is above it is

@@ -142,9 +142,9 @@ last is 21:9:
   the stick and buttons that say what they do. None is a button of a pad, and the
   messages that name one say what to touch instead.
   All of them are made of the game's own windows, letters and hand.
-- **Phones and tablets held either way.** Upright the picture shows more of the
-  world above and below, and the touch controls stand under it. The device can be
-  turned at any time, in a battle, a scene, a menu or on the pause screen.
+- **Phones and tablets on their side.** The game is always in landscape there.
+  The narrowest picture is 8:7; a window narrower than that has black above and
+  below it.
 - **Names typed on a keyboard**, on a computer, a phone or a tablet, beside the
   game's own table of letters. A phone's own keyboard comes with the button Type.
 - **A builder.** An app for macOS, Windows and Linux that makes the game from
@@ -164,7 +164,7 @@ last is 21:9:
   airship and the main menu have been seen running. The rest of the game has
   not been played through, and most of the bug fixes have not been seen in
   play.
-- **Wide and tall windows** have been looked at only in still pictures: the
+- **Wide windows, and those narrower than 4:3,** have been looked at only in still pictures: the
   title, the opening, a first battle, two menus, the world map, its rides and
   scenes, and the ending. Large spells, most dungeons and later story scenes
   have not been seen in them, nor has the Japanese version.

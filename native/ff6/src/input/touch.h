@@ -1,8 +1,8 @@
 /*
  * touch.h: the controls on a touch screen, which are player 1's. They lie over the picture, inside what the screen's
- * corners and cameras leave free, in both ways to hold it, and which there are goes by what the game is doing
- * (input/touch_game.h). It may be turned at any time: they are where the new way has them at once, and what a finger
- * held meanwhile does not count until it is lifted:
+ * corners and cameras leave free, and which there are goes by what the game is doing (input/touch_game.h). When the
+ * screen takes another size they are at once where that has them, and what a finger held meanwhile does not count until
+ * it is lifted:
  *
  *   on foot       a stick for the left thumb, and at the right a button for each thing that can be done just then;
  *                 beside somebody to speak to, or a shut chest, a prompt that says so and is a button too
@@ -12,8 +12,8 @@
  *   a menu        what is on the picture is touched itself (menu/menu_touch.c); at the left Back and at the right what
  *                 else there is just then, as Done, or more and less of a number
  *   a battle      the same (btlgfx/battle_touch.c): a command, what a list has, and whoever is aimed at are touched
- *                 themselves; beside the windows, or above them on a screen held upright, are Run, Row, Def. and what else there is just then, and the arrow
- *                 of a dialogue when a message waits
+ *                 themselves; beside the windows, or above them where there is no room, are Run, Row, Def. and what
+ *                 else there is just then, and the arrow of a dialogue when a message waits
  *   a ride        the stick, and buttons for what the airship or the chocobo can do there
  *   left or right the half of the picture that is touched
  *

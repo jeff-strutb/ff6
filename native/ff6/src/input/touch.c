@@ -76,10 +76,6 @@ static Room find_room(void)
     if (room.dot < 0) {
         room.dot = 0;
     }
-    /* A screen held upright has the upper ones right above the others, within reach. */
-    if (high > wide) {
-        room.top = room.bottom - ALL_HIGH * room.dot;
-    }
     return room;
 }
 
@@ -135,7 +131,7 @@ static bool is_prompt(TouchSpot spot)
     return spot == SPOT_TALK || spot == SPOT_OPEN;
 }
 
-/* The pixel where one of the game's columns or lines begins on the screen, which the picture fills. */
+/* The pixel where one of the game's columns or lines begins on the screen. The picture is as wide as that. */
 static int column_at(int column)
 {
     return (column + view.margin) * nshvc_display_info().width / (SCREEN_WIDTH + 2 * view.margin);
@@ -143,7 +139,7 @@ static int column_at(int column)
 
 static int line_at(int line)
 {
-    return (line + picture_rows_above()) * nshvc_display_info().height / (SCREEN_LINES + 2 * view.margin_rows);
+    return view.top + (line + picture_rows_above()) * view.high / (SCREEN_LINES + 2 * view.margin_rows);
 }
 
 /* A prompt stands on the picture, over what it is for, but stays inside what the screen leaves free. */
@@ -157,8 +153,8 @@ static TouchPlace prompt_place(const Room *room, TouchSpot spot)
     return (TouchPlace){ x < left ? left : smaller(x, right), y < top ? top : smaller(y, bottom), wide, high };
 }
 
-/* A menu fills the middle of the picture. On a screen that lies the buttons are beside it, on one held upright they are
-   below it: what leads back and makes less at the left, what goes on and makes more at the right. */
+/* A menu fills the middle of the picture, and the buttons are beside it: what leads back and makes less at the left,
+   what goes on and makes more at the right. */
 static void place_menu_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
 {
     int dot = room->dot, left = room->left + EDGE * dot, right = room->right - EDGE * dot;
@@ -177,11 +173,11 @@ static void place_menu_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
     places[SPOT_MORE_TEN] = word_place(room, SPOT_MORE_TEN, right, bottom - 2 * step);
 }
 
-/* A battle's windows are at the foot of the picture, and it leaves them alone. On a screen that lies the buttons stand
-   in the ground beside them, where the short words just have room and the long ones are a place higher. Where there is too
-   little room beside them all stand above them. What leads back is at the left, under the one that is held to run. On a
-   screen held upright all stand above them in one row, so that they cover little of the ground: from the left the one
-   to run and what leads back, and what belongs to the open window at the right. */
+/* A battle's windows are at the foot of the picture, and it leaves them alone. The buttons stand in the ground beside
+   them, where the short words just have room and the long ones are a place higher. Where there is too little room beside
+   them all stand above them. What leads back is at the left, under the one that is held to run. In a picture narrower
+   than 4:3 all stand above them in one row, so that they cover little of the ground: from the left the one to run and
+   what leads back, and what belongs to the open window at the right. */
 static void place_battle_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
 {
     enum { NEAR_EDGE = 2, SHORT_WORD = 6 * 8, WINDOWS_LEFT = 8, WINDOWS_TOP = 151 };
@@ -237,7 +233,7 @@ int touch_rows_to_pause_end(void)
 {
     Room room = find_room();
 
-    return view_rows_of((float)(pause_top(&room) + TOUCH_PAUSE * room.dot));
+    return view_rows_of((float)(pause_top(&room) + TOUCH_PAUSE * room.dot - view.top));
 }
 
 int touch_rows_over_windows(void)
@@ -247,7 +243,7 @@ int touch_rows_over_windows(void)
 
 /* On foot the hand, or the airship's button, is in the corner under the thumb; the menu and the saved games stand above
    it, always in the same place. Dashing is beside it, and the other party above that. The pause's button is in the upper
-   left corner of the screen, whatever the game is doing and however the screen is held. */
+   left corner of the screen, whatever the game is doing. */
 static void place_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
 {
     int dot = room->dot, right = room->right - EDGE * dot, bottom = room->bottom - EDGE * dot;
@@ -520,14 +516,14 @@ TouchLayout touch_layout(void)
     return doing.layout;
 }
 
-/* The game's dot under a place on the screen, which the picture fills. */
+/* The game's dot under a place on the screen. */
 static void find_dot(float x, float y, int *column, int *line)
 {
     nshvc_display window = nshvc_display_info();
     float columns = (float)(SCREEN_WIDTH + 2 * view.margin), lines = (float)(SCREEN_LINES + 2 * view.margin_rows);
 
     *column = (int)floorf(x / (float)window.width * columns) - view.margin;
-    *line = (int)floorf(y / (float)window.height * lines) - picture_rows_above();
+    *line = (int)floorf((y - (float)view.top) / (float)view.high * lines) - picture_rows_above();
 }
 
 static bool on_small_map(float x, float y)
@@ -695,7 +691,7 @@ TouchTap touch_tap(void)
     return tap;
 }
 
-/* On a screen that has been turned nothing is where it was, and neither is a finger that stayed on it: it does not
+/* On a screen that has another size nothing is where it was, and neither is a finger that stayed on it: it does not
    count until it is lifted. */
 static void follow_screen(void)
 {

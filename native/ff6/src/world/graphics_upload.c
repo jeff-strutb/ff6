@@ -40,7 +40,7 @@ void WorldSendLayerGraphics(const WorldArt *tiles)
 
 /*
  * @routine EE:ADA8 WorldSendLayerMaps
- * WHAT IT DOES: Loads the map of the sky, and the one for a picture held upright, which sees further up: there the
+ * WHAT IT DOES: Loads the map of the sky, and the one for a picture with rows above the screen: there the
  * plain sky of the first row goes on where the other one would begin again with its foot.
  */
 void WorldSendLayerMaps(const Cell cells[2 * 32 * 32])

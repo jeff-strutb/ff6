@@ -1,7 +1,6 @@
 /* The small map in the lower right corner of the picture: 16 large sprites and the marks on it. The touch controls have
    their buttons in that corner, and with them it is in the upper one. */
 #include "input/touch.h"
-#include "video/view.h"
 #include "world/world_flight.h"
 #include "world/world_ground.h"
 
@@ -13,12 +12,11 @@ static int left_side(void)
     return picture_last_column() - FROM_RIGHT;
 }
 
-/* A picture held upright has room for the buttons below the game's own screen. */
 static int top_side(void)
 {
-    enum { TOP_ABOVE_BUTTONS = 12, ROWS_FOR_BUTTONS = 100 };
+    enum { TOP_ABOVE_BUTTONS = 12 };
 
-    return touch_shows() && view.margin_rows < ROWS_FOR_BUTTONS ? TOP_ABOVE_BUTTONS : TOP;
+    return touch_shows() ? TOP_ABOVE_BUTTONS : TOP;
 }
 
 static void put_piece(unsigned piece)

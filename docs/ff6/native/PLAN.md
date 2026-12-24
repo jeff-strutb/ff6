@@ -86,7 +86,7 @@ Registers map to fields: INIDISP `brightness`, `off`; TM, TS `main`, `sub`; BGnS
 `math_layers`; COLDATA `fixed_colour`; M7SEL `mode7.outside`, flips.
 
 **Width and height.** The game's screen is columns 0 to 255 and lines 0 to 223 in the middle of the picture; a wide window has more
-beside it, a tall one more above and below. What each part shows there is in [WIDE_VIEW.md](WIDE_VIEW.md).
+beside it, one narrower than 4:3 more above and below, down to 8:7. What each part shows there is in [WIDE_VIEW.md](WIDE_VIEW.md).
 
 **Sound.** The rules of the sound program (tracks, notes, slides, fades, effects taking voices) are native C on the audio thread
 that drive the game's own synthesizer: 16-bit samples, envelopes, noise, echo, mixed by `nshvc_music.mix`. The engine's console
@@ -191,7 +191,7 @@ control. The game's own table of letters stays, and both ways can be mixed.
   read: it leads the hand to the first that is read so, and Space takes it (`menu/sword_names.c`).
 
 The pause screen (`src/pause/`) stops the game anywhere: its updates do not run, the sound holds, and the picture stays as it is
-under it, neither dimmed nor blurred; only a window that takes another shape, or a phone that is turned, has it drawn anew in
+under it, neither dimmed nor blurred; only a window that takes another shape has it drawn anew in
 that shape. It is one of the game's own menus to look at: laid out as Config is, on the screen of 256 by 224 dots, of the game's
 own tiles (`pause_art.c`): windows in the design and colours the player has set, shaded as the menus are, the menus' letters in
 the player's colour, blue for what a line is, grey for what is not chosen, and the hand. It is in the language that is chosen on
@@ -229,8 +229,8 @@ anywhere.
 | The world map on foot | The stick, Menu, Board on the airship's square. A touch on the small map puts it away, and Map brings it back |
 | A dialogue | At the lower right an arrow while the text waits to be read, which goes on, as a touch anywhere else does. An answer is chosen by touching it |
 | An event or a scene | None. A touch anywhere is the A button |
-| A menu | What is on it is touched itself. Beside it, or below it when the screen is held upright, Back at the left, and at the right what else there is just then: Done, All or One, MP, or more and less of a number; a notice has the arrow of a dialogue |
-| A battle | Commands, lists, members and whoever is aimed at are touched themselves. Beside the windows, or in one row above them when the screen is held upright, Run (held) where one may run, Row and Def., and what else there is just then: Back, All or One, Esper, Hands, Strike, Stop, and the arrow of a dialogue while a message waits |
+| A menu | What is on it is touched itself. Beside it Back at the left, and at the right what else there is just then: Done, All or One, MP, or more and less of a number; a notice has the arrow of a dialogue |
+| A battle | Commands, lists, members and whoever is aimed at are touched themselves. Beside the windows, or in one row above them in a picture narrower than 4:3, Run (held) where one may run, Row and Def., and what else there is just then: Back, All or One, Esper, Hands, Strike, Stop, and the arrow of a dialogue while a message waits |
 | The airship | The stick, Fly and Slide (held), Deck, and Land where the ground allows it |
 | A chocobo | The stick, Ride (held; the stick's upper side does it too) and Get Off |
 | A ride that asks for left or right | The half of the screen that is touched |
@@ -280,12 +280,11 @@ anywhere.
 - **They are drawn** as small windows of the game's own, in the player's design and colours, with the menus' letters, arrows and
   hand, and let the picture through while they are not held. They keep to what the screen's corners and camera leave free, and a dot
   of them is as large as fits, up to a fingertip's size. While they are there the small map is in the upper corner, on foot and on
-  a ride, unless the picture is held upright and has room for them below it.
+  a ride.
 
-A phone or a tablet can be held upright or on its side, and turned at any time (`AndroidManifest.xml`, `ios-Info.plist`; the
-system's own rotation lock counts). The controls are then at once where that way has them, and a finger that stayed on the screen
-does not count until it is lifted. In an upright battle the windows are at the foot of the screen
-and the buttons right above them. The Pause button is always in the upper left corner of the screen.
+On a phone or a tablet the game is always on its side, either way round (`AndroidManifest.xml`, `ios-Info.plist`). Where the
+system gives it a window of another size, as beside another app, the controls are at once where that has them, and a finger that
+stayed on the screen does not count until it is lifted. The Pause button is always in the upper left corner of the screen.
 
 A phone or a tablet has them from the start, any other screen from the first touch; a key or a controller's button puts them away
 until the next touch. Where there is no button to touch but Pause, that one is still there. On the pause screen a touch chooses

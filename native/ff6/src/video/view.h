@@ -12,9 +12,13 @@
  * screen as below it. Rows count the same way: the middle's are 0 to 223. No
  * window has room for both.
  *
- * The window may change its shape between any two updates, as when a phone is
- * turned, and the next picture has the new one. So nobody keeps what they have
- * worked out from the view for longer than a frame.
+ * The narrowest picture is 8:7, with 19 rows more above and below. In a window
+ * narrower than that it stands in the middle, with black above and below it. The
+ * game is not made to be held upright: phones and tablets show it on their side.
+ *
+ * The window may change its shape between any two updates, and the next picture
+ * has the new one. So nobody keeps what they have worked out from the view for
+ * longer than a frame.
  */
 #ifndef FF6_VIEW_H
 #define FF6_VIEW_H
@@ -28,6 +32,7 @@ typedef struct View {
     s16 margin;                         /* columns on each side of the middle, as many as the window has room for */
     s16 margin_rows;                    /* rows above the middle, and as many below it */
     float shape;                        /* the picture's, width over height; 0: as its dots are */
+    s32 top, high;                      /* where the picture is in the window, in pixels; it is as wide as that */
 } View;
 extern View view;
 

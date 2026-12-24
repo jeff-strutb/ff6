@@ -2,10 +2,11 @@
 
 The window's shape sets how much of the game is seen, and every screen fills it. At 4:3 the picture is the original's 256
 columns by 224 lines. A wider window keeps the 224 lines and shows more columns: about 341 at 16:9, about 450 at 21:9. One
-narrower than 4:3 keeps the 256 columns and shows more rows above and below. Dots keep their size and shape: nothing is
-stretched, and no art was made for it.
+narrower than 4:3 keeps the 256 columns and shows more rows above and below, down to 8:7, where there are 19 more of each. That
+is the narrowest picture: in a window narrower still it stands in the middle, with black above and below it. Phones and tablets
+always have the game on its side. Dots keep their size and shape: nothing is stretched, and no art was made for it.
 
-The shape may change at any time, by a window that is drawn larger or a phone or tablet that is turned: the next picture has
+The shape may change at any time, by a window that is drawn larger: the next picture has
 the new one, in the middle of a battle, a scene or a menu, and under the pause screen as well (`src/system/main.c`). Whatever
 is worked out from the shape is worked out in every frame.
 
@@ -20,7 +21,7 @@ from 256 and 224 (`src/video/view.h`, `src/video/picture.h`). A screen says that
 |---|---|
 | Towns and dungeons | More of the map, to the sides or above and below. Black only past the edge of a map that has edges and is smaller than the picture, or where a map without edges would show a second time. Near an edge, and near the two ends of a map without edges, the picture stops there; a backdrop with a speed of its own stops at its own ends (`src/field/field_view.c`). Dialogue windows stay in the middle |
 | World map, flying and on foot | More of the real map. The ground layer grows to 128 or all 256 squares when the far ground needs it (`src/world/ground_tiles.c`). The sky, the leaning horizon and its haze go on to the sides, the sky upwards and the ground downwards; the small map stands in the picture's right corner |
-| Battles | The background goes on at both sides: 28 of the 56 repeat without a seam, the other 28 are mirrored at the edges (`src/btlgfx/wide_layers.c`). An effect that fills the screen goes on too, and round windows are no longer cut at the old edges. The background fills the picture and the menu windows lie over it, where they always were: beside and below them it goes on as in a mirror, from a row chosen for each background, and the two skies go round. In a tall window the menu windows are at its foot, the background begins at its head, and the figures stand in the middle of the room between (`wide_layers_stand`, `picture.lowered_by`). The ground down to the foot is laid from the background's own floor tiles, each chosen by how well its edges go on from its neighbours', so that nothing is mirrored and no band comes back (`src/btlgfx/laid_ground.c`). At a place that is drawn the battle stands right above the touch controls, the picture is shown once, and above it is more of what is there: over the airship the map of clouds that its picture was made from, over the opera's stage, the rafters, the mine cart and the last battle's statues the dark, over the last of its backgrounds the rays the other way up. The raft on the river and the rails before the ghost train go with the figures too, but the landscape behind them stays at the picture's head, and more water or dark ground is laid between the two |
+| Battles | The background goes on at both sides: 28 of the 56 repeat without a seam, the other 28 are mirrored at the edges (`src/btlgfx/wide_layers.c`). An effect that fills the screen goes on too, and round windows are no longer cut at the old edges. The background fills the picture and the menu windows lie over it, where they always were: beside and below them it goes on as in a mirror, from a row chosen for each background, and the two skies go round. In a window narrower than 4:3 the menu windows are at its foot, the background begins at its head, and the figures stand in the middle of the room between (`wide_layers_stand`, `picture.lowered_by`). The ground down to the foot is laid from the background's own floor tiles, each chosen by how well its edges go on from its neighbours', so that nothing is mirrored and no band comes back (`src/btlgfx/laid_ground.c`). At a place that is drawn the battle stands right above the touch controls, the picture is shown once, and above it is more of what is there: over the airship the map of clouds that its picture was made from, over the opera's stage, the rafters, the mine cart and the last battle's statues the dark, over the last of its backgrounds the rays the other way up. The raft on the river and the rails before the ghost train go with the figures too, but the landscape behind them stays at the picture's head, and more water or dark ground is laid between the two |
 | Menus | The original's screen in the middle, and the ground of the player's window pattern all round it (`picture.side_ground`) |
 | Title, the march with the credits, the two scenes of the breaking world | All of it: sky, clouds, mountains, ground and snow go on to the edges, the logo and the credits stay in the middle |
 | Rides and scenes of the world map | The mine cart's tunnel fills the picture; the original had black bands above and below it. The beams, rays and blasts reach the edges |
@@ -33,8 +34,6 @@ Known limits:
   seam, and a small map has black beside it.
 - Somebody a script puts beside the old screen waits unseen until they move. On a wide picture they may then appear at the
   side at once, and one who walks out may vanish there.
-- In a tall window a map with fewer rows than the picture has black above and below. The cliff at the start of the game is
-  one, in a window about twice as high as wide.
 - On Windows a picture under the pause screen takes a new shape without being drawn anew, as there is no run-ahead there: what
   comes into view is right once the game goes on.
 - In a very wide window (seen at 21:9) the leaning horizon goes level far out on its lower side, with a faint line in the sky

@@ -273,7 +273,9 @@ int wide_ground_under(int line)
 void wide_layers_stand(void)
 {
     enum { MESSAGES_FIRST = 16, SKY_ROWS = 70, UNDER_WINDOWS = SCREEN_LINES - WINDOWS_END_LINE };
-    int covered = view_rows_of(nshvc_display_info().safe_bottom) - UNDER_WINDOWS;
+    nshvc_display window = nshvc_display_info();
+    float under_picture = (float)(window.height - view.top - view.high);
+    int covered = view_rows_of(window.safe_bottom - under_picture) - UNDER_WINDOWS;
     int more = 2 * view.margin_rows - (covered > 0 ? covered : 0), room, stand, sky, most;
     bool drawn = ground_above(ground_loaded) != ABOVE_NOTHING;
 
