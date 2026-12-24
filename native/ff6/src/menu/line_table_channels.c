@@ -5,10 +5,9 @@
 enum { GREY_STEP = 1 | 1 << 5 | 1 << 10 };      /* a grey of 0 to 31 times this is its colour */
 
 /* What a line has of a table of ShadingRun; the last value goes on to the screen's end. */
-static void shading_lines(nshvc_line_field field, Bytes table, unsigned times)
+static void shading_lines(s32 *values, Bytes table, unsigned times)
 {
     const ShadingRun *run = (const ShadingRun *)table.at;
-    s32 *values = picture_lines(field);
     unsigned until = run->lines;
 
     for (unsigned line = 0; line < SCREEN_LINES; line++) {
@@ -17,6 +16,28 @@ static void shading_lines(nshvc_line_field field, Bytes table, unsigned times)
             until += run->lines;
         }
         values[line] = (s32)(run->value * times);
+    }
+}
+
+/* The windows of the saved games are shaded each for itself. The pattern round them is not a window: it is shaded once,
+   from the picture's top to its bottom, as in the other menus, and not in a band beside each of them. */
+static void shading_field(nshvc_line_field field, const BlockSet *tables, WindowShading arrangement, unsigned times)
+{
+    enum { WINDOWS_FIRST = 15, WINDOWS_END = 215 };
+    s32 *middle, *sides;
+
+    picture_lines_off(field);
+    middle = picture_lines(field);
+    shading_lines(middle, block(tables, arrangement), times);
+    if (arrangement != SHADING_SAVED_GAMES) {
+        return;
+    }
+    sides = picture_lines_beside(field);
+    shading_lines(sides, block(tables, SHADING_WHOLE), times);
+    for (int line = 0; line < SCREEN_LINES; line++) {
+        if (line < WINDOWS_FIRST || line >= WINDOWS_END) {
+            middle[line] = sides[line];
+        }
     }
 }
 
@@ -38,8 +59,8 @@ void MenuWindowShading(WindowShading arrangement)
     picture.main = SHOWN;
     picture.sub = SHOWN;
     picture.fixed_colour = 0;
-    shading_lines(NSHVC_LINE_SUBTRACT, block(&menu_shading_sums, arrangement), 1);
-    shading_lines(NSHVC_LINE_FIXED, block(&menu_shading_greys, arrangement), GREY_STEP);
+    shading_field(NSHVC_LINE_SUBTRACT, &menu_shading_sums, arrangement, 1);
+    shading_field(NSHVC_LINE_FIXED, &menu_shading_greys, arrangement, GREY_STEP);
 }
 
 /* One line's matrix: a turn by an angle, and a size. */

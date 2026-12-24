@@ -139,7 +139,8 @@ typedef struct Picture {
     s16 lowered_first, lowered_end, lowered_by;
 
     /* A screen that is not wide can have a pattern at its sides in place of black: cells of layer 2's tiles, over and
-       over, on the lines from SIDE_GROUND_FIRST up to SIDE_GROUND_END, with those lines' own mathematics. */
+       over, on the lines from SIDE_GROUND_FIRST up to SIDE_GROUND_END, with those lines' mathematics, or what
+       picture_lines_beside has for the sides. */
     bool side_ground_on;
     Cell side_ground[SIDE_GROUND_CELLS][SIDE_GROUND_CELLS];     /* rows of columns; the first at line and column 0 */
 
@@ -218,10 +219,10 @@ enum { MARGIN_ROWS_MOST = 2048, LINES_FIRST = -MARGIN_ROWS_MOST, LINES_LAST = SC
 s32 *picture_lines_tall(nshvc_line_field field);
 void picture_lines_off_all(void);
 
-/* In a picture with `wide` a line can be one thing in the middle and another at its sides, as where a window of text
-   lies over a map. The middle goes from MIDDLE_LEFT to MIDDLE_RIGHT, which is what the original showed, so there are
-   sides in a picture of any shape. The field's values there are these. Without them a line is the same from edge to
-   edge. */
+/* In a picture with `wide`, or with a pattern at its sides, a line can be one thing in the middle and another at its
+   sides, as where a window of text lies over a map. The middle goes from MIDDLE_LEFT to MIDDLE_RIGHT, which is what the
+   original showed, so there are sides in a picture of any shape. The field's values there are these. Without them a
+   line is the same from edge to edge. */
 enum { MIDDLE_LEFT = 8, MIDDLE_RIGHT = SCREEN_WIDTH - 9 };
 s32 *picture_lines_beside(nshvc_line_field field);  /* from LINES_FIRST to LINES_LAST; begins with picture_lines's */
 

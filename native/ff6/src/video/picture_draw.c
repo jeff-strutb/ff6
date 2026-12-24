@@ -322,7 +322,7 @@ static void lower_lines(nshvc_line_field field, const s32 **middle, const s32 **
 static void draw_lines(nshvc_line_field field)
 {
     static s32 rooms[2][LINES_KEPT];
-    bool other_sides = beside_on[field] && picture.wide;
+    bool other_sides = beside_on[field] && (picture.wide || ground_at_sides());
     const s32 *middle = line_values[field] + MARGIN_ROWS_MOST;
     const s32 *sides = other_sides ? beside_values[field] + MARGIN_ROWS_MOST : NULL;
 
