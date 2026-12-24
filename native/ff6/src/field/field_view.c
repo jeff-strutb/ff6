@@ -151,6 +151,7 @@ static void find_cut(Way way, int slide, s16 *cut_first, s16 *cut_last)
  */
 void field_view_frame(void)
 {
+    castle_dive_frame();
     map_sides_frame(own_dot(ACROSS, LAYER_1));
     field_slide = (s16)find_slide(ACROSS);
     field_slide_down = (s16)find_slide(DOWN);

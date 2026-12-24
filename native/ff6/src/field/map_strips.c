@@ -16,6 +16,9 @@ void MapTileCells(unsigned layer, u8 column, u8 row, Cell cells[CORNERS])
         MapLayer3TileCells(tile, cells);
         return;
     }
+    if (castle_dive_cells(layer, column, row, cells)) {
+        return;
+    }
     for (unsigned corner = 0; corner < CORNERS; corner++) {
         cells[corner] = map_tile_sets[map_properties.tile_sets[layer]].tiles[tile][corner];
     }

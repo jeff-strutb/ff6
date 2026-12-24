@@ -131,6 +131,7 @@ void MapPlaceLayers(void)
 void MapLoadProperties(void)
 {
     map_properties = map_property_records[map_number];
+    castle_dive_set_size();
 }
 
 /*

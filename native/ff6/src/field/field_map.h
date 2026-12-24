@@ -102,8 +102,10 @@ extern CameraLimits camera_limits;      /* $062C */
                    last goes on under the groups that follow
        640 to 703  the tiles that move or stand still beside them, 16 groups of four
        704 to 711  the curtain at the sides of the opera's castle (map_sides.c)
-       736 to 763  the window's frame (field_frame) */
-enum { MAP_TILES = 768, MOVING_TILES_FIRST = 640, WINDOW_TILES_FIRST = 736 };
+       736 to 763  the window's frame (field_frame)
+       768 to 895  two tiles in one, where Figaro Castle dives (castle_dive.c) */
+enum { MOVING_TILES_FIRST = 640, WINDOW_TILES_FIRST = 736, JOINED_TILES_FIRST = 768, JOINED_TILES = 128 };
+enum { MAP_TILES = JOINED_TILES_FIRST + JOINED_TILES };
 extern TileSet field_map_tiles;
 /* The tiles of layer 3: the map's own 256, then the dialogue's from DIALOG_FIRST_TILE on (field_events). */
 enum { FIELD_LAYER3_TILES = 512 };
@@ -261,6 +263,11 @@ bool map_has_sides(void);
 void map_sides_frame(int dot);          /* the map's in the first column that the original showed */
 void map_sides_load_tiles(void);        /* after the map's own */
 void map_sides_load_colours(void);
+/* castle_dive.c: the map where Figaro Castle draws in its wings and sinks */
+void castle_dive_set_size(void);        /* after the map's properties */
+void castle_dive_begin(void);           /* before the map is drawn for the first time */
+bool castle_dive_cells(unsigned layer, u8 column, u8 row, Cell cells[CORNERS]);
+void castle_dive_frame(void);
 /* map_strips_send.c */
 void MapPutTileRow(unsigned layer, unsigned page, u8 row, const TileRow *built);
 
