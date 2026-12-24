@@ -19,6 +19,7 @@ void MapLoadPalette(void)
     memcpy(field_colours, colours, MAP_COLOURS * sizeof *colours);
     field_colours_kept[0] = 0;
     field_colours[0] = 0;
+    map_sides_load_colours();
 }
 
 /*
@@ -38,6 +39,7 @@ void MapLoadGraphics(void)
         }
         tiles_write(&field_map_tiles, first_tile[n], map_graphics[map_properties.graphics[n]], GRAPHICS_TILES);
     }
+    map_sides_load_tiles();
 }
 
 /*

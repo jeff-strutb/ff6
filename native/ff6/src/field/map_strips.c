@@ -25,7 +25,7 @@ void MapTileCells(unsigned layer, u8 column, u8 row, Cell cells[CORNERS])
  * @routine C0:249A MapLayer3BuildLine
  * WHAT IT DOES: Builds one row of a layer's tiles, as two lines of cells.
  * HOW: Each column of the map has its fixed place across the page. A layer narrower than the page is there several
- * times, side by side, as it goes round.
+ * times, side by side, as it goes round. Beside some small maps the page has more to show (map_sides.c).
  */
 void MapBuildTileRow(unsigned layer, u8 row, TileRow *built)
 {
@@ -33,7 +33,7 @@ void MapBuildTileRow(unsigned layer, u8 row, TileRow *built)
         unsigned to = column * 2;
         Cell cells[CORNERS];
 
-        MapTileCells(layer, (u8)column & map_last_column(layer), row, cells);
+        map_page_cells(layer, column, row, cells);
         built->lines[0][to] = cells[0];
         built->lines[0][to + 1] = cells[1];
         built->lines[1][to] = cells[2];

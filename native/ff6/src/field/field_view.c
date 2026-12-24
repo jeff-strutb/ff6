@@ -3,7 +3,8 @@
  * The original showed 240 columns and 208 lines of the map, with black about them. Here the whole picture shows the
  * map, whatever its shape, all of it that there is: whoever walks there or not, and whether the party or a script moves
  * the picture. So nothing comes or goes at the edges but by scrolling. Black is only what lies past the edge of a map
- * that has one, and where a map without edges would be seen a second time.
+ * that has one, and where a map without edges would be seen a second time. Beside some small maps there is more
+ * (map_sides.c).
  *
  * Near the edge of a map that has one, the picture stops there, while the game's own screen goes on inside it. So it
  * does at the two ends of a map without edges, which goes round there.
@@ -118,6 +119,12 @@ static int find_slide(Way way)
     return slide > seen.last - seen.own_last ? seen.last - seen.own_last : slide;
 }
 
+/* Whether there is something to see beside the map; a picture of the original's width has no room for it. */
+static bool goes_on_beside(Way way)
+{
+    return way == ACROSS && view.margin > 0 && map_has_sides();
+}
+
 /* The columns or lines that show the map. */
 static void find_cut(Way way, int slide, s16 *cut_first, s16 *cut_last)
 {
@@ -126,7 +133,10 @@ static void find_cut(Way way, int slide, s16 *cut_first, s16 *cut_last)
     int corner = own_dot(way, LAYER_1) - own_first;                     /* the dot in column or on line 0 */
     int from, to, first, end;
 
-    if (find_edges(way, &first, &end)) {
+    if (goes_on_beside(way)) {
+        from = seen.first;
+        to = seen.last;
+    } else if (find_edges(way, &first, &end)) {
         from = first - corner;
         to = end - 1 - corner;
     } else {

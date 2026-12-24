@@ -34,11 +34,15 @@ static void put_column(unsigned layer)
 {
     const LayerDrawing *drawing = &layer_drawings[layer];
     TileMap *map = &map_layer_maps[layer][drawing->column_page];
-    unsigned layer_cells = (map_last_column(layer) + 1u) * 2;
 
-    for (unsigned line = 0; line < PAGE_ROWS; line++) {
-        for (unsigned to = drawing->column_to * 2u; to < PAGE_COLUMNS; to += layer_cells) {
-            Cell *cells = map_at(map, to, line);
+    for (unsigned column = 0; column < PAGE_COLUMNS / 2; column++) {
+        PageColumn shown = map_page_column(layer, column);
+
+        if (shown.side != SIDE_NONE || shown.column != drawing->column_to) {
+            continue;
+        }
+        for (unsigned line = 0; line < PAGE_ROWS; line++) {
+            Cell *cells = map_at(map, column * 2, line);
 
             cells[0] = drawing->column[line][0];
             cells[1] = drawing->column[line][1];

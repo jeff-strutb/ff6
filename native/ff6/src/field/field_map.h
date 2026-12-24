@@ -101,6 +101,7 @@ extern CameraLimits camera_limits;      /* $062C */
        0 to 639    the map's four sets of graphics, from 0, 256, 384 and 512 on, a later one over an earlier one; the
                    last goes on under the groups that follow
        640 to 703  the tiles that move or stand still beside them, 16 groups of four
+       704 to 711  the curtain at the sides of the opera's castle (map_sides.c)
        736 to 763  the window's frame (field_frame) */
 enum { MAP_TILES = 768, MOVING_TILES_FIRST = 640, WINDOW_TILES_FIRST = 736 };
 extern TileSet field_map_tiles;
@@ -246,6 +247,18 @@ void MapLayer3TileCells(u8 tile, Cell cells[CORNERS]);
 void MapBuildTileRow(unsigned layer, u8 row, TileRow *built);
 void MapBuildRow(unsigned layer);
 void MapBuildColumn(unsigned layer);
+/* map_sides.c: what stands beside a map that is narrower than the picture. A column of a layer's page shows one of the
+   layer's, or, past the map's edge, what its side has. */
+typedef enum { SIDE_NONE, SIDE_CURTAIN } SideKind;
+typedef struct PageColumn {
+    SideKind side;                      /* SIDE_NONE: `column` as it is */
+    u8 column;
+} PageColumn;
+PageColumn map_page_column(unsigned layer, unsigned column);
+void map_page_cells(unsigned layer, unsigned column, u8 row, Cell cells[CORNERS]);
+bool map_has_sides(void);
+void map_sides_load_tiles(void);        /* after the map's own */
+void map_sides_load_colours(void);
 /* map_strips_send.c */
 void MapPutTileRow(unsigned layer, unsigned page, u8 row, const TileRow *built);
 
