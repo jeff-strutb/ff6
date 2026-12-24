@@ -117,11 +117,46 @@ static Cell ground_to_left(u8 background, int row, const Cell *from, unsigned pa
     }
 }
 
+/* The street of the town, by night and by day, has at its right end the upper part of an outside staircase, which a
+   mirror would make into a point that hangs in the air. It goes on down to the street, one cell to the right in each
+   row, made of its own tiles: its side and its rail as they are, and the same side turned round for the far one. The
+   brick wall that it stands before fills the rest. The ground is the last two cells of its row over and over. */
+static bool has_staircase(u8 background)
+{
+    enum { STREET_BY_NIGHT = 4, STREET_BY_DAY = 43 };
+
+    return background == STREET_BY_NIGHT || background == STREET_BY_DAY;
+}
+
+static Cell staircase_to_right(u8 background, bool next, int row, const Cell *from, unsigned past)
+{
+    enum { BRICKS = 160, BRICKS_END = 161, WALL_PALETTE = 6, WALL_END = 6, STREET_FIRST = 7, STAIRS_FIRST = 28 };
+    static const struct { u16 tile; bool round, on_street; } stairs[] = {
+        { 178, false, false }, { 177, false, true }, { 171, false, true }, { 170, false, true },
+        { 177, true, true }, { 178, true, false }
+    };
+    int across = HALF + (int)past - row - STAIRS_FIRST;
+    Cell cell = { .tile = row == WALL_END ? BRICKS_END : BRICKS, .palette = WALL_PALETTE };
+
+    if (row <= STREET_FIRST && across >= 0 && across < (int)COUNT(stairs)
+        && (row < STREET_FIRST || stairs[across].on_street)) {
+        cell.tile = stairs[across].tile;
+        cell.hflip = !stairs[across].round;
+        cell.vflip = stairs[across].round;
+    } else if (row >= STREET_FIRST) {
+        return from[HALF - 2 + past % 2];
+    }
+    return ground_cell(&battle_backgrounds[background], cell, next);
+}
+
 /* The same to the right of its last one. Of the second statue only the lights before it are seen again. */
-static Cell ground_to_right(u8 background, int row, const Cell *from, unsigned past)
+static Cell ground_to_right(u8 background, bool next, int row, const Cell *from, unsigned past)
 {
     enum { STATUE_2 = 52, LIGHTS = 8 };
 
+    if (has_staircase(background)) {
+        return staircase_to_right(background, next, row, from, past);
+    }
     if (background == STATUE_2 && past >= LIGHTS) {
         return from[HALF - 2 * LIGHTS + past];
     }
@@ -140,7 +175,7 @@ static void put_ground_row(u32 to, const Cell *from, bool next, int row)
         ground_beside_ship(background, next, row, &cells[HALF]);
     } else {
         for (unsigned past = 0; past < QUARTER; past++) {
-            cells[HALF + past] = ground_to_right(background, row, from, past);
+            cells[HALF + past] = ground_to_right(background, next, row, from, past);
             cells[MAP_COLUMNS - 1 - past] = ground_to_left(background, row, from, past);
         }
     }
@@ -148,10 +183,15 @@ static void put_ground_row(u32 to, const Cell *from, bool next, int row)
 }
 
 /* Whether what goes on below a background, and above it, is laid for it. In a wide picture only the airship's deck and
-   its clouds are, for a mirror would show another ship there. */
+   its clouds are, for a mirror would show another ship there, and the ground of two that have a dark shape running down
+   to their end, which would go on to and fro: the steps down from the beach and the foot of the wall in the hall. */
 static bool is_laid(u8 background)
 {
-    return view.margin_rows > 0 || (view.margin > 0 && ground_above(background) == ABOVE_CLOUDS);
+    enum { STEPS_DOWN = 13, HALL = 32 };
+
+    return view.margin_rows > 0
+           || (view.margin > 0 && (ground_above(background) == ABOVE_CLOUDS || background == STEPS_DOWN
+                                   || background == HALL));
 }
 
 /* What is laid for the background and for the next one. It is laid anew only for another background or a taller
