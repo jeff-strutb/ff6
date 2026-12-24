@@ -14,7 +14,7 @@ enum {
     CHARACTERS = 16,                    /* records; the last ones are guests' */
     MAGIC_USERS = 12,                   /* the characters who can learn spells */
     SPELLS = 57, BAG_PLACES = 256, NAME_LETTERS = 6, EVENT_FLAGS = 0x700,
-    BONUS_FLAGS = 0x80,
+    BONUS_FLAGS = 0x80, NEW_BATTLES = 69,
     NOTHING = 0xFF,                     /* no item, no esper, nobody, an empty letter */
     SPELL_LEARNT = 0xFF,                /* Character spells: learnt; below it the percentage */
     MOST_MONEY = 9999999
@@ -146,6 +146,7 @@ typedef struct Game {
     u8 other_names[CHARACTERS][NAME_LETTERS];       /* theirs in the other one; 0 as a first letter: none yet */
     u8 bonus_flags[BONUS_FLAGS / 8];    /* a bit for each flag of the bonus content (data/bonus_tables.h) */
     u8 cactuses;                        /* Cactrots felled, up to CACTUSES_WANTED; CACTUS_FELLED: the big one too */
+    u8 new_formations_met[(NEW_BATTLES + 7) / 8];   /* formations_met of the bonus content, from FIRST_NEW_BATTLE on */
 } Game;
 
 extern Game game;

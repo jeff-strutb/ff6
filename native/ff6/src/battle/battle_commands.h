@@ -303,6 +303,7 @@ void BattleCommandPossess(u8 battler);
 void BattleCommandMagic(u8 battler);    /* command_magic.c */
 void BattleCommandSpell(u8 battler);
 void BattleCommandSummon(u8 battler);
+u16 BattleActOfEsper(u16 attack_number);        /* which of its acts an esper does this time */
 void BattleCommandSlot(u8 battler);
 void BattleCommandDance(u8 battler);
 void BattleCommandTools(u8 battler);

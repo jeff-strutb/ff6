@@ -311,12 +311,18 @@ static void write_back_bag(void)
 static void note_formation(void)
 {
     enum { KINDS_ON_VELDT = 256, FORMATIONS_NOTED = 512 };
+    bool is_new = first_battle >= FIRST_NEW_BATTLE;
 
-    if (battle_record.not_noted || first_battle >= FORMATIONS_NOTED) {
+    if (battle_record.not_noted || (first_battle >= FORMATIONS_NOTED && !is_new)) {
         return;
     }
     for (int battler = MEMBERS; battler < BATTLERS; battler++) {
-        if (battlers[battler].monster_number < KINDS_ON_VELDT) {
+        if (battlers[battler].monster_number >= KINDS_ON_VELDT) {
+            continue;
+        }
+        if (is_new) {
+            bit_put(game.new_formations_met, first_battle - FIRST_NEW_BATTLE, true);
+        } else {
             bit_put(game.formations_met, first_battle, true);
         }
     }

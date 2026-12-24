@@ -428,7 +428,7 @@ void BattleDamageRelics(u8 attacker);   /* what his relics add to attack.strengt
 void BattleDamageToTarget(u8 attacker, u8 target);      /* added to damage_waiting and healing_waiting */
 void BattleApplyDamage(u8 attacker, u8 target);         /* taken from those off his points, or put on them */
 u16 BattleRaiseDamage(u16 damage);      /* by strength_steps, which it uses up */
-u8 BattleRandomEsper(void);             /* the number of an esper's attack */
+u16 BattleRandomEsper(void);            /* the number of an esper's attack */
 void BattleMenuForControlled(u8 member, u8 enemy);      /* fills the member's list with the enemy's four attacks */
 
 /* ---- who remembers it: attack_memory.c ---- */

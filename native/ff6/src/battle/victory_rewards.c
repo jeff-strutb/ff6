@@ -440,6 +440,26 @@ static void count_cactuses(void)
     }
 }
 
+/* The magic points of the battle. The bonus content's tables have none for its battles. They give 10, as the original's
+   hardest do, and 5 where only monsters of the original's were met. */
+static u8 magic_points_won(void)
+{
+    enum { WITH_NEW_MONSTERS = 10, WITH_OLD_MONSTERS = 5 };
+
+    if (first_battle < BATTLES_WITH_POINTS) {
+        return battle_magic_points[first_battle];
+    }
+    if (first_battle < FIRST_NEW_BATTLE) {
+        return 0;
+    }
+    for (int monster = 0; monster < MONSTERS; monster++) {
+        if (monster_is_down(monster) && battlers[MEMBERS + monster].monster_number >= FIRST_NEW_MONSTER) {
+            return WITH_NEW_MONSTERS;
+        }
+    }
+    return WITH_OLD_MONSTERS;
+}
+
 /* The panels lose the second byte of the states, and nothing is won yet. */
 static void begin_rewards(void)
 {
@@ -452,7 +472,7 @@ static void begin_rewards(void)
         message_values[value] = 0;
     }
     winnings = (Winnings){
-        .magic_points = first_battle < BATTLES_WITH_POINTS ? battle_magic_points[first_battle] : 0,
+        .magic_points = magic_points_won(),
         .party_learns = (script_variables[VARIABLE_EVENTS] & EVENT_PARTY_LEARNS_MAGIC) != 0
     };
 }

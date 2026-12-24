@@ -326,9 +326,10 @@ language the one in use is in (`names_japanese`). A change exchanges them. A nam
 character. One that the player has given stays with the language it was given in. The names of the sword techniques are seen in
 Japanese alone and are there once.
 
-`Game` has had three forms: without these two, with them, and with room for the bonus content (section 10). A saved game or a quick
-save of an earlier form is made into today's as it is read (`system/older_game.h`); one without the names is taken to be English. The saves are in the folder of the American version (`ff6-us`); those of a Japanese build
-of its own (`ff6-jp`) are not looked for.
+`Game` has had four forms: without these two, with them, with room for the bonus content (section 10), and with the formations met of
+that content too, for the Veldt. A saved game or a quick save of an earlier form is made into today's as it is read
+(`system/older_game.h`); one without the names is taken to be English. The saves are in the folder of the American version
+(`ff6-us`); those of a Japanese build of its own (`ff6-jp`) are not looked for.
 
 ## 10. The bonus content
 
@@ -363,6 +364,9 @@ to what is not there. The numbers of all that is new are in `src/data/bonus_tabl
 - **Gilgamesh's song** has eleven tracks there, of up to nine notes at a time, and here the eight that every song has, with one note
   each. The notes are dealt out to them; a voice that only doubles the bass is left out where all eight are busy
   (`tools/convert/bonus_music.py`).
+- **Rules of the port's own.** That version gives no magic points for the new battles and does not bring them to the Veldt. Here they
+  give 10, or 5 where only monsters of the original's are met (`battle/victory_rewards.c`). Those with one of the first 256 monsters
+  in them are met again on the Veldt. The four new espers are among those that Slot and a Magicite call by chance.
 - **Left out:** that version's changed rules, menus and looks, but for what the new things need.
 
 **Saving the game that was won.** After the last picture of the ending, THE END, where the original stays for ever, a button, a touch or

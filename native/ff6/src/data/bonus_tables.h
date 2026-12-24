@@ -24,6 +24,7 @@ enum { SPELL_FLOOD = 54, SPELL_GRAVIJA, SPELL_VALOR, OLD_SPELLS = SPELL_FLOOD };
 enum { ESPER_LEVIATHAN = 27, ESPER_CACTUAR, ESPER_DIABOLOS, ESPER_GILGAMESH };
 
 enum { FORMATION_BIG_CACTUS = 0x27F };
+enum { FIRST_NEW_BATTLE = 576, FIRST_NEW_MONSTER = 384 };
 
 /* The first 81 attacks are the old spells and espers in their order; the new ones have theirs behind all others. */
 enum {

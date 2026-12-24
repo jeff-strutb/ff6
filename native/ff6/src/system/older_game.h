@@ -2,7 +2,7 @@
  * older_game.h: the present game as it was kept in the files of earlier builds.
  *
  * Its first form had a byte for an item and 54 spells. The second was the same with the names of both languages at its
- * end. Today's has room for the bonus content (data/bonus_tables.h).
+ * end. The third had room for the bonus content (data/bonus_tables.h). Today's has the formations met of it as well.
  */
 #ifndef FF6_OLDER_GAME_H
 #define FF6_OLDER_GAME_H
@@ -37,8 +37,10 @@ _Static_assert(offsetof(OldGame, behind) % 4 == offsetof(Game, morph_time) % 4, 
 
 enum {
     FIRST_GAME_BYTES = offsetof(OldGame, behind) + offsetof(Game, names_japanese) - offsetof(Game, morph_time),
-    SECOND_GAME_BYTES = sizeof(OldGame)
+    SECOND_GAME_BYTES = sizeof(OldGame),
+    THIRD_GAME_BYTES = (offsetof(Game, new_formations_met) + _Alignof(Game) - 1) / _Alignof(Game) * _Alignof(Game)
 };
+_Static_assert(THIRD_GAME_BYTES < sizeof(Game), "the third form is known by its size");
 _Static_assert(sizeof(OldGame) <= sizeof(Game), "an old one fits in a new one");
 
 /* Makes the first `size` bytes, a game of an older form, into one of today in its place; false, with nothing changed,

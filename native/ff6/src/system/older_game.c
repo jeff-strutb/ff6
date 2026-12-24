@@ -24,6 +24,10 @@ bool older_game(Game *of, size_t size)
 {
     OldGame old = { 0 };
 
+    if (size == THIRD_GAME_BYTES) {
+        memset(of->new_formations_met, 0, sizeof *of - offsetof(Game, new_formations_met));
+        return true;
+    }
     if (size != FIRST_GAME_BYTES && size != SECOND_GAME_BYTES) {
         return false;
     }

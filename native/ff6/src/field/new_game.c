@@ -41,6 +41,7 @@ void FieldNewGameInit(void)
 
     memset(game.battle_flags, 0, sizeof game.battle_flags);
     memset(game.formations_met, 0, sizeof game.formations_met);
+    memset(game.new_formations_met, 0, sizeof game.new_formations_met);
     game.settings.window_design = 0;
     game.settings.text_colour = WHITE;
     memcpy(game.settings.window_colours[0], starting_window_colours, sizeof game.settings.window_colours[0]);

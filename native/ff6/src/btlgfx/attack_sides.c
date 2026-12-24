@@ -197,8 +197,7 @@ static void place_in_arena(void)
 {
     enum { GROUND = 128, ACROSS = 24 };
     EnemyFigure *enemy = &enemy_figures[0];
-    /* the arena's rivals are all among the first 256 monsters */
-    const ArenaPlace *place = &arena_places[battlers[MEMBERS].monster_number & 0xFF];
+    const ArenaPlace *place = &arena_places[colosseum.rival];
 
     enemy->left_x = (SCREEN_WIDTH / 2 - width_of(enemy)) / 2 + ACROSS;
     enemy->top_y = place->at_top ? 0 : GROUND - height_of(enemy) + place->step;

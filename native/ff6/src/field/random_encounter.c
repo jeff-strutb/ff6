@@ -1,4 +1,5 @@
 /* Random battles, on the world map and on the field's maps. */
+#include "data/bonus_tables.h"
 #include "data/field_frame_tables.h"
 #include "data/world_rides_tables.h"
 #include "field/field_events.h"
@@ -39,24 +40,35 @@ static u16 pick_formation(u8 group)
     return encounter_groups[group][FieldRandomFormation() / COMMON];
 }
 
+enum { OLD_EIGHTS = sizeof game.formations_met, NEW_EIGHTS = sizeof game.new_formations_met };
+
+/* Eight formations, a bit for each that the party has met. The bonus content's come behind the original's. */
+static u8 eight_met(unsigned eight)
+{
+    return eight < OLD_EIGHTS ? game.formations_met[eight] : game.new_formations_met[eight - OLD_EIGHTS];
+}
+
 /* Any formation the party has met before: the next eight formations that have one, then a random one of them or the
    next one that was met. False if none has been met. */
 static bool pick_met_formation(u16 *formation)
 {
-    enum { EIGHTS = sizeof game.formations_met };
-    unsigned tried = 0, bit;
+    const unsigned eights = bonus_there() ? OLD_EIGHTS + NEW_EIGHTS : OLD_EIGHTS;
+    unsigned tried = 0, bit, first;
+    u8 met;
 
     do {
-        if (tried++ == EIGHTS) {
+        if (tried++ == eights) {
             return false;
         }
-        game.formations_met_at = (game.formations_met_at + 1) % EIGHTS;
-    } while (game.formations_met[game.formations_met_at] == 0);
+        game.formations_met_at = (u8)((game.formations_met_at + 1) % eights);
+        met = eight_met(game.formations_met_at);
+    } while (met == 0);
     bit = FieldRandomFormation() % 8;
-    while (!(game.formations_met[game.formations_met_at] >> bit & 1)) {
+    while (!(met >> bit & 1)) {
         bit = (bit + 1) % 8;
     }
-    *formation = (u16)(game.formations_met_at * 8 + bit);
+    first = game.formations_met_at < OLD_EIGHTS ? 0 : FIRST_NEW_BATTLE - OLD_EIGHTS * 8;
+    *formation = (u16)(first + game.formations_met_at * 8 + bit);
     return true;
 }
 

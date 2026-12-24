@@ -9,7 +9,7 @@
 
 /* A saved game is a file of its own: `game` as it stands, and in front of it what tells a good one. FILE_VERSION goes
    up when Game changes. */
-enum { OLD_FILE_VERSION = 1, FILE_VERSION = 2, COMMON_VERSION = 1 };
+enum { FIRST_FILE_VERSION = 1, FILE_VERSION = 3, COMMON_VERSION = 1 };
 typedef struct SavedGame {
     u32 version, size;                  /* FILE_VERSION, and that of Game */
     u32 check;                          /* of the bytes of `game` */
@@ -60,7 +60,8 @@ static bool MenuCheckGameSum(SavedGame *file, int bytes_read)
         && bytes_read == (int)(offsetof(SavedGame, game) + file->size)
         && file->check == MenuSumGame(&file->game, file->size)
         && (file->version == FILE_VERSION ? file->size == sizeof file->game
-            : file->version == OLD_FILE_VERSION && older_game(&file->game, file->size));
+            : file->version >= FIRST_FILE_VERSION && file->version < FILE_VERSION
+                && older_game(&file->game, file->size));
 }
 
 static u8 common_check(const SavedCommon *common)

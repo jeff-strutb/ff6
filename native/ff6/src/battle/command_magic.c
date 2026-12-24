@@ -82,7 +82,7 @@ void BattleCommandSlot(u8 battler)
         BattleCastSpell(ANNOUNCE_DESPERATION, battler, false);
         return;
     }
-    if (act_shown_number < AFTER_ESPERS) {
+    if (act_shown_number < AFTER_ESPERS || esper_of_attack(act_shown_number) != NOTHING) {
         BattleCommandSummon(battler);
         return;
     }
@@ -122,7 +122,7 @@ void BattleCommandSpell(u8 battler)
 
 /* Gilgamesh draws one of his four swords, the poor one least often; Cactuar throws the many needles one time in
    three. All others do what they always do. */
-static u16 act_of_esper(u16 attack_number)
+u16 BattleActOfEsper(u16 attack_number)
 {
     enum { EXCALIBUR = 0x49, ENKIDU = 0x92, MASAMUNE = 0xDB, FEW_NEEDLES = 0xAB };      /* below these, of 256 */
     u8 roll;
@@ -144,7 +144,7 @@ static u16 act_of_esper(u16 attack_number)
  */
 void BattleCommandSummon(u8 battler)
 {
-    act_shown_number = act_of_esper(act_shown_number);
+    act_shown_number = BattleActOfEsper(act_shown_number);
     BattleCastSpell(ANNOUNCE_SUMMON, battler, false);
 }
 

@@ -217,7 +217,7 @@ static void BattleAttackMayRaiseWind(void)
  */
 static void BattleAttackCallAnyEsper(void)
 {
-    BattleQueueFollowingAttack(BattleRandomEsper());
+    BattleQueueFollowingAttack(BattleActOfEsper(BattleRandomEsper()));
 }
 
 /*

@@ -1,5 +1,6 @@
 /* attack_strength.c: raised damage, contests of level, an esper by chance, and the attacks of a controlled enemy. */
 #include "battle/battle_rules.h"
+#include "data/menu_items_tables.h"
 
 /*
  * @routine C2:370B BattleRaiseDamage
@@ -63,15 +64,17 @@ bool BattleLevelContest(u8 attacker, u8 target, bool relic_helps)
 
 /*
  * @routine C2:37DC BattleRandomEsper
- * WHAT IT DOES: Picks one of the espers' attacks by chance. Two of the 27 are never picked.
+ * WHAT IT DOES: Picks one of the espers' attacks by chance, those of the bonus content among them. Two of the
+ * original's 27 are never picked.
  */
-u8 BattleRandomEsper(void)
+u16 BattleRandomEsper(void)
 {
-    enum { FIRST_ESPER = 0x36, CHOICES = 25, LEFT_OUT = 11 };
-    u8 esper = BattleRandomBelow(CHOICES);
+    enum { FIRST_LEFT_OUT = 11, LEFT_OUT = 2 };
+    u8 espers = bonus_there() ? ESPERS : ESPER_LEVIATHAN;
+    u8 esper = BattleRandomBelow(espers - LEFT_OUT);
 
-    if (esper >= LEFT_OUT) {
-        esper += 2;
+    if (esper >= FIRST_LEFT_OUT) {
+        esper += LEFT_OUT;
     }
-    return FIRST_ESPER + esper;
+    return attack_of_esper(esper);
 }
