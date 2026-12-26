@@ -260,9 +260,17 @@ typedef struct PageColumn {
 PageColumn map_page_column(unsigned layer, unsigned column);
 void map_page_cells(unsigned layer, unsigned column, u8 row, Cell cells[CORNERS]);
 bool map_has_sides(void);
+bool map_layer_goes_along(unsigned layer);      /* it keeps its place on layer 1 */
+bool map_distance_goes_on(unsigned layer);      /* a layer that has a picture of the far distance, without an end */
 void map_sides_frame(int dot);          /* the map's in the first column that the original showed */
 void map_sides_load_tiles(void);        /* after the map's own */
 void map_sides_load_colours(void);
+/* map_rooms.c: other rooms of the map, which the original never showed from the party's, are left dark */
+void map_rooms_begin(void);             /* when a map opens, before it is drawn */
+void map_rooms_layout_changed(void);
+void map_rooms_frame(void);
+void map_room_cells(unsigned layer, u8 column, u8 row, Cell cells[CORNERS]);
+bool map_rooms_hide(const Object *object);
 /* castle_dive.c: the map where Figaro Castle draws in its wings and sinks */
 void castle_dive_set_size(void);        /* after the map's properties */
 void castle_dive_begin(void);           /* before the map is drawn for the first time */

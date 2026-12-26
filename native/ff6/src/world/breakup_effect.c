@@ -71,7 +71,7 @@ static void start_piece(Piece *piece)
         .shape = FIRST_PICTURE,
         .frames_each = pace,
         .frames_left = pace,
-        .y = world_pictures[AIRSHIP_PICTURE].y,
+        .y = (u8)world_pictures[AIRSHIP_PICTURE].y,
         .speed = (s16)(SPEEDS / 2 - (int)speed),
         .x = START_X
     };

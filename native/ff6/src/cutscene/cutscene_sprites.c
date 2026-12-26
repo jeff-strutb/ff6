@@ -90,21 +90,25 @@ static void show_around(const Sprite *shown)
  * @routine F0:765D CutscenePiecePlace
  * WHAT IT DOES: Adds the sprites of a picture at a place to the frame's sprites, while there are any left.
  * HOW: Places go round at 256 dots both ways, so what leaves on one side comes in on the other: the snow falls for
- * ever that way. A sprite that begins below the screen's lines reaches in from above.
+ * ever that way. A sprite that begins below the screen's lines reaches in from above. A task that has the whole of a
+ * wide picture for its place does not go round.
  */
-static void CutscenePictureDraw(const ScenePicture *shown, u8 x, u8 y, bool everywhere)
+static void CutscenePictureDraw(const SceneTask *task, const ScenePicture *shown)
 {
+    u8 x = (u8)(task->x >> 8), y = (u8)(task->y >> 8);
+
     for (u16 i = 0; i < shown->count && cutscene_sprites_used < SPRITES; i++) {
         const ScenePiece *piece = &picture_pieces[shown->first + i];
         u8 across = (u8)(x + piece->x);
         u8 down = (u8)(y + piece->y);
 
         picture.sprites[cutscene_sprites_used++] = (Sprite){
-            .x = across, .y = (s16)(down < SCREEN_LINES ? down : down - 256), .tile = piece->tile,
+            .x = task->in_whole_picture ? (s16)(task->across + (s8)piece->x) : across,
+            .y = (s16)(down < SCREEN_LINES ? down : down - 256), .tile = piece->tile,
             .palette = piece->palette, .priority = piece->priority, .hflip = piece->hflip, .vflip = piece->vflip,
             .large = piece->large, .shown = true
         };
-        if (everywhere) {
+        if (task->everywhere) {
             show_around(&picture.sprites[cutscene_sprites_used - 1]);
         }
     }
@@ -118,7 +122,7 @@ void CutsceneTaskDraw(SceneTask *task)
 {
     u16 shown = CutscenePicturesStep(task);
 
-    CutscenePictureDraw(&sprite_pictures[shown], (u8)(task->x >> 8), (u8)(task->y >> 8), task->everywhere);
+    CutscenePictureDraw(task, &sprite_pictures[shown]);
 }
 
 /*

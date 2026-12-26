@@ -78,6 +78,11 @@ static void draw_dot(TunnelPlace dot, DotSize size)
     }
 }
 
+static void draw_beside(TunnelPlace piece, unsigned row)
+{
+    draw_dot(piece, row_sizes[row]);
+}
+
 /*
  * @routine EE:9F14 WorldTunnelDraw
  * WHAT IT DOES: Draws a turn of the ride through the tunnel: clears the picture and puts all the pieces of the tunnel
@@ -87,6 +92,7 @@ void WorldTunnelDraw(void)
 {
     map_fill(&tunnel_map, 0, 0, TUNNEL_CELLS, TUNNEL_CELLS, (Cell){ 0 });
     for (unsigned row = 0; row < TRENCH_ROWS_DRAWN; row++) {
+        trench_walls_beside(row, draw_beside);
         for (unsigned n = 0; n < TRENCH_ROW_DOTS; n++) {
             TunnelPlace dot = trench.dots[row][n];
 

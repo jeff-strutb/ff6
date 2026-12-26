@@ -123,6 +123,7 @@ typedef struct Mode7 {
 typedef enum { REGION_NEVER, REGION_OUTSIDE, REGION_INSIDE, REGION_ALWAYS } ColourRegion;
 
 enum { SIDE_GROUND_CELLS = 4, SIDE_GROUND_FIRST = 7, SIDE_GROUND_END = 215 };
+enum { SIDE_PICTURE_COLUMNS = 64, SIDE_PICTURE_ROWS = 40, SIDE_PICTURE_ABOVE = 4 };
 
 typedef struct Picture {
     u8 brightness;                      /* 0 to 15 */
@@ -143,6 +144,10 @@ typedef struct Picture {
        picture_lines_beside has for the sides. */
     bool side_ground_on;
     Cell side_ground[SIDE_GROUND_CELLS][SIDE_GROUND_CELLS];     /* rows of columns; the first at line and column 0 */
+    /* Or in place of the pattern a picture that is there once, in cells of layer 2's tiles too: SIDE_PICTURE_ROWS rows
+       of SIDE_PICTURE_COLUMNS, an array of whoever shows it. Its first row is SIDE_PICTURE_ABOVE rows above layer 2's
+       own first one, and its columns are the layer's: those left of the screen are the last ones. NULL: none. */
+    const Cell *side_picture;
 
     u8 mode;                            /* 0 to 7 */
     bool layer_3_front;                 /* mode 1: layer 3's cells of priority 1 lie over everything */

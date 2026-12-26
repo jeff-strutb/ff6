@@ -513,14 +513,16 @@ void menu_lines_go_round(nshvc_line_field field);
  */
 extern TileMap menu_maps[3];            /* 64 by 64, by layer */
 extern TileSet menu_letters_1;          /* 256 */
-extern TileSet menu_windows;            /* 512 */
+extern TileSet menu_windows;            /* WINDOWS_TILES */
 extern TileSet menu_letters_3;          /* 1024 */
 extern TileSet menu_sprites;            /* 512 */
 
 /* places in menu_windows: the record's tile numbers */
 enum {
     WINDOWS_ARENA = 0x080, WINDOWS_ARENA_MORE = 0x100,
-    WINDOWS_OWN = 0x180, WINDOWS_SAVED_1 = 0x1A0, WINDOWS_SAVED_2 = 0x1C0, WINDOWS_SAVED_3 = 0x1E0  /* 28 tiles each */
+    WINDOWS_OWN = 0x180, WINDOWS_SAVED_1 = 0x1A0, WINDOWS_SAVED_2 = 0x1C0, WINDOWS_SAVED_3 = 0x1E0, /* 28 tiles each */
+    WINDOWS_ARENA_BESIDE = 0x200,       /* the arena past its picture: 176 tiles beside, 384 above (arena_sides.h) */
+    WINDOWS_TILES = 0x430
 };
 /* places in menu_letters_3 */
 enum {

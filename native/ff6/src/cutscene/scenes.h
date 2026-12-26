@@ -56,6 +56,8 @@ struct SceneTask {
     s16 speed_x, speed_y;               /* $3700, $3800: 256ths of a dot a frame */
     u16 wait;                           /* $3600: frames */
     bool everywhere;                    /* its pictures come again every 256 dots beside, over and under the screen */
+    bool in_whole_picture;              /* its place across is `across`, and its pictures do not go round */
+    s16 across;                         /* in dots from the screen's first column, also beside the screen */
     ScenePlay play;
     u16 *fade_colours;                  /* of a fade, which goes by own.fade: pointers are in no union (system/state.h) */
     const u16 *fade_goal;

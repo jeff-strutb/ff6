@@ -114,7 +114,7 @@ void MapBuildColumn(unsigned layer)
         unsigned to = n * 2;
         Cell cells[CORNERS];
 
-        MapTileCells(layer, column, (u8)n & map_last_row(layer), cells);
+        map_room_cells(layer, column, (u8)n & map_last_row(layer), cells);
         drawing->column[to][0] = cells[0];
         drawing->column[to][1] = cells[1];
         drawing->column[to + 1][0] = cells[2];

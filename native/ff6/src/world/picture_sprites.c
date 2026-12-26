@@ -12,7 +12,7 @@ static unsigned draw_picture(const WorldPicture *picture, unsigned sprite)
         Sprite *to = &world_sprites[sprite++];
 
         to->x = (s16)(picture->x + part->x);
-        to->y = world_sprite_row((u8)(picture->y + part->y));
+        to->y = (s16)(picture->y + part->y);
         to->tile = part->tile;
         to->palette = part->palette;
         to->priority = part->priority;

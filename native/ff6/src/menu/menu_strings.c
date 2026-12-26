@@ -82,37 +82,33 @@ void MenuTextHere(const MenuTexts *set, unsigned n, u8 colour)
     MenuText(place, letters, colour);
 }
 
-static MenuFrameLook frame_look;
-
-/*
- * @routine C3:0326 MenuFrameTilesOrText
- * @routine_jp C3:03A9 MenuFrameTiles
- * WHAT IT DOES: Chooses whose design the windows drawn from now on have.
- */
-void MenuFrameTiles(MenuFrameLook look)
-{
-    frame_look = look;
-}
-
 /* A window's tile by its use, in menu_frame_tiles. */
 enum {
     FRAME_INSIDE = 0, FRAME_TOP = 16, FRAME_BOTTOM = 18, FRAME_SIDES_ODD = 20, FRAME_SIDES_EVEN = 22,
     FRAME_CORNERS_ABOVE = 24, FRAME_CORNERS_BELOW = 26
 };
 
-static void put_frame_tile(unsigned x, unsigned y, unsigned use)
+static MenuFrameLook frame_look;
+
+static Cell frame_cell(unsigned use)
 {
     static const struct { u16 tiles; u8 palette; } looks[] = {
         [FRAME_OWN] = { WINDOWS_OWN, 7 }, [FRAME_SAVED_1] = { WINDOWS_SAVED_1, 6 },
         [FRAME_SAVED_2] = { WINDOWS_SAVED_2, 5 }, [FRAME_SAVED_3] = { WINDOWS_SAVED_3, 4 }
     };
 
-    map_put(&menu_maps[LAYER_2], x, y, (Cell){
-        .tile = (u16)(looks[frame_look].tiles + menu_frame_tiles[use]), .palette = looks[frame_look].palette });
+    return (Cell){
+        .tile = (u16)(looks[frame_look].tiles + menu_frame_tiles[use]), .palette = looks[frame_look].palette
+    };
+}
+
+static void put_frame_tile(unsigned x, unsigned y, unsigned use)
+{
+    map_put(&menu_maps[LAYER_2], x, y, frame_cell(use));
 }
 
 /* The pattern stands as inside a window that begins at the menu's first column and row. */
-void menu_ground_at_sides(void)
+static void put_ground(void)
 {
     enum { INSIDE_FROM = 2 };
 
@@ -120,13 +116,27 @@ void menu_ground_at_sides(void)
         for (unsigned x = 0; x < SIDE_GROUND_CELLS; x++) {
             unsigned row = (y + INSIDE_FROM) % SIDE_GROUND_CELLS, column = (x + INSIDE_FROM) % SIDE_GROUND_CELLS;
 
-            picture.side_ground[y][x] = (Cell){
-                .tile = (u16)(WINDOWS_OWN + menu_frame_tiles[FRAME_INSIDE + row * SIDE_GROUND_CELLS + column]),
-                .palette = 7
-            };
+            picture.side_ground[y][x] = frame_cell(FRAME_INSIDE + row * SIDE_GROUND_CELLS + column);
         }
     }
+}
+
+void menu_ground_at_sides(void)
+{
+    MenuFrameTiles(FRAME_OWN);
     picture.side_ground_on = true;
+    picture.side_picture = NULL;
+}
+
+/*
+ * @routine C3:0326 MenuFrameTilesOrText
+ * @routine_jp C3:03A9 MenuFrameTiles
+ * WHAT IT DOES: Chooses whose design the windows drawn from now on have, and the ground round them.
+ */
+void MenuFrameTiles(MenuFrameLook look)
+{
+    frame_look = look;
+    put_ground();
 }
 
 /*

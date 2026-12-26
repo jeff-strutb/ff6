@@ -74,16 +74,21 @@ static bool ray_changes(Ray *ray)
     return ray->top_height == WIDEST;
 }
 
+/* The row comes from the right, where the original's screen ended. In a wide picture it begins one blast sooner, by the
+   distance between the first two. A further one would be below the picture. */
+static const Blast blast_before = { .x = 292, .y = 224, .radius = 0x100, .growth = 0x200, .limit = 0x2200, .wait = 1 };
+enum { BLASTS_SHOWN = BLASTS + 1 };
+
 /* A turn of the row of blasts. They take the two windows by turns, so that on a line a later one covers an earlier
    one of its window. True when all of them have grown as far as they do. */
-static bool blasts_grow(Blast blasts[BLASTS])
+static bool blasts_grow(Blast blasts[BLASTS_SHOWN])
 {
     bool grown = true;
 
     WorldGroundFromLine(0);
     WorldWindowsShow(&light_windows);
     WorldWindowsFill(&light_windows, NO_WINDOW);
-    for (unsigned i = 0; i < BLASTS; i++) {
+    for (unsigned i = 0; i < BLASTS_SHOWN; i++) {
         Blast *blast = &blasts[i];
 
         if (blast->wait != 0) {
@@ -96,7 +101,7 @@ static bool blasts_grow(Blast blasts[BLASTS])
             grown = false;
         }
         WorldCircleWidths(blast->radius);
-        WorldCircleWindow(&light_windows, i % 2, (u8)blast->x, (u8)blast->y, blast->radius >> 8);
+        WorldCircleWindow(&light_windows, i % 2, blast->x, blast->y, blast->radius >> 8);
     }
     return grown;
 }
@@ -112,7 +117,7 @@ Flow WorldSceneRayAndBlasts(void)
 {
     enum { START, RAY, RAY_SHOWN, BLASTS_GROW };
     enum { FRAMES_A_TURN = 2 };
-    struct { Ray ray; Blast blasts[BLASTS]; u16 left; } *k;
+    struct { Ray ray; Blast blasts[BLASTS_SHOWN]; u16 left; } *k;
     FlowStep *step = FLOW_ENTER(k);
 
     for (;;) {
@@ -139,8 +144,9 @@ Flow WorldSceneRayAndBlasts(void)
                 break;
             }
             for (unsigned i = 0; i < BLASTS; i++) {
-                k->blasts[i] = blast_records[i];
+                k->blasts[i + 1] = blast_records[i];
             }
+            k->blasts[0] = blast_before;
             picture.fixed_colour = world_light(31, 16, 0);
             WorldWindowsFill(&light_windows, NO_WINDOW);
             step->at = BLASTS_GROW;

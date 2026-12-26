@@ -170,6 +170,9 @@ void enemy_crumble_clear(void);
 void BattleGfxEnemyFromBackground(u8 enemy);
 Flow BattleGfxEnemyCrumbles(void);
 
+/* enemies_on_layer.c: 64 cells of a row of layer 1 in a wide picture: what stuck out of the screen at its right. */
+void enemies_cut_on_layer(Cell *cells, int row);
+
 /* enemy_beside.c. In a wide picture the ghost train and Poltergeist go on where their pictures are cut off. For
    everybody else these do nothing. */
 bool enemy_is_long_train(u8 enemy);

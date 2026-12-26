@@ -5,7 +5,7 @@
 #include "world/world_flight.h"
 #include "world/world_ground.h"
 
-enum { BELOW_SCREEN = 0xF0, MIDDLE = 0x80 };
+enum { MIDDLE = 0x80 };
 enum { FLYING_PICTURE, ARROW_PICTURE = 2, OTHER_SIDE_PICTURE = 3 };   /* places in the list */
 
 WorldBeat world_beat;
@@ -58,7 +58,7 @@ u8 world_row_by_height(void)
 static void show_flying(u8 shape)
 {
     world_pictures[FLYING_PICTURE] = (WorldPicture){
-        .shape = shape, .x = MIDDLE, .y = world_party_state.hidden ? BELOW_SCREEN : world_row_by_height()
+        .shape = shape, .x = MIDDLE, .y = world_party_state.hidden ? WORLD_OUT_OF_SIGHT : world_row_by_height()
     };
 }
 

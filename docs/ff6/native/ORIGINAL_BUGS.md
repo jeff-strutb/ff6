@@ -6,7 +6,7 @@ certified decompilation in `src/ff6` and `asm/ff6` keeps them all, because it is
 
 Not listed: balance, drawbacks that were meant, and differences between the US and the Japanese version.
 
-Listed: 433. Resolved: 433. Open: 0. A first short run of both versions has been made;
+Listed: 435. Resolved: 435. Open: 0. A first short run of both versions has been made;
 most of these fixes have not been seen in play yet.
 
 ## Battle
@@ -301,6 +301,7 @@ most of these fixes have not been seen in play yet.
 | Joining again costs experience | The command that brings a character up to the others' average sets the experience to the least the level needs, even when the level does not go up. What was won since the last level is lost. | The experience is only set when the level goes up. | field/event_character_setup.c, EventRaiseToAverageLevel (@routine C0:9F32) | resolved |
 | Somebody on a bridge is spoken to from where both floors meet | From a tile where the upper and the lower floor meet nobody on a bridge is to be spoken to, but the test looks at a mark that is wiped out at that one's first turn. After that he could be spoken to all the same. | The test holds always. | field/party_talk.c, levels_meet (@routine C0:46F4) | resolved |
 | The leader's slope sets the pose of others who walk aslant | Whoever walks aslant and is on a slope is to show his steps by the clock, but the ground looked at is always the leader's. Others changed their pose in the wrong way whenever he stood on a slope, and on a slope of their own when he did not. | The ground under the walker himself counts. | field/object_motion.c, choose_on_foot (@routine C0:5839) | resolved |
+| The far mountains and the far sky break off | The picture of the far distance goes round after its last column, but its ends do not fit together, and some of its columns are empty. On maps 96, 97, 101, 136, 178, 373 and 374 the screen came upon that place. | It goes on without a break: the mountains after as many columns as they began, the others to and fro. | field/map_sides.c, far_column | resolved |
 
 ## World map
 
@@ -458,6 +459,7 @@ most of these fixes have not been seen in play yet.
 | The shrinking picture stops while the screen darkens | the scale went on being counted but was no longer shown, so the picture stood still for the last frames. | it goes on shrinking until the screen is black. The speed for that cannot be told from the record; it keeps the last and fastest one. | cutscene/shrink_scene.c, CutsceneShrinkStep, `@routine F0:6B9D`, `F0:6ACF` | resolved |
 | Red and green of the glow never stop | the limits of red and green had the mark of blue in them, so the test never worked. Blue stopped after 15 shades while red and green went on, and the glow lost its blue tint. | all three stop after 15 shades. | cutscene/shrink_scene.c, CutsceneGlowTask, `@routine F0:6B51` | resolved |
 | The lowest line of the logo is missing | US version. The logo has 64 lines, 63 were drawn: the line at its foot never came. | that logo is gone: the title is the Japanese version's in both languages. | cutscene/title_waves.c, CutsceneLogoPress, `@routine F0:54DA` | resolved |
+| A lightning bolt at the right edge comes in at the left | what a bolt had beyond the screen's right edge was drawn at the left one. | it goes on past the edge, and is seen there in a wide picture. | cutscene/cutscene_sprites.c, CutscenePictureDraw, `@routine F0:765D`; title_lightning.c, CutsceneBoltTask, `@routine F0:5701` | resolved |
 | Lightning bolts a line too low | a bolt stood a line lower whenever the place in the random table went round, by what was left of an earlier sum. | its height is the random number alone. | cutscene/title_lightning.c, CutsceneBoltTask, `@routine F0:5701` | resolved |
 | Flashes on the breaking body get what is left of earlier sums | a small flash could stand a dot further right or down, and the chance of a large one could be shifted by one, by what was left of the sum before. | places and chances are the random numbers alone. | cutscene/split_scene_bursts.c, CutsceneSplitRandom, CutsceneBurstAnywhere and CutsceneBurstOnCrack, `@routine F0:6F83`, `F0:6F97`, `F0:6F4C` | resolved |
 | The crack in the body can come late | the crack's first wait was never set. It could be a number that was in memory from before: up to 255 frames. | the crack begins as soon as its step comes. | cutscene/split_scene_bursts.c, CutsceneCrackTask, `@routine F0:6E97` | resolved |

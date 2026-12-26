@@ -34,7 +34,7 @@ void WorldCircleWidths(u16 radius)
 }
 
 /* One line of a window: from the middle as far to the left as to the right, on beside the screen too. */
-static WindowEdges line_edges(u8 middle, int distance)
+static WindowEdges line_edges(int middle, int distance)
 {
     u8 half = half_widths[distance];
 
@@ -47,7 +47,7 @@ static WindowEdges line_edges(u8 middle, int distance)
  * HOW: From the middle up, one line for each dot of distance, as far as the radius or the picture's top line. Then
  * from the middle down, two dots of distance to a line, so that the lower half is only half as high.
  */
-void WorldCircleWindow(WindowTable *table, unsigned window, u8 middle_x, u8 middle_y, u16 radius)
+void WorldCircleWindow(WindowTable *table, unsigned window, int middle_x, int middle_y, u16 radius)
 {
     int lines_up = middle_y - picture_first_line() + 1, lines_down = picture_last_line() - middle_y + 1;
     int up = radius < lines_up ? radius : lines_up;

@@ -129,8 +129,9 @@ extern WorldPictureRoutine world_picture_routine;   /* $CA */
 typedef struct WorldPicture {
     u8 shape;                           /* number in world_picture_shapes; WORLD_NO_SHAPE draws nothing */
     s16 x;                              /* place across; in a scene it may lie outside the screen */
-    u8 y;                               /* place down */
+    s16 y;                              /* place down, below 0 above the screen */
 } WorldPicture;
+enum { WORLD_OUT_OF_SIGHT = 0x120 };    /* a place down for what is hidden: below a tall picture too */
 enum { WORLD_NO_SHAPE = 0, WORLD_PICTURES = 10, WORLD_PICTURES_ON_MAP = 8 };
 extern WorldPicture world_pictures[WORLD_PICTURES];     /* $7E:B5D0 */
 

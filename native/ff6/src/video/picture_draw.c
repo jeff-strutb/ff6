@@ -62,6 +62,16 @@ static bool cell_is_empty(const Cell *cell)
     return cell->tile == 0 && cell->palette == 0;
 }
 
+/* What the pattern, or the picture in its place, has in a cell. */
+static Cell side_cell(size_t row, size_t column)
+{
+    if (picture.side_picture != NULL) {
+        row = row < SIDE_PICTURE_ROWS ? row : SIDE_PICTURE_ROWS - 1;
+        return picture.side_picture[row * SIDE_PICTURE_COLUMNS + column % SIDE_PICTURE_COLUMNS];
+    }
+    return picture.side_ground[row % SIDE_GROUND_CELLS][column % SIDE_GROUND_CELLS];
+}
+
 /* Layer 2's map with as many rows of the pattern under its own. The pattern is also where the map has no window, so
    that a screen whose windows do not fill it has no black between them. */
 static nshvc_map map_with_ground(const TileMap *map)
@@ -73,11 +83,10 @@ static nshvc_map map_with_ground(const TileMap *map)
     memcpy(both.cells, map->cells, cells * sizeof *both.cells);
     for (size_t i = 0; i < cells; i++) {
         size_t row = i / map->width, column = i % map->width;
-        Cell ground = picture.side_ground[row % SIDE_GROUND_CELLS][column % SIDE_GROUND_CELLS];
 
-        both.cells[cells + i] = ground;
+        both.cells[cells + i] = side_cell(row, column);
         if (cell_is_empty(&both.cells[i])) {
-            both.cells[i] = ground;
+            both.cells[i] = side_cell(picture.side_picture != NULL ? row + SIDE_PICTURE_ABOVE : row, column);
         }
     }
     return drawn_map_send(&both);
@@ -87,8 +96,8 @@ static nshvc_map map_with_ground(const TileMap *map)
 
 /* A layer's scrolls by column as the engine takes them: a table of two rows, those across (none here) and those down.
    An entry's tile number is the scroll, and two of its marks say which of the layers 1 and 2 goes by it; without them
-   the column keeps the layer's scroll. Only lines that are lowered, if any are, go by columns. The table goes round at its width, so that the columns left of the screen are
-   its last. */
+   the column keeps the layer's scroll. Only lines that are lowered, if any are, go by columns. The table goes round at
+   its width, so that the columns left of the screen are its last. */
 static nshvc_map columns_send(const Layer *layer, unsigned number)
 {
     enum { SCROLL = 0x03FF, LEAST_WIDTH = 64 };
@@ -365,11 +374,13 @@ static bool side_ground_value(nshvc_line_field field, int line, bool inside, s32
     case NSHVC_LINE_MAIN + LAYER_2:
         *value = 1;
         return true;
-    case NSHVC_LINE_SCROLL_X + LAYER_2:
-        *value = 0;
+    case NSHVC_LINE_SCROLL_X + LAYER_2:     /* the pattern slides along with the windows, a picture stays */
+        *value = picture.side_picture != NULL ? 0 : picture.layer[LAYER_2].scroll_x;
         return true;
     case NSHVC_LINE_SCROLL_Y + LAYER_2:
-        *value = picture.layer[LAYER_2].map->height * TILE + ((line + 1) & (PATTERN - 1)) - (line + 1);
+        *value = picture.layer[LAYER_2].map->height * TILE
+               + (picture.side_picture != NULL ? SIDE_PICTURE_ABOVE * TILE
+                                               : ((line + 1) & (PATTERN - 1)) - (line + 1));
         return true;
     case NSHVC_LINE_WIN1_LEFT:
         *value = PICTURE_LEFT;

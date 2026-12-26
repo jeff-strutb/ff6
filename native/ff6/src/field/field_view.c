@@ -4,7 +4,7 @@
  * map, whatever its shape, all of it that there is: whoever walks there or not, and whether the party or a script moves
  * the picture. So nothing comes or goes at the edges but by scrolling. Black is only what lies past the edge of a map
  * that has one, and where a map without edges would be seen a second time. Beside some small maps there is more
- * (map_sides.c).
+ * (map_sides.c), and the rooms next door are left dark (map_rooms.c).
  *
  * Near the edge of a map that has one, the picture stops there, while the game's own screen goes on inside it. So it
  * does at the two ends of a map without edges, which goes round there.
@@ -138,6 +138,10 @@ static void find_cut(Way way, int slide, s16 *cut_first, s16 *cut_last)
 
         from = (own_first + own_last + 1) / 2 - size / 2;
         to = from + size - 1;
+        if (size > seen.last - seen.first) {            /* nothing of it is there twice */
+            from = seen.first;
+            to = seen.last;
+        }
     }
     /* what the original shows is shown whatever it is */
     from = from > own_first ? own_first : from;
@@ -153,6 +157,7 @@ void field_view_frame(void)
 {
     castle_dive_frame();
     map_sides_frame(own_dot(ACROSS, LAYER_1));
+    map_rooms_frame();
     field_slide = (s16)find_slide(ACROSS);
     field_slide_down = (s16)find_slide(DOWN);
     find_cut(ACROSS, field_slide, &field_cut.left, &field_cut.right);
@@ -168,6 +173,9 @@ static s16 layer_slide(Way way, unsigned layer)
 
     if (layer == LAYER_1 || (way == ACROSS ? map_layers[layer].share_x : map_layers[layer].share_y) == AS_FAST) {
         return way == ACROSS ? field_slide : field_slide_down;
+    }
+    if (way == ACROSS && map_distance_goes_on(layer)) {
+        return 0;
     }
     movement = &layer_movements[map_properties.movement][layer - LAYER_2];
     if ((way == ACROSS ? movement->pan_x : movement->pan_y) != 0) {
@@ -198,7 +206,8 @@ bool field_view_shows(int column, int line, int width, int height)
            && line + height > down.first - NEAR && line <= down.last + NEAR;
 }
 
-/* A script that puts somebody beside the original's screen has them wait out of sight until they come in. */
+/* A script that puts somebody beside the original's screen has them wait out of sight until they come in. So does who
+   is in a room next door that is hidden (map_rooms.c). */
 bool field_view_waits_outside(const Object *object)
 {
     enum { WIDTH = 16, HEIGHT = 32 };
@@ -206,7 +215,7 @@ bool field_view_waits_outside(const Object *object)
     int foot = object_dots_y(object) - map_scroll_y(LAYER_1) + TILE;
     Reach across = reach(ACROSS), down = reach(DOWN);
 
-    if (!object->placed_by_script || !event_running()) {
+    if ((!object->placed_by_script || !event_running()) && !map_rooms_hide(object)) {
         return false;
     }
     return column + WIDTH <= across.own_first || column > across.own_last || foot <= down.own_first
