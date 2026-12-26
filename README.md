@@ -128,7 +128,7 @@ last is 21:9:
   as well ([below](#reference-roms-you-supply-not-tracked-in-git)): the opening
   before the title and the ending after THE END, as there. The game decodes them
   itself from the disc's own data, with nothing converted, and draws them larger
-  and cleaner for a modern screen as they play
+  and cleaner for a modern screen as they play, under a faint grain as of film
   ([PLAN.md](docs/ff6/native/PLAN.md), section 11).
 - **Saving after the ending.** Behind THE END the game asks whether to save, and
   goes on from there on the airship, before the last tower.

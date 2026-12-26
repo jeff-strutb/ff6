@@ -2,9 +2,9 @@
 
    Each pixel is mixed from the twelve texels round it by a kernel that is turned and stretched along the edge that
    runs there, so that an outline stays one line and does not come out in steps. The result is kept between the four
-   nearest texels, so nothing rings. It can be made sharper, by how far it is from the twelve evenly mixed, and be
-   given a grain, which hides that there is nothing finer in it. The method of the enlarging and its numbers are the
-   first pass (EASU) of AMD FidelityFX Super Resolution 1.0, written anew here:
+   nearest texels, so nothing rings. It can be made sharper, by how far it is from the twelve evenly mixed, and have the
+   grain of film laid over it, which hides that there is nothing finer in it. The method of the enlarging and its
+   numbers are the first pass (EASU) of AMD FidelityFX Super Resolution 1.0, written anew here:
 
    Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved. Permission is hereby granted, free of charge,
    to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the
@@ -17,31 +17,30 @@
    DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
    CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
-/* 0 to 1, by chance, for each place and number. */
-float chance(ivec2 at, uint number) {
-    uint v = (uint(at.x) * 1597334677u) ^ (uint(at.y) * 3812015801u) ^ (number * 2798796415u);
+/* The sheet that movie_draw.c makes: the picture, and below it a square of film's grain. */
+const ivec2 PICTURE = ivec2(1280, 640);
+const int TILE = 512;
 
-    v = (v ^ (v >> 16)) * 73244475u;
-    v = (v ^ (v >> 15)) * 73244475u;
-    return float((v ^ (v >> 16)) >> 8) / 16777216.0;
+vec3 grain_texel(ivec2 at) { return nshvc_image(ivec2(at.x & (TILE - 1), PICTURE.y + (at.y & (TILE - 1)))).rgb; }
+
+/* The square goes on over its edges. Between its texels it is even. */
+vec3 grain_at(vec2 place) {
+    ivec2 at = ivec2(floor(place));
+    vec2 p = fract(place);
+
+    return mix(mix(grain_texel(at), grain_texel(at + ivec2(1, 0)), p.x),
+               mix(grain_texel(at + ivec2(0, 1)), grain_texel(at + ivec2(1, 1)), p.x), p.y) - 128.0 / 255.0;
 }
 
-/* Chances round a place mixed, so that a grain is round and as large as is asked. As often above nothing as below, and
-   1 on the average. */
-float grain(vec2 place, uint number) {
-    ivec2 middle = ivec2(floor(place));
-    float sum = 0.0, squares = 0.0;
+/* The film's grain, in three colours. It is taken from the square twice: once as it is, and once turned and larger, for
+   the looser clumps. That also hides that the square lies there side by side. Real film's layers colour one another a
+   little, so the three are partly alike. 1 is how strong it is on the average. */
+vec3 film_grain(vec2 place, vec2 first, vec2 second) {
+    vec2 turned = vec2(0.799 * place.x - 0.602 * place.y, 0.602 * place.x + 0.799 * place.y);
+    vec3 g = 0.86 * grain_at(place + first) + 0.5 * grain_at(0.55 * turned + second);
 
-    for (int n = 0; n < 9; n++) {
-        ivec2 at = middle + ivec2(n % 3 - 1, n / 3 - 1);
-        vec2 from = place - vec2(at) - 0.5;
-        float weight = max(0.0, 1.0 - dot(from, from) / 2.25);
-
-        weight *= weight;
-        sum += weight * (chance(at, number) - 0.5);
-        squares += weight * weight;
-    }
-    return sum / sqrt(squares) * 3.4641;
+    g *= 255.0 / 40.0;
+    return mix(vec3(dot(g, vec3(0.45, 0.65, 0.25))), g, 0.4);
 }
 
 float brightness(vec3 c) { return c.g + 0.5 * (c.r + c.b); }
@@ -67,19 +66,24 @@ void mix_in(inout vec3 sum, inout float weights, vec3 colour, vec2 from, vec2 wa
     weights += weight;
 }
 
+/* A texel of the picture, not of what is below it. */
+vec3 texel(ivec2 at) { return nshvc_image(min(at, PICTURE - 1)).rgb; }
+
 vec4 shade(vec2 uv) {
-    vec2 place = uv - 0.5, p = fract(place);
+    /* with a grain it is the sheet, else the picture alone */
+    vec2 place = (nshvc_input(1) > 0.0 ? uv * vec2(1.0, float(PICTURE.y) / float(PICTURE.y + TILE)) : uv) - 0.5;
+    vec2 p = fract(place);
     ivec2 o = ivec2(floor(place));
     /*     b c
          e f g h
          i j k l
            n o    , f the nearest above and to the left */
-    vec3 b = nshvc_image(o + ivec2(0, -1)).rgb, c = nshvc_image(o + ivec2(1, -1)).rgb;
-    vec3 e = nshvc_image(o + ivec2(-1, 0)).rgb, f = nshvc_image(o).rgb;
-    vec3 g = nshvc_image(o + ivec2(1, 0)).rgb, h = nshvc_image(o + ivec2(2, 0)).rgb;
-    vec3 i = nshvc_image(o + ivec2(-1, 1)).rgb, j = nshvc_image(o + ivec2(0, 1)).rgb;
-    vec3 k = nshvc_image(o + ivec2(1, 1)).rgb, l = nshvc_image(o + ivec2(2, 1)).rgb;
-    vec3 n = nshvc_image(o + ivec2(0, 2)).rgb, q = nshvc_image(o + ivec2(1, 2)).rgb;
+    vec3 b = texel(o + ivec2(0, -1)).rgb, c = texel(o + ivec2(1, -1)).rgb;
+    vec3 e = texel(o + ivec2(-1, 0)).rgb, f = texel(o).rgb;
+    vec3 g = texel(o + ivec2(1, 0)).rgb, h = texel(o + ivec2(2, 0)).rgb;
+    vec3 i = texel(o + ivec2(-1, 1)).rgb, j = texel(o + ivec2(0, 1)).rgb;
+    vec3 k = texel(o + ivec2(1, 1)).rgb, l = texel(o + ivec2(2, 1)).rgb;
+    vec3 n = texel(o + ivec2(0, 2)).rgb, q = texel(o + ivec2(1, 2)).rgb;
     float bf = brightness(f), bg = brightness(g), bj = brightness(j), bk = brightness(k);
     vec2 way = vec2(0.0), stretch;
     float edge = 0.0, lobe, size, weights = 0.0;
@@ -115,10 +119,13 @@ vec4 shade(vec2 uv) {
     }
     sum = clamp(sum, min(min(f, g), min(j, k)), max(max(f, g), max(j, k)));
     if (nshvc_input(1) > 0.0) {
-        float light = 0.5 * brightness(sum);
+        /* Dye takes light away, so the grain goes with how much of it there is: strongest in the middle tones, weaker
+           in the shadows and the lights, and none in black and white. */
+        vec3 tone = mix(vec3(0.5 * brightness(sum)), sum, 0.5);
 
-        sum += nshvc_input(1) * min(1.0, 6.0 * light) * (1.2 - 0.7 * light)
-               * grain(nshvc_pixel() / nshvc_input(2), uint(nshvc_input(3)));
+        sum -= nshvc_input(1) * pow(max(4.0 * tone * (1.0 - tone), 0.0), vec3(0.75))
+               * film_grain(nshvc_pixel() * nshvc_input(2), vec2(nshvc_input(3), nshvc_input(4)),
+                            vec2(nshvc_input(5), nshvc_input(6)));
     }
     return vec4(clamp(sum, 0.0, 1.0), 1.0);
 }

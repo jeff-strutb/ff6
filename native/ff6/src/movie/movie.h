@@ -8,6 +8,7 @@
  *   movie_frame.c     a frame unpacked
  *   movie_smooth.c    what the packing left in it taken out
  *   movie_net.c       it drawn anew at four times its size, by a small net
+ *   movie_grain.c     the grain of film that lies over it
  *   movie_sound.c     the sound unpacked, and played on the audio thread
  *   movie_draw.c      the frame that is due, in the window
  *
@@ -92,6 +93,10 @@ void movie_join(const MovieParts *parts, u32 *texels);
 enum { NET_TIMES = 4, MOVIE_NET_WIDTH = NET_TIMES * MOVIE_WIDTH, MOVIE_NET_HEIGHT = NET_TIMES * PICTURE_HEIGHT };
 void movie_net_begin(const MovieParts *parts, Movie movie, u32 number);
 const u32 *movie_net_end(void);
+
+/* The grain of a square of film, which can be laid side by side: the three layers of its colours. */
+enum { GRAIN_TILE = 512 };
+void movie_grain(u32 *texels);
 
 void movie_sound_begin(void);                   /* another movie, or another place: nothing is there of the sound */
 void movie_sound_add(u32 number, const u8 *groups);     /* a sector of sound, the movie's so many */

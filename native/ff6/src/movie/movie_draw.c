@@ -6,9 +6,8 @@
  *
  * It is painted pictures of few dots, shown at six times their size and more. So what the packing left in a frame is
  * taken out (movie_smooth.c), and it is drawn anew at four times its size (movie_net.c), each while the one before it
- * shows. From there the GPU makes it as large as the window, along its edges, and gives it a fine grain
- * (shaders/movie.shade). On a computer that is too slow for the net, the GPU makes the first step too, to twice the
- * size.
+ * shows. From there the GPU makes it as large as the window, along its edges, and lays the grain of film over it
+ * (shaders/movie.shade, movie_grain.c). On a computer that is too slow for the net, the GPU makes the first step too.
  */
 #include "movie/movie.h"
 #include "nshvc/nshvc.h"
@@ -17,15 +16,23 @@ enum { PICTURE_TOP = 40 };              /* the frame's first row with the pictur
 /* The ending's last page is a line of text alone, below the picture. It begins when all is black, and has as many
    rows, further down. */
 enum { TEXT_PAGE = 3061, TEXT_PAGE_TOP = MOVIE_HEIGHT - PICTURE_HEIGHT };
-enum { TWICE_WIDTH = 2 * MOVIE_WIDTH, TWICE_HEIGHT = 2 * PICTURE_HEIGHT };
+enum { TWICE_WIDTH = 2 * MOVIE_WIDTH };  /* up to this the window has neither net nor grain */
 /* The net is given up when so many more pictures had to wait for it too long than did not. */
 enum { SLOW_MOST = 10 };
 static const double slow_ms = 9.0;      /* of the 16 that a picture has */
 
 /* What shaders/movie.shade is told: how much sharper than it was, how strong the grain is (in parts of white, on the
-   average), how many pixels a grain has, and a number that makes one frame's grain another than the next one's. */
-enum { SHARPER, GRAIN, GRAIN_SIZE, GRAIN_NUMBER };
-static const float sharper = 0.8f, grain = 0.0067f, grains_across = 2000.0f;
+   average, where it is strongest), how many texels of it a pixel has, and from where in it the two parts of the grain
+   are taken. The sizes of the sheet below are in the shader too. */
+enum { SHARPER, GRAIN, GRAIN_STEP, GRAIN_PLACES };
+static const float sharper = 0.8f, grain = 0.0115f;
+/* So many texels of the grain lie across the picture, however large it is: it belongs to the film. But they are never
+   smaller than a pixel. */
+static const float grain_across = 2600.0f;
+/* Film has another grain in every picture, and 24 of them a second, whatever is on it. */
+enum { FILM_PICTURES = 24, UPDATES_A_SECOND = 60 };
+/* The shader reads one image, so that has the picture, and the film's grain below it. */
+enum { SHEET_WIDTH = MOVIE_NET_WIDTH, SHEET_HEIGHT = MOVIE_NET_HEIGHT + GRAIN_TILE };
 
 typedef struct Frame {
     u32 number;                         /* 0: none */
@@ -134,22 +141,42 @@ static nshvc_image image_now(bool with_net, bool *is_large)
     return sent_large ? large : small;
 }
 
-/* The picture at twice its size without the net. */
-static nshvc_image image_twice(nshvc_image image, const nshvc_material *along_edges)
+/* The sheet: the picture at four times its size, made so by the net or else along its edges, and the grain. */
+static nshvc_image sheet_of(nshvc_image image, const nshvc_material *along_edges)
 {
-    static const nshvc_rect whole = { 0.0f, 0.0f, TWICE_WIDTH, TWICE_HEIGHT };
+    static const nshvc_rect picture = { 0.0f, 0.0f, MOVIE_NET_WIDTH, MOVIE_NET_HEIGHT };
+    static const nshvc_rect below = { 0.0f, MOVIE_NET_HEIGHT, GRAIN_TILE, SHEET_HEIGHT };
     static nshvc_draw_list list;
-    static nshvc_image twice;
+    static nshvc_image sheet, film;
 
     if (list.id == 0) {
+        static u32 texels[GRAIN_TILE * GRAIN_TILE];
+
         list = nshvc_draw_list_create();
         nshvc_draw_samples(list, 1);
-        twice = nshvc_image_create(TWICE_WIDTH, TWICE_HEIGHT, NSHVC_IMAGE_RGBA);
+        sheet = nshvc_image_create(SHEET_WIDTH, SHEET_HEIGHT, NSHVC_IMAGE_RGBA);
+        film = nshvc_image_create(GRAIN_TILE, GRAIN_TILE, NSHVC_IMAGE_RGBA);
+        movie_grain(texels);
+        nshvc_image_write(film, texels);
     }
-    nshvc_draw_list_clear(list, TWICE_WIDTH, TWICE_HEIGHT);
-    nshvc_draw_image(list, image, &whole, along_edges);
-    nshvc_draw_list_to_image(list, twice);
-    return twice;
+    nshvc_draw_list_clear(list, SHEET_WIDTH, SHEET_HEIGHT);
+    nshvc_draw_image(list, image, &picture, along_edges);
+    nshvc_draw_image(list, film, &below, NULL);
+    nshvc_draw_list_to_image(list, sheet);
+    return sheet;
+}
+
+/* Where the grain is taken from, by chance for each picture of the film. It stands while the movie does. */
+static void grain_places(float places[4])
+{
+    u32 number = movie_shown.at * FILM_PICTURES / UPDATES_A_SECOND;
+
+    for (u32 n = 0; n < 4; n++) {
+        u32 v = (number * 4 + n + 1) * 2654435761u;
+
+        v = (v ^ v >> 15) * 2246822519u;
+        places[n] = (float)((v ^ v >> 13) >> 8) / 16777216.0f * GRAIN_TILE;
+    }
 }
 
 /* Without a window the picture has the movie's own size. */
@@ -187,13 +214,13 @@ void movie_draw(void)
         shown.inputs[GRAIN] = grain;
     }
     image = image_now(wide > TWICE_WIDTH, &is_large);
-    if (wide > TWICE_WIDTH && !is_large) {
-        image = image_twice(image, &along_edges);
+    if (wide > TWICE_WIDTH) {
+        image = sheet_of(image, is_large ? NULL : &along_edges);
+        shown.inputs[GRAIN_STEP] = (float)wide > grain_across ? grain_across / (float)wide : 1.0f;
+        grain_places(&shown.inputs[GRAIN_PLACES]);
     }
-    shown.inputs[GRAIN_SIZE] = (float)wide > grains_across ? (float)wide / grains_across : 1.0f;
-    shown.inputs[GRAIN_NUMBER] = (float)movie_frame_due();
     nshvc_screen_set(&screen);
     nshvc_draw_list_clear(list, (u32)width, (u32)height);
-    nshvc_draw_image(list, image, &place, wide > MOVIE_WIDTH ? &shown : NULL);
+    nshvc_draw_image(list, image, &place, wide > TWICE_WIDTH ? &shown : wide > MOVIE_WIDTH ? &along_edges : NULL);
     nshvc_picture_lists(&list, 1, (u32)movie_shown.faded * 255 / FADE_UPDATES << 24);      /* black over it */
 }
