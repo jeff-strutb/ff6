@@ -297,6 +297,7 @@ void FieldPartySetLevel(void);
 void FieldGatherWornEffects(void);
 void FieldCheckPartySwitch(void);
 void FieldSwitchParty(void);            /* to the next of the three parties that has anybody */
+const Object *field_next_leader(void);  /* who leads that one; NULL when there is no other */
 void FieldSwitchToParty(u8 wanted);     /* to this one, or if it has nobody to the next that has */
 void FieldGatherParty(void);
 void FieldStepPoisonAndHeal(void);

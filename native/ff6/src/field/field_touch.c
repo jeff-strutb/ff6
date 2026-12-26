@@ -4,6 +4,14 @@
 #include "field/field_map.h"
 #include "field/field_objects.h"
 
+static TouchFigure figure_of(const Object *object)
+{
+    if (object == NULL || object_is_special(object)) {
+        return (TouchFigure){ 0 };
+    }
+    return (TouchFigure){ .there = true, .pictures = object->pictures, .colours = object->palette, .pose = object->pose };
+}
+
 /* The prompt for what stands before the party. It is over the head of a person, and over a chest; when the leader looks
    down it hangs below, so that it does not cover him. */
 static void find_prompt(TouchGame *now)
@@ -16,6 +24,7 @@ static void find_prompt(TouchGame *now)
 
     if (person != NULL) {
         now->spots |= SPOT_BIT(SPOT_TALK);
+        now->faced = figure_of(person);
         object_in_picture(person, &x, &y);
     } else if (field_chest_ahead()) {
         TileStep step = direction_steps[DIRECTION_UP + leader->facing];
@@ -36,7 +45,8 @@ static void find_prompt(TouchGame *now)
 
 TouchGame FieldTouchGame(void)
 {
-    TouchGame now = { .layout = TOUCH_WALK, .spots = SPOT_BIT(SPOT_HAND), .party = game.party };
+    TouchGame now = { .layout = TOUCH_WALK, .spots = SPOT_BIT(SPOT_HAND), .party = game.party,
+                      .leader = figure_of(leader_object()) };
 
     if (event_running() && dialog_state != DIALOG_NONE) {
         bool choice = choice_count >= 2;
@@ -61,6 +71,7 @@ TouchGame FieldTouchGame(void)
     }
     if (event_flag(FLAG_PARTIES_CAN_SWITCH)) {
         now.spots |= SPOT_BIT(SPOT_PARTY);
+        now.next_leader = figure_of(field_next_leader());
     }
     find_prompt(&now);
     return now;

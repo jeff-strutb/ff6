@@ -5,7 +5,7 @@
  * it is lifted:
  *
  *   on foot       a stick for the left thumb, and at the right a button for each thing that can be done just then;
- *                 beside somebody to speak to, or a shut chest, a prompt that says so and is a button too
+ *                 over somebody to speak to a bubble, and over a shut chest a hand, which are buttons too
  *   a dialogue    an arrow under the right thumb while the text waits to be read, which goes on; so does a touch
  *                 anywhere else, and an answer is chosen by touching it
  *   a scene       none, and a touch is the A button too
@@ -17,7 +17,8 @@
  *   a ride        the stick, and buttons for what the airship or the chocobo can do there
  *   left or right the half of the picture that is touched
  *
- * None of them is a button of a pad, and none is called by one's letter.
+ * None of them is a button of a pad, and none is called by one's letter. Each shows what it does in the game's own
+ * pictures (touch_art.h), with a word under it only where the picture alone might leave a doubt.
  *
  * The stick begins wherever the thumb comes down on its side, and comes along when the thumb goes further than it
  * reaches. The party goes four ways, so it points one of four, and changes only when another is clearly meant. On a
@@ -45,21 +46,24 @@ typedef struct TouchPlace { int x, y, wide, high; } TouchPlace;
 
 /* ---- the stick and the buttons ---- */
 
-/* Sizes in dots: the stick's own window, the one inside it that goes with the thumb, and the buttons. */
-enum { TOUCH_STICK = 72, TOUCH_KNOB = 24, TOUCH_HAND = 32, TOUCH_PAUSE = 24 };
-#define TOUCH_WORD_ROWS VER(1, 2)
-#define TOUCH_WORD_HIGH ((TOUCH_WORD_ROWS + 2) * 8)  /* a row for the kana's marks */
-enum { TOUCH_PROMPT_HIGH = 24 };        /* its words have no marks */
+/* Sizes in dots: the stick, the ball on it that goes with the thumb, and the prompts, which have no window. */
+enum { TOUCH_STICK = 88, TOUCH_KNOB = 40, TOUCH_PROMPT = 24 };
+/* A button's window, and whether its word stands under it. */
+typedef struct TouchShape { u8 wide, high; bool captioned; } TouchShape;
+TouchShape touch_spot_shape(TouchSpot spot);
+/* The room it takes with its word, which reaches a little below the window and may be wider. */
+int touch_spot_wide(TouchSpot spot);
+int touch_spot_high(TouchSpot spot);
 
 typedef struct TouchStick {
     bool there;
     bool held;
     u16 ways;                           /* where it points: a bit for each Action */
     float x, y;                         /* its middle */
-    float knob_x, knob_y;               /* and that of the inner window */
+    float knob_x, knob_y;               /* and that of the ball */
 } TouchStick;
 
-/* What a button says; NULL: it has a picture. */
+/* What a button says; NULL: its picture is enough. */
 const char *touch_spot_word(TouchSpot spot);
 unsigned touch_word_letters(TouchSpot spot);
 
@@ -78,6 +82,7 @@ TouchTap touch_tap(void);
 /* ---- all of them ---- */
 
 TouchLayout touch_layout(void);
+const TouchGame *touch_doing(void);      /* what the controls go by now */
 
 void touch_read(const nshvc_input *input);              /* once an update */
 void touch_let_go(void);

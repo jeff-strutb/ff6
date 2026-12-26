@@ -40,6 +40,26 @@ static void put_tile(ArtScreen *screen, int x, int y, const Tile *tile, const u1
     }
 }
 
+void art_dot(ArtScreen *screen, int x, int y, u16 colour)
+{
+    if (y >= 0 && y < SCREEN_LINES && x >= 0 && x < SCREEN_WIDTH) {
+        screen->dots[y][x] = colour_of(colour, 0);
+    }
+}
+
+void art_tile(ArtScreen *screen, int x, int y, const Tile *tile, const u16 *colours, bool mirrored)
+{
+    for (int row = 0; row < TILE; row++) {
+        for (int column = 0; column < TILE; column++) {
+            u8 dot = tile->dots[row][column];
+
+            if (dot != 0) {
+                art_dot(screen, x + (mirrored ? TILE - 1 - column : column), y + row, colours[dot]);
+            }
+        }
+    }
+}
+
 void art_clear(ArtScreen *screen)
 {
     memset(screen, 0, sizeof *screen);
@@ -318,7 +338,7 @@ void art_portrait(ArtScreen *screen, int x, int y, u8 portrait)
     }
 }
 
-/* ---- arrows and the pause's bars ---- */
+/* ---- the pause's bars ---- */
 
 enum { SIGN_LIT = 3 };
 
@@ -328,30 +348,6 @@ static void put_sign(ArtScreen *screen, int x, int y, const Tile *tile)
     u16 colours[4] = { [SIGN_LIT] = game.settings.text_colour };
 
     put_tile(screen, x, y, tile, colours, NULL);
-}
-
-/* Whether a dot of an arrow that points up is lit. It is as many dots high from the front as from the back. */
-static bool arrow_lit(int across, int down)
-{
-    enum { TOP = 2, BOTTOM = 5 };
-    int beside = across < TILE / 2 ? TILE / 2 - 1 - across : across - TILE / 2;
-
-    return down >= TOP && down <= BOTTOM && beside <= down - TOP;
-}
-
-void art_arrow(ArtScreen *screen, int x, int y, ArtWay way)
-{
-    Tile tile = { 0 };
-
-    for (int row = 0; row < TILE; row++) {
-        for (int column = 0; column < TILE; column++) {
-            int down = way == WAY_UP ? row : way == WAY_DOWN ? TILE - 1 - row : way == WAY_LEFT ? column
-                : TILE - 1 - column;
-
-            tile.dots[row][column] = arrow_lit(way == WAY_UP || way == WAY_DOWN ? column : row, down) ? SIGN_LIT : 0;
-        }
-    }
-    put_sign(screen, x, y, &tile);
 }
 
 void art_pause(ArtScreen *screen, int x, int y)
@@ -366,23 +362,4 @@ void art_pause(ArtScreen *screen, int x, int y)
         }
     }
     put_sign(screen, x, y, &tile);
-}
-
-void art_next(ArtScreen *screen, int x, int y)
-{
-    enum { SIDE = 2 * TILE, TOP = 4, BOTTOM = 11 };
-    Tile tiles[2][2] = { 0 };
-
-    for (int row = TOP; row <= BOTTOM; row++) {
-        for (int column = 0; column < SIDE; column++) {
-            int beside = column < TILE ? TILE - 1 - column : column - TILE;
-
-            if (beside <= BOTTOM - row) {
-                tiles[row / TILE][column / TILE].dots[row % TILE][column % TILE] = SIGN_LIT;
-            }
-        }
-    }
-    for (int part = 0; part < 4; part++) {
-        put_sign(screen, x + part % 2 * TILE, y + part / 2 * TILE, &tiles[part / 2][part % 2]);
-    }
 }

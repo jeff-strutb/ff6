@@ -25,6 +25,7 @@ enum { TAPS = 24, STEPS = 128 };
 static s16 ring[RING_FRAMES][SIDES];
 static _Atomic u32 there_until;         /* the frames before this one are in the ring */
 static _Atomic u32 due = NOTHING_DUE;
+static atomic_bool fades_out;
 
 /* ---- unpacking ---- */
 
@@ -71,10 +72,11 @@ void movie_sound_add(u32 number, const u8 *groups)
 /* ---- playing ---- */
 
 /* A sector's sound is heard once it has been read, which is when the time of its eight sectors is over. */
-void movie_sound_at(u32 update)
+void movie_sound_at(u32 update, bool fades)
 {
     u32 frames = update * UPDATE_FRAMES;
 
+    atomic_store_explicit(&fades_out, fades, memory_order_relaxed);
     atomic_store_explicit(&due, frames < SECTOR_FRAMES ? NOTHING_DUE : frames - SECTOR_FRAMES, memory_order_release);
 }
 
@@ -123,9 +125,10 @@ void movie_mix(float *lr, u32 frames)
 {
     static double place;                /* in the movie's frames */
     static bool plays, stands;          /* it has come too far, and waits until the game is there too */
-    static float swell;                 /* it begins softly, so that nothing clicks */
+    static float swell;                 /* it begins softly, so that nothing clicks, and fades out when it is skipped */
     static bool made;
     u32 now = atomic_load_explicit(&due, memory_order_acquire);
+    bool fades = atomic_load_explicit(&fades_out, memory_order_relaxed);
     double until = (double)atomic_load_explicit(&there_until, memory_order_acquire) - TAPS;
 
     if (!made) {
@@ -157,7 +160,8 @@ void movie_mix(float *lr, u32 frames)
             swell = 0.0f;
             return;
         }
-        swell = swell < 1.0f ? swell + 1.0f / FADE_FRAMES : 1.0f;
+        swell += fades ? -60.0f / (FADE_UPDATES * NSHVC_SOUND_HZ) : 1.0f / FADE_FRAMES;
+        swell = swell < 0.0f ? 0.0f : swell > 1.0f ? 1.0f : swell;
         volume = volume < swell ? volume : swell;
         for (unsigned side = 0; side < SIDES; side++) {
             lr[2 * frame + side] += value_at(place, side) * volume;

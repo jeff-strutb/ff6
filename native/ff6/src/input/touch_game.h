@@ -68,6 +68,9 @@ typedef struct TouchMap { bool shown; s16 x, y, side; } TouchMap;
 /* Where a prompt is, in the game's columns and lines: its middle, and the line it stands on or hangs from. */
 typedef struct TouchPrompt { s16 x, y; bool hangs; } TouchPrompt;
 
+/* Somebody as he is to be seen on a button: in the maps' pictures (object_picture_sets, object_colour_sets, poses). */
+typedef struct TouchFigure { bool there; u8 pictures, colours, pose; } TouchFigure;
+
 typedef struct TouchGame {
     TouchLayout layout;
     bool may_pass;                      /* it may be over in a few frames: the controls do not change for that */
@@ -78,6 +81,11 @@ typedef struct TouchGame {
     u8 party;                           /* the one that is moved, where they can be changed */
     TouchMap map;
     TouchPrompt prompt;                 /* of SPOT_TALK or SPOT_OPEN, of which one at most can be used */
+    TouchFigure leader;                 /* who leads the party; in a battle whose menu is open */
+    TouchFigure next_leader;            /* with SPOT_PARTY: who leads the party it changes to */
+    TouchFigure faced;                  /* with SPOT_TALK: who can be spoken to */
+    u8 world;                           /* on the world: which */
+    bool reels;                         /* SPOT_STOP is for the reels */
 } TouchGame;
 
 _Static_assert(TOUCH_SPOTS <= 64, "a bit for each");

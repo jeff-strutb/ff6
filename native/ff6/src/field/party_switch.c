@@ -131,6 +131,17 @@ void FieldSwitchToParty(u8 wanted)
     arrival_level = game.party_levels[game.party] & FLOOR_EITHER;
 }
 
+const Object *field_next_leader(void)
+{
+    u8 party = next_party(game.party), first;
+
+    while (party != game.party && first_of_party(party) == OBJECT_NOBODY) {
+        party = next_party(party);
+    }
+    first = first_of_party(party);
+    return party != game.party && first != OBJECT_NOBODY ? &objects[first] : NULL;
+}
+
 void FieldSwitchParty(void)
 {
     FieldSwitchToParty(next_party(game.party));

@@ -776,6 +776,21 @@ static bool step_spots(BattleMenuStep step, u64 *spots)
 
 static u64 spots_shown;
 
+/* Whose menu is open, else the first who is there: he is on the buttons. */
+static TouchFigure figure_shown(void)
+{
+    u8 member = menu_open && open_menu_member < MEMBERS ? open_menu_member : 0;
+
+    while (member < MEMBERS && member_looks[member].character == NOBODY) {
+        member++;
+    }
+    if (member == MEMBERS || member_looks[member].picture >= LOOKS) {
+        return (TouchFigure){ 0 };
+    }
+    return (TouchFigure){ .there = true, .pictures = member_looks[member].picture,
+                          .colours = look_colour_set[member_looks[member].picture] };
+}
+
 TouchGame BattleTouchGame(void)
 {
     u64 spots;
@@ -790,7 +805,10 @@ TouchGame BattleTouchGame(void)
     if (message_text.waits) {           /* where the others at the right are */
         spots = (spots & SPOT_BIT(SPOT_BACK)) | SPOT_BIT(SPOT_NEXT);
     }
-    return (TouchGame){ .layout = TOUCH_BATTLE, .spots = spots | (may_run() ? SPOT_BIT(SPOT_RUN) : 0) };
+    return (TouchGame){
+        .layout = TOUCH_BATTLE, .spots = spots | (may_run() ? SPOT_BIT(SPOT_RUN) : 0), .leader = figure_shown(),
+        .reels = step_there() == MENU_STEP_SLOTS
+    };
 }
 
 /* Up from the first item the list makes way for the two hands; from further down it is drawn from its head first. */

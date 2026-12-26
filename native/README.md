@@ -56,7 +56,8 @@ emulator in it.
   change.
 - **Touch controls made for phones and tablets.** Touch the menus, commands and
   enemies themselves, drag to rearrange, swipe between members, and pick a Blitz
-  by name. Each button on the screen says what it does.
+  by name. The buttons show the game's own pictures: whoever leads, whoever you
+  face, the airship, the light of a save point.
 - **Names typed on your keyboard,** or on your phone's own.
 
 ### Bonus content

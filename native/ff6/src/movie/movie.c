@@ -33,8 +33,8 @@ u32 movie_frame_due(void)
 }
 
 /*
- * WHAT IT DOES: A movie from its first frame to the end of its last. A button that is held from before does not skip
- * it.
+ * WHAT IT DOES: A movie from its first frame to the end of its last. When it is skipped it goes on while the picture
+ * and the sound fade out. A button that is held from before does not skip it.
  */
 Flow movie_play(Movie movie, bool can_be_skipped)
 {
@@ -56,8 +56,10 @@ Flow movie_play(Movie movie, bool can_be_skipped)
         return flow_wait();
     }
     movie_shown.at++;
-    if (movie_shown.at < (frames_of[movie] + 1u) * UPDATES_A_FRAME
-        && !(can_be_skipped && (pressed & BUTTON_A) != 0)) {
+    if (movie_shown.faded != 0 || (can_be_skipped && (pressed & BUTTON_A) != 0)) {
+        movie_shown.faded++;
+    }
+    if (movie_shown.at < (frames_of[movie] + 1u) * UPDATES_A_FRAME && movie_shown.faded <= FADE_UPDATES) {
         return flow_wait();
     }
     movie_off();

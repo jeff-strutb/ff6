@@ -45,14 +45,17 @@ static s32 screen_wide, screen_high;    /* pixels, as the fingers were read last
 
 /* ---- where they are ---- */
 
-/* In dots. All together they need so much room: the stick at one side and the words at the other, and the stick under
-   the pause's button and a word. */
+/* In dots. All together they need so much room: the stick at one side and two buttons at the other, and three buttons one
+   over the other. */
 enum {
-    EDGE = 6, GAP = 6, SMALL = 24,
-    ALL_WIDE = 2 * (EDGE + TOUCH_STICK) + 3 * GAP, ALL_HIGH = 2 * EDGE + 2 * SMALL + 3 * GAP + TOUCH_STICK
+    EDGE = 6, GAP = 6, CAPTION_BELOW = 4,
+    LARGE = 48, USUAL = 40, FLAT = 32, PAUSE = 24,
+    ALL_WIDE = 2 * EDGE + TOUCH_STICK + USUAL + LARGE + 3 * GAP,
+    ALL_HIGH = 2 * EDGE + 2 * (LARGE + CAPTION_BELOW) + USUAL + CAPTION_BELOW + 2 * GAP
 };
-/* A dot is at most so many of the system's points, and as large as it can be up to that: the size of a fingertip. */
-#define DOT_MOST 2.6f
+/* A dot is as large as the picture's own where the game fills the screen's shorter side, but no more than so many of the
+   system's points: on a tablet the thumbs still reach everything. */
+#define DOT_MOST 2.3f
 
 static int smaller(int a, int b)
 {
@@ -73,6 +76,7 @@ static Room find_room(void)
     int most = (int)(DOT_MOST * (window.scale > 0 ? window.scale : 1));
 
     room.dot = smaller(smaller(wide / ALL_WIDE, high / ALL_HIGH), most > 1 ? most : 1);
+    room.dot = smaller(room.dot, smaller(window.width, window.height) / SCREEN_LINES);
     if (room.dot < 0) {
         room.dot = 0;
     }
@@ -86,19 +90,67 @@ const char *touch_spot_word(TouchSpot spot)
     static const struct { const char *english, *japanese; } words[TOUCH_SPOTS] = {
         [SPOT_BOARD] = { "Board", "のる" }, [SPOT_MENU] = { "Menu", "メニュー" }, [SPOT_SAVE] = { "Save", "セーブ" },
         [SPOT_PARTY] = { "Party", "パーティ" }, [SPOT_MAP] = { "Map", "マップ" }, [SPOT_DASH] = { "Dash", "ダッシュ" },
-        [SPOT_TALK] = { "Talk", "はなす" }, [SPOT_OPEN] = { "Open", "あける" },
-        [SPOT_BACK] = { "Back", "もどる" }, [SPOT_DONE] = { "Done", "おわり" }, [SPOT_ERASE] = { "Erase", "けす" },
-        [SPOT_TYPE] = { "Type", "もじうち" }, [SPOT_ALL] = { "All", "ぜんいん" }, [SPOT_ONE] = { "One", "ひとり" },
-        [SPOT_COSTS] = { "MP", "MP" }, [SPOT_LESS] = { "-", "-" }, [SPOT_MORE] = { "+", "+" },
+        [SPOT_ALL] = { "All", "ぜんいん" }, [SPOT_ONE] = { "One", "ひとり" }, [SPOT_COSTS] = { "MP", "MP" },
         [SPOT_LESS_TEN] = { "-10", "-10" }, [SPOT_MORE_TEN] = { "+10", "+10" },
         [SPOT_RUN] = { "Run", "にげる" }, [SPOT_ROW] = { "Row", "チェンジ" }, [SPOT_DEFEND] = { "Def.", "ぼうぎょ" },
         [SPOT_ESPER] = { "Esper", "げんじゅう" }, [SPOT_HANDS] = { "Hands", "そうび" },
-        [SPOT_STRIKE] = { "Strike", "はなつ" }, [SPOT_STOP] = { "Stop", "とめる" },
+        [SPOT_STRIKE] = { "Hit", "はなつ" }, [SPOT_STOP] = { "Stop", "とめる" },
         [SPOT_FLY] = { "Fly", "とぶ" }, [SPOT_SLIDE] = { "Slide", "スライド" }, [SPOT_LAND] = { "Land", "おりる" },
-        [SPOT_DECK] = { "Deck", "デッキ" }, [SPOT_RIDE] = { "Ride", "はしる" }, [SPOT_GET_OFF] = { "Get Off", "おりる" }
+        [SPOT_DECK] = { "Deck", "デッキ" }, [SPOT_RIDE] = { "Ride", "はしる" }, [SPOT_GET_OFF] = { "Off", "おりる" }
     };
 
     return VER(words[spot].english, words[spot].japanese);
+}
+
+/* What is done again and again has the largest. */
+TouchShape touch_spot_shape(TouchSpot spot)
+{
+    switch (spot) {
+    case SPOT_HAND:
+        return (TouchShape){ LARGE, LARGE, false };
+    case SPOT_MENU:
+    case SPOT_BOARD:
+    case SPOT_FLY:
+    case SPOT_SLIDE:
+    case SPOT_LAND:
+    case SPOT_RIDE:
+        return (TouchShape){ LARGE, LARGE, true };
+    case SPOT_PAUSE:
+        return (TouchShape){ PAUSE, PAUSE, false };
+    case SPOT_TALK:
+    case SPOT_OPEN:
+        return (TouchShape){ TOUCH_PROMPT, TOUCH_PROMPT, false };
+    case SPOT_NEXT:
+        return (TouchShape){ USUAL, USUAL, false };
+    case SPOT_BACK:
+    case SPOT_DONE:
+    case SPOT_ERASE:
+    case SPOT_TYPE:
+    case SPOT_COSTS:
+    case SPOT_LESS:
+    case SPOT_MORE:
+    case SPOT_LESS_TEN:
+    case SPOT_MORE_TEN:
+        return (TouchShape){ USUAL, FLAT, false };
+    default:
+        return (TouchShape){ USUAL, USUAL, true };
+    }
+}
+
+int touch_spot_wide(TouchSpot spot)
+{
+    enum { LETTER = 8, OUTLINE = 1 };
+    TouchShape shape = touch_spot_shape(spot);
+    int word = shape.captioned ? (int)touch_word_letters(spot) * LETTER + 2 * OUTLINE : 0;
+
+    return word > shape.wide ? word : shape.wide;
+}
+
+int touch_spot_high(TouchSpot spot)
+{
+    TouchShape shape = touch_spot_shape(spot);
+
+    return shape.high + (shape.captioned ? CAPTION_BELOW : 0);
 }
 
 unsigned touch_word_letters(TouchSpot spot)
@@ -111,19 +163,42 @@ unsigned touch_word_letters(TouchSpot spot)
     return letters;
 }
 
-static TouchPlace word_place(const Room *room, TouchSpot spot, int right, int bottom)
+/* How far a word hangs out over each side of its window. */
+static int word_beyond(const Room *room, TouchSpot spot)
 {
-    int wide = ((int)touch_word_letters(spot) + 2) * 8 * room->dot, high = TOUCH_WORD_HIGH * room->dot;
-
-    return (TouchPlace){ right - wide, bottom - high, wide, high };
+    return (touch_spot_wide(spot) - touch_spot_shape(spot).wide) / 2 * room->dot;
 }
 
-static TouchPlace word_place_left(const Room *room, TouchSpot spot, int left, int bottom)
+/* A button by its window's lower right corner, and by its lower left one: the windows stand in line, whatever is written
+   on them. */
+static TouchPlace place_by_right(const Room *room, TouchSpot spot, int right, int bottom)
 {
-    TouchPlace place = word_place(room, spot, 0, bottom);
+    int wide = touch_spot_wide(spot) * room->dot, high = touch_spot_high(spot) * room->dot;
 
-    place.x = left;
+    return (TouchPlace){ right + word_beyond(room, spot) - wide, bottom - high, wide, high };
+}
+
+static TouchPlace place_by_left(const Room *room, TouchSpot spot, int left, int bottom)
+{
+    TouchPlace place = place_by_right(room, spot, 0, bottom);
+
+    place.x = left - word_beyond(room, spot);
     return place;
+}
+
+/* Over another one, ending at the right where that does, and beside it at the left, standing as low. */
+static TouchPlace place_over(const Room *room, TouchSpot spot, const TouchPlace places[TOUCH_SPOTS], TouchSpot other)
+{
+    int right = places[other].x + places[other].wide - word_beyond(room, other);
+
+    return place_by_right(room, spot, right, places[other].y - GAP * room->dot);
+}
+
+static TouchPlace place_beside(const Room *room, TouchSpot spot, const TouchPlace places[TOUCH_SPOTS], TouchSpot other)
+{
+    int left = places[other].x + word_beyond(room, other);
+
+    return place_by_right(room, spot, left - GAP * room->dot, places[other].y + places[other].high);
 }
 
 static bool is_prompt(TouchSpot spot)
@@ -145,7 +220,7 @@ static int line_at(int line)
 /* A prompt stands on the picture, over what it is for, but stays inside what the screen leaves free. */
 static TouchPlace prompt_place(const Room *room, TouchSpot spot)
 {
-    int dot = room->dot, wide = ((int)touch_word_letters(spot) + 2) * 8 * dot, high = TOUCH_PROMPT_HIGH * dot;
+    int dot = room->dot, wide = touch_spot_wide(spot) * dot, high = touch_spot_high(spot) * dot;
     int x = column_at(doing.prompt.x) - wide / 2, y = line_at(doing.prompt.y) - (doing.prompt.hangs ? 0 : high);
     int left = room->left + EDGE * dot, right = room->right - EDGE * dot - wide;
     int top = (int)nshvc_display_info().safe_top + EDGE * dot, bottom = room->bottom - EDGE * dot - high;
@@ -158,70 +233,65 @@ static TouchPlace prompt_place(const Room *room, TouchSpot spot)
 static void place_menu_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
 {
     int dot = room->dot, left = room->left + EDGE * dot, right = room->right - EDGE * dot;
-    int bottom = room->bottom - EDGE * dot, step = (TOUCH_WORD_HIGH + GAP) * dot;
+    int bottom = room->bottom - EDGE * dot, step = (FLAT + GAP) * dot;
 
-    places[SPOT_BACK] = word_place_left(room, SPOT_BACK, left, bottom);
-    places[SPOT_ERASE] = word_place_left(room, SPOT_ERASE, left, bottom);
-    places[SPOT_LESS] = word_place_left(room, SPOT_LESS, left, bottom - step);
-    places[SPOT_LESS_TEN] = word_place_left(room, SPOT_LESS_TEN, left, bottom - 2 * step);
-    places[SPOT_DONE] = word_place(room, SPOT_DONE, right, bottom);
-    places[SPOT_ALL] = word_place(room, SPOT_ALL, right, bottom);
-    places[SPOT_ONE] = word_place(room, SPOT_ONE, right, bottom);
-    places[SPOT_COSTS] = word_place(room, SPOT_COSTS, right, bottom);
-    places[SPOT_MORE] = word_place(room, SPOT_MORE, right, bottom - step);
-    places[SPOT_TYPE] = word_place(room, SPOT_TYPE, right, bottom - step);
-    places[SPOT_MORE_TEN] = word_place(room, SPOT_MORE_TEN, right, bottom - 2 * step);
+    places[SPOT_BACK] = place_by_left(room, SPOT_BACK, left, bottom);
+    places[SPOT_ERASE] = place_by_left(room, SPOT_ERASE, left, bottom);
+    places[SPOT_LESS] = place_by_left(room, SPOT_LESS, left, bottom - step);
+    places[SPOT_LESS_TEN] = place_by_left(room, SPOT_LESS_TEN, left, bottom - 2 * step);
+    places[SPOT_DONE] = place_by_right(room, SPOT_DONE, right, bottom);
+    places[SPOT_ALL] = place_by_right(room, SPOT_ALL, right, bottom);
+    places[SPOT_ONE] = place_by_right(room, SPOT_ONE, right, bottom);
+    places[SPOT_COSTS] = place_by_right(room, SPOT_COSTS, right, bottom);
+    places[SPOT_MORE] = place_by_right(room, SPOT_MORE, right, bottom - step);
+    places[SPOT_TYPE] = place_by_right(room, SPOT_TYPE, right, bottom - step);
+    places[SPOT_MORE_TEN] = place_by_right(room, SPOT_MORE_TEN, right, bottom - 2 * step);
 }
 
 /* A battle's windows are at the foot of the picture, and it leaves them alone. The buttons stand in the ground beside
-   them, where the short words just have room and the long ones are a place higher. Where there is too little room beside
-   them all stand above them. What leads back is at the left, under the one that is held to run. In a picture narrower
-   than 4:3 all stand above them in one row, so that they cover little of the ground: from the left the one to run and
-   what leads back, and what belongs to the open window at the right. */
+   them, or above them where there is too little room there. What leads back is at the left, under the one that is held to
+   run. In a picture narrower than 4:3 all stand above the windows in one row, so that they cover little of the ground:
+   from the left the one to run and what leads back, and what belongs to the open window at the right. */
 static void place_battle_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
 {
-    enum { NEAR_EDGE = 2, SHORT_WORD = 6 * 8, WINDOWS_LEFT = 8, WINDOWS_TOP = 151 };
-    int dot = room->dot, edge = (view.margin_rows > 0 ? EDGE : NEAR_EDGE) * dot, left = room->left + edge;
-    int right = room->right - edge, bottom = room->bottom - edge, step = (TOUCH_WORD_HIGH + GAP) * dot, long_ones;
+    enum { NEAR_EDGE = 2, WINDOWS_LEFT = 8, WINDOWS_TOP = 151 };
+    static const TouchSpot in_corner[] = { SPOT_DEFEND, SPOT_ALL, SPOT_ONE, SPOT_STOP, SPOT_DONE, SPOT_NEXT };
+    static const TouchSpot over_it[] = { SPOT_ROW, SPOT_ESPER, SPOT_HANDS, SPOT_STRIKE };
+    bool upright = view.margin_rows > 0;
+    int dot = room->dot, edge = (upright ? EDGE : NEAR_EDGE) * dot, left = room->left + edge;
+    int right = room->right - edge, bottom = room->bottom - edge;
 
-    if (column_at(WINDOWS_LEFT) < left + SHORT_WORD * dot) {
+    if (column_at(WINDOWS_LEFT) < left + USUAL * dot) {
         bottom = line_at(WINDOWS_TOP + picture.lowered_by) - edge;
-        long_ones = bottom;
-    } else {
-        long_ones = bottom - 2 * step;
     }
-    places[SPOT_BACK] = word_place_left(room, SPOT_BACK, left, bottom);
-    places[SPOT_RUN] = word_place_left(room, SPOT_RUN, left, bottom - step);
-    places[SPOT_DEFEND] = word_place(room, SPOT_DEFEND, right, bottom);
-    places[SPOT_ALL] = word_place(room, SPOT_ALL, right, bottom);
-    places[SPOT_ONE] = word_place(room, SPOT_ONE, right, bottom);
-    places[SPOT_STOP] = word_place(room, SPOT_STOP, right, bottom);
-    places[SPOT_DONE] = word_place(room, SPOT_DONE, right, bottom);
-    places[SPOT_ROW] = word_place(room, SPOT_ROW, right, bottom - step);
-    places[SPOT_NEXT] = (TouchPlace){ right - TOUCH_HAND * dot, bottom - TOUCH_HAND * dot, TOUCH_HAND * dot,
-                                      TOUCH_HAND * dot };
-    if (view.margin_rows > 0) {
-        places[SPOT_RUN] = word_place_left(room, SPOT_RUN, left, bottom);
-        places[SPOT_BACK] = word_place_left(room, SPOT_BACK, left + places[SPOT_RUN].wide + GAP * dot, bottom);
-        places[SPOT_ROW] = word_place(room, SPOT_ROW, places[SPOT_DEFEND].x - GAP * dot, bottom);
+    for (size_t i = 0; i < COUNT(in_corner); i++) {
+        places[in_corner[i]] = place_by_right(room, in_corner[i], right, bottom);
     }
-    places[SPOT_ESPER] = word_place(room, SPOT_ESPER, right, long_ones);
-    places[SPOT_HANDS] = word_place(room, SPOT_HANDS, right, long_ones);
-    places[SPOT_STRIKE] = word_place(room, SPOT_STRIKE, right, long_ones);
+    for (size_t i = 0; i < COUNT(over_it); i++) {
+        TouchPlace over = place_over(room, over_it[i], places, SPOT_DEFEND);
+
+        places[over_it[i]] = upright ? place_by_right(room, over_it[i], right, bottom) : over;
+    }
+    places[SPOT_BACK] = place_by_left(room, SPOT_BACK, left, bottom);
+    places[SPOT_RUN] = place_by_left(room, SPOT_RUN, left, places[SPOT_BACK].y - GAP * dot);
+    if (upright) {
+        places[SPOT_RUN] = place_by_left(room, SPOT_RUN, left, bottom);
+        places[SPOT_BACK] = place_by_left(room, SPOT_BACK, left + places[SPOT_RUN].wide + GAP * dot, bottom);
+        places[SPOT_ROW] = place_beside(room, SPOT_ROW, places, SPOT_DEFEND);
+    }
 }
 
-/* Going on is under the right thumb, sliding beside it, and what ends the ride further up. */
+/* Going on is under the right thumb, sliding beside it, and what ends the ride over them. */
 static void place_ride_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
 {
-    int dot = room->dot, right = room->right - EDGE * dot, bottom = room->bottom - EDGE * dot;
-    int step = (TOUCH_WORD_HIGH + GAP) * dot;
+    int right = room->right - EDGE * room->dot, bottom = room->bottom - EDGE * room->dot;
 
-    places[SPOT_FLY] = word_place(room, SPOT_FLY, right, bottom);
-    places[SPOT_SLIDE] = word_place(room, SPOT_SLIDE, places[SPOT_FLY].x - GAP * dot, bottom);
-    places[SPOT_LAND] = word_place(room, SPOT_LAND, right, bottom - step);
-    places[SPOT_DECK] = word_place(room, SPOT_DECK, right, bottom - 2 * step);
-    places[SPOT_RIDE] = word_place(room, SPOT_RIDE, right, bottom);
-    places[SPOT_GET_OFF] = word_place(room, SPOT_GET_OFF, right, bottom - step);
+    places[SPOT_FLY] = place_by_right(room, SPOT_FLY, right, bottom);
+    places[SPOT_SLIDE] = place_beside(room, SPOT_SLIDE, places, SPOT_FLY);
+    places[SPOT_LAND] = place_over(room, SPOT_LAND, places, SPOT_FLY);
+    places[SPOT_DECK] = place_over(room, SPOT_DECK, places, SPOT_SLIDE);
+    places[SPOT_RIDE] = place_by_right(room, SPOT_RIDE, right, bottom);
+    places[SPOT_GET_OFF] = place_over(room, SPOT_GET_OFF, places, SPOT_RIDE);
 }
 
 static int pause_top(const Room *room)
@@ -233,12 +303,12 @@ int touch_rows_to_pause_end(void)
 {
     Room room = find_room();
 
-    return view_rows_of((float)(pause_top(&room) + TOUCH_PAUSE * room.dot - view.top));
+    return view_rows_of((float)(pause_top(&room) + PAUSE * room.dot - view.top));
 }
 
 int touch_rows_over_windows(void)
 {
-    return view_rows_of((float)((2 * EDGE + TOUCH_WORD_HIGH) * find_room().dot));
+    return view_rows_of((float)((2 * EDGE + USUAL + CAPTION_BELOW) * find_room().dot));
 }
 
 /* On foot the hand, or the airship's button, is in the corner under the thumb; the menu and the saved games stand above
@@ -247,20 +317,17 @@ int touch_rows_over_windows(void)
 static void place_spots(const Room *room, TouchPlace places[TOUCH_SPOTS])
 {
     int dot = room->dot, right = room->right - EDGE * dot, bottom = room->bottom - EDGE * dot;
-    int beside = right - (TOUCH_HAND + GAP) * dot, above = bottom - (TOUCH_HAND + GAP) * dot;
-    int pause = TOUCH_PAUSE * dot;
     u64 there = doing.spots | SPOT_BIT(SPOT_PAUSE);
 
-    places[SPOT_HAND] = (TouchPlace){ right - TOUCH_HAND * dot, bottom - TOUCH_HAND * dot, TOUCH_HAND * dot,
-                                      TOUCH_HAND * dot };
-    places[SPOT_BOARD] = word_place(room, SPOT_BOARD, right, bottom);
-    places[SPOT_MENU] = word_place(room, SPOT_MENU, right, above);
-    places[SPOT_SAVE] = word_place(room, SPOT_SAVE, right, above - (TOUCH_WORD_HIGH + GAP) * dot);
-    places[SPOT_DASH] = word_place(room, SPOT_DASH, beside, bottom);
-    places[SPOT_PARTY] = word_place(room, SPOT_PARTY, beside, bottom - (TOUCH_WORD_HIGH + GAP) * dot);
-    places[SPOT_MAP] = word_place(room, SPOT_MAP, right, room->top + (EDGE + TOUCH_WORD_HIGH) * dot);
-    places[SPOT_PAUSE] = (TouchPlace){ room->left + EDGE * dot, pause_top(room), pause, pause };
-    places[SPOT_NEXT] = places[SPOT_HAND];
+    places[SPOT_HAND] = place_by_right(room, SPOT_HAND, right, bottom);
+    places[SPOT_BOARD] = place_by_right(room, SPOT_BOARD, right, bottom);
+    places[SPOT_MENU] = place_over(room, SPOT_MENU, places, SPOT_BOARD);
+    places[SPOT_SAVE] = place_over(room, SPOT_SAVE, places, SPOT_MENU);
+    places[SPOT_DASH] = place_beside(room, SPOT_DASH, places, SPOT_HAND);
+    places[SPOT_PARTY] = place_over(room, SPOT_PARTY, places, SPOT_DASH);
+    places[SPOT_MAP] = place_by_right(room, SPOT_MAP, right, room->top + (EDGE + touch_spot_high(SPOT_MAP)) * dot);
+    places[SPOT_PAUSE] = (TouchPlace){ room->left + EDGE * dot, pause_top(room), PAUSE * dot, PAUSE * dot };
+    places[SPOT_NEXT] = place_by_right(room, SPOT_NEXT, right, bottom);
     places[SPOT_TALK] = prompt_place(room, SPOT_TALK);
     places[SPOT_OPEN] = prompt_place(room, SPOT_OPEN);
     place_ride_spots(room, places);
@@ -305,7 +372,7 @@ int touch_spot_places(TouchPlace places[TOUCH_SPOTS], TouchStick *shown)
 
 /* ---- the stick ---- */
 
-enum { STICK_REACH = (TOUCH_STICK - TOUCH_KNOB) / 2 };  /* dots: the inner window stays inside the other */
+enum { STICK_REACH = (TOUCH_STICK - TOUCH_KNOB) / 2 };  /* dots: the ball stays inside the window */
 
 static void move_stick(const Room *room, float x, float y)
 {
@@ -320,7 +387,7 @@ static void move_stick(const Room *room, float x, float y)
     stick.knob_y = y;
 }
 
-enum { STICK_BEGINS = 8, STICK_ENDS = 5 };      /* dots from the middle */
+enum { STICK_BEGINS = 9, STICK_ENDS = 6 };      /* dots from the middle */
 enum { SIDEWAYS = 1u << ACTION_LEFT | 1u << ACTION_RIGHT, UPRIGHT = 1u << ACTION_UP | 1u << ACTION_DOWN };
 
 /* One of the four ways. It is kept near the slanting lines between them, and near the middle, so that a thumb that
@@ -516,6 +583,11 @@ TouchLayout touch_layout(void)
     return doing.layout;
 }
 
+const TouchGame *touch_doing(void)
+{
+    return &doing;
+}
+
 /* The game's dot under a place on the screen. */
 static void find_dot(float x, float y, int *column, int *line)
 {
@@ -561,7 +633,7 @@ static bool on_stick_side(const Room *room, float x, float y)
     const float share = 0.45f;
 
     return x < (float)room->left + share * (float)(room->right - room->left)
-        && y >= (float)(room->top + (EDGE + TOUCH_PAUSE) * room->dot);
+        && y >= (float)(room->top + (EDGE + PAUSE) * room->dot);
 }
 
 static bool touches_picture_itself(void)

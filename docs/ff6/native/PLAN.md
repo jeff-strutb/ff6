@@ -404,7 +404,7 @@ Without them nothing is shown and nothing else changes. They are not in `game.da
 
 | Movie | When | What ends it |
 | --- | --- | --- |
-| The opening, 3:16 | before the title, each time the game begins | its end, or the A button or a touch, and the title begins |
+| The opening, 3:16 | before the title, each time the game begins | its end, or the A button or a touch: then picture and sound fade out in half a second, and the title begins |
 | The ending, 3:32 | after THE END and the question whether to save | its end; as in that version no button skips it, but the pause screen goes to the title |
 
 - **What is different from that version.** It shows THE END and the ending's movie in turn for ever. Here the title follows, as it
@@ -412,6 +412,9 @@ Without them nothing is shown and nothing else changes. They are not in `game.da
 - **The third movie** of the disc, for its bonus menu, is cut together from shots of these two and is left out.
 - **The decoder** is the game's own, plain C, and nothing is converted beforehand. The frames, 320 by 240 at 15 a second, are packed much
   as in MPEG-1, each by itself (`movie_frame.c`); the sound is stereo at 37800 Hz in four bits a value (`movie_sound.c`). No filter is laid
-  over the picture: every dot is the disc's, and the whole frame is made as large as it fits the window.
+  over the picture: every dot is the disc's.
+- **The shape.** The picture is twice as wide as high. The disc's frames are 4:3 with 40 black rows above it and 40 below; those are
+  not drawn (`movie_draw.c`), and the picture is as large as it fits the window with nothing cut off: at 16:9 it has the full
+  width. Only the ending's last page, a line of text alone, stands lower in the frame, and for it the rows shown begin 40 further down.
 - **Time.** The frame that shows goes by the game's updates, four to a frame, and the sound follows them. Only which movie shows
   and for how many updates is the game's state (`movie.c`), so the pause screen, a quick save and run-ahead need nothing of their own.

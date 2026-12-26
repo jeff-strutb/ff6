@@ -27,8 +27,8 @@ typedef enum Movie { MOVIE_NONE, MOVIE_OPENING, MOVIE_ENDING, MOVIES } Movie;
 
 enum { MOVIE_WIDTH = 320, MOVIE_HEIGHT = 240 };
 
-/* Shows a whole movie on a screen of its own, with nothing else heard, and gives the caller's frame work back. The A
-   button leaves one that can be skipped. Without its file it is over at once. */
+/* Shows a whole movie on a screen of its own, with nothing else heard, and gives the caller's frame work back. One that
+   can be skipped fades out at the A button. Without its file it is over at once. */
 Flow movie_play(Movie movie, bool can_be_skipped);
 void movie_off(void);                   /* the game starts again */
 bool movie_shows(void);
@@ -41,10 +41,11 @@ void movie_mix(float *lr, u32 frames);  /* on the audio thread: its sound, added
 
 /* ---- inside the area ---- */
 
-enum { UPDATES_A_FRAME = 4, SECTORS_A_FRAME = 10 };
+enum { UPDATES_A_FRAME = 4, SECTORS_A_FRAME = 10, FADE_UPDATES = 30 };
 
 typedef struct MovieShown {
     u8 movie;                           /* a Movie */
+    u8 faded;                           /* updates since it was skipped, up to FADE_UPDATES; 0: it was not */
     u32 at;                             /* updates since it began */
 } MovieShown;
 extern MovieShown movie_shown;
@@ -60,7 +61,7 @@ void movie_frame_unpack(const u8 *data, u32 size, u32 *texels);
 
 void movie_sound_begin(void);                   /* another movie, or another place: nothing is there of the sound */
 void movie_sound_add(u32 number, const u8 *groups);     /* a sector of sound, the movie's so many */
-void movie_sound_at(u32 update);                /* what is heard from now on */
+void movie_sound_at(u32 update, bool fades);    /* what is heard from now on, and whether it fades out */
 void movie_sound_off(void);
 
 #endif

@@ -17,6 +17,9 @@ typedef struct ArtScreen { u32 dots[SCREEN_LINES][SCREEN_WIDTH]; } ArtScreen;   
 enum { LETTER_DOTS = 8 };
 
 void art_clear(ArtScreen *screen);
+/* One dot in a 15-bit colour, and a tile in sixteen of them; what is outside the screen is left out. */
+void art_dot(ArtScreen *screen, int x, int y, u16 colour);
+void art_tile(ArtScreen *screen, int x, int y, const Tile *tile, const u16 *colours, bool mirrored);
 /* Whose window design, window colours and letters what is drawn from now on has; NULL: the player's own. */
 void art_look_of(const Settings *settings);
 /* In tiles, as MenuWindow has it, and so many dots further down. */
@@ -31,12 +34,7 @@ bool art_has_letters(const char *text);                 /* whether the language'
 void art_hand(ArtScreen *screen, int x, int y);         /* pointing at a text whose upper left dot this is */
 void art_portrait(ArtScreen *screen, int x, int y, u8 portrait);        /* 40 dots square; by menu_portrait_of */
 void art_ailment(ArtScreen *screen, int x, int y, unsigned sign);       /* by GEAR_PICTURES_AILMENTS: 0 to 6 */
-/* An arrow as large as a letter, in the letters' white, for a direction of the touch controls. */
-typedef enum ArtWay { WAY_UP, WAY_DOWN, WAY_LEFT, WAY_RIGHT } ArtWay;
-void art_arrow(ArtScreen *screen, int x, int y, ArtWay way);
-void art_pause(ArtScreen *screen, int x, int y);        /* as large and as white: two upright bars */
-
-/* An arrow that points down, two letters wide and high: a text goes on. */
-void art_next(ArtScreen *screen, int x, int y);
+/* Two upright bars as large as a letter, in the letters' white. */
+void art_pause(ArtScreen *screen, int x, int y);
 
 #endif

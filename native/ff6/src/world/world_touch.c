@@ -2,6 +2,15 @@
 #include "world/world_flight.h"
 #include "world/world_ground.h"
 
+/* Who leads the party, as he came from the last map, and which world it is. */
+static void add_leader(TouchGame *now)
+{
+    now->leader = (TouchFigure){
+        .there = true, .pictures = map_change.leader_pictures, .colours = map_change.leader_colours & 7
+    };
+    now->world = game.map == WORLD_OF_BALANCE ? 0 : 1;
+}
+
 /* A touch on the small map puts it away, and a button brings it back. */
 static void add_small_map(TouchGame *now)
 {
@@ -22,6 +31,7 @@ TouchGame WorldTouchGame(void)
         now.spots |= SPOT_BIT(SPOT_BOARD);
     }
     add_small_map(&now);
+    add_leader(&now);
     return now;
 }
 
@@ -50,5 +60,6 @@ TouchGame RideTouchGame(void)
             | (can_land() ? SPOT_BIT(SPOT_LAND) : 0);
     }
     add_small_map(&now);
+    add_leader(&now);
     return now;
 }
