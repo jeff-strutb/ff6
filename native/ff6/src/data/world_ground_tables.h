@@ -2,6 +2,7 @@
 #ifndef FF6_WORLD_GROUND_TABLES_H
 #define FF6_WORLD_GROUND_TABLES_H
 
+#include "data/field_map_tables.h"
 #include "system/types.h"
 #include "video/picture.h"
 
@@ -14,7 +15,7 @@ typedef struct MapTrigger {
     u8 x, y;
 } MapTrigger;
 _Static_assert(sizeof(MapTrigger) == 8, "MapTrigger is as the converter writes it");
-enum { TRIGGER_MAPS = 441 };
+enum { TRIGGER_MAPS = MAPS };
 extern const u16 *map_trigger_starts;   /* [TRIGGER_MAPS + 1] */
 extern const MapTrigger *map_triggers;
 

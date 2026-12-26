@@ -60,7 +60,7 @@ ITSELF = 0x36
 FLIES_PAST, HIDE = 0x12, 3              # WAY_FLIES_PAST (src/data/btlgfx_enemies_tables.h)
 AIM_AT_ITSELF, ENDS_PLAINLY = (0xF1, ITSELF), (0xFB, 2)
 THE_DOOR_OPENS = 0x4B                   # a text of the original's
-FIRST_TEXT, FIGHT_LASTS = 182, 90       # the time in halves of the battle's counts
+FIRST_TEXT, FIGHT_LASTS = 182, 42       # the time in halves of the battle's counts
 
 TEXTS = []
 
@@ -114,6 +114,8 @@ SCRIPTS = {
         (END,)),
     monsters.LOCKE: (
         ((0xFC, 0x16, FIGHT_LASTS, 0), (0xF3, THE_DOOR_OPENS, 0), ENDS_PLAINLY, PART_END,
+         *once_says(0, line('LOCKE: Keep him busy!', 'Terra needs time!')),
+         *once_says(1, line('EDGAR: The Gate…', "It's moving!"), (0xFC, 0x16, FIGHT_LASTS // 2, 0)),
          one_of(BATTLE, BATTLE, NONE), END),
         (END,)),
     monsters.EDGAR: ((one_of(BATTLE, BATTLE, NONE), END), (END,)),
@@ -124,30 +126,33 @@ SCRIPTS = {
         ('KEFKA: Down, boy!',),
         remarks(1, line('KEFKA: Oh, how fur BURNS!'), FIRES)),
     monsters.TERRATO: beaten_by(
-        ('KEFKA: What a big worm!', 'Did I leave the lid off?'),
+        ('KEFKA: The ground…!',),
         ((BATTLE,), PAUSE, one_of(QUAKE, LAND_SLIDE, BATTLE), PAUSE, one_of(LAND_SLIDE, QUARTR, BATTLE)),
-        ('KEFKA: That\'s it! Slither off!',),
+        ('KEFKA: Wait! Come back!',),
         remarks(1, line('KEFKA: Cold-blooded, are we?'), ICES)),
     monsters.PALIDOR: beaten_by(
-        ('KEFKA: Hold still,', 'you overgrown chicken!'),
+        ('KEFKA: Hold still!',),
         ((0xFC, 0x15, 0, 2), (0xF9, 1, 0, 2), AIM_AT_ITSELF, (HASTE,), PART_END,
          one_of(AERO, SLOW, BATTLE), PAUSE, one_of(GALE_CUT, AERO, BATTLE), PAUSE, (BATTLE,)),
-        ('KEFKA: Fly away! Shoo!',),
-        remarks(1, line('KEFKA: Mmm… I smell dinner!'), BOLTS)),
+        ('KEFKA: Another one gone…',),
+        remarks(1, line('KEFKA: Got you!'), BOLTS)),
     monsters.STARLET: beaten_by(
-        ('KEFKA: You\'re blocking', 'my view, lady!'),
+        ('KEFKA: A healer!', 'Better Slow her down!'),
         ((0xFC, 0x15, 0, 2), (0xF9, 1, 0, 2), AIM_AT_ITSELF, (REGEN,), PART_END,
          (BATTLE,), PAUSE, (BATTLE,), (BATTLE,), PAUSE, one_of(BATTLE, SLOW, BATTLE)),
-        ('KEFKA: And don\'t come back!',),
-        ((0xFC, 0x15, 0, 3), (0xFC, 0x06, ITSELF, 12), (0xF9, 1, 0, 3), AIM_AT_ITSELF, (CURE_2,), PART_END)),
+        ('KEFKA: Where are they going?',),
+        # Slow spends her one chance to heal before she reaches 1536 HP.
+        (trials.not_yet(3), trials.struck_by(SLOW), (0xF9, 1, 0, 3),
+         line('KEFKA: Too late to Cure!'), PART_END,
+         trials.not_yet(3), trials.nearly_down(12), (0xF9, 1, 0, 3), AIM_AT_ITSELF, (CURE_2,), PART_END)),
     monsters.ALEXANDR: beaten_by(
         ('KEFKA: A castle?', 'I\'ve emptied one of those!'),
         ((0xFC, 0x15, 0, 2), (0xF9, 1, 0, 2), AIM_AT_ITSELF, (SAFE,), (SHELL,), PART_END,
          (PEARL,), PAUSE, one_of(BATTLE, DISPEL, PEARL), PAUSE, (BATTLE,)),
-        ('KEFKA: Is that ALL of you!?', 'I\'m only getting started!')),
+        ('KEFKA: …What was that?',)),
     monsters.BAHAMUT: (
-        (*once_says(0, line('KEFKA: ……', 'That one\'s rather big.')),
-         (0xFC, 0x16, 60, 0), *trials.once(2), line('KEFKA: Why won\'t it go DOWN!?', 'I\'ve hit it with EVERYTHING!'),
+        (*once_says(0, line('KEFKA: …Back!')),
+         (0xFC, 0x16, 60, 0), *trials.once(2), line('KEFKA: I said BACK!!'),
          (FLARE,), PART_END,
          (0xFC, 0x16, 75, 0), (FLARE,), (FLARE,), PART_END,
          (BATTLE,), PAUSE, (FLARE,), PAUSE, (BATTLE,), (BATTLE,), END),
@@ -155,8 +160,8 @@ SCRIPTS = {
     monsters.LEO: (((BATTLE,), PAUSE, one_of(BATTLE, BATTLE, NONE), PAUSE, (0xF4, SHOCK, SHOCK, NONE), END), (END,)),
     monsters.SHADOW: (
         ((0xFC, 0x15, 0, 0), (BATTLE,), (0xF9, 1, 0, 0),
-         line('KEFKA: My SLEEVE!', 'Do you know what this COST!?'), PART_END,
-         (0xFC, 0x06, ITSELF, 1), (0xFC, 0x15, 0, 2), (0xF9, 1, 0, 2), line('SHADOW: ………'),
+         line('KEFKA: You missed!'), PART_END,
+         (0xFC, 0x06, ITSELF, 1), (0xFC, 0x15, 0, 2), (0xF9, 1, 0, 2), line('SHADOW: Look at your arm.'),
          line('KEFKA: Stay DOWN, will you!?'), (BATTLE,), PART_END,
          one_of(BATTLE, NONE, NONE), END),
         (END,)),

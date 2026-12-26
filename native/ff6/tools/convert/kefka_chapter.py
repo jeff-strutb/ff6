@@ -785,11 +785,11 @@ def river(s):
         s.move(LEADER, face(DOWN), rest(3))
         s.when(COMPLAINED, 'nothing more', False)
         s.flag(COMPLAINED, False)
-        s.say('KEFKA: Huff…puff…\nWhere\'s a flunky when you need one!?')
+        s.say('KEFKA: Heavy, aren\'t they?')
         s.back()
 
     s.label('witness')
-    s.say('SOLDIER: ……')
+    s.say('SOLDIER: My brother was taken prisoner. He might still be in there.')
     s.back()
 
     s.label('pour')
@@ -807,9 +807,10 @@ def river(s):
     s.flag(TWO_POURED)
     tint(s, 3, 20)
     s.move(WITNESS, speed(1), walk(LEFT, 1), rest(4))
-    s.say('SOLDIER: Sir…\nThere are women in there! And children!')
+    s.say('SOLDIER: Sir… The children drink from that river, too!')
     s.move(LEADER, face(RIGHT), rest(8))
-    s.say('KEFKA: So what? They ALL have to drink!')
+    s.say('KEFKA: I know.')
+    s.move(LEADER, face(LEFT), rest(10))
     s.back()
 
     s.label('third crate')
