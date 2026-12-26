@@ -46,6 +46,20 @@ static void copy_enemy_palettes(u8 enemies, u8 palettes[MONSTERS])
     }
 }
 
+/* The tile of an enemy's picture, by its row and by the column in which it is shown. */
+static u16 enemy_tile(u8 enemy, u8 row, u8 column, bool mirrored)
+{
+    const EnemyRoom *room = &enemy_rooms[formation_layout][enemy];
+    u8 from = mirrored ? (u8)(enemy_figures[enemy].width - 1 - column) : column;
+
+    return (u16)(TILES_SPRITES + SPRITE_TILES_ENEMIES + (room->row + row) * ENEMY_WORK_SIDE + room->column + from);
+}
+
+static bool is_mirrored(u8 enemy)
+{
+    return enemy_figures[enemy].faces_left != enemy_figures[enemy].mirror_now;
+}
+
 /*
  * @routine C1:1F77 BattleGfxDrawEnemyOnLayer
  * @routine C1:1F2A BattleGfxFitEnemyToLayer
@@ -55,27 +69,47 @@ static void copy_enemy_palettes(u8 enemies, u8 palettes[MONSTERS])
 static void draw_enemy(u8 enemy, u8 palette)
 {
     const EnemyFigure *figure = &enemy_figures[enemy];
-    const EnemyRoom *room = &enemy_rooms[formation_layout][enemy];
-    bool mirrored = figure->faces_left != figure->mirror_now;
+    bool mirrored = is_mirrored(enemy);
     int left = figure->left_x >> 3;
     int top = figure->top_y >> 3;
 
     for (u8 row = 0; row < figure->height; row++) {
         for (u8 column = 0; column < figure->width; column++) {
-            u8 from = mirrored ? (u8)(figure->width - 1 - column) : column;
-
             if (top + row < 0 || top + row >= ENEMY_LAYER_ROWS || left + column < 0
                 || left + column >= ENEMY_LAYER_COLUMNS) {
                 continue;
             }
             enemy_layer_cells[top + row][left + column] = (Cell){
-                .tile = (u16)(TILES_SPRITES + SPRITE_TILES_ENEMIES + (room->row + row) * ENEMY_WORK_SIDE + room->column
-                              + from),
+                .tile = enemy_tile(enemy, row, column, mirrored),
                 .palette = palette,
                 .priority = 1,
                 .hflip = mirrored,
             };
         }
+    }
+}
+
+/* In a row of the wide picture's layer: what was cut off at the screen's right edge of whoever is drawn there. With the
+   party between them large enemies stand partly beside the screen. The last column that there is shows who it is. */
+void enemies_cut_on_layer(Cell *cells, int row)
+{
+    const Cell last = cells[ENEMY_LAYER_COLUMNS - 1];
+
+    for (u8 enemy = 0; enemy < MONSTERS; enemy++) {
+        const EnemyFigure *figure = &enemy_figures[enemy];
+        int left = figure->left_x >> 3, down = row - (figure->top_y >> 3);
+        int cut_at = ENEMY_LAYER_COLUMNS - left;
+        bool mirrored = is_mirrored(enemy);
+
+        if (cut_at < 1 || cut_at >= figure->width || down < 0 || down >= figure->height
+            || last.tile != enemy_tile(enemy, (u8)down, (u8)(cut_at - 1), mirrored)) {
+            continue;
+        }
+        for (int column = cut_at; column < figure->width && left + column < 2 * ENEMY_LAYER_COLUMNS; column++) {
+            cells[left + column] = last;
+            cells[left + column].tile = enemy_tile(enemy, (u8)down, (u8)column, mirrored);
+        }
+        return;
     }
 }
 

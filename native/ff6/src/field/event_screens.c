@@ -12,6 +12,7 @@
 #include "field/field_objects.h"
 #include "menu/ending_figures.h"
 #include "menu/ending_scenes.h"
+#include "movie/movie.h"
 #include "system/system.h"
 #include "world/world.h"
 
@@ -277,14 +278,37 @@ static Flow show_scene_with_answer(Flow (*scene)(void), EventTurn *turn)
     return flow_done();
 }
 
+/* THE END was shown, and the movie that belongs behind it was not yet. */
+static bool ending_movie_due;
+
+/* As the PlayStation version begins: its opening movie, which the A button skips, and the title. A title that begins
+   again only for the other language (system/language.c) does so without the movie. */
+static Flow movie_and_title(void)
+{
+    enum { MOVIE, TITLE };
+    FlowStep *step = FLOW_ENTER_PLAIN();
+
+    if (step->at == MOVIE) {
+        if (!cutscene_title_shows && movie_play(MOVIE_OPENING, true) == FLOW_WAITS) {
+            return FLOW_WAITS;
+        }
+        step->at = TITLE;
+    }
+    if (CutsceneDoorFirst() == FLOW_WAITS) {
+        return FLOW_WAITS;
+    }
+    return flow_done();
+}
+
 /*
  * @routine C0:B966 EventCutsceneFirst
- * WHAT IT DOES: Event command 0xA9: shows the title.
+ * WHAT IT DOES: Event command 0xA9: shows the title, and the opening movie before it.
  */
 Flow EventCutsceneFirst(const u8 *operand, EventTurn *turn)
 {
     (void)operand;
-    return show_scene_with_answer(CutsceneDoorFirst, turn);
+    ending_movie_due = false;
+    return show_scene_with_answer(movie_and_title, turn);
 }
 
 /*
@@ -393,6 +417,7 @@ Flow EventTheEnd(const u8 *operand, EventTurn *turn)
         return FLOW_WAITS;
     }
     FieldScreenOn();
+    ending_movie_due = true;
     event_place = bonus_places[BONUS_AFTER_THE_END];
     *turn = EVENT_GOES_ON;
     return flow_done();
@@ -420,10 +445,27 @@ Flow EventSaveScreen(const u8 *operand, EventTurn *turn)
     return flow_done();
 }
 
-/* Event command 0x66: the game begins again, with the title. */
-EventTurn EventToTitle(const u8 *operand)
+/* The PlayStation version's movie of the ending. As there, no button skips it. */
+static Flow ending_movie(void)
+{
+    (void)FLOW_ENTER_PLAIN();
+    if (movie_play(MOVIE_ENDING, false) == FLOW_WAITS) {
+        return FLOW_WAITS;
+    }
+    return flow_done();
+}
+
+/* Event command 0x66: the game begins again, with the title. When it was won, the movie of the ending is shown first:
+   the PlayStation version too has it after THE END and the question whether to save. */
+Flow EventToTitle(const u8 *operand, EventTurn *turn)
 {
     (void)operand;
+    (void)FLOW_ENTER_PLAIN();
+    if (ending_movie_due && show_scene(ending_movie) == FLOW_WAITS) {
+        return FLOW_WAITS;
+    }
+    ending_movie_due = false;
     system_restart();
-    return EVENT_TURN_OVER;
+    *turn = EVENT_TURN_OVER;
+    return flow_done();
 }

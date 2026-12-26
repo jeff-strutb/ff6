@@ -20,22 +20,31 @@ static void shading_lines(s32 *values, Bytes table, unsigned times)
 }
 
 /* The windows of the saved games are shaded each for itself. The pattern round them is not a window: it is shaded once,
-   from the picture's top to its bottom, as in the other menus, and not in a band beside each of them. */
+   from the picture's top to its bottom, as in the other menus, and not in a band beside each of them. On the
+   colosseum's screen it is the arena that goes on round the windows, and that has its own light and no shade. */
 static void shading_field(nshvc_line_field field, const BlockSet *tables, WindowShading arrangement, unsigned times)
 {
-    enum { WINDOWS_FIRST = 15, WINDOWS_END = 215 };
+    enum { SAVED_FIRST = 15, SAVED_END = 215 };
+    bool arena = arrangement == SHADING_COLOSSEUM;
+    int first = arena ? SIDE_GROUND_FIRST : SAVED_FIRST, end = arena ? SIDE_GROUND_END : SAVED_END;
     s32 *middle, *sides;
 
     picture_lines_off(field);
     middle = picture_lines(field);
     shading_lines(middle, block(tables, arrangement), times);
-    if (arrangement != SHADING_SAVED_GAMES) {
+    if (arrangement == SHADING_WHOLE) {
         return;
     }
     sides = picture_lines_beside(field);
-    shading_lines(sides, block(tables, SHADING_WHOLE), times);
+    if (arena) {
+        for (int line = LINES_FIRST; line <= LINES_LAST; line++) {
+            sides[line] = 0;
+        }
+    } else {
+        shading_lines(sides, block(tables, SHADING_WHOLE), times);
+    }
     for (int line = 0; line < SCREEN_LINES; line++) {
-        if (line < WINDOWS_FIRST || line >= WINDOWS_END) {
+        if (line < first || line >= end) {
             middle[line] = sides[line];
         }
     }

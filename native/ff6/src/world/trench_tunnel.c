@@ -16,6 +16,9 @@ enum {
 
 TrenchRide trench;
 
+/* The rows in view as they were listed, for what goes on beside their walls. */
+static struct { s16 middle_x, middle_y; u8 shape, scale; } rows_listed[TRENCH_ROWS_DRAWN];
+
 /* So many 256ths of a number, cut off towards 0. */
 static int part_of(int number, u8 part)
 {
@@ -69,6 +72,10 @@ static void list_dots(void)
         const TunnelDot *shape = trench_shapes[trench.shapes[row]];
         u8 scale = trench_row_scales[ahead];
 
+        rows_listed[i].middle_x = trench.middle_x[row];
+        rows_listed[i].middle_y = trench.middle_y[row];
+        rows_listed[i].shape = trench.shapes[row];
+        rows_listed[i].scale = scale;
         for (unsigned n = 0; n < TRENCH_ROW_DOTS; n++) {
             TunnelDot dot = shape[n];
             TunnelPlace place = { .picture = dot.picture };
@@ -78,6 +85,54 @@ static void list_dots(void)
                 place.y = drawn_in(dot.y, trench.middle_y[row], scale);
             }
             trench.dots[i][n] = place;
+        }
+    }
+}
+
+/* The tunnel's two walls end at the edges of the original's screen. Beside them more of the same machines stand in a
+   wider picture, column after column, each with the wall's pieces in another order. When the picture has turned they go
+   on above and below as well, as far as its corners then need. */
+void trench_walls_beside(unsigned row_listed, void (*put)(TunnelPlace piece, unsigned row_listed))
+{
+    enum { PIECES = 5, LEFT_FIRST = 0, RIGHT_FIRST = 17, PIECE = 16, WALL = PIECES * PIECE, HALF_TURN = 180 };
+    enum { COLUMNS_A_DOT = 3, CORNERS = 110, WALL_FIRST = 32, WALL_LAST = 96 };     /* its pieces' places down */
+    int middle_x = rows_listed[row_listed].middle_x, middle_y = rows_listed[row_listed].middle_y;
+    u8 scale = rows_listed[row_listed].scale;
+    int reach = (SCREEN_WIDTH / 2 + view.margin) / COLUMNS_A_DOT + PIECE;
+    int sine = world_sine_table[(trench.angle >> 8) % HALF_TURN];
+    int above = CORNERS * (sine < 0 ? -sine : sine) / 256;
+    int most = above != 0 ? above / part_of(WALL, scale) + 1 : 0;
+
+    if (view.margin == 0) {
+        return;
+    }
+    for (unsigned n = 0; n < TRENCH_ROW_DOTS; n++) {
+        TunnelDot dot = trench_shapes[rows_listed[row_listed].shape][n];
+        bool right = dot.picture >= RIGHT_FIRST;
+        int first = right ? RIGHT_FIRST : LEFT_FIRST;
+        int piece = dot.picture - first;
+
+        if ((dot.x == 0 && dot.y == 0) || piece >= PIECES) {
+            continue;
+        }
+        for (int column = 0; ; column++) {
+            int x = part_of(dot.x + (right ? PIECE : -PIECE) * column - middle_x, scale) + middle_x;
+
+            if (x < MIDDLE_ACROSS - reach || x > MIDDLE_ACROSS + reach) {
+                break;
+            }
+            for (int times = -most; times <= most; times++) {       /* the wall once more, so often further down */
+                int y = dot.y + times * WALL;
+                int past = y < WALL_FIRST ? WALL_FIRST - y : y - WALL_LAST;     /* above it or below it */
+
+                if ((column == 0 && times == 0) || (times != 0 && part_of(past - PIECE, scale) >= above)) {
+                    continue;
+                }
+                put((TunnelPlace){
+                    .x = (s16)x, .y = (s16)(part_of(y - middle_y, scale) + middle_y),
+                    .picture = (u8)(first + (piece + 2 * column) % PIECES)
+                }, row_listed);
+            }
         }
     }
 }

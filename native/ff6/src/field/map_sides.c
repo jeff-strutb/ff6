@@ -38,7 +38,9 @@ static const MapSides map_sides[] = {
     { 91, COLUMN_0, 3 }, { 220, COLUMN_0, 3 }, { 122, 4, 4 },
     /* halls, machines and towers */
     { 230, 2, 1 }, { 258, 1, 1 }, { 259, 4, 4 }, { 260, 1, 1 }, { 266, 1, 1 }, { 337, 4, 4 }, { 409, 4, 4 },
-    { 264, OWN, OWN }, { 272, OWN, OWN }, { 152, COLUMN_0, 1 }, { 274, OWN, OWN }, { 9, 1, 1 },
+    { 264, OWN, OWN }, { 272, OWN, OWN }, { 152, COLUMN_0, 1 }, { 274, OWN, OWN }, { 9, 1, 1 }, { 423, 1, 1 },
+    /* a mountain and a dining room that only the widest pictures are wider than */
+    { 95, 2, 2 }, { 147, 1, 1 },
     /* caves, and the tower with what is round its foot */
     { 278, 1, 1 }, { 358, 1, 1 }, { 385, 1, 1 }, { 391, 2, 2 }, { 427, 1, 1 }, { 428, 1, 1 }, { 429, 1, 1 },
     { 359, 1, 1 }, { 360, 1, 1 }, { 361, 1, 1 }, { 362, 1, 3 }, { 363, 1, 1 }, { 364, 1, 1 },
@@ -69,7 +71,7 @@ bool map_has_sides(void)
     return sides_shown && sides_of_map() != NULL;
 }
 
-/* A picture of the original's width shows the pages as the original had them. A map without edges goes round in the
+/* A picture of the original's width shows nothing beside a map. A map without edges goes round in the
    original's screen, and has sides only as long as the camera stands where it would with edges. `dot` is the one in
    the first column that the original shows. */
 void map_sides_frame(int dot)
@@ -168,7 +170,7 @@ static int column_on_map(unsigned column)
 }
 
 /* Whether a layer keeps its place on the first one, so that it goes on beside the map as that does. */
-static bool goes_with_map(unsigned layer)
+bool map_layer_goes_along(unsigned layer)
 {
     enum { AS_FAST = 16 };
     const LayerMovement *movement;
@@ -180,31 +182,70 @@ static bool goes_with_map(unsigned layer)
     return movement->share_x == AS_FAST && movement->pan_x == 0 && map_properties.layers[layer].start.x == 0;
 }
 
-/* The pictures of the far distance that end within their layout, where the original's screen never came: the mountains
-   go on after so many columns as they began, and the desert's end is a mirror. Beyond are empty columns. A layer that
-   starts from its first column shows them in the original's screen too, and keeps them. */
-static PageColumn far_column(unsigned layer, u8 column)
+/* The pictures of the far distance, behind the maps. A layer goes round after all its columns, but these fit together
+   there as little as they do past `first` and `last`, where some are empty: on some maps the original's own screen came
+   upon the break. So they go on without an end instead: the mountains go on after so many columns as they began, and the
+   others to and fro, as in a mirror. */
+typedef struct Distance { u16 layout; u8 first, last, again; } Distance;
+static const Distance distances[] = { { 43, 1, 30, 20 }, { 173, 5, 22, 0 }, { 330, 5, 22, 0 }, { 349, 0, 15, 0 } };
+
+static const Distance *distance_of(unsigned layer)
 {
-    static const struct { u16 layout; u8 first, last, again; } pictures[] = {
-        { 43, 1, 30, 20 }, { 173, 5, 22, 0 }
-    };
-    PageColumn from = { .column = column };
-
-    for (unsigned n = 0; n < COUNT(pictures); n++) {
-        int first = pictures[n].first, last = pictures[n].last, again = pictures[n].again;
-
-        if (map_properties.layers[layer].layout != pictures[n].layout
-            || map_properties.layers[layer].start.x == 0 || (column >= first && column <= last)) {
-            continue;
-        }
-        from.side = SIDE_COLUMN;
-        from.turned = again == 0;
-        if (column < first) {
-            from.column = (u8)(again != 0 ? column + again : 2 * first - 1 - column);
-        } else {
-            from.column = (u8)(again != 0 ? column - again : 2 * last + 1 - column);
+    if (layer != LAYER_1 && !map_layer_goes_along(layer)) {
+        for (unsigned n = 0; n < COUNT(distances); n++) {
+            if (map_properties.layers[layer].layout == distances[n].layout) {
+                return &distances[n];
+            }
         }
     }
+    return NULL;
+}
+
+/* Such a layer need not stop where it would go round (field_view.c). */
+bool map_distance_goes_on(unsigned layer)
+{
+    return distance_of(layer) != NULL;
+}
+
+static int remainder_of(int n, int size)
+{
+    n %= size;
+    return n < 0 ? n + size : n;
+}
+
+/* The column of the page as one of the picture, which it goes on from at both ends. The layer began somewhere within
+   the first columns of its page, whatever its place on the map; how far that is from where its share of the camera's
+   way puts it is a number of times that it would have gone round. */
+static int column_of_distance(unsigned layer, unsigned column)
+{
+    enum { HALF_SCREEN = 7, TILE = 16, BEFORE = 32 };
+    int size = (map_last_column(layer) + 1) * TILE;
+    int begun = (s8)map_properties.layers[layer].start.x - HALF_SCREEN;
+    int by_camera = begun * TILE + map_layers[layer].share_x * map_layers[LAYER_1].middle.x;
+    int off = by_camera - map_scroll_x(layer) + size / 2;
+    int rounds = (off - remainder_of(off, size)) / size;
+
+    return (int)((column + BEFORE) % PAGE_TILES_ACROSS) - BEFORE + rounds * (size / TILE);
+}
+
+static PageColumn far_column(unsigned layer, const Distance *distance, unsigned column)
+{
+    int first = distance->first, last = distance->last, again = distance->again, width = last - first + 1;
+    int place = column_of_distance(layer, column), past;
+    PageColumn from = { .column = (u8)place };
+
+    if (place >= first && place <= last) {
+        return from;
+    }
+    from.side = SIDE_COLUMN;
+    if (again != 0) {
+        from.column = (u8)(place < first ? first + remainder_of(place - first, again)
+                                         : last - remainder_of(last - place, again));
+        return from;
+    }
+    past = remainder_of(place - first, 2 * width);
+    from.turned = past >= width;
+    from.column = (u8)(first + (from.turned ? 2 * width - 1 - past : past));
     return from;
 }
 
@@ -216,11 +257,11 @@ PageColumn map_page_column(unsigned layer, unsigned column)
     int place, past, how;
     bool left;
 
-    if (!map_has_sides()) {
-        return from;
+    if (map_distance_goes_on(layer)) {
+        return far_column(layer, distance_of(layer), column);
     }
-    if (!goes_with_map(layer)) {
-        return far_column(layer, from.column);
+    if (!map_has_sides() || !map_layer_goes_along(layer)) {
+        return from;
     }
     place = column_on_map(column);
     left = place < FIRST_TILE;
@@ -257,7 +298,11 @@ void map_page_cells(unsigned layer, unsigned column, u8 row, Cell cells[CORNERS]
         curtain_cells(column, row, cells);
         return;
     }
-    MapTileCells(layer, from.column, row, own);
+    if (from.side == SIDE_NONE) {
+        map_room_cells(layer, from.column, row, own);
+    } else {
+        MapTileCells(layer, from.column, row, own);
+    }
     for (unsigned corner = 0; corner < CORNERS; corner++) {
         cells[corner] = own[from.turned ? corner ^ 1 : corner];
         cells[corner].hflip ^= from.turned;

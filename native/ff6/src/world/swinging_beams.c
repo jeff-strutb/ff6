@@ -71,10 +71,13 @@ static void scene_begins(SwingingScene *scene)
             Cell cell = beam_scene_map[y][x];
 
             map_put(&world_sky_map, x, y, cell);
+            map_put(&world_tall_sky_map, x, y, cell);
             cell.hflip = !cell.hflip;           /* beside the original's screen it goes on as in a mirror */
             map_put(&world_sky_map, 2 * BEAM_SCENE_MAP - 1 - x, y, cell);
+            map_put(&world_tall_sky_map, 2 * BEAM_SCENE_MAP - 1 - x, y, cell);
         }
     }
+    map_fill(&world_tall_sky_map, 0, BEAM_SCENE_MAP, 2 * BEAM_SCENE_MAP, BEAM_SCENE_MAP, beam_scene_map[0][0]);
     WorldSpriteRowsHide();
     build_glow();
     WorldWindowsFill(&swinging_windows, (WindowEdges){ 255, 0 });

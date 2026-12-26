@@ -128,34 +128,47 @@ static s32 shorter_way(s32 distance)
     return ((distance + HALF) & (MAP_ROUND - 1)) - HALF;
 }
 
+/* The line of the picture for a place so many dots down from the party. The table has those of the original's screen;
+   in a tall picture, and for what only reaches into the picture, they go on as at its ends. */
+static int line_of_distance(int down)
+{
+    enum { LAST = DISTANCES_SEEN - 1, LAST_LINES_A_DOT = 3 };
+    int at = down + FARTHEST_SEEN;
+
+    if (at < 0) {
+        return at * 3 / 4;
+    }
+    return at <= LAST ? world_line_of_distance[at] : world_line_of_distance[LAST] + (at - LAST) * LAST_LINES_A_DOT;
+}
+
 /* Puts the airship where it stands on the ground, if it is there and in sight. Where it is seen across is spread by the
    line it is on, and one of a few sizes is chosen by that line too. */
 static bool place_parked_airship(void)
 {
-    enum { MAP_DOTS = 16, HALF_SCREEN = 0xA0, FIRST_SIZE = 0x45, LINES_A_SIZE = 60, RUINS_AIRSHIP = 0x1D };
+    enum { MAP_DOTS = 16, HALF_WIDTH = 0x20, FIRST_SIZE = 0x45, LINES_A_SIZE = 60, RUINS_AIRSHIP = 0x1D };
+    enum { ABOVE_LINE = 8, HEIGHT = 0x28, LAST_LINE = 235 };
     s32 down = shorter_way(game.airship_place.y * MAP_DOTS - world_place_dot_y());
     s32 across = shorter_way(game.airship_place.x * MAP_DOTS - world_place_dot_x());
     s32 seen;
-    u8 line;
+    int line = line_of_distance(down), of_size;
 
-    if (!event_flag(FLAG_AIRSHIP_THERE) || down < -FARTHEST_SEEN || down >= DISTANCES_SEEN - FARTHEST_SEEN) {
+    if (!event_flag(FLAG_AIRSHIP_THERE) || line - ABOVE_LINE < -view.margin_rows - HEIGHT
+        || line - ABOVE_LINE >= SCREEN_LINES + view.margin_rows + HEIGHT) {
         return false;
     }
-    line = world_line_of_distance[down + FARTHEST_SEEN];
 
     across -= 8;                        /* from the middle of the party's square */
     seen = across < 0 ? -across : across;
-    /* A line further down spreads the ground more. Only the distance's low byte is spread; what is that far away is
-       out of sight all the same. */
-    seen += (seen & 0xFF) * 199 * line / 256 / 235;
-    if (seen >= HALF_SCREEN) {
+    seen += seen * 199 * line / 256 / 235;              /* a line further down spreads the ground more */
+    if (seen >= CENTRE + view.margin + HALF_WIDTH) {
         return false;
     }
 
+    of_size = line < 0 ? 0 : line > LAST_LINE ? LAST_LINE : line;
     world_pictures[AIRSHIP_PICTURE] = (WorldPicture){
-        .shape = (u8)(FIRST_SIZE + line / LINES_A_SIZE + (game.map != WORLD_OF_BALANCE ? RUINS_AIRSHIP : 0)),
+        .shape = (u8)(FIRST_SIZE + of_size / LINES_A_SIZE + (game.map != WORLD_OF_BALANCE ? RUINS_AIRSHIP : 0)),
         .x = (s16)(CENTRE + (across < 0 ? -seen : seen)),
-        .y = (u8)(line - 8)
+        .y = (s16)(line - ABOVE_LINE)
     };
     return true;
 }
@@ -198,13 +211,13 @@ void WorldFigurePose(void)
  */
 void WorldFigureShow(void)
 {
-    enum { HALF_HIDDEN = 4, BELOW_SCREEN = 0xF8 };
+    enum { HALF_HIDDEN = 4 };
     u8 shape = figure_shape(world_leader_pose);
 
     world_pictures[PARTY_PICTURE] = (WorldPicture){
         .shape = (u8)(world_party_state.half_hidden ? shape + HALF_HIDDEN : shape),
         .x = CENTRE,
-        .y = world_party_state.hidden ? BELOW_SCREEN : CENTRE
+        .y = world_party_state.hidden ? WORLD_OUT_OF_SIGHT : CENTRE
     };
 }
 
@@ -245,7 +258,7 @@ void WorldPictureLeap(void)
         world_leap.mount_picture = (world_leap.mount_picture + 1) % 4;
         world_leap.mount_across += 0x60;
         world_leap.mount_down += 2;
-        if (world_leap.mount_down >= OFF_SCREEN) {
+        if (world_leap.mount_down >= OFF_SCREEN + view.margin_rows) {
             world_picture_routine = WORLD_PICTURE_NONE;
         }
     } else if (world_leap.frame >= STARTS_AT) {
@@ -267,11 +280,11 @@ void WorldPictureLeap(void)
 
     world_pictures[LEAP_MOUNT_PICTURE] = (WorldPicture){
         .shape = world_leap_airship_pictures[world_leap.mount_picture],
-        .x = (s16)(world_leap.mount_across / 256), .y = (u8)world_leap.mount_down
+        .x = (s16)(world_leap.mount_across / 256), .y = world_leap.mount_down
     };
     world_pictures[LEAP_LEADER_PICTURE] = (WorldPicture){
         .shape = figure_shape(world_leader_pose),
-        .x = (u8)world_leap.leader_across, .y = (u8)world_leap.leader_down
+        .x = (u8)world_leap.leader_across, .y = (s16)world_leap.leader_down
     };
     world_leap.frame++;
     load_figure_colours(leader_colour_set(), false);

@@ -92,6 +92,9 @@ void ground_lay(u8 number, bool next, unsigned rows, LaidGround *to);
 /* ABOVE_CLOUDS: the 32 cells beside a row of the background's, of any number, from the right end on. The later ones
    are those before its left end. */
 void ground_beside_ship(u8 number, bool next, int row, Cell *beside);
+/* ground_sides.c: what a background that would show something twice has beside it instead, by cells from its edge */
+enum { GROUND_SIDE_CELLS = 16 };
+bool ground_side_cell(u8 number, bool next, bool right, int row, unsigned past, Cell *cell);
 
 /* ==== chance ==== */
 

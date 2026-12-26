@@ -6,6 +6,18 @@ enum { ABOVE_SCREEN = -8, FASTER = 0x20, FROM_ABOVE_X = 0x75, FROM_BEHIND_X = 0x
 
 WorldAirshipLift world_airship_lift;
 
+/* How far up it goes to be out of the picture, which can reach higher than the original's screen. */
+static int out_of_picture(void)
+{
+    return ABOVE_SCREEN - view.margin_rows;
+}
+
+/* A place on the way from the top of the picture down to where it stands in the end. */
+static int on_way_down(int y, int stands)
+{
+    return y - view.margin_rows * (stands - y) / stands;
+}
+
 /* The airship as this world has it from above: its still picture, and how much further on its second is. */
 typedef struct AboveView { u8 shape, to_second; } AboveView;
 
@@ -14,21 +26,21 @@ static AboveView view_from_above(void)
     return game.map != WORLD_OF_BALANCE ? (AboveView){ 0x64, 2 } : (AboveView){ 0x47, 6 };
 }
 
-static void show_from_above(u8 y)
+static void show_from_above(int y)
 {
     AboveView view = view_from_above();
 
     world_pictures[0] = (WorldPicture){
-        .shape = (u8)(view.shape + (world_airship_lift.second ? view.to_second : 0)), .x = FROM_ABOVE_X, .y = y
+        .shape = (u8)(view.shape + (world_airship_lift.second ? view.to_second : 0)), .x = FROM_ABOVE_X, .y = (s16)y
     };
 }
 
-static void show_from_behind(u8 y)
+static void show_from_behind(int y)
 {
     enum { FIRST = 1 };
 
     world_pictures[0] = (WorldPicture){
-        .shape = (u8)(FIRST + world_airship_lift.second), .x = FROM_BEHIND_X, .y = y
+        .shape = (u8)(FIRST + world_airship_lift.second), .x = FROM_BEHIND_X, .y = (s16)y
     };
 }
 
@@ -66,11 +78,11 @@ void WorldPictureAirshipRise(void)
     if (lift->frames_each <= 1) {
         lift->y -= lift->speed / 256;
         lift->speed += FASTER;
-        if (lift->y < ABOVE_SCREEN) {
-            lift->y = ABOVE_SCREEN;
+        if (lift->y < out_of_picture()) {
+            lift->y = (s16)out_of_picture();
         }
     }
-    show_from_above((u8)lift->y);
+    show_from_above(lift->y);
 }
 
 /*
@@ -90,7 +102,7 @@ void WorldPictureAirshipDropIn(void)
         world_picture_routine = WORLD_PICTURE_AIRSHIP;
         show_from_behind(MIDDLE);
     } else {
-        show_from_behind((u8)lift->y);
+        show_from_behind(on_way_down(lift->y, MIDDLE));
     }
 }
 
@@ -108,13 +120,13 @@ void WorldPictureAirshipLiftOut(void)
     beat_from_behind();
     lift->y -= lift->speed / 256;
     lift->speed += FASTER;
-    if (lift->y < ABOVE_SCREEN) {
-        lift->y = ABOVE_SCREEN;
+    if (lift->y < out_of_picture()) {
+        lift->y = (s16)out_of_picture();
         lift->land_y = ABOVE_SCREEN * 256;
         lift->speed = LANDING_SPEED;
         world_picture_routine = WORLD_PICTURE_AIRSHIP_LAND;
     }
-    show_from_behind((u8)lift->y);
+    show_from_behind(lift->y);
 }
 
 /*
@@ -142,7 +154,7 @@ void WorldPictureAirshipLand(void)
         lift->speed -= SLOWER;
         lift->land_y += (s16)lift->speed;
     }
-    show_from_above((u8)((lift->land_y < GROUND ? lift->land_y : GROUND) >> 8));
+    show_from_above(on_way_down((lift->land_y < GROUND ? lift->land_y : GROUND) >> 8, GROUND >> 8));
     if (lift->frames_each == ALL_OVER) {
         world_picture_routine = WORLD_PICTURE_ON_FOOT;
     }

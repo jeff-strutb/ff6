@@ -77,6 +77,7 @@ static void load_map(void)
     FieldRedrawOpenDoors();
     MapUnpackTileProperties();
     MapPlaceLayers();
+    map_rooms_begin();
     MapDrawAllLayers();
     DialogReset();
     ObjectResetForMap();

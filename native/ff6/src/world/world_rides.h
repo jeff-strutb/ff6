@@ -151,7 +151,7 @@ void WorldWindowLineDraw(WindowTable *table, unsigned window, EdgeSide side, Win
 /* How wide a circle is at each distance from its middle; the radius in 256ths of a dot. */
 void WorldCircleWidths(u16 radius);
 /* A circle of those widths as a window; the radius in dots. Its lower half is half as high. */
-void WorldCircleWindow(WindowTable *table, unsigned window, u8 middle_x, u8 middle_y, u16 radius);
+void WorldCircleWindow(WindowTable *table, unsigned window, int middle_x, int middle_y, u16 radius);
 void WorldWindowsShow(WindowTable *table);              /* in the picture, until another is shown */
 
 /* The Serpent Trench. The rows ahead stand in rings: row n of the way is at n modulo TRENCH_RING. */
@@ -186,6 +186,8 @@ void WorldTrenchStep(void);             /* a turn of the ride: the rows that com
 void WorldTrenchLoadStep(unsigned first_row);   /* the next step's rows into the rings from 0 or TRENCH_HALF on */
 void WorldTrenchDoOrder(void);
 void WorldTrenchDrawTunnel(void);
+/* Beside the screen, in a wide picture. */
+void trench_walls_beside(unsigned row_listed, void (*put)(TunnelPlace piece, unsigned row_listed));
 void WorldTunnelDraw(void);             /* the dots' pictures into the turned layer */
 
 #endif

@@ -20,8 +20,8 @@ u8 CutsceneRandom(void)
  * @routine F0:5736 CutsceneBoltShow
  * @routine F0:5744 CutsceneBoltEnd
  * WHAT IT DOES: The task of one bolt of lightning, drawn with sprites in front of the clouds. One time in four there
- * is none; else it has one of three shapes, of which two are the same, anywhere across and 16 to 143 lines down. It
- * is over when its last picture is due.
+ * is none; else it has one of three shapes, of which two are the same, anywhere across the picture, however wide, and
+ * 16 to 143 lines down. It is over when its last picture is due.
  */
 static bool CutsceneBoltTask(SceneTask *task)
 {
@@ -35,7 +35,9 @@ static bool CutsceneBoltTask(SceneTask *task)
         }
         across = CutsceneRandom();
         down = CutsceneRandom() % 128;
-        task_place(task, across, (u8)(down + 16));
+        task_place(task, 0, (u8)(down + 16));
+        task->in_whole_picture = true;
+        task->across = (s16)(picture_first_column() + across * (SCREEN_WIDTH + 2 * view.margin) / 256);
         CutscenePicturesBegin(task, (CutsceneList)(LIST_BOLT + shape - 1));
     }
     if (task->play.frames == FRAMES_HOLD) {

@@ -23,7 +23,8 @@ void world_far_airship_show(u8 frames_each)
         airship->frames_left = frames_each;
     }
     world_pictures[AIRSHIP_PICTURE] = (WorldPicture){
-        .shape = airship->second ? SECOND : FIRST, .x = (s16)(airship->x >> 8), .y = (u8)(airship->y >> 8)
+        .shape = airship->second ? SECOND : FIRST, .x = (s16)(airship->x >> 8),
+        .y = world_sprite_row((u8)(airship->y >> 8))
     };
 }
 

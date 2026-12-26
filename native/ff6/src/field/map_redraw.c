@@ -129,6 +129,7 @@ void MapSendRedrawnLayers(void)
  */
 void MapPutTileBlock(unsigned layer, MapPlace at, u8 width, u8 height, const u8 *tiles)
 {
+    map_rooms_layout_changed();
     for (unsigned down = 0; down < height; down++) {
         u8 row = (u8)(at.y + down);         /* a door in the map's first row begins one above it, at 255 */
 

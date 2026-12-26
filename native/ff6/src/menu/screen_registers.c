@@ -3,7 +3,7 @@
 
 TileMap menu_maps[3] = { MAP(64, 64), MAP(64, 64), MAP(64, 64) };
 TileSet menu_letters_1 = TILES(16, 256);
-TileSet menu_windows = TILES(16, 512);
+TileSet menu_windows = TILES(16, WINDOWS_TILES);
 TileSet menu_letters_3 = TILES(4, 1024);
 TileSet menu_sprites = TILES(16, 512);
 

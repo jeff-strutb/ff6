@@ -9,7 +9,8 @@ and adds sections to `pack` (convert/pack.py). The cartridge's places are
 written there and nowhere else. Data the game would unpack is unpacked here.
 
 With the two cartridges of the Game Boy Advance version there as well, the
-bonus content is taken from them (convert/bonus.py).
+bonus content is taken from them (convert/bonus.py). With the disc of the
+PlayStation version its two movies are put beside game.dat (convert/movies.py).
 """
 import importlib
 import os
@@ -18,7 +19,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from convert import bonus, kefka_arena, kefka_chapter, kefka_trials
+from convert import bonus, kefka_arena, kefka_chapter, kefka_trials, movies
 from convert.cartridge import Cartridge
 from convert.pack import Pack, write
 
@@ -77,6 +78,8 @@ def main(argv):
     sections = write(out, english, japanese)
     print('%s: %d sections, %d bytes%s' % (out, sections, os.path.getsize(out),
                                            ', with the bonus content' if has_bonus else ''))
+    if movies.take(os.path.dirname(out)):
+        print('with the two movies')
 
 
 if __name__ == '__main__':

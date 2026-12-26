@@ -72,7 +72,6 @@ static EventCommand *const event_commands[COMMANDS] = {
     [0x63] = EventSpotlight,
     [0x64] = EventMovingTilesFrame,
     [0x65] = EventMovingTilesSpeed,
-    [0x66] = EventToTitle,
     [0x69] = EventShrineBattle,
     [0x68] = EventPutInHand,
     [0x6A] = EventChangeMapWithFade,
@@ -211,6 +210,7 @@ static EventCommand *const event_commands[COMMANDS] = {
 };
 
 static EventWaitingCommand *const event_waiting_commands[COMMANDS] = {
+    [0x66] = EventToTitle,
     [0x67] = EventSaveScreen,
     [0x98] = EventNameCharacter,
     [0x99] = EventChooseParties,
