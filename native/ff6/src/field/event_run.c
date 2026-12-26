@@ -77,6 +77,7 @@ static EventCommand *const event_commands[COMMANDS] = {
     [0x6A] = EventChangeMapWithFade,
     [0x6B] = EventChangeMap,
     [0x6C] = EventSetParentMap,
+    [0x6D] = EventAllMagicPoints,
     [0x6E] = EventStoryChoice,
     [0x6F] = EventDressAsLead,
     [0x70] = EventScrollLayer,

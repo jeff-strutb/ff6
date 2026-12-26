@@ -7,7 +7,7 @@
 
 enum { PALACE = 432, LEFT = 96, TOP = 20, WIDTH = 112, HEIGHT = 128, PALETTE = 6 };
 enum { INK = 1, SHADE, SLATE, STONE, WOOD, OAK, BRASS, PARCHMENT, WAX, WINE, RED, FIRE, GLOW, LIGHT, WHITE };
-enum { BOLT = 1, POISON, BIO, RITUAL_FLAG = 0x41 };
+enum { BOLT = 1, POISON, BIO, PUMP_FLAG = 0x41 };
 
 bool study_cells(unsigned layer, u8 column, u8 row, Cell cells[CORNERS])
 {
@@ -64,25 +64,6 @@ static void bar(Tile *art, int x, int y, int w, int h, int colour)
     }
 }
 
-/* One octant reflected round the dial. The floor is seen from above at a slant. */
-static void ring(Tile *art, int cx, int cy, int radius, int colour)
-{
-    int x = radius, error = 1 - radius;
-    for (int y = 0; y <= x; y++) {
-        for (int s = -1; s <= 1; s += 2) {
-            for (int t = -1; t <= 1; t += 2) {
-                dot(art, cx + s * x, cy + t * (y * 3 / 4), colour);
-                dot(art, cx + s * y, cy + t * (x * 3 / 4), colour);
-            }
-        }
-        if (error >= 0) {
-            x--;
-            error -= 2 * x;
-        }
-        error += 2 * y + 3;
-    }
-}
-
 static void shelves(Tile *a, int x)
 {
     /* Recessed shelves between the palace ribs. */
@@ -114,31 +95,6 @@ static void shelves(Tile *a, int x)
     }
 }
 
-static void candle(Tile *a, int x, int y, int frame, bool lit)
-{
-    bar(a, x - 3, y, 7, 2, INK);
-    bar(a, x - 2, y, 5, 1, BRASS);
-    bar(a, x - 1, y - 6, 3, 6, OAK);
-    bar(a, x - 1, y - 6, 2, 5, PARCHMENT);
-    bar(a, x - 1, y - 6, 1, 3, WAX);
-    if (lit) {
-        /* Dither the halo into the stonework. */
-        for (int dy = -6; dy <= 6; dy++) {
-            for (int dx = -6; dx <= 6; dx++) {
-                int d = dx * dx + dy * dy;
-                if (d < 35 && (dx + dy) % 2 == 0 && (d < 17 || dx % 2 == 0)) {
-                    dot(a, x + dx, y - 9 + dy, d < 9 ? BRASS : d < 17 ? OAK : WOOD);
-                }
-            }
-        }
-        int sway = ((frame / 5 + x + y) % 3) - 1;
-        bar(a, x - 1, y - 10, 3, 3, FIRE);
-        bar(a, x + sway, y - 12, 1, 3, FIRE);
-        bar(a, x, y - 10, 1, 3, WHITE);
-        dot(a, x + sway, y - 11, WAX);
-    }
-}
-
 static void flask(Tile *a, int x, int y, int liquid)
 {
     bar(a, x - 1, y - 9, 3, 5, STONE);
@@ -155,138 +111,71 @@ static void study(Tile *a, int frame, int age)
     memset(a, 0, STUDY_TILES * sizeof *a);
     shelves(a, 3);
     shelves(a, 85);
-    flask(a, 42, 46, RED);
+    /* A cut-down Magitek tube. Its two pipes run to the infusion chair. */
+    for (int side = -1; side <= 1; side += 2) {
+        int x = 56 + side * 12;
+        bar(a, x - 1, 16, 3, 44, INK);
+        bar(a, x, 16, 1, 44, BRASS);
+        bar(a, x - side * 2, 21, 1, 34, LIGHT);
+        bar(a, x - side * 3, 26, 1, 14, GLOW);
+        for (int y = 24; y < 58; y += 11) {
+            bar(a, x - 2, y, 5, 2, STONE);
+        }
+    }
+    for (int y = 14; y <= 57; y += 43) {
+        bar(a, 42, y, 28, 5, INK);
+        bar(a, 43, y + 1, 26, 3, BRASS);
+        bar(a, 44, y + 1, 24, 1, PARCHMENT);
+        for (int x = 46; x < 69; x += 6) {
+            dot(a, x, y + 3, SHADE);
+        }
+    }
+    int bubbles = event_flag(0x3d) ? 0 : event_flag(0x3c) ? 2 : event_flag(0x3b) ? 4 : 7;
+    for (int i = 0; i < bubbles; i++) {
+        dot(a, 48 + i * 7 % 16, 55 - (frame / 4 + 11 * i) % 35, LIGHT);
+    }
+    flask(a, 39, 46, RED);
     flask(a, 70, 47, GLOW);
     flask(a, 100, 72, RED);
     flask(a, 106, 77, GLOW);
     flask(a, 5, 69, GLOW);
 
-    /* A skull on the west bench, with the light falling from the right. */
-    static const char skull[][12] = {
-        "   12221   ", "  2344431  ", " 234444432 ", " 233344432 ",
-        " 211132112 ", " 211131112 ", "  2321232  ", "   32223   ",
-        "   21212   ", "    111    "
-    };
-    static const u8 bone[] = { INK, OAK, BRASS, PARCHMENT };
-    for (int y = 0; y < 10; y++) {
-        for (int x = 0; x < 11; x++) {
-            if (skull[y][x] != ' ') {
-                dot(a, 4 + x, 70 + y, bone[skull[y][x] - '1']);
-            }
-        }
+    /* Two salvaged piston pumps. The pressure travels down the brass
+       feed pipes, through the pumps, then into the chair's contacts. */
+    bool running = age >= 0 && age < 210;
+    int tick = running ? age / 3 : 0;
+    bar(a, 45, 67, 22, 25, INK);
+    bar(a, 46, 68, 20, 23, STONE);
+    bar(a, 48, 69, 16, 20, WOOD);
+    for (int row = 70; row < 89; row += 4) {
+        bar(a, 49, row, 14, 2, OAK);
     }
-    for (int i = 0; i < 6; i++) {
-        int x = (int[]){ 36, 76, 24, 88, 33, 79 }[i];
-        int y = (int[]){ 48, 48, 71, 71, 106, 106 }[i];
-        candle(a, x, y, frame, age < 0 || age < 10 * i + 10 || age > 215 - 6 * i);
-    }
-}
-
-/* Points of the seal, clockwise from the far edge. */
-static const int dx[] = { 0, 13, 23, 27, 23, 13, 0, -13, -23, -27, -23, -13 };
-static const int dy[] = { -20, -17, -10, 0, 10, 17, 20, 17, 10, 0, -10, -17 };
-
-static void seal(Tile *a, int age, int spell)
-{
-    bool active = age >= 45 && age < 192;
-    int rim = active ? GLOW : WOOD;
-    ring(a, 56, 86, 31, rim);
-    ring(a, 56, 86, 23, rim);
-    ring(a, 56, 86, 17, active ? GLOW : WINE);
-    for (int n = 0; n < 12; n++) {
-        int x = 56 + dx[n], y = 86 + dy[n];
-        int colour = BRASS;
-        if (age >= 10 + n * 5 && age < 200) {
-            colour = (age / 4 + n) % 6 < 2 ? WHITE : LIGHT;
+    for (int side = -1; side <= 1; side += 2) {
+        int x = 56 + 27 * side;
+        bar(a, x - 9, 58, 19, 34, INK);
+        bar(a, x - 8, 59, 17, 32, SLATE);
+        bar(a, x - 7, 60, 15, 1, STONE);
+        bar(a, x - 5, 63, 11, 18, INK);
+        int stroke = tick % 16;
+        if (stroke > 8) {
+            stroke = 16 - stroke;
         }
-        bar(a, x, y - 1, 1, 4, colour);
-        bar(a, x - 1, y - 1 + n % 3, 3, 1, colour);
-        dot(a, x + (n % 2 ? 1 : -1), y + 2, colour);
-        if (active && n % 2 == 0) {
-            int other = (n + 4) % 12;
-            for (int i = 0; i < 48; i++) {
-                dot(a, x + (dx[other] - dx[n]) * i / 48, y + (dy[other] - dy[n]) * i / 48, GLOW);
-            }
+        int y = 64 + (side < 0 ? stroke : 8 - stroke);
+        bar(a, x - 1, 63, 3, y - 62, STONE);
+        bar(a, x - 4, y, 9, 6, BRASS);
+        bar(a, x - 4, y + 1, 9, 1, PARCHMENT);
+        for (int i = 0; i < 4; i++) {
+            bar(a, x - 5 + i * 3, 84, 2, 3, running && tick % 5 >= i ? LIGHT : WINE);
         }
-    }
-    if (!active) {
-        return;
-    }
-    /* Use the field's four-frame pose cadence. Each mote follows one
-       spoke, with a single bright glint as it reaches the shard. */
-    int step = (age - 45) / 4;
-    for (int n = 0; n < 12; n++) {
-        int t = (step + n * 7) % 16;
-        int x = 56 + dx[n] * (16 - t) / 16;
-        int y = 86 + dy[n] - (dy[n] + 46) * t / 16;
-        if (t == 12) {
-            bar(a, x - 2, y, 5, 1, LIGHT);
-            bar(a, x, y - 3, 1, 7, LIGHT);
+        for (int i = 0; i <= 15; i++) {
+            int c = running && (tick - i + 32) % 12 < 3 ? LIGHT : BRASS;
+            bar(a, 56 + side * (12 + i), 51, 1, 4, INK);
+            bar(a, 56 + side * (12 + i), 52, 1, 2, c);
+            bar(a, x - side * i, 76, 1, 4, INK);
+            bar(a, x - side * i, 77, 1, 2, running && (tick - i + 27) % 12 < 3 ? LIGHT : BRASS);
         }
-        dot(a, x, y + 1, GLOW);
-        dot(a, x, y, t == 12 ? WHITE : LIGHT);
-    }
-    if (age < 90 || age >= 174) {
-        return;
-    }
-    int frame = (age - 90) / 4;
-    if (spell == BOLT) {
-        /* A stroke, a pause, then a forked stroke. */
-        if (frame % 7 >= 4) {
-            return;
-        }
-        for (int side = -1; side <= 1; side += 2) {
-            if (frame < 7 && side > 0) {
-                continue;
-            }
-            int last = 56 + side * 24;
-            for (int y = 0; y <= 40; y++) {
-                int jag = (frame * 7 + y / 6 * 5 + y / 3 * 2) % 13 - 6;
-                int x = 56 + side * (40 - y) * (24 + jag) / 40;
-                bar(a, x - 1, y, 3, 1, GLOW);
-                bar(a, last < x ? last : x, y, abs(x - last) + 1, 1, LIGHT);
-                if (y % 13 == 5) {
-                    for (int b = 0; b < 9; b++) {
-                        dot(a, x + side * (b + b / 3), y + b, GLOW);
-                    }
-                }
-                dot(a, x, y, WHITE);
-                last = x;
-            }
-        }
-    } else if (spell == POISON) {
-        /* Stagger the rising bubbles. A highlight breaks up each contour. */
-        for (int n = 0; n < 11; n++) {
-            int t = (frame + 5 * n) % 17;
-            int x = 56 + (n % 2 ? 1 : -1) * (13 + n * 7 % 20) + dx[t % 12] / 6;
-            int y = 92 - t * 4;
-            int size = t < 4 ? 1 : t > 14 ? 4 : 2 + n % 2;
-            for (int j = -size; j <= size; j++) {
-                for (int i = -size; i <= size; i++) {
-                    if (i * i + j * j <= size * size) {
-                        dot(a, x + i, y + j, GLOW);
-                    }
-                }
-            }
-            dot(a, x - 1, y - size / 2, LIGHT);
-            dot(a, x, y - size / 2, WHITE);
-        }
-    } else {
-        /* Paired wisps spiral inward. Interpolate between the twelve marks
-           so the tails follow the heads rather than jumping between marks. */
-        for (int n = 0; n < 24; n++) {
-            int angle = (frame * 3 + 48 - n) % 48;
-            int i = angle / 4, j = (i + 1) % 12, f = angle % 4;
-            int r = 42 - frame * 2 + n / 2;
-            int x = (dx[i] * (4 - f) + dx[j] * f) * r / 108;
-            int y = (dy[i] * (4 - f) + dy[j] * f) * r / 108;
-            for (int side = -1; side <= 1; side += 2) {
-                int u = 56 + side * x, v = 44 + side * y;
-                int width = 1 + (23 - n) / 6;
-                bar(a, u - width / 2, v, width, 2, GLOW);
-                dot(a, u, v, n < 4 ? WHITE : LIGHT);
-            }
-        }
+        bar(a, x - 1, 52, 3, 7, BRASS);
+        bar(a, 55 + 11 * side, 72, 3, 13, running ? GLOW : STONE);
     }
 }
 
@@ -309,7 +198,7 @@ void study_frame(void)
     }
     int spell = 0;
     for (int n = 0; n < 3; n++) {
-        if (event_flag(RITUAL_FLAG + n)) {
+        if (event_flag(PUMP_FLAG + n)) {
             spell = n + 1;
         }
     }
@@ -345,6 +234,5 @@ void study_frame(void)
     }
     Tile *art = tile_at(&field_map_tiles, STUDY_FIRST);
     study(art, field_frame_count, age);
-    seal(art, age, spell);
     tiles_changed(&field_map_tiles, STUDY_FIRST, STUDY_TILES);
 }

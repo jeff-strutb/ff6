@@ -1,29 +1,30 @@
-"""kefka_room.py: how Kefka comes by the poison: the magicite behind his desk, and the cells below it, where he tries what
+"""kefka_room.py: how Kefka comes by the poison: the captive Esper behind his desk, and the cells below it, where he tries what
 it has taught him.
 
-The stone gives him one spell after the other. For each the soldiers bring somebody down to the cells, behind the second
+He takes one spell after the other from the Esper. For each the soldiers bring somebody down to the cells, behind the second
 door of his room, where nobody else in the palace hears it; the battles are in kefka_trials.py. In between he has to go
-back to the stone. The soldiers say what they think of it only while he is upstairs.
+back to the captive. The soldiers say what they think of it only while he is upstairs.
 """
 import struct
 
 from . import kefka_trials as trials
 from .event_writer import DOWN, LEADER, LEFT, RIGHT, UP, face, pose, put, rest, speed, walk
-from .kefka_common import (AFTER_A_BATTLE, BOWS, BOWS_AWAY, IS_MAGICITE, IS_OF_NARSHE, IS_RETURNER, IS_SOLDIER, KNEELS, LAUGHS,
+from .kefka_common import (AFTER_A_BATTLE, BOWS, BOWS_AWAY, IS_OF_NARSHE, IS_RETURNER, IS_SOLDIER, KNEELS, LAUGHS,
                            PALACE, SHOCKED, SOUND, arrive, fade_in, fade_out, play_on)
 
 # flags: what he has learnt, and which battles are behind him
 LEARNT, WON = (0x3B, 0x3C, 0x3D), (0x3E, 0x3F, 0x40)
 
-MAGICITE, JAILER_LEFT, JAILER_RIGHT, PRISONER_1, PRISONER_2 = PEOPLE_HERE = range(0x1A, 0x1F)
+IS_CAPTIVE = (0x4B, 3)
+CAPTIVE, JAILER_LEFT, JAILER_RIGHT, PRISONER_1, PRISONER_2 = PEOPLE_HERE = range(0x1A, 0x1F)
 JAILERS, PRISONERS = (JAILER_LEFT, JAILER_RIGHT), (PRISONER_1, PRISONER_2)
 PEOPLE = (
-    (99, 23, IS_MAGICITE, UP, 'the stone'),
+    (99, 23, IS_CAPTIVE, DOWN, 'the captive'),
     (79, 57, IS_SOLDIER, RIGHT, 'jailer'), (83, 57, IS_SOLDIER, LEFT, 'jailer'),
     (80, 57, IS_RETURNER, DOWN, 'jailer'), (82, 57, IS_RETURNER, DOWN, 'jailer'),
 )
-# Zozo's shards (map 226) use clock picture 2, fixed depth 2 and never turn to the player.
-STONE_LOOK = (0, 0, 2, 2, 0, 0, 0, 1)
+# Float in the tank and keep facing out.
+CAPTIVE_LOOK = (0, 0, 2, 1, 0, 0, 0, 1)
 SQUARES = ((120, 13, 'behind the desk'), (99, 28, 'leave study'),
            (115, 22, 'down to the cells'), (81, 60, 'up to his room'), (120, 23, 'into the palace'))
 
@@ -57,7 +58,7 @@ def makes_kefka_a_fighter(s, who):
 def opens(s, dark_tile):
     """Who is where, whenever the palace is entered."""
     # The walls, furniture collisions and aisle. study.c draws the interior
-    # from (96, 20) to (102, 27), with the seal one step south of the desk.
+    # from (96, 20) to (102, 27), with the chair one step south of the desk.
     s.do(0x73, 95, 19, 9, 10, bytes.fromhex("""
         23 41 41 41 41 41 41 41 24
         32 51 31 51 51 51 31 51 30
@@ -99,16 +100,14 @@ def room(s):
     arrive(s, PALACE, 99, 27, UP)
     fade_in(s)
     s.move(LEADER, speed(1), walk(UP, 3), rest(6))
-    s.when(LEARNT[0], 'the stone')
-    s.say('…When the last flame dies, stand within the circle…')
+    s.when(LEARNT[0], 'the captive')
+    s.say("A page torn from Cid's journal…\fRepeated infusions are extremely dangerous. Further experiments on human subjects are forbidden.")
+    s.say("Scrawled across the bottom…\nNONSENSE!")
     s.move(LEADER, face(LEFT), rest(5), face(UP))
-    s.say('KEFKA: Hmph! All this fuss over one measly little rock…')
-    s.do(0x56, 0xC2)
-    s.quarters(3)
-    s.move(LEADER, pose(SHOCKED), rest(7), face(UP))
-    s.do(0x54)
-    s.say('KEFKA: …and every time I get near it…\nThat infernal ringing!')
-    s.go('the stone')
+    s.say("KEFKA: A pump here, a tube there… Cid'll never miss them.")
+    s.say("ESPER: Take me back…")
+    s.say("KEFKA: And ruin my experiment? I've only just got you hooked up!")
+    s.go('the captive')
 
     s.label('leave study')
     fade_out(s)
@@ -116,7 +115,7 @@ def room(s):
     fade_in(s)
     play_on(s)
 
-    s.label('the stone')
+    s.label('the captive')
     s.when(LEARNT[0], 'learns bolt', False)
     s.when(WON[0], 'bolt not tried', False)
     s.when(LEARNT[1], 'learns poison', False)
@@ -134,7 +133,7 @@ def room(s):
 
     s.label('learns bolt')
     s.move(LEADER, face(UP), rest(6))
-    s.say('KEFKA: Well? I\'m listening!')
+    s.say('KEFKA: All right, let\'s see what comes out of this tube!')
     learns(s, 0, 'Bolt', trials.BOLT)
     s.say('KEFKA: Bolt!?\n…Wait till I get downstairs!')
     s.go('soldiers bring returners')
@@ -142,6 +141,7 @@ def room(s):
     s.label('learns poison')
     s.move(LEADER, face(UP), rest(6))
     s.say('KEFKA: All that racket!\nHaven\'t you got anything a little quieter?')
+    s.say("ESPER: …Please…")
     learns(s, 1, 'Poison', trials.POISON)
     s.say('KEFKA: Poison…\nNo flames. No noise.\nAnd they\'d never know who did it!')
     s.go('soldiers bring the captain')
@@ -149,9 +149,13 @@ def room(s):
     s.label('learns bio')
     s.move(LEADER, face(UP), rest(6))
     s.say('KEFKA: Oh, come now. That last one took forever!')
+    s.say("The Esper scarcely stirs.")
     learns(s, 2, 'Bio', trials.BIO)
     s.move(LEADER, face(DOWN), LAUGHS * 3)
     s.say('KEFKA: Bio! Hee, hee…\nNothing could live through THIS!')
+    s.do(SOUND, CRASH)
+    s.say("The pump sputters to a stop.")
+    s.say("KEFKA: Out of gas already? Oh, well… Plenty more where YOU came from!")
     s.go('soldiers bring the abominable')
 
     s.label('into the palace')
@@ -161,10 +165,10 @@ def room(s):
     s.back()
 
     s.label('down to the cells')
-    for n, after_it in ((2, 'no use for the cells'), (1, 'needs the stone'), (0, 'needs the stone')):
+    for n, after_it in ((2, 'no use for the cells'), (1, 'needs the captive'), (0, 'needs the captive')):
         s.when(WON[n], after_it)
         s.when(LEARNT[n], 'fight %d' % n)
-    s.label('needs the stone')
+    s.label('needs the captive')
     s.say('KEFKA: First, a peek behind the desk…')
     s.label('steps back')
     s.move(LEADER, speed(2), walk(UP, 1))
@@ -181,15 +185,14 @@ def room(s):
 
 
 def learns(s, number, name, spell):
-    # The flags cue the candles, seal and spell in study.c. Return the stone
+    # The flags cue the pistons, feed lines and contacts in study.c. Return the captive
     # and the leader to their places before handing back control.
-    ritual = 0x41 + number
+    pump = 0x41 + number
     s.move(LEADER, speed(1), walk(DOWN, 1), face(UP), rest(4))
-    s.flag(ritual)
+    s.flag(pump)
     s.move(LEADER, pose(BOWS_AWAY), rest(12))
-    s.move(MAGICITE, speed(1), walk(UP, 1), wait=False)
+    s.do(SOUND, 0x50)
     s.frames(36)
-    s.until_done(MAGICITE)
     if number == 0:
         s.do(SOUND, CRASH, 0x58, SHAKES)
         s.move(LEADER, pose(SHOCKED), rest(5))
@@ -201,11 +204,9 @@ def learns(s, number, name, spell):
         s.move(LEADER, face(UP), rest(5), LAUGHS * 5, face(UP), rest(4))
         shakes(s, 1)
     s.do(SOUND, LEARNS, *HOLDS_OUT)
-    s.move(MAGICITE, speed(1), walk(DOWN, 1), wait=False)
     s.move(LEADER, pose(SHOCKED) if number != 2 else face(UP), rest(10), face(UP), rest(6))
-    s.until_done(MAGICITE)
     s.move(LEADER, speed(2), walk(UP, 2 if number == 0 else 1), rest(6))
-    s.flag(ritual, False)
+    s.flag(pump, False)
     teach(s, spell)
     s.flag(LEARNT[number])
     s.say('KEFKA learned %s!' % name)
@@ -375,7 +376,7 @@ def cells(s):
     s.move(LEADER, face(DOWN), rest(10))
     s.quarters(3)
     s.say('KEFKA: …Say! Doesn\'t that river run right through Doma?')
-    s.say('KEFKA: Fill some jars with my poison! Send them to the camp at Doma!')
+    s.say('KEFKA: Send a case of empty vials to Doma! I\'ll bring the flavoring!')
     s.move(JAILER_RIGHT, pose(SHOCKED), rest(5), face(RIGHT))
     s.say('SOLDIER: But, Sir…\nGeneral Leo\'s in command there. He would never allow it!')
     s.move(LEADER, face(LEFT), rest(4))
@@ -391,11 +392,11 @@ def cells(s):
 
 def thoughts(s):
     """What he thinks of while the trials are not over."""
-    for n, after_it in ((2, 'thinks of the throne'), (1, 'thinks of the stone'), (0, 'thinks of the stone')):
+    for n, after_it in ((2, 'thinks of the throne'), (1, 'thinks of the captive'), (0, 'thinks of the captive')):
         s.when(WON[n], after_it)
         s.when(LEARNT[n], 'thinks of the cells')
-    s.label('thinks of the stone')
-    s.say('KEFKA: Back to my desk… I can hear it from here!')
+    s.label('thinks of the captive')
+    s.say('KEFKA: Back to my desk… I hate to keep a guest waiting!')
     s.back()
     s.label('thinks of the cells')
     s.say('KEFKA: The cells… Left-hand door. I really must get a sign.')

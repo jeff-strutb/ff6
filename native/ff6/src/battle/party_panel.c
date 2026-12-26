@@ -2,6 +2,7 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefkas_side.h"
 
 u8 run_distance;
 u8 enemy_name_count;
@@ -77,6 +78,7 @@ void BattleMonsterListMake(void)
         }
     }
 
+    (void)BattleListKefkasFoes(list_monster);
     if (sides_stand == STAND_MONSTERS_BETWEEN || party_has_first_blow) {
         run_distance = 0;
     }

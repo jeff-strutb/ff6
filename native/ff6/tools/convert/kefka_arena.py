@@ -1,12 +1,12 @@
 """kefka_arena.py: the arena in which Kefka teaches Terra to kill: five battles, one after the other without a pause.
 
 She does what he does and takes no commands (src/battle/kefkas_pupil.c, which knows the battles by their numbers). The
-enemies are the Empire's own soldiers. Monsters, battles and texts stand in places that the original never uses.
+enemies are the Empire's own soldiers. Battles and texts stand in places that the original never uses.
 """
-from . import bonus_words as words, kefka_trials as trials
+from . import bonus_words as words, kefka_monsters as monsters, kefka_trials as trials
 from .kefka_trials import BATTLE, END, PART_END, PAUSE, SPECIAL, one_of
 
-SOLDIER, TEMPLAR, ARMORED = 372, 380, 382
+SOLDIER, TEMPLAR, ARMORED = monsters.SOLDIER, 380, monsters.ARMORED
 ARENA = 566                             # the first; the others follow it
 FIRST_TEXT = 172
 TERRA_LEVEL, KEFKA_LEVEL = 6, 9

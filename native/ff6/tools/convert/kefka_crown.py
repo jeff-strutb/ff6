@@ -8,7 +8,7 @@ Imperial castle once more, with other people on them.
 """
 import struct
 
-from . import kefka_arena as arena, kefka_trials as trials, story_choice
+from . import kefka_infusion as rig, kefka_arena as arena, kefka_trials as trials, story_choice
 from .event_writer import DOWN, DOWN_LEFT, HIDE, LEADER, LEFT, RIGHT, SHOW, UP, face, pose, put, rest, speed, walk
 from .kefka_common import (AFTER_A_BATTLE, BOWS, FACTORY, FAMOUS_LAUGH, IS_CID, IS_GESTAHL, IS_GUARD, IS_KEFKA,
                            IS_SOLDIER, IS_TERRA, KEFKA, LAB, LAUGHS, NO_DASH, NOTHING, PALACE_ITSELF, SHOCKED,
@@ -40,7 +40,8 @@ KEFKA_THERE, TERRA_THERE = 0x1A, 0x1D
 
 ESPERS = 6
 CID = 0x10 + 2 * ESPERS
-LAB_PEOPLE = (10, 11, IS_CID, UP, NOTHING),
+SUBJECT = CID + 1
+LAB_PEOPLE = ((10, 11, IS_CID, UP, NOTHING), (4, 14, IS_TERRA, RIGHT, NOTHING))
 
 # ---- the factory ----
 
@@ -77,13 +78,13 @@ def cid(s, text):
 
 def beginning(s, original):
     s.label('crown')
-    fade_out(s)
+    story_choice.introduce(s, "Deep beneath Vector, Cid studies the power of the Espers…\nKefka has another use for it.")
     story_choice.nobody(s)
     story_choice.leads(s, KEFKA, KEFKA_NAME, trials.KEFKA_FIGURES, IS_KEFKA)
     s.do(0xA4, KEFKA, arena.KEFKA_LEVEL)
     for _ in range(arena.POTIONS):
         s.do(0x80, trials.POTION)
-    s.do(0xA3, SPELLS_ROW, trials.FIRE)
+    s.do(0xA3, SPELLS_ROW, trials.CURE)
     s.do(0x68, KEFKA, arena.KNIFE)
     s.flag(SONG_HELD, False)
     s.flag(NO_DASH, False)
@@ -92,11 +93,13 @@ def beginning(s, original):
     talk_with_cid(s)
     making(s)
     crowning(s, original)
+    first_infusion(s)
     in_the_arena(s)
     the_armor(s, original)
     to_narshe(s, original)
 
     s.label('lab opens')
+    s.do(0x42, SUBJECT)
     s.do(0x60, 0x0E, 0x0C)
     for esper in range(0x10, 0x10 + ESPERS):
         s.do(0x78, esper)
@@ -131,6 +134,12 @@ def talk_with_cid(s):
     s.move(LEADER, speed(2), walk(UP, 8), rest(3))
     s.move(CID, rest(2), face(DOWN), rest(3))
     cid(s, 'Kefka! What are you doing down here?')
+    kefka(s, "Just one more treatment, Cid. All I got out of the last one was Cure!")
+    cid(s, "You nearly died! I'll never put you in that chair again.")
+    kefka(s, "Then how come the girl can use Fire?")
+    cid(s, "Terra? I never gave her a drop of magic. She was BORN with it.")
+    s.move(LEADER, face(LEFT), rest(9), face(UP))
+    kefka(s, "…How terribly unfair.")
     kefka(s, 'I hear one of your Espers got loose.')
     cid(s, 'It got excited. The men should be up and around in a month.')
     kefka(s, 'Wonderful! And the NEXT time?')
@@ -277,6 +286,51 @@ def crowning(s, original):
     s.bare = False
     s.move(TERRA_THERE, pose(BOWS), rest(6))
     s.do(original[CROWNING_SPEAKS + 3:CROWNING_ENDS], 0x5C, 0x39)
+
+
+def first_infusion(s):
+    s.flag(rig.CHAIR_OUT)
+    s.flag(rig.DUMMY)
+    arrive(s, LAB, 10, 15, DOWN)
+    for who in range(0x10, CID + 1):
+        s.do(0x42, who)
+    s.do(0x41, SUBJECT)
+    fade_in(s)
+    s.below = True
+    kefka(s, "Well, well! My old chair! And there's the dummy we used for target practice.")
+    s.move(LEADER, face(RIGHT), rest(6), face(LEFT))
+    kefka(s, "Now, my sweet, when I give the word, cast Fire.")
+    s.label('old chair')
+    s.ask(None, ("Reverse the current", 'reverse'), ("Read the chart", 'chart'),
+          ("Examine the straps", 'straps'))
+    s.label('chart')
+    s.say("Magitek infusion No. 1\nSubject regained consciousness at 3:00 AM. Trials suspended.")
+    s.go('old chair')
+    s.label('straps')
+    kefka(s, "Hee, hee… I remember THESE!\fI had to chew right through that one.")
+    s.go('old chair')
+    s.label('reverse')
+    kefka(s, "Now, let's see you make a little fire.")
+    s.quarters(3)
+    s.say('TERRA: ………')
+    kefka(s, "Oh, come now. Don't be stingy!")
+    s.move(SUBJECT, pose(0x16), rest(6))
+    rig.transfer(s, rig.FIRE)
+    s.move(SUBJECT, pose(0x09))
+    s.move(LEADER, face(RIGHT), rest(7), pose(0x16))
+    s.flag(rig.TEST_FLAME)
+    s.do(SOUND, 0x51, 0x55, 0x20)
+    s.quarters(3)
+    s.flag(rig.DUMMY, False)
+    s.flag(rig.DUMMY_BURNT)
+    s.quarters(2)
+    s.flag(rig.TEST_FLAME, False)
+    s.move(LEADER, face(RIGHT), rest(12), face(LEFT))
+    kefka(s, "…Again!")
+    fade_out(s)
+    for flag in (rig.CHAIR_OUT, rig.DUMMY, rig.DUMMY_BURNT):
+        s.flag(flag, False)
+    s.below = False
 
 
 # ---- the arena ----

@@ -3,6 +3,7 @@
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
 #include "battle/kefkas_pupil.h"
+#include "battle/kefkas_side.h"
 
 enum { STATES_FALLEN = STATE_WOUND | STATE_PETRIFY | STATE_ZOMBIE };
 
@@ -197,13 +198,16 @@ static Ending find_ending(u8 *line)
     if (end_held_off) {
         return ENDS_NOT;
     }
+    if (members_of(battlers_able) == 0 && BattleKefkaMayFall()) {
+        return ENDS_PLAIN;
+    }
     if (members_of(battlers_able) == 0 || BattleArenaLost()) {
         return nobody_stands(line);
     }
     if (foes_able_count != 0) {
         return ENDS_NOT;
     }
-    if (BattleArenaGoesOn()) {
+    if (BattleArenaGoesOn() || BattleEspersGoOn()) {
         return ENDS_AFTER_SCENE;
     }
     if (last_battle && next_stage_follows()) {

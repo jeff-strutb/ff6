@@ -109,6 +109,8 @@ enum { MOVING_TILES_FIRST = 640, WINDOW_TILES_FIRST = 736, JOINED_TILES_FIRST = 
 enum { STUDY_FIRST = 768, STUDY_TILES = 14 * 16, MAP_TILES = STUDY_FIRST + STUDY_TILES };
 bool study_cells(unsigned layer, u8 column, u8 row, Cell cells[CORNERS]);
 void study_frame(void);
+void infusion_place_rig(void);
+void infusion_frame(void);
 extern TileSet field_map_tiles;
 /* The tiles of layer 3: the map's own 256, then the dialogue's from DIALOG_FIRST_TILE on (field_events). */
 enum { FIELD_LAYER3_TILES = 512 };

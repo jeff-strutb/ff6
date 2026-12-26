@@ -229,6 +229,7 @@ void FieldVblank(void)
     MapSendRedrawnLayers();
     send_strips();
     ObjectSendPictures();
+    infusion_frame();
     for (unsigned layer = 0; layer < MAP_LAYERS; layer++) {
         picture.layer[layer].map = &map_layer_maps[layer][map_layers[layer].page];
     }

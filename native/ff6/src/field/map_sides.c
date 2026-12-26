@@ -41,6 +41,8 @@ static const MapSides map_sides[] = {
     { 264, OWN, OWN }, { 272, OWN, OWN }, { 152, COLUMN_0, 1 }, { 274, OWN, OWN }, { 9, 1, 1 }, { 423, 1, 1 },
     /* a mountain and a dining room that only the widest pictures are wider than */
     { 95, 2, 2 }, { 147, 1, 1 },
+    /* the places of Kefka's chapters that are some of these once more */
+    { 434, 1, 1 }, { 435, OWN, OWN }, { 439, OWN, OWN }, { 442, OWN, OWN },
     /* caves, and the tower with what is round its foot */
     { 278, 1, 1 }, { 358, 1, 1 }, { 385, 1, 1 }, { 391, 2, 2 }, { 427, 1, 1 }, { 428, 1, 1 }, { 429, 1, 1 },
     { 359, 1, 1 }, { 360, 1, 1 }, { 361, 1, 1 }, { 362, 1, 3 }, { 363, 1, 1 }, { 364, 1, 1 },

@@ -12,7 +12,7 @@
 
 enum { TILES_IN_ROW = 16 };
 
-TileSet field_sprite_tiles = TILES(16, 512);
+TileSet field_sprite_tiles = TILES(16, FIELD_SPRITE_TILES);
 u8 portrait_number;
 u8 object_on_tile[256][256];
 

@@ -21,7 +21,7 @@ void data_bind_battle_script(void)
     DATA_BIND(formation_records, "formation_records", BATTLES);
     DATA_BIND(battle_replacements, "battle_replacements", BATTLE_REPLACEMENTS);
     DATA_BIND(script_steps, "script_steps", 0);
-    DATA_BIND(monster_scripts, "monster_scripts", MONSTER_KINDS);
+    DATA_BIND(monster_scripts, "monster_scripts", MONSTER_KINDS + 2);
     DATA_BIND(command_waits, "command_waits", TIMED_COMMANDS);
     DATA_BIND(attack_commands, "attack_commands", ATTACK_COMMANDS);
 }

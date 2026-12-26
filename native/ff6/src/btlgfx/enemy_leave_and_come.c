@@ -1,8 +1,10 @@
 /* enemy_leave_and_come.c: the ways in which enemies leave the battle and others come into it, and the effects that
    enemies show between attacks. */
+#include "battle/kefkas_side.h"
 #include "btlgfx/btlgfx_acts.h"
 #include "btlgfx/btlgfx_enemies.h"
 #include "btlgfx/btlgfx_party.h"
+#include "video/view.h"
 
 static u8 enemies_leaving;              /* $E9FB: a set of enemies */
 static u8 enemies_coming;               /* $E9FC: a set of enemies: those who come, or on whom an effect is shown */
@@ -189,6 +191,57 @@ static Flow reload_and_crumble(void)
     return flow_done();
 }
 
+/* An Esper comes in at the left edge of the picture and stops at its place. */
+static Flow fly_in(void)
+{
+    enum { START, FLYING };
+    enum { SHARE = 10 };                /* of the way that is left, in each frame */
+    struct { s16 to; } *k;
+    FlowStep *step = FLOW_ENTER(k);
+    EnemyFigure *enemy = &enemy_figures[first_of(enemies_coming)];
+
+    if (step->at == START) {
+        k->to = enemy->left_x;
+        enemy->left_x = (s16)(-view.margin - enemy->width * 8);
+        enemies_not_hidden = 0xFF;
+        enemies_in_battle = monsters_left;
+        step->at = FLYING;
+    }
+    while (enemy->left_x < k->to) {
+        if (BattleGfxWaitFrames(1) == FLOW_WAITS) {
+            return FLOW_WAITS;
+        }
+        enemy->left_x = (s16)(enemy->left_x + (k->to - enemy->left_x + SHARE - 1) / SHARE);
+    }
+    return flow_done();
+}
+
+/* It draws back a little, and then flies past whoever it was fighting and out of the picture at the right. */
+static Flow fly_past(void)
+{
+    enum { START, FLYING };
+    enum { DRAWS_BACK = -12, FASTEST = 48, QUARTERS = 4 };      /* speeds in quarters of a dot */
+    struct { s16 speed, quarters; } *k;
+    FlowStep *step = FLOW_ENTER(k);
+    EnemyFigure *enemy = &enemy_figures[first_of(enemies_leaving)];
+
+    if (step->at == START) {
+        k->speed = DRAWS_BACK;
+        step->at = FLYING;
+    }
+    while (enemy->left_x < SCREEN_WIDTH + view.margin) {
+        if (BattleGfxWaitFrames(1) == FLOW_WAITS) {
+            return FLOW_WAITS;
+        }
+        k->quarters = (s16)(k->quarters + k->speed);
+        enemy->left_x = (s16)(enemy->left_x + k->quarters / QUARTERS);
+        k->quarters %= QUARTERS;
+        k->speed += k->speed < FASTEST;
+    }
+    enemies_in_battle = monsters_left;
+    return flow_done();
+}
+
 /*
  * @routine C2:E668 BattleGfxEnemiesLeaveAndCome
  * WHAT IT DOES: Lets enemies leave the battle and others come, in one of 18 ways: flickering between the two,
@@ -206,7 +259,11 @@ Flow BattleGfxEnemiesLeaveAndCome(u8 way, u8 leaving, u8 coming)
         sort_leaving_and_coming(leaving, coming);
         step->at = MOVING;
     }
-    if (way == WAY_FLICKER) {
+    if (way == WAY_FLIES_PAST) {
+        moving = fly_past();
+    } else if (leaving == 0 && enemies_coming != 0 && BattleWithEspers()) {
+        moving = fly_in();
+    } else if (way == WAY_FLICKER) {
         moving = flicker(k->before);
     } else if (way == WAY_AT_ONCE) {
         moving = reload_and_crumble();

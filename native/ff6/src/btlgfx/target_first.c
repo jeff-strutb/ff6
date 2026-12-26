@@ -1,4 +1,5 @@
 /* target_first.c: choosing a target in battle: the first one, before the cursor is moved. */
+#include "battle/kefkas_side.h"
 #include "btlgfx/btlgfx_menus.h"
 #include "btlgfx/btlgfx_party.h"
 #include "btlgfx/btlgfx_targets.h"
@@ -14,6 +15,14 @@ static u8 column_of_chooser(void)
     return COLUMN_PARTY_RIGHT;
 }
 
+/* Whether the first target is to be sought among the enemies. For who is played on their side they are his own. */
+static bool begins_with_enemies(void)
+{
+    bool turned = BattleFromKefkasSide() && (members_turned_round >> open_menu_member & 1) != 0;
+
+    return ((target_aim & AIM_OTHER_SIDE) != 0) != turned;
+}
+
 static void choose_the_chooser(void)
 {
     target_members = (u8)(1u << open_menu_member);
@@ -22,7 +31,7 @@ static void choose_the_chooser(void)
 /* A whole column: the chooser's own, or the enemies', the left ones if any of them can be seen. */
 static void choose_first_column(void)
 {
-    if ((target_aim & AIM_OTHER_SIDE) == 0) {
+    if (!begins_with_enemies()) {
         cursor_column = column_of_chooser();
         target_members = members_targetable() & column_masks[cursor_column];
     } else {
@@ -35,9 +44,12 @@ static void choose_first_column(void)
 /* One figure: the chooser himself, or the enemy nearest to the party. */
 static void choose_first_figure(void)
 {
-    FoundTarget enemy;
+    FoundTarget enemy, member;
 
-    if ((target_aim & AIM_OTHER_SIDE) == 0) {
+    if (!begins_with_enemies() && (target_aim & AIM_OTHER_SIDE) != 0) {
+        BattleGfxFindInLeftMembers(&member);
+        BattleGfxChooseMember(member, COLUMN_PARTY);
+    } else if (!begins_with_enemies()) {
         choose_the_chooser();
         cursor_column = column_of_chooser();
         cursor_place = open_menu_member;
@@ -70,7 +82,7 @@ static void BattleGfxChooseFirstTarget(BattleMenuStep next_step)
     if ((target_aim & AIM_GOES_ROUND) != 0 || target_aim == AIM_SELF) {
         choose_the_chooser();
     } else if (reach == (AIM_ALL | AIM_SIDE)) {
-        if ((target_aim & AIM_OTHER_SIDE) != 0) {
+        if (begins_with_enemies()) {
             target_enemies = enemies_seen;
         } else {
             target_members = members_targetable();

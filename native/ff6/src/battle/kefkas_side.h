@@ -1,0 +1,21 @@
+/* kefkas_side.h: the battles of the original that Kefka is played in, from his side, and those between them
+   (tools/convert/kefka_battles.py). Elsewhere all of these answer no or do nothing. */
+#ifndef FF6_KEFKAS_SIDE_H
+#define FF6_KEFKAS_SIDE_H
+
+#include "battle/battle.h"
+
+bool BattleFromKefkasSide(void);        /* he stands among the enemies and is the one who gets the menu */
+bool BattleKefkaUnseen(void);           /* and only the player can see him: his shadow stands in front of him */
+bool BattleShadowIsDown(void);          /* the shadow is */
+bool BattleWithEspers(void);            /* they fly in, one after the other, and past him when they have had enough */
+
+/* The least points somebody is left with, however hard he is struck; 0 for whoever may fall. */
+u16 BattleLeastPoints(u8 target);
+bool BattleKefkaMayFall(void);          /* nobody of the party stands, and yet the battle is not lost */
+bool BattleEspersGoOn(void);            /* nobody is left to fight: the next one comes, if there is one more */
+
+/* Who is listed as his enemies: `list` is called for each. False if the list is to be made as always. */
+bool BattleListKefkasFoes(void (*list)(u16 monster));
+
+#endif

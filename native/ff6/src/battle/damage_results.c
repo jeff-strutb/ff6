@@ -1,6 +1,7 @@
 /* damage_results.c: what a blow does to hit points and magic points, who steps in front of whom, and whose back is
    open. */
 #include "battle/battle_rules.h"
+#include "battle/kefkas_side.h"
 
 BattlerSet struck_in_back;
 u8 members_unhurt;
@@ -125,7 +126,7 @@ static void BattleFall(u8 target)
    spell it was brought in for has struck it. */
 static bool holds_out(u8 target)
 {
-    enum { RETURNER = 55, CAPTAIN = 64, ABOMINABLE = 367 };
+    enum { RETURNER = 55, CAPTAIN = 64, ABOMINABLE = 423 };
     enum { SPELL_BOLT = 2, SPELL_POISON = 3, SPELL_BIO = 8 };
     static const struct { u16 monster, spell; } trials[] = {
         { RETURNER, SPELL_BOLT }, { CAPTAIN, SPELL_POISON }, { ABOMINABLE, SPELL_BIO }
@@ -161,7 +162,9 @@ static bool BattleChangeHitPoints(u8 target)
         fighter->hp = points > fighter->hp_most ? fighter->hp_most : (u16)points;
         return false;
     }
-    if (points <= 0 && holds_out(target)) {
+    if (points < BattleLeastPoints(target)) {
+        fighter->hp = BattleLeastPoints(target);
+    } else if (points <= 0 && holds_out(target)) {
         fighter->hp = 1;
     } else if (points <= 0) {
         BattleFall(target);

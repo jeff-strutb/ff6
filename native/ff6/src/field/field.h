@@ -23,7 +23,7 @@
  *   5800, 5C00      map_layer_maps[LAYER_3][page]  field_map       MAP(32, 64):
  *                     rows 0 to 31                   field_map       the map
  *     4400            rows 32 to 63, both pages      field_frame     the cells of the dialogue text
- *   6000 to 7FFF    field_sprite_tiles             field_objects   TILES(16, 512); its header has them by place:
+ *   6000 to 7FFF    field_sprite_tiles             field_objects   TILES(16, 576); its header has them by place:
  *                                                    field_objects   people, things, the portrait
  *                                                    field_map       what covers the party (overlays)
  *                     from SPRITE_TILES_TIMER        field_frame     the timer's digits, on maps that ask for them

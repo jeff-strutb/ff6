@@ -233,8 +233,10 @@ extern Sprite field_sprites[SPRITES];
        0, 192      the 24 places for people's poses, 4 to a row, each 4 tiles across and 2 down
        192, 64     the map's 16 overlay pictures (field_map)
        256, 128    the map's special objects, or the portrait an event asked for
-       288, 224    the tiles all maps share; the timer's digits from 352 on take the place of some (field_frame) */
+       288, 224    the tiles all maps share; the timer's digits from 352 on take the place of some (field_frame)
+       512, 64     the infusion rig of Kefka's story (infusion.c) */
 extern TileSet field_sprite_tiles;
+enum { FIELD_SPRITE_TILES = 576 };
 enum { SPRITE_TILES_OVERLAY = 192, SPRITE_TILES_MAP = 256, SPRITE_TILES_COMMON = 288, SPRITE_TILES_TIMER = 352 };
 
 extern u8 field_frame_count;            /* $45: drives what changes by the clock. field_frame counts it */
@@ -248,6 +250,7 @@ EventTurn EventTakeOffEquipment(const u8 *operand);
 EventTurn EventSetCharacterName(const u8 *operand);
 EventTurn EventSetUpCharacter(const u8 *operand);
 EventTurn EventSetLevel(const u8 *operand);
+EventTurn EventAllMagicPoints(const u8 *operand);
 EventTurn EventPutInHand(const u8 *operand);
 EventTurn EventTeachSpell(const u8 *operand);
 void EventLearnSkillsOfLevel(const Character *character);

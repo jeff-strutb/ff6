@@ -66,7 +66,7 @@ class Writer:
     def __init__(self, at, first_message, widths):
         self.at, self.first_message, self.widths = at, first_message, widths
         self.out = bytearray()
-        self.labels, self.wanted = {}, []
+        self.labels, self.wanted, self.timers = {}, [], []
         self.texts, self.names = [], 0
         self.below = False              # whether the texts that follow have their window at the bottom
         self.bare = False               # or no window at all
@@ -92,9 +92,18 @@ class Writer:
             self.wanted.append((len(self.out), label))
             self.do(b'\0\0\0')
 
+    def timer_leads_to(self, label, flags):
+        """The same with a timer's flags in the bits above the place."""
+        self.timers.append((len(self.out), label, flags))
+        self.do(b'\0\0\0')
+
     def finish(self):
         for at, label in self.wanted:
             self.out[at:at + 3] = self.labels[label].to_bytes(3, 'little')
+        for at, label, flags in self.timers:
+            if self.labels[label] >> 18:
+                raise ValueError('too far for a timer: ' + label)
+            self.out[at:at + 3] = (self.labels[label] | flags << 16).to_bytes(3, 'little')
         return bytes(self.out)
 
     # ---- its course ----

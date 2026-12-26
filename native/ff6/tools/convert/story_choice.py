@@ -6,12 +6,13 @@ before it, or it itself, has been played to its end. What the commands do is in 
 """
 import struct
 
-from .event_writer import DOWN
+from .event_writer import DOWN, LEADER
 from .kefka_common import (CHOICE, IS_KEFKA, IS_MOOGLE, IS_SOLDIER, NO_BATTLES, NO_DASH, NO_MENU, PRESENT, arrive,
                            fade_in, fade_out, play_on)
 
 # In the order of the story: the answer, its script, and the number it is kept under, which never changes.
-CHAPTERS = ('The Slave Crown', 'crown', 1), ('The poisoning of Doma', 'kefka', 0)
+CHAPTERS = (('The Slave Crown', 'crown', 1), ('The poisoning of Doma', 'kefka', 0),
+            ('The Magitek Factory', 'factory chapter', 2), ('The Sealed Gate', 'gate chapter', 3))
 CHAPTERS_WON = 0x48                     # event flags, one for each
 A_PAGE = 3                              # chapters listed at a time, above the last answer
 CHOOSE_A_SCENARIO = 2956                # the moogle's words where the party splits up
@@ -81,6 +82,29 @@ def choice(s, new_games):
     s.do(0x66)                          # the title, if the saved game is no more
 
 
+def introduce(s, text):
+    """Keep the scenario map's black backdrop, with only the narration visible."""
+    fade_out(s)
+    s.do(0x42, THE_LEAD, 0x42, KEFKA_HERE, 0x42, LEADER)
+    tells(s, text)
+
+
+def narrate(s, text):
+    """The same in the middle of a chapter."""
+    fade_out(s)
+    s.map(CHOICE, 8, 6, DOWN)
+    s.do(0x42, THE_LEAD, 0x42, KEFKA_HERE, 0x42, LEADER)
+    tells(s, text)
+
+
+def tells(s, text):
+    fade_in(s)
+    s.bare = True
+    s.say(text)
+    s.bare = False
+    fade_out(s)
+
+
 def chapters(s, first):
     """A page of the list. As many are on it as may be played by now."""
     s.label('chapters from %d' % first)
@@ -94,10 +118,14 @@ def chapters(s, first):
             s.when(before, there)
             s.when(itself, fewer, False)
             s.label(there)
-        last = ('(Never mind)', 'stays')
+        answers = [chapter[:2] for chapter in here[:count]]
         if behind and count == A_PAGE:
-            last = ('(More)', 'chapters from %d' % (first + A_PAGE))
-        s.ask(None, *(chapter[:2] for chapter in here[:count]), last)
+            for chapter in (first + count - 1, first + count):      # the next one is there, too
+                other = s.own_label()
+                s.when(CHAPTERS_WON + CHAPTERS[chapter][2], other, False)
+                s.ask(None, *answers, ('(More)', 'chapters from %d' % (first + A_PAGE)))
+                s.label(other)
+        s.ask(None, *answers, ('(Never mind)', 'stays'))
         s.label(fewer)
     if behind:
         chapters(s, first + A_PAGE)

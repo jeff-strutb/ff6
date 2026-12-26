@@ -3,6 +3,13 @@
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
 
+/* In the tubes, before the party meets the two together in the refuse pit. */
+static bool in_tube(u16 monster)
+{
+    return (battle_request.formation == 645 && monster == 265)
+        || (battle_request.formation == 646 && monster == 264);
+}
+
 u8 formation_monsters;
 bool colosseum_match;
 u8 hp_kept_monster;
@@ -109,6 +116,17 @@ void BattleLoadMonster(u16 monster, u8 battler)
     battler_act_marks[battler] |= record->act_marks;
     fighter->traits = record->traits;
     BattleLoadMonsterNature(monster, battler);
+    if (in_tube(monster)) {
+        fighter->hp = fighter->hp_most = 1500;
+        if (monster == 265) {
+            fighter->immune &= (u8)~0x04;   /* Bolt reaches Ifrit before Kefka knows Ice. */
+            fighter->weak |= 0x04;
+        }
+        weapon_power[battler][0] = 12;
+        fighter->level = 10;
+        fighter->magic = 8;
+        battlers[battler].speed = 26;
+    }
     special_attack_picture[battler] = monster_attack_looks[monster];
 
     if (BattleQueueFirstStrike(battler)) {
@@ -127,6 +145,9 @@ void BattleFindMonsterScripts(u16 monster, u8 battler)
 {
     const MonsterScript *scripts = &monster_scripts[monster];
 
+    if (in_tube(monster)) {
+        scripts = &monster_scripts[MONSTER_KINDS + battle_request.formation - 645];
+    }
     turn_script[battler] = (ScriptPlace){ .start = scripts->turn, .resume_part = NO_SCRIPT_PART };
     answer_script[battler] = (ScriptPlace){ .start = scripts->answer, .resume_part = NO_SCRIPT_PART };
 }

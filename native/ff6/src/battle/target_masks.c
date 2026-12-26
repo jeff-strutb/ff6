@@ -1,5 +1,6 @@
 /* target_masks.c: whom an act really hits: the sides, who can be aimed at, and the pick of one out of many. */
 #include "battle/battle_rules.h"
+#include "battle/kefkas_side.h"
 
 BattlerSet targets_spare;
 u8 members_in_reach;
@@ -21,6 +22,9 @@ bool BattleStatusNoneOf(u8 battler, States states)
 void BattleTargetsInReach(void)
 {
     act_targets &= battlers_from(members_in_reach, monsters_in_reach) & battlers_here & battlers_in_play;
+    if (BattleKefkaUnseen()) {
+        act_targets &= ALL_MONSTERS | (ALL_MEMBERS & ~party_as_enemies);
+    }
     if (leave_out_off_ground) {
         act_targets &= (BattlerSet)~battlers_off_ground;
     }

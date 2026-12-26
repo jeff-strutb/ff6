@@ -3,7 +3,8 @@ from itertools import product
 
 from .event_writer import LEADER, pose, rest
 
-PALACE, CAMP, CHOICE, LAB, FACTORY, YARD = range(432, 438)      # the maps of these scenes
+(PALACE, CAMP, CHOICE, LAB, FACTORY, YARD, FLOOR, RESEARCH, OFFICE,
+ PRISON, DISMANTLED) = range(432, 443)  # the maps of these scenes
 PALACE_ITSELF = 250                     # as the heroes know it
 NOTHING = 0x5EB3                        # a script that only ends
 AFTER_A_BATTLE = 0x5EA9                 # the game's own: goes on only if the battle was not lost
@@ -11,9 +12,9 @@ AFTER_A_BATTLE = 0x5EA9                 # the game's own: goes on only if the ba
 # ---- people and pictures ----
 
 KEFKA = 0x0F
-(IS_SOLDIER, IS_LEO, IS_KEFKA, IS_GESTAHL, IS_GUARD, IS_SABIN, IS_FISH, IS_RETURNER, IS_MAGICITE, IS_MOOGLE,
+(IS_SOLDIER, IS_LEO, IS_KEFKA, IS_GESTAHL, IS_GUARD, IS_SABIN, IS_FISH, IS_RETURNER, IS_MOOGLE,
  IS_OF_NARSHE, IS_TERRA, IS_CID) = (
-    (0x0E, 1), (0x10, 0), (0x15, 3), (0x16, 3), (0x3E, 2), (0x05, 0), (0x3A, 4), (0x1E, 1), (0x5B, 2), (0x0A, 5),
+    (0x0E, 1), (0x10, 0), (0x15, 3), (0x16, 3), (0x3E, 2), (0x05, 0), (0x3A, 4), (0x1E, 1), (0x0A, 5),
     (0x34, 1), (0x00, 2), (0x2F, 3))
 KNEELS, SHOCKED, BOWS, BOWS_AWAY, LIES = 0x09, 0x1F, 0x20, 0x21, 0x28
 LAUGHS = pose(0x1D) + rest(1) + pose(0x1E) + rest(1)

@@ -217,6 +217,19 @@ EventTurn EventSetLevel(const u8 *operand)
     return EventNextCommand(3);
 }
 
+/* Event command 0x6D: gives a character the most magic points there can be. */
+EventTurn EventAllMagicPoints(const u8 *operand)
+{
+    enum { MOST = 999 };
+    u8 number = EventCharacterOffset(operand[0]);
+
+    if (number < CHARACTERS) {
+        game.characters[number].mp_most = MOST;
+        game.characters[number].mp = MOST;
+    }
+    return EventNextCommand(2);
+}
+
 /* Event command 0x68: puts an item into a character's right hand; what was there is gone. */
 EventTurn EventPutInHand(const u8 *operand)
 {

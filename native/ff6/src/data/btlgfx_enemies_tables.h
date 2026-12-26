@@ -19,7 +19,7 @@ enum { ENEMY_WORK_SIDE = 16, ENEMY_WORK_TILES = 256 };
 
 /* By a monster's number; behind the original's monsters come the espers and other figures, and then the new monsters of
    the bonus content. Only the tiles with something in them are there, row by row from the top. */
-enum { ENEMY_PICTURES = 455, PICTURE_IMP = 414, MONSTER_FROM_BACKGROUND = 0x106 };
+enum { ENEMY_PICTURES = 472, PICTURE_IMP = 414, MONSTER_FROM_BACKGROUND = 0x106 };
 static inline u16 picture_of_monster(u16 monster)
 {
     enum { FIRST_NEW_MONSTER = 384, FIRST_NEW_PICTURE = 416 };
@@ -64,6 +64,7 @@ typedef struct EnemyMotion {
 } EnemyMotion;
 _Static_assert(sizeof(EnemyMotion) == 4, "EnemyMotion");
 enum { ENEMY_WAYS = 18, WAY_FLICKER = 0x0D, WAY_KEEPS_PICTURES = 0x0E, WAY_AT_ONCE = 0x11 };
+enum { WAY_FLIES_PAST = ENEMY_WAYS };     /* the Espers', who also come flying (enemy_leave_and_come.c) */
 extern const EnemyMotion *enemies_leave;        /* ENEMY_WAYS */
 extern const EnemyMotion *enemies_come; /* ENEMY_WAYS: when nobody leaves */
 enum { ENEMY_EFFECTS = 14, ENEMY_EFFECT_SOUND = 9 };
@@ -115,7 +116,7 @@ typedef struct SceneStep {
     u16 number;                         /* a script's is its place in the animations' scripts (anim_player) */
 } SceneStep;
 _Static_assert(sizeof(SceneStep) == 8, "SceneStep");
-enum { BATTLE_SCENES = 33 };
+enum { BATTLE_SCENES = 36 };
 extern const u16 *battle_scenes;        /* BATTLE_SCENES: the first step of each */
 extern const SceneStep *scene_steps;    /* each scene ends with SCENE_END */
 enum { SCENE_LOOKS = 24, SCENE_LOOK_ARMOUR = 22, SCENE_LOOK_DOWN = 23 };

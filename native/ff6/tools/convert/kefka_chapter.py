@@ -4,27 +4,28 @@ calling General Leo away from Doma, and how the poison gets into the river.
 It begins where the heroes' story looks away and ends where that looks back. What is said while they are there is the
 game's own, message for message. Its two maps are the Imperial palace and the camp before Doma once more, with other
 people on them; a third is the place where the player chooses whose story goes on (story_choice.py). Everything is run
-by event scripts, which stand behind the others, and by those who watch and are overheard (src/field/field_watch.c). The
-magicite and the battles are in kefka_room.py and kefka_trials.py.
+by event scripts, which stand behind the others, and by those who watch and are overheard (src/field/field_watch.c). His
+study and what he learns there are in kefka_room.py, and the battles in kefka_trials.py.
 
 It is written in English only: with the game in Japanese a game that was won goes on as it always did.
 """
 import struct
 
-from . import (bonus_words as words, field_map, kefka_crown, kefka_room, kefka_trials as trials, story_choice,
+from . import (bonus_words as words, field_map, kefka_battles, kefka_crown, kefka_factory, kefka_gate, kefka_room, kefka_ruse, kefka_trials as trials, story_choice,
                world_ground)
 from .event_writer import (CAMERA, DOWN, DOWN_LEFT, DOWN_RIGHT, HIDE, JUMP, JUMP_HIGH, LEADER, LEFT, RIGHT, SHOW, UP,
                            UP_LEFT, UP_RIGHT, Writer, face, over_again, pose, put, rest, speed, walk)
-from .kefka_common import (BOWS, BOWS_AWAY, BUTTON_A, CAMP, CHOICE, FACES, FACTORY, FAMOUS_LAUGH, IS_FISH, IS_GESTAHL,
-                           IS_GUARD, IS_KEFKA, IS_LEO, IS_SABIN, IS_SOLDIER, KEFKA, KNEELS, LAB, LAUGHS, LIES,
+from .kefka_common import (BOWS, BOWS_AWAY, BUTTON_A, CAMP, CHOICE, FACES, FACTORY, FLOOR, RESEARCH, OFFICE, FAMOUS_LAUGH, IS_FISH, IS_GESTAHL,
+                           IS_GUARD, IS_KEFKA, IS_LEO, IS_SABIN, IS_SOLDIER, KEFKA, KNEELS, LAB, LAUGHS, LIES, DISMANTLED, PRISON,
                            NO_BATTLES, NO_DASH, NO_MENU, NOTHING, PALACE, PRESENT, SHOCKED, SONG_HELD, SOUND, YARD,
                            arrive, ask_known, fade_in, fade_out, play_on)
 
 OLD_MAPS, OLD_MESSAGES = 432, 3262
-ORIGINALS = {PALACE: 250, CAMP: 117, CHOICE: 9, LAB: 274, FACTORY: 263, YARD: 243}
+ORIGINALS = {PALACE: 250, CAMP: 117, CHOICE: 9, LAB: 274, FACTORY: 263, YARD: 243, FLOOR: 263, RESEARCH: 274, OFFICE: 250,
+             PRISON: 250, DISMANTLED: 274}
 TITLE = 20                              # of a map's properties
-TITLES = {LAB: 51, FACTORY: 62}         # which the original shows on other maps
-NEW_MESSAGES, SCRIPT_ROOM = 384, 0x3000
+TITLES = {LAB: 51, FACTORY: 62, FLOOR: 62, RESEARCH: 51, DISMANTLED: 51}         # which the original shows on other maps
+NEW_MESSAGES, SCRIPT_ROOM = 768, 0x9000
 
 DOMA = 121
 CHAPTER = 0                             # its number among story_choice.CHAPTERS
@@ -44,6 +45,7 @@ POURS = pose(0x10) + rest(3) + pose(0x11) + rest(3)
  CHASED, POURING, CARRIES, ONE_POURED, TWO_POURED, ALL_POURED, COMPLAINED) = range(0x20, 0x32)
 ORDERED = 0x34, 0x35, 0x36              # the soldiers in Sabin's way
 TAKEN = 0x38, 0x39, 0x3A                # the crates
+KNOWS_HOW = 0x44                        # he has filled a vial: Poison first, then Bio
 
 # ---- the palace ----
 
@@ -93,7 +95,7 @@ TENT_SCRIPTS = 0x10EED, 0x10EF8         # the light in the tents, by the origina
 
 def beginning(s):
     s.label('kefka')
-    fade_out(s)
+    story_choice.introduce(s, "General Leo lays siege to Doma.\nBack in Vector, Kefka has a plan to bring the castle to its knees…")
     story_choice.nobody(s)
     story_choice.leads(s, KEFKA, KEFKA_NAME, trials.KEFKA_FIGURES, IS_KEFKA)
     kefka_room.makes_kefka_a_fighter(s, KEFKA)
@@ -221,7 +223,7 @@ def palace(s, dark_tile):
     s.say('KEFKA: The river\'s down there on the right. It\'s full of fish. And Leo doesn\'t have to know!')
     s.back()
     s.label('thinks of the jar')
-    s.say('KEFKA: Back to my tent.\nHe\'d better have the next jar ready!')
+    s.say('KEFKA: Back to my tent.\nI need another empty vial!')
     s.label('nothing more')
     s.back()
 
@@ -423,18 +425,18 @@ def testing(s):
     s.back()
 
     s.label('camp begins')
-    s.flag(JAR)
     arrive(s, CAMP, 42, 24, UP, name=True)
     s.do(0x63, 0x0B)
     fade_in(s)
     s.quarters(9)                       # the camp's name has the window for as long
     s.move(LEADER, speed(1), walk(UP, 1), rest(2))
     s.move(CHEMIST, face(DOWN), rest(2))
-    s.say('SOLDIER: Your poison\'s ready, Sir.\nBut General Leo told us not to use it…')
-    s.say('KEFKA: Who cares what Leo told you!? Give it to me!')
+    s.say("SOLDIER: Here are the vials you sent for, sir. But they're all EMPTY!")
+    s.say("KEFKA: Were you expecting me to mail you the plague?")
+    s.call('fill vial')
     s.say('SOLDIER: But that\'s a big river, Sir. Will it still work?')
     s.say('KEFKA: There are fish in it, aren\'t there? Let\'s find out!')
-    s.say('SOLDIER: …The General\'s making his rounds, Sir. If he sees you with that jar…')
+    s.say('SOLDIER: …The General\'s making his rounds, Sir. If he sees you with that vial…')
     s.move(CHEMIST, face(RIGHT))
     play_on(s)
 
@@ -442,33 +444,62 @@ def testing(s):
     s.when(JAR, 'careful')
     s.when(STRONGER, 'third jar')
     s.when(WEAK, 'second jar')
-    s.say('SOLDIER: Here\'s another one, Sir. The General looked awfully mad…')
-    s.go('gives a jar')
+    s.say('SOLDIER: Another empty vial, Sir. The General looked awfully mad…')
+    s.go('mix another')
     s.label('careful')
     s.say('SOLDIER: Be careful with that, Sir. The General\'s out there.')
     s.back()
     s.label('second jar')
-    s.when(LOST_JAR, 'gives a jar')
+    s.when(LOST_JAR, 'mix another')
     s.say('SOLDIER: Did it work, Sir?')
     s.say('KEFKA: They\'re still SWIMMING!\nI\'ll have to make it stronger.')
     s.say('SOLDIER: That much would make a man sick for a month, Sir.')
     s.say('KEFKA: What am I running here, a hospital!?')
-    s.go('gives a jar')
+    s.go('mix another')
     s.label('third jar')
-    s.when(LOST_JAR, 'gives a jar')
+    s.when(LOST_JAR, 'mix another')
     s.say('SOLDIER: Two out of three? That\'s enough to beat any army, Sir.')
     s.say('KEFKA: And have the third one run off and tell everybody!?')
-    s.say('SOLDIER: ……\nThen you\'ll need every last jar, Sir.')
-    s.label('gives a jar')
+    s.say('SOLDIER: ……\nThen you\'ll have to make it stronger, Sir.')
+    s.label('mix another')
     s.flag(LOST_JAR, False)
-    s.flag(JAR)
     fade_out(s)
     s.quarters(4)
     arrive(s, CAMP, 42, 23, UP)
     s.do(0x63, 0x0B)
     fade_in(s)
-    s.say('SOLDIER: Here it is, Sir.')
+    s.call('fill vial')
     play_on(s)
+
+    s.label('fill vial')
+    s.when(KNOWS_HOW, 'cast poison')
+    s.flag(KNOWS_HOW)
+    s.say("Kefka uncorks an empty vial.")
+    s.ask(None, ("Cast Poison", 'cast poison'), ("Cast Bio", 'bio first'))
+    s.label('bio first')
+    s.say("KEFKA: What am I going to put it IN? First, a little Poison…")
+    s.label('cast poison')
+    s.move(LEADER, pose(0x16), rest(5))
+    s.do(SOUND, 0x50, 0x55, 0x40)
+    s.quarters(2)
+    s.when(STRONGER, 'last batch')
+    s.when(WEAK, 'stronger batch')
+    s.say("The vial fills with a green mist.")
+    s.say("KEFKA: And a touch of Bio…")
+    s.go('cast bio')
+    s.label('stronger batch')
+    s.say("KEFKA: A little MORE Bio this time!")
+    s.go('cast bio')
+    s.label('last batch')
+    s.say("KEFKA: ALL the Bio this time!")
+    s.label('cast bio')
+    s.move(LEADER, pose(0x10), rest(6))
+    s.do(SOUND, 0x51, 0x55, 0xA0)
+    s.quarters(3)
+    s.move(LEADER, face(UP))
+    s.say("The mist turns to a dark liquid.\nKefka seals the vial.")
+    s.flag(JAR)
+    s.back()
 
     leos_rounds(s)
     s.label('leo')
@@ -479,7 +510,7 @@ def testing(s):
     s.move(LEO, rest(1), pose(SHOCKED), rest(4))
     s.move(LEADER, pose(SHOCKED), rest(3))
     s.when(COMPLAINED, 'leo sees another')
-    s.say('LEO: Kefka!\nWhat is in that jar?')
+    s.say('LEO: Kefka!\nWhat is in that vial?')
     s.say('KEFKA: Medicine!')
     s.say('LEO: Then our medics can use it.\nHand it over.')
     s.go('jar lost')
@@ -569,7 +600,33 @@ def testing(s):
     s.quarters(4)
     s.say('KEFKA: Hee, hee…\nLook how quiet they are!')
     s.do(0xB0, 8, 0x51, 0x60, 0x31, 0x3A, 0xB4, 6, 0xB1)
+    the_last_vial(s)
     the_pigeon(s)
+
+
+def the_last_vial(s):
+    """He makes one vial of the strongest, and the soldiers are to mix it into all the others: so he has to ask, when the
+    heroes hear him, whether the poison is ready."""
+    s.move(LEADER, face(UP), rest(3))
+    s.say('KEFKA: Soldier! One more vial!')
+    s.do(0x78, CHEMIST)
+    s.move(CHEMIST, put(44, 29), SHOW, rest(1))
+    s.do(0x41, CHEMIST)
+    s.move(CHEMIST, speed(3), walk(LEFT, 3), walk(DOWN, 2), walk(RIGHT, 5), walk(DOWN, 1), rest(3))
+    s.move(LEADER, pose(0x16), rest(5))
+    s.do(SOUND, 0x50, 0x55, 0x40)
+    s.quarters(3)
+    s.move(LEADER, pose(0x10), rest(6))
+    s.do(SOUND, 0x51, 0x55, 0xA0)
+    s.quarters(3)
+    s.move(LEADER, face(UP), rest(4))
+    s.say('The liquid turns as black as ink.')
+    s.say('KEFKA: Put a drop of this in every one of those vials. Then fill \'em to the top!')
+    s.say('SOLDIER: One drop, Sir?\nIs that enough?')
+    s.say('KEFKA: Ask the FISH!')
+    s.move(CHEMIST, face(RIGHT), rest(8), pose(SHOCKED), rest(5), face(DOWN), rest(2))
+    s.move(CHEMIST, pose(BOWS), rest(8), speed(3), walk(UP, 1), walk(LEFT, 5), walk(UP, 2), walk(RIGHT, 3), HIDE)
+    s.move(LEADER, face(RIGHT), rest(6))
 
 
 # ---- the camp: what the heroes see from behind the crates ----
@@ -605,19 +662,11 @@ def the_pigeon(s):
     s.move(LEO, rest(4), speed(2), walk(UP, 1), walk(LEFT, 8), HIDE)
     s.say(518)
 
-    s.do(0x78, CHEMIST)
-    s.move(CHEMIST, put(44, 29), speed(2), walk(LEFT, 3), walk(DOWN, 2), rest(2))
+    s.do(0x78, CHEMIST, 0x41, CHEMIST)
+    s.move(CHEMIST, put(44, 29), SHOW, speed(2), walk(LEFT, 3), walk(DOWN, 2), rest(2))
     s.move(LEADER, face(UP), rest(2))
-    s.say('KEFKA: Is the poison ready?\nSOLDIER: But, General Leo said…')
-    s.say('KEFKA: He\'s no longer here!\nI\'m in charge now. Pour it!\fSOLDIER: Some of our people are prisoners '
-          'inside the castle!\nIf we poison the river…')
-    s.say('KEFKA: Do it!')
-    s.move(CHEMIST, pose(BOWS), rest(20))
-    s.say('SOLDIER: ……')
-    s.say('KEFKA: Do it!\nTake \'em all out!')
+    s.say(519)                          # the poison is what the soldiers have made of his one vial
     s.move(CHEMIST, rest(6))
-    s.say('SOLDIER: I\'ll carry it down to the river, Sir. But I won\'t pour it in!')
-    s.say('KEFKA: Then I will!')
     s.move(CHEMIST, speed(2), walk(UP, 2), walk(RIGHT, 3), HIDE)
     s.move(LEADER, face(DOWN), rest(4))
     s.say(520)
@@ -701,8 +750,8 @@ def chase(s):
     arrive(s, CAMP, 11, 29, RIGHT)
     fade_in(s)
     s.move(WITNESS, rest(6))
-    s.say('SOLDIER: That\'s all of it, Sir.\nThree crates.\n…Can I go now?')
-    s.say('KEFKA: You stay and listen!')
+    s.say('SOLDIER: That\'s all of it, Sir.\nThree crates.\nBut I won\'t pour it in!')
+    s.say('KEFKA: Then I will!\nYou stay and listen!')
     s.move(LEADER, face(LEFT), rest(4))
     play_on(s)
 
@@ -833,7 +882,7 @@ def lengthened(pack, starts_name, name, element, more):
 
 def people(rows, place_of):
     return [(place_of(event), PRESENT, x, y, *picture, 2, 0, facing,
-             *(kefka_room.STONE_LOOK if picture == kefka_room.IS_MAGICITE else [0] * 8), *[0] * 6)
+             *(kefka_room.CAPTIVE_LOOK if picture == kefka_room.IS_CAPTIVE else [0] * 8), *[0] * 6)
             for x, y, picture, facing, event in rows]
 
 
@@ -857,6 +906,8 @@ def written(at, widths, dark_tile, original):
     chase(s)
     river(s)
     kefka_crown.beginning(s, original)
+    kefka_factory.beginning(s, original)
+    kefka_gate.beginning(s, original)
     return s, s.finish()
 
 
@@ -879,15 +930,28 @@ def build(packs):
     first_of_lab = struct.unpack_from('<H', english.data('map_object_starts'), 2 * ORIGINALS[LAB])[0]
     tents = [one for one in triggers if one[0] in TENT_SCRIPTS]
     squares = [[(place_of(label), x, y) for x, y, label in rows]
-               for rows in (PALACE_SQUARES, CAMP_SQUARES, (), (), (), ())]
+               for rows in (PALACE_SQUARES, CAMP_SQUARES, (), (), (), (), kefka_factory.FLOOR_SQUARES,
+                            kefka_factory.LAB_SQUARES, kefka_factory.OFFICE_SQUARES, kefka_ruse.PRISON_SQUARES,
+                            kefka_ruse.DISMANTLED_SQUARES)]
     squares[1] += tents
     for pack in packs:
         espers = [row.unpack_from(pack.data('map_objects'), (first_of_lab + n) * row.size)
                   for n in range(2 * kefka_crown.ESPERS)]
         lists = [people(rows, place_of) for rows in (PALACE_PEOPLE, CAMP_PEOPLE, story_choice.PEOPLE,
                                                      kefka_crown.LAB_PEOPLE, kefka_crown.FACTORY_PEOPLE,
-                                                     kefka_crown.YARD_PEOPLE)]
+                                                     kefka_crown.YARD_PEOPLE, kefka_factory.FLOOR_PEOPLE,
+                                                     kefka_factory.RESEARCH_PEOPLE, kefka_factory.OFFICE_PEOPLE,
+                                                     kefka_ruse.PRISON_PEOPLE, kefka_ruse.DISMANTLED_PEOPLE)]
+        kefka_factory.battles(pack)
+        kefka_battles.build(pack, pack is english)
+        first = struct.unpack_from('<H', pack.data('map_object_starts'), 2 * ORIGINALS[FLOOR])[0]
+        for n in (8, 9):
+            one = row.unpack_from(pack.data('map_objects'), (first + n) * row.size)
+            lists[6].insert(n - 7, (NOTHING, PRESENT, *one[2:]))
+        lift = row.unpack_from(pack.data('map_objects'), (first + 12) * row.size)
+        lists[6].append((lift[0], PRESENT, *lift[2:]))
         lists[3][:0] = [(NOTHING, PRESENT, *one[2:]) for one in espers]
+        lists[7][:0] = lists[3][:2 * kefka_crown.ESPERS]
         size, _ = pack.shape('map_property_records')
         for number, original in ORIGINALS.items():
             record = bytearray(pack.data('map_property_records')[original * size:(original + 1) * size])
@@ -901,8 +965,9 @@ def build(packs):
         for name in ('tile_exit_starts', 'long_exit_starts', 'chest_starts'):
             pack.add(name, pack.data(name)[-2:] * len(ORIGINALS))
         pack.add('map_entrance_scripts', struct.pack(
-            '<6I', *(s.labels[name] for name in ('palace opens', 'camp opens', 'choice opens', 'lab opens',
-                                                 'factory opens', 'yard opens'))))
+            '<11I', *(s.labels[name] for name in ('palace opens', 'camp opens', 'choice opens', 'lab opens',
+                                                 'factory opens', 'yard opens', 'floor opens', 'research opens',
+                                                 'office opens', 'prison opens', 'dismantled opens'))))
     nothing = words.codes('‥‥‥', 'jp') + b'\0'
     for pack, texts in ((english, s.texts), (japanese, [nothing] * len(s.texts))):
         pack.change_blocks('dialog_messages', pack.blocks_of('dialog_messages') + texts

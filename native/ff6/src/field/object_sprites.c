@@ -145,4 +145,5 @@ void SpriteBuildAll(void)
         current_object = object_order[i];
         SpriteBuildNext(&objects[current_object]);
     }
+    infusion_place_rig();
 }

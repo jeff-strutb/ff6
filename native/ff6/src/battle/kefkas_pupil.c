@@ -93,17 +93,23 @@ bool BattleArenaLost(void)
     return in_arena() && !(is_able(member_who_is(CHARACTER_KEFKA)) && is_able(member_who_is(CHARACTER_TERRA)));
 }
 
-bool BattleArenaGoesOn(void)
+void BattleNextFormation(u16 formation)
 {
     enum { WHOLE = 0x80 };              /* they begin with all their points */
+
+    monsters_fallen = 0;                /* the places of the fallen are free for others */
+    act_operands[0] = (u8)formation;
+    act_operands[1] = (u8)(formation >> 8 | WHOLE);
+    BattleActNow(COMMAND_NEW_FORMATION, 0);
+}
+
+bool BattleArenaGoesOn(void)
+{
     u16 next = battle_request.formation + 1;
 
     if (!in_arena() || next > ARENA_LAST) {
         return false;
     }
-    monsters_fallen = 0;                /* the places of the fallen are free for others */
-    act_operands[0] = (u8)next;
-    act_operands[1] = (u8)(next >> 8 | WHOLE);
-    BattleActNow(COMMAND_NEW_FORMATION, 0);
+    BattleNextFormation(next);
     return true;
 }

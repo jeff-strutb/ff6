@@ -4,18 +4,19 @@ The first are two Returners, the second the captain of Narshe's guards, the thir
 be finished with the spell he has just learnt: until that has struck it, it holds out with its last hit point
 (src/battle/damage_results.c), and what is said in the battle tells which spell it is. Nothing is won but the battle.
 
-They take the places of monsters, battles and texts that the original has room for and never uses.
+They take the places of monsters, battles and texts that the original has room for and never uses, and those of
+kefka_monsters.py.
 """
 import struct
 
-from . import bonus_words as words
+from . import bonus_words as words, kefka_monsters as monsters
 from .battle_script import SCRIPT_END, STEP_BYTES
 
 MONSTER = struct.Struct('<3I4H20B')
 PICTURE = struct.Struct('<IH34x')
 NAME_LETTERS = 10
 
-RETURNER, CAPTAIN, ABOMINABLE = 55, 64, 367          # damage_results.c knows them by these numbers
+RETURNER, CAPTAIN, ABOMINABLE = 55, 64, monsters.ABOMINABLE  # damage_results.c knows them by these numbers
 WITH_RETURNERS, WITH_CAPTAIN, WITH_ABOMINABLE = 563, 564, 565
 FIRST_TEXT = 160
 OWN_COLOURS = {RETURNER: 657, ABOMINABLE: 659, CAPTAIN: 661}       # sets that no picture has
@@ -190,7 +191,7 @@ def put_monster(pack, number, like):
         colours = recoloured(colours, OTHER_COLOURS[number])
         pack.put('enemy_palette_colours', OWN_COLOURS[number], struct.pack('<16H', *colours))
         struct.pack_into('<H', picture, 4, OWN_COLOURS[number])
-    pack.put('enemy_pictures', number, picture)
+    pack.put('enemy_pictures', monsters.picture_of(number), picture)
 
 
 def put_script(pack, number, scripts):

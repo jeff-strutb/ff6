@@ -1,7 +1,9 @@
 /* figure_places.c: where the enemies' and the members' figures are, and what the display knows of the party. */
 #include <string.h>
 
+#include "battle/battle_flow.h"
 #include "battle/battle_script.h"
+#include "battle/kefkas_side.h"
 #include "btlgfx/btlgfx_enemies.h"
 #include "btlgfx/btlgfx_party.h"
 #include "btlgfx/btlgfx_targets.h"
@@ -69,7 +71,7 @@ static void place_member_as_enemy(const MemberFigure *member)
 void BattleGfxUpdatePlaces(void)
 {
     enum { LAST_ENEMY = 1 << (MONSTERS - 1) };
-    u8 turned = members_in_battle & members_shown & members_turned_round;
+    u8 turned = BattleKefkaUnseen() ? 0 : members_in_battle & members_shown & members_turned_round;
 
     for (u8 enemy = 0; enemy < MONSTERS; enemy++) {
         place_enemy(&enemy_figures[enemy]);
@@ -143,7 +145,8 @@ void BattleGfxLoadFormation(void)
 /*
  * @routine C1:0F1F BattleGfxListParty
  * WHAT IT DOES: Finds which of the four places in the party are filled, and which members the party window lists:
- * those who are to be seen and stand on their own side. Some battles list nobody.
+ * those who are to be seen and stand on their own side; where Kefka is played on the other, him alone. Some battles
+ * list nobody.
  */
 void BattleGfxListParty(void)
 {
@@ -158,8 +161,9 @@ void BattleGfxListParty(void)
             continue;
         }
         members_in_battle |= (u8)(1u << member);
-        if (!party_battles[battle_record.people].nobody_listed
-            && (members_seen & ~members_turned_round & 1u << member) != 0) {
+        if (BattleFromKefkasSide() ? member_looks[member].character == CHARACTER_KEFKA
+            : !party_battles[battle_record.people].nobody_listed
+              && (members_seen & ~members_turned_round & 1u << member) != 0) {
             party_window_order[listed++] = member;
         }
     }

@@ -113,6 +113,10 @@ extern TileSet battle_sprite_tiles;     /* the sprites' 512 tiles, and room for 
                                            windows, 1024 for what enemy_beside.c has */
 void video_memory_start(void);
 
+/* member_veil.c */
+void BattleGfxVeilMember(Sprite *sprites);      /* the two he was just drawn with get tiles that half of him is left of */
+void member_veil_start(void);
+
 /* sprite_list.c */
 void battle_sprites_clear(void);        /* the places a frame takes anew */
 Sprite *battle_side_sprite_take(void);  /* one for the sides of a wide picture, behind the others; NULL: no more */

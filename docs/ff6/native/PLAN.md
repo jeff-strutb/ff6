@@ -370,7 +370,8 @@ to what is not there. The numbers of all that is new are in `src/data/bonus_tabl
   shops. Items 256 to 270 are new, monsters 384 to 422 and battles 576 to 644.
 - **Scripts.** Its event scripts are followed from where they begin, and what is reached is moved to behind the original's
   (`tools/convert/bonus_scripts.py`). The few commands that the original has not got are in `field/event_run.c`: one that gives a new
-  item, one that goes to the title, and the flags of the bonus content.
+  item, one that goes to the title, and the flags of the bonus content. Kefka's chapters have one more, which
+  gives a character 999 magic points.
 - **The words** are that version's in each language (`tools/convert/bonus_words.py`). The original's English lists have less room
   than its names need: those that are too long are shortened as the original's own were (ZwillXblade, KaiserDrgn), and two
   explanations of things are a few words shorter. In Japanese every name and text fits.
@@ -379,6 +380,10 @@ to what is not there. The numbers of all that is new are in `src/data/bonus_tabl
 - **Gilgamesh's song** has eleven tracks there, of up to nine notes at a time, and here the eight that every song has, with one note
   each. The notes are dealt out to them; a voice that only doubles the bass is left out where all eight are busy
   (`tools/convert/bonus_music.py`).
+- **Kefka's side of the story** is the port's own: four chapters, chosen after a won game is loaded (`tools/convert/story_choice.py`,
+  `kefka_*.py`). Where they meet the original's story its own scripts are copied command for command, and what is new stands
+  between them. Its monsters are 423 to 438, its battles 563 to 570 and 649 to 659, its maps end at 442. What is drawn of the infusions is in
+  `field/infusion.c`; battles fought from his side are in `battle/kefkas_side.c`.
 - **Rules of the port's own.** That version gives no magic points for the new battles and does not bring them to the Veldt. Here they
   give 10, or 5 where only monsters of the original's are met (`battle/victory_rewards.c`). Those with one of the first 256 monsters
   in them are met again on the Veldt. The four new espers are among those that Slot and a Magicite call by chance.

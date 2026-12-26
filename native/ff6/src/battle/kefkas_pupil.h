@@ -11,4 +11,6 @@ void BattlePupilFollows(u8 battler);    /* somebody's turn is done: if it was Ke
 bool BattleArenaLost(void);             /* one of the two has fallen */
 bool BattleArenaGoesOn(void);           /* nobody is left to fight: the next enemies come in, if there are more */
 
+void BattleNextFormation(u16 formation);        /* other enemies take the place of the fallen, in any battle */
+
 #endif
