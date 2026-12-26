@@ -6,7 +6,7 @@
  * 64 patterns of waves, the plain one first and then the finer and finer ones. Most are 0, so what is stored is how
  * many zeros come before the next strength, and the strength, the most frequent pairs in the fewest bits.
  *
- * Nothing is done to the picture beyond that: no edge of a block is smoothed and no colour spread.
+ * Nothing is done to the picture beyond that. What the packing left in it is movie_smooth.c's.
  */
 #include <math.h>
 #include <string.h>
@@ -61,7 +61,7 @@ static const u8 place_of[VALUES] = {
     58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63
 };
 /* How coarse each strength is stored, by its place. */
-static const u8 coarseness[VALUES] = {
+const u8 movie_coarseness[VALUES] = {
     2, 16, 19, 22, 26, 27, 29, 34, 16, 16, 22, 24, 27, 29, 34, 37,
     19, 22, 26, 27, 29, 34, 34, 38, 22, 22, 26, 27, 29, 34, 37, 40,
     22, 26, 27, 29, 32, 35, 40, 48, 26, 27, 29, 32, 35, 40, 48, 58,
@@ -140,7 +140,7 @@ static bool read_block(Bits *bits, s32 coarse, float strengths[VALUES])
     unsigned at = 0;
 
     memset(strengths, 0, VALUES * sizeof *strengths);
-    strengths[0] = (float)(take_signed(bits, STRENGTH_BITS) * coarseness[0]);
+    strengths[0] = (float)(take_signed(bits, STRENGTH_BITS) * movie_coarseness[0]);
     for (;;) {
         Pair pair = pairs[look(bits, CODE_BITS)];
         s32 strength = pair.strength;
@@ -162,7 +162,7 @@ static bool read_block(Bits *bits, s32 coarse, float strengths[VALUES])
         if (++at >= VALUES) {
             return false;
         }
-        strengths[place_of[at]] = (float)(strength * coarseness[place_of[at]] * coarse) / 8.0f;
+        strengths[place_of[at]] = (float)(strength * movie_coarseness[place_of[at]] * coarse) / 8.0f;
     }
 }
 
@@ -214,6 +214,11 @@ static void put_square(float values[BLOCKS][VALUES], u32 *texels)
     }
 }
 
+u32 movie_frame_coarse(const u8 *data, u32 size)
+{
+    return size < HEAD_BYTES ? 0 : data[4];
+}
+
 void movie_frame_unpack(const u8 *data, u32 size, u32 *texels)
 {
     Bits bits = { .at = data + HEAD_BYTES, .end = data + size };
@@ -225,7 +230,7 @@ void movie_frame_unpack(const u8 *data, u32 size, u32 *texels)
     if (size < HEAD_BYTES || data[6] != FORM) {
         return;
     }
-    coarse = data[4];
+    coarse = (s32)movie_frame_coarse(data, size);
     for (unsigned x = 0; x < MOVIE_WIDTH; x += SQUARE) {
         for (unsigned y = 0; y < MOVIE_HEIGHT; y += SQUARE) {
             float strengths[VALUES], values[BLOCKS][VALUES];

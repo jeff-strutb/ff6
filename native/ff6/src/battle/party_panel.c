@@ -88,18 +88,57 @@ void BattleMonsterListMake(void)
 }
 
 /*
+ * WHAT IT DOES: Puts the party's states, and the most points each can have, where the display reads them.
+ */
+void BattlePanelStates(void)
+{
+    for (int member = 0; member < MEMBERS; member++) {
+        MemberPanel *panel = &member_panels[member];
+
+        panel->hp_most = fighters[member].hp_most;
+        panel->mp_most = battlers[member].mp_most;
+        panel->states = fighters[member].states;
+    }
+}
+
+/*
  * @routine C2:5D26 BattlePanelVitals
  * WHAT IT DOES: Puts the party's points and states where the display reads them.
  */
 void BattlePanelVitals(void)
 {
+    BattlePanelStates();
     for (int member = 0; member < MEMBERS; member++) {
-        MemberPanel *panel = &member_panels[member];
+        member_panels[member].hp = fighters[member].hp;
+        member_panels[member].mp = fighters[member].mp;
+    }
+    for (int monster = 0; monster < MONSTERS; monster++) {
+        monster_hp_shown[monster] = fighters[MEMBERS + monster].hp;
+    }
+}
 
-        panel->hp = fighters[member].hp;
-        panel->hp_most = fighters[member].hp_most;
-        panel->mp = fighters[member].mp;
-        panel->mp_most = battlers[member].mp_most;
-        panel->states = fighters[member].states;
+/*
+ * WHAT IT DOES: Puts one battler's points, as an order has them, where the display reads them.
+ */
+void BattlePanelPointsOf(const OrderPoints *points, u8 battler)
+{
+    if (!points->known) {
+        return;
+    }
+    if (battler < MEMBERS) {
+        member_panels[battler].hp = points->hp[battler];
+        member_panels[battler].mp = points->mp[battler];
+    } else {
+        monster_hp_shown[battler - MEMBERS] = points->hp[battler];
+    }
+}
+
+/*
+ * WHAT IT DOES: The same for everybody.
+ */
+void BattlePanelPoints(const OrderPoints *points)
+{
+    for (u8 battler = 0; battler < BATTLERS; battler++) {
+        BattlePanelPointsOf(points, battler);
     }
 }

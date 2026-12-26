@@ -144,27 +144,19 @@ static void take_rules_state(void)
 }
 
 /*
- * @routine C1:93E0 BattleGfxEnemiesFall
  * @routine C1:94BD BattleGfxFallPaletteStep
- * WHAT IT DOES: Takes the enemies that have just been beaten off the screen, and brings the display's own sets up to
- * what the battle's rules say.
- * HOW: Those who were there and are no longer left get a palette from bright purple to dark, which sinks to black in
- * 32 frames, while they are added to the background. The other layers are emptied before.
+ * WHAT IT DOES: Has some of the enemies sink to black and be gone.
+ * HOW: They get a palette from bright purple to dark, which sinks to black in 32 frames, while they are added to the
+ * background. The other layers are emptied before.
  */
-Flow BattleGfxEnemiesFall(void)
+static Flow sink_fallen(u8 fallen)
 {
-    enum { START, SEEN, EMPTYING_LAYER_1, EMPTYING_LAYER_3, SINKING, NEW_LIST, FADE_FRAMES = 32 };
-    struct { u8 fallen, frames; } *k;
+    enum { START, SEEN, EMPTYING_LAYER_1, EMPTYING_LAYER_3, SINKING, FADE_FRAMES = 32 };
+    struct { u8 frames; } *k;
     FlowStep *step = FLOW_ENTER(k);
 
     switch (step->at) {
     case START:
-        enemies_not_vanished = battle_begins_empty ? 0 : (u8)~monsters_not_drawn;
-        k->fallen = (u8)(~monsters_left & enemies_in_battle & enemies_shown);
-        if (k->fallen == 0) {
-            take_rules_state();
-            return flow_done();
-        }
         draw_marked_enemies = true;
         step->at = SEEN;
         // fall through
@@ -185,7 +177,7 @@ Flow BattleGfxEnemiesFall(void)
             return FLOW_WAITS;
         }
         BattleGfxKeepEnemyLooks();
-        show_as_fallen(k->fallen);
+        show_as_fallen(fallen);
         step->at = SINKING;
         // fall through
     case SINKING:
@@ -196,9 +188,40 @@ Flow BattleGfxEnemiesFall(void)
             BattleGfxDarkenPalette(COLOURS_ANIMATION);
             k->frames++;
         }
-        enemies_in_battle = monsters_left;
+        enemies_in_battle &= (u8)~fallen;
         BattleGfxFillColourArithmetic(&(LineBlend){ .layers = 0 }, 0);
         BattleGfxRestoreEnemyLooks();
+    }
+    return flow_done();
+}
+
+/*
+ * @routine C1:93E0 BattleGfxEnemiesFall
+ * WHAT IT DOES: Takes the enemies that have just been beaten off the screen, and brings the display's own sets up to
+ * what the battle's rules say.
+ * HOW: The beaten are those who were there and are no longer left.
+ */
+Flow BattleGfxEnemiesFall(void)
+{
+    enum { START, SINKING, NEW_LIST };
+    struct { u8 fallen; } *k;
+    FlowStep *step = FLOW_ENTER(k);
+
+    switch (step->at) {
+    case START:
+        enemies_not_vanished = battle_begins_empty ? 0 : (u8)~monsters_not_drawn;
+        k->fallen = (u8)(~monsters_left & enemies_in_battle & enemies_shown);
+        if (k->fallen == 0) {
+            take_rules_state();
+            return flow_done();
+        }
+        step->at = SINKING;
+        // fall through
+    case SINKING:
+        if (sink_fallen(k->fallen) == FLOW_WAITS) {
+            return FLOW_WAITS;
+        }
+        enemies_in_battle = monsters_left;
         step->at = NEW_LIST;
         // fall through
     case NEW_LIST:
@@ -206,6 +229,34 @@ Flow BattleGfxEnemiesFall(void)
             return FLOW_WAITS;
         }
         take_rules_state();
+    }
+    return flow_done();
+}
+
+/*
+ * WHAT IT DOES: The order SHOW_FALL: enemies felled by one strike of an act go before its next strike is shown.
+ * HOW: The rules are already at the act's end, so nothing is taken from them here but who falls. One who had vanished
+ * is seen again as he falls.
+ */
+Flow BattleGfxCommandFall(const DisplayOrder *order)
+{
+    enum { START, SINKING };
+    struct { u8 fallen; } *k;
+    FlowStep *step = FLOW_ENTER(k);
+
+    switch (step->at) {
+    case START:
+        k->fallen = order->what & enemies_in_battle & enemies_shown;
+        if (k->fallen == 0) {
+            return flow_done();
+        }
+        enemies_not_vanished |= k->fallen;
+        step->at = SINKING;
+        // fall through
+    case SINKING:
+        if (sink_fallen(k->fallen) == FLOW_WAITS) {
+            return FLOW_WAITS;
+        }
     }
     return flow_done();
 }

@@ -231,37 +231,48 @@ static void answer_blow(u8 member)
     }
 }
 
+/* Has one battler answer the act, if there is reason to. */
+static void ask_for_answer(u8 battler)
+{
+    const BattlerSet bit = battler_bit(battler);
+
+    act_targets = 0;
+    if (last_hit[battler].in_this_act && last_hit[battler].by != battler) {
+        act_targets = battler_bit(last_hit[battler].by);
+        fall_answers_given &= (BattlerSet)~bit;
+    }
+    if (!(fell_just_now & bit) && (battle_marks.out_of_turn || act_targets == 0)) {
+        return;
+    }
+    if (answer_script[battler].start != NO_SCRIPT_STEP && counter_queue[battler] == NO_ACT) {
+        answer_with(COMMAND_SCRIPT, 0, battler);
+    } else if (battler < MEMBERS && (attack.flags_1 & ATTACK_PHYSICAL)) {
+        answer_blow(battler);
+    }
+}
+
 /*
  * @routine C2:4C5B BattleAnswersAsk
  * WHAT IT DOES: After an act, has everybody it hit or felled answer it: by his script if he has one for it and is not
  * answering already, any other member by a counterattack.
  * HOW: The answer is aimed at who hit him. Hitting oneself gives nobody to answer. One who has not fallen answers only
- * when he was hit, and nobody answers an answer.
+ * when he was hit, and nobody answers an answer. Fallen monsters come first, so that they are gone before anybody else
+ * acts.
  */
 void BattleAnswersAsk(void)
 {
+    const BattlerSet fallen = battlers_from(0, monsters_fallen);
+
     if (!answers_allowed) {
         return;
     }
-    for (int i = BATTLERS - 1; i >= 0; i--) {
-        const u8 battler = (u8)i;
-        const BattlerSet bit = battler_bit(battler);
+    for (int turn = 0; turn < 2; turn++) {
+        const BattlerSet asked = turn == 0 ? fallen : (BattlerSet)~fallen;
 
-        if (!(fighter_marks[battler] & MARK_HERE)) {
-            continue;
-        }
-        act_targets = 0;
-        if (last_hit[battler].in_this_act && last_hit[battler].by != battler) {
-            act_targets = battler_bit(last_hit[battler].by);
-            fall_answers_given &= (BattlerSet)~bit;
-        }
-        if (!(fell_just_now & bit) && (battle_marks.out_of_turn || act_targets == 0)) {
-            continue;
-        }
-        if (answer_script[battler].start != NO_SCRIPT_STEP && counter_queue[battler] == NO_ACT) {
-            answer_with(COMMAND_SCRIPT, 0, battler);
-        } else if (battler < MEMBERS && (attack.flags_1 & ATTACK_PHYSICAL)) {
-            answer_blow(battler);
+        for (int battler = BATTLERS - 1; battler >= 0; battler--) {
+            if ((asked & battler_bit((u8)battler)) && (fighter_marks[battler] & MARK_HERE)) {
+                ask_for_answer((u8)battler);
+            }
         }
     }
 }

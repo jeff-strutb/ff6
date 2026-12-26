@@ -208,8 +208,8 @@ static void settle(u8 battler)
  * whom, whose hit points are gone, who has fallen, who comes back by Life 3.
  * HOW: Only battlers in the battle and not among those still to come. The dead and zombies have 0 hit points. The
  * dead, the petrified and zombies lose their ties. When Banon falls the battle is lost. Those who died in the air, and
- * zombies, are not dead after all. Then the ties of Control that were marked are cut, and the windows' figures are
- * copied.
+ * zombies, are not dead after all. Then the ties of Control that were marked are cut, and the states are copied for the
+ * windows. The points are not: the act that changed them has not been shown yet.
  */
 void BattleAfflictionsSettle(void)
 {
@@ -221,5 +221,5 @@ void BattleAfflictionsSettle(void)
     for (int battler = BATTLERS - 1; battler >= 0; battler--) {
         BattleControlCutMarked(battler);
     }
-    BattlePanelVitals();
+    BattlePanelStates();
 }

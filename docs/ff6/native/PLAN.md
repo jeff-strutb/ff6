@@ -411,8 +411,28 @@ Without them nothing is shown and nothing else changes. They are not in `game.da
   did after the question. A title that begins again because the language was changed has no movie before it.
 - **The third movie** of the disc, for its bonus menu, is cut together from shots of these two and is left out.
 - **The decoder** is the game's own, plain C, and nothing is converted beforehand. The frames, 320 by 240 at 15 a second, are packed much
-  as in MPEG-1, each by itself (`movie_frame.c`); the sound is stereo at 37800 Hz in four bits a value (`movie_sound.c`). No filter is laid
-  over the picture: every dot is the disc's.
+  as in MPEG-1, each by itself (`movie_frame.c`); the sound is stereo at 37800 Hz in four bits a value (`movie_sound.c`). The disc's
+  own data is what is played.
+- **Drawn larger.** The pictures are painted, of 320 by 160 dots, and are shown at six times that size and more. First what the
+  packing's rounding left in them is taken out (`movie_smooth.c`): false waves beside every edge, and steps between the blocks. The
+  frame says how coarse it was rounded (1 or 2 in most, up to 7 where much moves), so it is known how weak a wave has to be to be
+  no more than that. This takes about 1 ms. Then a small neural net draws the frame anew at four times the size
+  (`movie_net.c`): seven layers with 15,672 numbers, which are in the program (`movie_net_weights.h`). It is plain C on the
+  processor, with no library, no connection and nothing asked of the GPU, so it is the same everywhere. From there the GPU makes
+  the picture as large as the window, along its edges (`shaders/movie.shade`, after the first pass of AMD's FidelityFX Super
+  Resolution 1.0). The same shader sharpens a little and lays a fine grain over the picture, new with each frame, so that even
+  parts do not look like wax: `sharper` and `grain` in `movie_draw.c`, either of which can be 0.
+- **What the net has learnt.** It began as ArtCNN C4F16 DS, which draws clean lines, and was then taught on these two movies by the
+  example of a net a hundred times as large (Real-ESRGAN's realesr-general-x4v3), which takes seconds a frame and so cannot be in
+  the game. That was done once, beforehand: neither the builder nor the game does any of it. Where letters fade over a picture the
+  large net garbles them, so there the example was ArtCNN. It has a table of numbers for each kind of scene, all taught from one, and
+  changes them at the cuts; where one scene turns into another without a cut the two tables are mixed over ten frames.
+- **What it costs.** A frame takes about 10 ms on an M4 Pro, of the 67 it shows. It is made by two of the engine's other threads while
+  the frame before it shows, and the game's own thread only fetches it. If that has to wait for more than 9 ms time and again, or
+  there is one core alone, the net is given up until the game is started again, and the GPU makes the first step too.
+  Tried and left out: nets with 24, 32 and 48 numbers a dot (two to nine times the work, and little to be seen of it), the net run by
+  the GPU (30 ms a frame on the same Mac at 32 numbers), a net taught from nothing (stairs along slanting lines), and neighbouring
+  frames laid over each other along their motion (it wipes falling snow away).
 - **The shape.** The picture is twice as wide as high. The disc's frames are 4:3 with 40 black rows above it and 40 below; those are
   not drawn (`movie_draw.c`), and the picture is as large as it fits the window with nothing cut off: at 16:9 it has the full
   width. Only the ending's last page, a line of text alone, stands lower in the frame, and for it the rows shown begin 40 further down.

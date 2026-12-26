@@ -8,6 +8,7 @@ Battler battlers[BATTLERS];
 u8 monsters_left;
 SidesStand sides_stand;
 MemberPanel member_panels[MEMBERS];
+u16 monster_hp_shown[MONSTERS];
 EnemyLine enemy_lines[ENEMY_LINES];
 MemberLook member_looks[MEMBERS];
 bool gauges_on;
@@ -149,6 +150,7 @@ static void set_up(void)
     BattleLoadFormationMonsters();
     BattleSettleStates();
     BattleAfflictionsSettle();
+    BattlePanelVitals();
     attack.level = LEVEL_AT_FIRST;
     BattleSettleAll();
     BattleCountStanding();

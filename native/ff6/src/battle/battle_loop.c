@@ -107,6 +107,20 @@ typedef enum {
     ROUND_BEGINS, FRAME_SHOWN, FORCED_ACT, ANSWER, NAMES_SHOWN, END_CHECKED, GETS_READY, TURN
 } LoopStep;
 
+/* Fallen monsters who have given their last answer go, before anybody else answers. True when there were any. */
+static bool fallen_go(void)
+{
+    u8 going = monsters_fallen & monsters_left;
+
+    for (u8 battler = MEMBERS; battler < BATTLERS; battler++) {
+        if (counter_queue[battler] != NO_ACT) {
+            going &= (u8)~monsters_of(battler_bit(battler));
+        }
+    }
+    monsters_left &= (u8)~going;
+    return going != 0;
+}
+
 /* The first thing there is to do before the battle's end is looked at; battler: who answers. */
 static LoopStep urgent_job(u8 *battler)
 {
@@ -116,6 +130,9 @@ static LoopStep urgent_job(u8 *battler)
     if (queues_to_be_emptied) {
         queues_to_be_emptied = false;
         BattlePartyQueuesEmpty();
+        return ROUND_BEGINS;
+    }
+    if (fallen_go()) {
         return ROUND_BEGINS;
     }
     *battler = answer_battler;

@@ -201,6 +201,7 @@ extern u8 act_message;                  /* $3401: message to show after the stri
 extern u16 act_mp_cost;                 /* $3A4C: magic points the act takes from the attacker */
 
 extern s8 strikes_left;                 /* $3A70: still to come in this act; below 0 when it is over */
+extern u8 monsters_seen_to_fall;        /* a set of monsters: in this act, before a further strike at others */
 extern s8 strokes_left;                 /* $3405: further strokes of an attack that hits often; below 0 for none */
 extern bool jump_goes_on;               /* $3A8E: a jump with several blows */
 extern u8 dog_answers_for;              /* $3416: member whose dog took the blow and may answer it, or NOBODY */

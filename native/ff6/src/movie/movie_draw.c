@@ -1,16 +1,38 @@
 /*
- * movie_draw.c: the movie in the window, as large as it fits there, dot for dot as it is on the disc.
+ * movie_draw.c: the movie in the window, as large as it fits there.
  *
  * The movies are twice as wide as high. The disc's frames are 4:3, so they have black rows above and below the picture.
  * Those are not drawn: a wide window has the picture at its full width.
+ *
+ * It is painted pictures of few dots, shown at six times their size and more. So what the packing left in a frame is
+ * taken out (movie_smooth.c), and it is drawn anew at four times its size (movie_net.c), each while the one before it
+ * shows. From there the GPU makes it as large as the window, along its edges, and gives it a fine grain
+ * (shaders/movie.shade). On a computer that is too slow for the net, the GPU makes the first step too, to twice the
+ * size.
  */
 #include "movie/movie.h"
 #include "nshvc/nshvc.h"
 
-enum { PICTURE_TOP = 40, PICTURE_HEIGHT = 160 };        /* the frame's rows with the picture */
+enum { PICTURE_TOP = 40 };              /* the frame's first row with the picture */
 /* The ending's last page is a line of text alone, below the picture. It begins when all is black, and has as many
    rows, further down. */
 enum { TEXT_PAGE = 3061, TEXT_PAGE_TOP = MOVIE_HEIGHT - PICTURE_HEIGHT };
+enum { TWICE_WIDTH = 2 * MOVIE_WIDTH, TWICE_HEIGHT = 2 * PICTURE_HEIGHT };
+/* The net is given up when so many more pictures had to wait for it too long than did not. */
+enum { SLOW_MOST = 10 };
+static const double slow_ms = 9.0;      /* of the 16 that a picture has */
+
+/* What shaders/movie.shade is told: how much sharper than it was, how strong the grain is (in parts of white, on the
+   average), how many pixels a grain has, and a number that makes one frame's grain another than the next one's. */
+enum { SHARPER, GRAIN, GRAIN_SIZE, GRAIN_NUMBER };
+static const float sharper = 0.8f, grain = 0.0067f, grains_across = 2000.0f;
+
+typedef struct Frame {
+    u32 number;                         /* 0: none */
+    u8 movie;
+    bool is_large;                      /* the net has it in work */
+    MovieParts parts;
+} Frame;
 
 void movie_follow(void)
 {
@@ -22,50 +44,125 @@ void movie_follow(void)
     movie_sound_at(movie_shown.at, movie_shown.faded != 0);
 }
 
-/* The picture of the frame that is due, as an image. Before the first, and where the file has none, it is what was
-   there before. */
-static nshvc_image image_now(void)
+/* Unpacks a frame and softens it, and gives it to the net if that is to make it. Without data it stays what it was. */
+static bool frame_begin(Frame *frame, u32 number, bool with_net)
 {
-    static nshvc_image image;
     static u32 texels[MOVIE_WIDTH * MOVIE_HEIGHT];
-    static u8 sent_movie;               /* what the image has */
-    static u32 sent_number;
-    u32 number = movie_frame_due(), size;
-    const u8 *data;
-    bool is_new = image.id == 0 || movie_shown.movie != sent_movie || number < sent_number;
+    u32 top = movie_shown.movie == MOVIE_ENDING && number >= TEXT_PAGE ? TEXT_PAGE_TOP : PICTURE_TOP, size;
+    const u8 *data = movie_stream_frame(number, &size);
 
-    if (is_new) {
-        if (image.id == 0) {
-            image = nshvc_image_create(MOVIE_WIDTH, PICTURE_HEIGHT, NSHVC_IMAGE_RGBA);
-        }
-        for (u32 n = 0; n < COUNT(texels); n++) {
-            texels[n] = 0xFF000000u;
-        }
-        sent_movie = movie_shown.movie;
-        sent_number = 0;
+    if (data == NULL) {
+        return false;
     }
-    movie_stream_to(movie_shown.movie, movie_shown.at);
-    data = number != sent_number ? movie_stream_frame(number, &size) : NULL;
-    if (data != NULL) {
-        movie_frame_unpack(data, size, texels);
-        sent_number = number;
+    movie_net_end();                    /* it may still have the frame that was here */
+    movie_frame_unpack(data, size, texels);
+    movie_smooth(texels + top * MOVIE_WIDTH, movie_frame_coarse(data, size), &frame->parts);
+    if (with_net) {
+        movie_net_begin(&frame->parts, movie_shown.movie, number);
     }
-    if (is_new || data != NULL) {
-        u32 top = movie_shown.movie == MOVIE_ENDING && number >= TEXT_PAGE ? TEXT_PAGE_TOP : PICTURE_TOP;
-
-        nshvc_image_write(image, texels + top * MOVIE_WIDTH);
-    }
-    return image;
+    frame->number = number;
+    frame->movie = movie_shown.movie;
+    frame->is_large = with_net;
+    return true;
 }
 
-/* Without a window the picture is the movie's own dots. */
+/* Puts the frame into the image of its size. */
+static void frame_send(const Frame *frame, nshvc_image small, nshvc_image large)
+{
+    static u32 texels[MOVIE_WIDTH * PICTURE_HEIGHT];
+
+    if (frame->is_large) {
+        nshvc_image_write(large, movie_net_end());
+    } else {
+        movie_join(&frame->parts, texels);
+        nshvc_image_write(small, texels);
+    }
+}
+
+/* Whether this computer is quick enough for the net: by how long the pictures took that had to wait for it. With one
+   core there is nobody to make a frame while the game goes on. */
+static bool is_quick(bool waited)
+{
+    static int slow;
+
+    if (waited && slow < SLOW_MOST) {
+        slow += nshvc_profile_frame().draw_ms > slow_ms ? 1 : slow > 0 ? -1 : 0;
+    }
+    return slow < SLOW_MOST && nshvc_cores() > 1;
+}
+
+/* The picture of the frame that is due, as an image, at its own size or as the net has it. Before the first, and where
+   the file has none, it is what was there before. */
+static nshvc_image image_now(bool with_net, bool *is_large)
+{
+    static nshvc_image small, large;
+    static Frame next;                  /* the one in work */
+    static u8 sent_movie;               /* what the image has */
+    static u32 sent_number;
+    static bool sent_large, waited;     /* `waited`: the last picture did, for the net */
+    u32 number = movie_frame_due();
+
+    with_net = is_quick(waited) && with_net;
+    waited = false;
+    if (small.id == 0) {
+        small = nshvc_image_create(MOVIE_WIDTH, PICTURE_HEIGHT, NSHVC_IMAGE_RGBA);
+        large = nshvc_image_create(MOVIE_NET_WIDTH, MOVIE_NET_HEIGHT, NSHVC_IMAGE_RGBA);
+    }
+    movie_stream_to(movie_shown.movie, movie_shown.at);
+    if (movie_shown.movie != sent_movie || number < sent_number) {
+        static const u32 black[MOVIE_WIDTH * PICTURE_HEIGHT];
+
+        nshvc_image_write(small, black);
+        sent_movie = movie_shown.movie;
+        sent_number = 0;
+        sent_large = false;
+    }
+    if (number != sent_number) {
+        bool is_ready = next.number == number && next.movie == movie_shown.movie;
+
+        if (is_ready || frame_begin(&next, number, with_net)) {
+            frame_send(&next, small, large);
+            waited = is_ready && next.is_large;
+            sent_number = number;
+            sent_large = next.is_large;
+        }
+    }
+    if (with_net && (next.number != number + 1 || next.movie != movie_shown.movie)) {
+        frame_begin(&next, number + 1, true);
+    }
+    *is_large = sent_large;
+    return sent_large ? large : small;
+}
+
+/* The picture at twice its size without the net. */
+static nshvc_image image_twice(nshvc_image image, const nshvc_material *along_edges)
+{
+    static const nshvc_rect whole = { 0.0f, 0.0f, TWICE_WIDTH, TWICE_HEIGHT };
+    static nshvc_draw_list list;
+    static nshvc_image twice;
+
+    if (list.id == 0) {
+        list = nshvc_draw_list_create();
+        nshvc_draw_samples(list, 1);
+        twice = nshvc_image_create(TWICE_WIDTH, TWICE_HEIGHT, NSHVC_IMAGE_RGBA);
+    }
+    nshvc_draw_list_clear(list, TWICE_WIDTH, TWICE_HEIGHT);
+    nshvc_draw_image(list, image, &whole, along_edges);
+    nshvc_draw_list_to_image(list, twice);
+    return twice;
+}
+
+/* Without a window the picture has the movie's own size. */
 void movie_draw(void)
 {
     static nshvc_draw_list list;
+    static nshvc_material along_edges, shown;
     nshvc_display window = nshvc_display_info();
     nshvc_screen screen = { .width = MOVIE_WIDTH, .height = PICTURE_HEIGHT };
     s32 width = MOVIE_WIDTH, height = PICTURE_HEIGHT, wide, high;
+    nshvc_image image;
     nshvc_rect place;
+    bool is_large;
 
     if (window.width > 0 && window.height > 0) {
         width = window.width;
@@ -84,9 +181,19 @@ void movie_draw(void)
     place.y1 = place.y0 + (float)high;
     if (list.id == 0) {
         list = nshvc_draw_list_create();
+        along_edges.shader = nshvc_shader_load("movie");
+        shown = along_edges;
+        shown.inputs[SHARPER] = sharper;
+        shown.inputs[GRAIN] = grain;
     }
+    image = image_now(wide > TWICE_WIDTH, &is_large);
+    if (wide > TWICE_WIDTH && !is_large) {
+        image = image_twice(image, &along_edges);
+    }
+    shown.inputs[GRAIN_SIZE] = (float)wide > grains_across ? (float)wide / grains_across : 1.0f;
+    shown.inputs[GRAIN_NUMBER] = (float)movie_frame_due();
     nshvc_screen_set(&screen);
     nshvc_draw_list_clear(list, (u32)width, (u32)height);
-    nshvc_draw_image(list, image_now(), &place, NULL);
+    nshvc_draw_image(list, image, &place, wide > MOVIE_WIDTH ? &shown : NULL);
     nshvc_picture_lists(&list, 1, (u32)movie_shown.faded * 255 / FADE_UPDATES << 24);      /* black over it */
 }

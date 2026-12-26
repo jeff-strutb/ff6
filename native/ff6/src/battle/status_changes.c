@@ -1,5 +1,6 @@
 /* status_changes.c: what else happens to a battler when a state comes to him or leaves him. */
 #include "battle/battle_rules.h"
+#include "battle/battle_script.h"
 
 /* How long states last that wear off, in turns of his clock. */
 enum { STOP_LASTS = 18, SLEEP_LASTS = 18, REFLECT_LASTS = 26, FREEZE_LASTS = 34 };
@@ -26,6 +27,7 @@ void BattleMonsterStandsAgain(u8 battler)
 
     monsters_left |= monster;
     monsters_fallen &= (u8)~monster;
+    answer_script[battler].drawn = NOT_DRAWN;
 }
 
 /*

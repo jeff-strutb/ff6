@@ -11,6 +11,26 @@ u16 damage_waiting[BATTLERS];
 u16 healing_waiting[BATTLERS];
 u16 number_sets[NUMBER_SETS][BATTLERS];
 u8 number_set_count;
+static OrderPoints points_noted;        /* what the next orders have */
+
+static void note_points_of(u8 battler)
+{
+    points_noted.known = true;
+    points_noted.hp[battler] = fighters[battler].hp;
+    if (battler < MEMBERS) {
+        points_noted.mp[battler] = fighters[battler].mp;
+    }
+}
+
+/*
+ * WHAT IT DOES: Has the orders from here on show everybody's points as they are now.
+ */
+void BattlePointsNote(void)
+{
+    for (u8 battler = 0; battler < BATTLERS; battler++) {
+        note_points_of(battler);
+    }
+}
 
 /*
  * @routine C2:57C2 BattleActRecordFill
@@ -46,16 +66,18 @@ void BattleActRecordFill(u8 battler)
  * @routine C2:629E BattleOrderAdd
  * @routine C2:629B BattleOrderAddKind
  * @routine C2:62BF BattleOrderAddWord
- * WHAT IT DOES: Puts an order at the end of what the display is to show.
+ * WHAT IT DOES: Puts an order at the end of what the display is to show, with the points as they were last noted.
  */
 void BattleOrderAdd(DisplayOrder order)
 {
+    order.points = points_noted;
     display_orders[display_order_count] = order;
     display_order_count = (u8)((display_order_count + 1) % DISPLAY_ORDERS);
 }
 
 /*
- * WHAT IT DOES: Has the display show one order at once. It goes over the first of those that wait.
+ * WHAT IT DOES: Has the display show one order at once. It goes over the first of those that wait. It leaves the points
+ * in the windows as they are.
  */
 Flow BattleShowOneOrder(DisplayOrder order)
 {
@@ -65,7 +87,7 @@ Flow BattleShowOneOrder(DisplayOrder order)
     switch (step->at) {
     case START:
         display_orders[0] = order;
-        display_orders[1].kind = SHOW_END;
+        display_orders[1] = (DisplayOrder){ .kind = SHOW_END };
         step->at = SHOWING;
         /* fall through */
     case SHOWING:
@@ -135,7 +157,8 @@ static bool take_points(u8 attacker, u8 battler)
  * @routine C2:62EF BattleDamageTakeAndShow
  * WHAT IT DOES: Lets every battler take the damage or healing that waits for him, and orders the numbers to be shown.
  * HOW: The damage that the golem takes for somebody comes off the golem's points too. Healing takes the place of damage
- * that is not there; who has both shows the healing in a second set of numbers. Who was missed shows a miss.
+ * that is not there; who has both shows the healing in a second set of numbers, and his points change with that one.
+ * Who was missed shows a miss.
  */
 void BattleDamageTakeAndShow(u8 attacker)
 {
@@ -147,7 +170,13 @@ void BattleDamageTakeAndShow(u8 attacker)
             damage_waiting[battler] = NUMBER_MISS;
         }
     }
+    for (int battler = 0; battler < BATTLERS; battler++) {
+        if (healing_waiting[battler] == NO_NUMBER) {
+            note_points_of((u8)battler);
+        }
+    }
     order_numbers();
+    BattlePointsNote();
 
     if (second_set) {
         for (int battler = 0; battler < BATTLERS; battler++) {

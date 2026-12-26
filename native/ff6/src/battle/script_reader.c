@@ -18,6 +18,7 @@ static void take_step(ScriptReading *reading)
 static void start_part(ScriptReading *reading)
 {
     reading->passing = reading->asks_only;
+    reading->unsure = false;
 }
 
 /*
@@ -65,10 +66,19 @@ static void next_part(ScriptReading *reading)
 /*
  * @routine C2:1A80 BattleScriptPickOfThree
  * WHAT IT DOES: Picks one of three things by chance. False when the one picked says to do nothing.
+ * HOW: If it has been settled before whether he does anything, it stays at that, and the chance is only for what.
  */
-static bool pick_of_three(const u8 things[3], u8 *thing)
+static bool pick_of_three(ScriptReading *reading, const u8 things[3], u8 *thing)
 {
-    *thing = things[BattleRandomBelow(3)];
+    const bool all_nothing = things[0] == SCRIPT_PICK_NOTHING && things[1] == SCRIPT_PICK_NOTHING
+        && things[2] == SCRIPT_PICK_NOTHING;
+
+    if (all_nothing || reading->drawn == DRAWN_NOTHING) {
+        return false;
+    }
+    do {
+        *thing = things[BattleRandomBelow(3)];
+    } while (reading->drawn == DRAWN_SOMETHING && *thing == SCRIPT_PICK_NOTHING);
     return *thing != SCRIPT_PICK_NOTHING;
 }
 
@@ -126,14 +136,40 @@ static void queue_act(const ScriptReading *reading, BattleCommand command)
  * @routine C2:1B05 BattleScriptThrowOrUse
  * WHAT IT DOES: The monster uses or throws one of two things. The first of them comes two times in three.
  */
-static void throw_or_use(const ScriptReading *reading)
+static void throw_or_use(ScriptReading *reading)
 {
     const u8 *operand = reading->step.operand;
     const u8 things[3] = { operand[1], operand[1], operand[2] };
     u8 thing;
 
-    if (pick_of_three(things, &thing)) {
+    if (pick_of_three(reading, things, &thing)) {
         queue_command(reading, operand[0] != 0 ? COMMAND_THROW : COMMAND_ITEM, thing);
+    }
+}
+
+/* A step while the script is only looked through. What nobody can see does not count: a variable, or whom to aim at.
+   What is left to chance is drawn now, if this part is sure to be read. */
+static void look_at_step(ScriptReading *reading)
+{
+    u8 pick;
+
+    switch (reading->step.order) {
+    case SCRIPT_ATTACK_OF_THREE:
+    case SCRIPT_COMMAND:
+        if (!reading->unsure) {
+            reading->drawn = pick_of_three(reading, reading->step.operand, &pick) ? DRAWN_SOMETHING : DRAWN_NOTHING;
+        }
+        reading->finds_act = reading->drawn != DRAWN_NOTHING;
+        reading->over = reading->finds_act;
+        break;
+    case SCRIPT_AIM:
+    case SCRIPT_VARIABLE:
+    case SCRIPT_VARIABLE_BIT:
+        break;
+    default:
+        reading->finds_act = true;
+        reading->over = true;
+        break;
     }
 }
 
@@ -158,9 +194,13 @@ static void do_step(ScriptReading *reading)
 {
     u8 pick;
 
+    if (reading->only_looks && reading->step.order < SCRIPT_QUESTION) {
+        look_at_step(reading);
+        return;
+    }
     switch (reading->step.order) {
     case SCRIPT_ATTACK_OF_THREE:
-        if (pick_of_three(reading->step.operand, &pick)) {
+        if (pick_of_three(reading, reading->step.operand, &pick)) {
             queue_attack(reading, pick);
         }
         break;
@@ -175,7 +215,7 @@ static void do_step(ScriptReading *reading)
         queue_act(reading, COMMAND_SHOW_MESSAGE);
         break;
     case SCRIPT_COMMAND:
-        if (pick_of_three(reading->step.operand, &pick)) {
+        if (pick_of_three(reading, reading->step.operand, &pick)) {
             queue_command(reading, pick, 0);
         }
         break;
@@ -209,9 +249,20 @@ static void do_step(ScriptReading *reading)
         }
         break;
     case SCRIPT_PAUSE:
+        if (reading->unsure) {
+            next_part(reading);
+            break;
+        }
         pause_script(reading);
         break;
     case SCRIPT_PART_END:
+        if (reading->unsure) {
+            reading->part++;
+            start_part(reading);
+            break;
+        }
+        end_script(reading);
+        break;
     case SCRIPT_END:
         end_script(reading);
         break;
@@ -251,7 +302,7 @@ void BattleScriptRun(u8 battler, ScriptPlace *place, bool asks_only)
 {
     ScriptReading reading = {
         .battler = battler, .at = place->start, .resume = place->resume, .resume_part = place->resume_part,
-        .asks_only = asks_only, .aim = act_targets, .first_aim = act_targets,
+        .asks_only = asks_only, .drawn = place->drawn, .aim = act_targets, .first_aim = act_targets,
     };
 
     start_part(&reading);
@@ -260,4 +311,49 @@ void BattleScriptRun(u8 battler, ScriptPlace *place, bool asks_only)
     }
     place->resume = reading.resume;
     place->resume_part = reading.part;
+    place->drawn = NOT_DRAWN;
+}
+
+/* Whether his script for being attacked would have him do something that is to be seen. */
+static bool answer_is_seen(u8 battler)
+{
+    ScriptPlace *place = &answer_script[battler];
+    const BattlerSet targets = act_targets;
+    const u8 marked = marked_target[battler];
+    ScriptReading reading = {
+        .battler = battler, .at = place->start, .resume = place->resume, .resume_part = place->resume_part,
+        .only_looks = true, .drawn = place->drawn,
+    };
+
+    if (!answers_allowed || place->start == NO_SCRIPT_STEP) {
+        return false;
+    }
+    start_part(&reading);
+    while (!reading.over) {
+        read_step(&reading);
+    }
+    act_targets = targets;
+    marked_target[battler] = marked;
+    place->drawn = reading.drawn;
+    return reading.finds_act;
+}
+
+/*
+ * WHAT IT DOES: Tells whether a battler who has fallen may still do something that is to be seen: an act that waits
+ * among his answers, or one that his script has for this. Until then he is not to go.
+ * HOW: The script is read without anything being carried out. He counts as gone in it. Who else stands can change
+ * before his answer comes, so what depends on that counts as something he may do. If he does something only by chance,
+ * that is drawn here and kept until his script is read for good.
+ */
+bool BattleHasLastAct(u8 battler)
+{
+    for (u8 place = counter_queue[battler]; place != NO_ACT; place = waiting_acts[place].next) {
+        if (waiting_acts[place].act.command != COMMAND_SCRIPT) {
+            return true;
+        }
+        if (waiting_acts[place].next == place) {
+            break;
+        }
+    }
+    return answer_is_seen(battler);
 }

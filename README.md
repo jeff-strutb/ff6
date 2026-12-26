@@ -44,6 +44,14 @@ that is mine to the public domain, with a fallback licence for countries
 where copyright cannot be waived outright. That fallback is why CC0 was
 chosen over the Unlicense, which has the same intent but no fallback.
 
+Two small parts of the native game's movie player come from others' work under
+the MIT license, with their notices in the files: the numbers of the small net
+that draws the movies larger (`native/ff6/src/movie/movie_net_weights.h`), which
+began as [ArtCNN](https://github.com/Artoriuz/ArtCNN) by João Chrisóstomo and
+were taught on from there by the example of
+[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), and the method of AMD's
+FidelityFX Super Resolution 1.0 (`native/ff6/shaders/movie.shade`).
+
 ## The native game: Final Fantasy VI Remastered
 
 `native/ff6` is the whole game on
@@ -119,7 +127,8 @@ last is 21:9:
 - **The movies of the PlayStation version**, when you supply that version's disc
   as well ([below](#reference-roms-you-supply-not-tracked-in-git)): the opening
   before the title and the ending after THE END, as there. The game decodes them
-  itself from the disc's own data, with nothing converted and no filter
+  itself from the disc's own data, with nothing converted, and draws them larger
+  and cleaner for a modern screen as they play
   ([PLAN.md](docs/ff6/native/PLAN.md), section 11).
 - **Saving after the ending.** Behind THE END the game asks whether to save, and
   goes on from there on the airship, before the last tower.

@@ -118,7 +118,8 @@ static bool numbers_shown(void)
 
 /*
  * @routine C1:9606 BattleGfxCommandNumbers
- * WHAT IT DOES: The order SHOW_ALL_NUMBERS: shows the numbers of damage and healing and stays until they have gone.
+ * WHAT IT DOES: The order SHOW_ALL_NUMBERS: shows the numbers of damage and healing and stays until they have gone. The
+ * points in the windows change as they come up.
  */
 static Flow show_all_numbers(void)
 {
@@ -130,6 +131,7 @@ static Flow show_all_numbers(void)
         if (BattleGfxShowNumbers() == FLOW_WAITS) {
             return FLOW_WAITS;
         }
+        BattlePanelPoints(&shown_order->points);
         step->at = SHOWN;
         /* fall through */
     case SHOWN:
@@ -175,6 +177,7 @@ static Flow show_order(void)
     case SHOW_COMING_GOING: return BattleGfxCommandEnemiesComeAndGo(shown_order);
     case SHOW_MONSTER_EFFECT: return BattleGfxRunEnemyEffect(shown_order);
     case SHOW_STROKES: return BattleGfxScriptBlowList();
+    case SHOW_FALL: return BattleGfxCommandFall(shown_order);
     case SHOW_NOTHING:
     case SHOW_END:
         break;
@@ -199,6 +202,7 @@ static void start_orders(void)
  * @routine C1:950F BattleGfxRunDisplayScript
  * WHAT IT DOES: Shows everything the orders ask for, from the first to the end. After the last it lets four full frames
  * pass, except while the battle is being set up.
+ * HOW: The points in the windows change with the orders, those of who is struck only when his number comes up.
  */
 Flow BattleGfxRunDisplayScript(void)
 {
@@ -216,6 +220,9 @@ Flow BattleGfxRunDisplayScript(void)
         case NEXT:
             for (int member = 0; member < MEMBERS; member++) {
                 member_figures[member].blocker = 0;
+            }
+            if (shown_order->kind != SHOW_NUMBER && shown_order->kind != SHOW_ALL_NUMBERS) {
+                BattlePanelPoints(&shown_order->points);
             }
             if (shown_order->kind == SHOW_END) {
                 if (battle_opening) {

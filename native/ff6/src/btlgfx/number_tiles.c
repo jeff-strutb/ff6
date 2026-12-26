@@ -47,7 +47,7 @@ static bool has_single_number(u8 figure)
 /*
  * @routine C1:A4B0 BattleGfxShowSingleNumber
  * @routine C1:A5D8 BattleGfxCopyDigitLow
- * WHAT IT DOES: The order SHOW_NUMBER: shows one number over one battler.
+ * WHAT IT DOES: The order SHOW_NUMBER: shows one number over one battler, and his points in the window change with it.
  * HOW: Four numbers can be on the screen at once, used in turn. If the battler still has one, 8 frames go by first. An
  * order without a number only takes the old one away.
  */
@@ -99,6 +99,7 @@ Flow BattleGfxShowSingleNumber(void)
         number->step = 0;
         number->heals = (amount & NUMBER_HEALS) != 0;
         number->shown = true;
+        BattlePanelPointsOf(&shown_order->points, shown_order->what);
         battle_tiles_write(first_tile, tiles, NUMBER_PLACES);
         step->at = SHOWN;
     }

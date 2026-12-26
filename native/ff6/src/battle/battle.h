@@ -102,6 +102,8 @@ typedef struct MemberPanel {
     u8 countdown;                       /* $202A: the number over his head and one more; 0 for none */
 } MemberPanel;
 extern MemberPanel member_panels[MEMBERS];
+extern u16 monster_hp_shown[MONSTERS];  /* what a monster has left by what has been seen so far: `fighters` is ahead of
+                                           the picture while an act is shown */
 
 typedef struct EnemyLine { u16 monster, count; } EnemyLine;     /* NO_MONSTER for an empty line */
 enum { ENEMY_LINES = 4 };

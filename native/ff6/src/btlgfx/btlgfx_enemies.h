@@ -134,6 +134,7 @@ void BattleGfxBuildScrollTables(void);
 
 /* A look at who has been beaten; those sink to black, which takes 32 frames. */
 Flow BattleGfxEnemiesFall(void);
+Flow BattleGfxCommandFall(const DisplayOrder *order);   /* SHOW_FALL */
 Flow BattleGfxDissolveEnemies(void);    /* those hit by the act that is shown */
 
 /* Orders of the display. `order` stands in display_orders. */

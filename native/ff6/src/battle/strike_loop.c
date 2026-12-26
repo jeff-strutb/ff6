@@ -11,6 +11,7 @@ u8 dog_answers_for;
 u8 target_count;
 bool target_missed;
 BattlerSet mimic_jump_targets;
+u8 monsters_seen_to_fall;
 
 /* Loads a blow with the weapon when no other attack is waiting: each strike that is left takes the other hand. False
    when that hand does not strike. */
@@ -149,6 +150,7 @@ static bool pay_cost(u8 attacker)
     if (reaches) {
         fighters[attacker].mp -= cost;
         battler_requests[attacker] |= REQUEST_SPELL_LIST;
+        BattlePointsNote();
         return true;
     }
     act_switches.not_cast = true;
@@ -196,6 +198,50 @@ static void controller_list_anew(u8 attacker)
     }
 }
 
+/* The monsters whom an earlier strike of this act has felled for good and who have nothing left to do. */
+static u8 felled_before(void)
+{
+    u8 felled = 0;
+
+    for (u8 battler = MEMBERS; battler < BATTLERS; battler++) {
+        const u8 monster = monsters_of(battler_bit(battler));
+
+        if ((fighter_marks[battler] & MARK_HERE) && !(battlers_off_ground & battler_bit(battler))
+            && !((monsters_fallen | monsters_seen_to_fall) & monster)
+            && !BattleStatusNoneOf(battler, STATE_WOUND | STATE_PETRIFY | STATE_ZOMBIE)
+            && ((battler_act_marks[battler] & ACT_MARK_GOES_AT_ONCE) || !BattleHasLastAct(battler))) {
+            felled |= monster;
+        }
+    }
+    return felled;
+}
+
+/*
+ * WHAT IT DOES: Before a strike at somebody else, has the monsters that the strikes before it have felled be seen to
+ * fall. Else they would stand there unharmed while the attacker turns to another.
+ * HOW: One whom this strike is aimed at once more, as a weapon's spell is, falls after it. A jump with nobody left to
+ * land on does not go for those who have been seen to fall, if there are others.
+ */
+static void show_felled(void)
+{
+    u8 felled;
+    BattlerSet others;
+
+    if (act_record.at.aimed == 0) {
+        return;
+    }
+    felled = felled_before() & (u8)~monsters_of(act_record.at.aimed);
+    if (felled == 0) {
+        return;
+    }
+    BattleOrderAdd((DisplayOrder){ .kind = SHOW_FALL, .what = felled });
+    monsters_seen_to_fall |= felled;
+    others = targets_spare & (BattlerSet)~battlers_from(0, felled);
+    if (others != 0) {
+        targets_spare = others;
+    }
+}
+
 /*
  * @routine C2:3292 BattleStrikeTargets
  * WHAT IT DOES: One strike at all its targets: the cost, who is missed, how hard it is, and what it does to each.
@@ -214,6 +260,7 @@ static void BattleStrikeTargets(u8 attacker)
     BattleCoverPickGuard(attacker);
     BattleActRecordFill(attacker);
     BattleKeepOrTakeTargets();
+    show_felled();
     if (!pay_cost(attacker)) {
         return;
     }

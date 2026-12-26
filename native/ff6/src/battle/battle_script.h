@@ -226,8 +226,16 @@ typedef enum {
     SHOW_COMING_GOING = 0x13,           /* what: the way; number: monsters who go, detail: monsters who come */
     SHOW_MONSTER_EFFECT = 0x14,         /* what: the effect; number, detail: its operands */
     SHOW_STROKES = 0x15,                /* number: the attack. Takes a record ACT_MANY_STROKES */
+    SHOW_FALL = 0x16,                   /* what: monsters who fall in the middle of an act */
     SHOW_END = 0xFF
 } DisplayOrderKind;
+
+/* An act is worked out to its end before any of it is shown. So that the windows are not ahead of the picture, each
+   order has everybody's points as they are when it is shown. */
+typedef struct OrderPoints {
+    bool known;                         /* off: the order changes nothing in the windows */
+    u16 hp[BATTLERS], mp[MEMBERS];
+} OrderPoints;
 
 typedef struct DisplayOrder {
     DisplayOrderKind kind;
@@ -236,6 +244,7 @@ typedef struct DisplayOrder {
     u16 detail;                         /* fourth */
     u16 text;                           /* second and third */
     u16 amount;                         /* third and fourth: with NUMBER_ bits */
+    OrderPoints points;                 /* BattleOrderAdd fills it in */
 } DisplayOrder;
 
 enum { DISPLAY_ORDERS = 256 };
@@ -295,6 +304,7 @@ void BattleActRecordClear(void);
 void BattleActRecordFill(u8 battler);   /* from him to act_targets */
 void BattleActRecordAdd(void);
 void BattleOrderAdd(DisplayOrder order);
+void BattlePointsNote(void);            /* the orders from here on have the points as they are now */
 Flow BattleShowOneOrder(DisplayOrder order);    /* at once, and alone: it takes the place of the first of the orders */
 void BattleDamageTakeAndShow(u8 attacker);
 void BattleActOrderShow(u8 battler);    /* COMMAND_SHOW_ACT_ORDER */
@@ -304,6 +314,10 @@ void BattleLoadFormationMonsters(void);
 void BattleFindMonsterScripts(u16 monster, u8 battler); /* monster: also of the one a guest goes by */
 void BattleLoadMonsterNature(u16 monster, u8 battler);  /* a member in a rage takes one on as well */
 bool BattleQueueFirstStrike(u8 battler);        /* true when he strikes first and is now in line for it */
+
+/* party_panel.c: for the display, as it comes to an order */
+void BattlePanelPoints(const OrderPoints *points);
+void BattlePanelPointsOf(const OrderPoints *points, u8 battler);        /* his alone */
 
 /* running_away.c */
 void BattleRunCheckByClock(void);       /* a step of the battle's clock, like the ones in timed_effects.c */
@@ -347,10 +361,14 @@ enum {
 
 /* Where a battler stands in one of his scripts. A guest of the party may have one too. */
 enum { NO_SCRIPT_PART = 0xFF };
+/* An order that draws one of three things may draw nothing. For one who has fallen that is settled as he falls, as he
+   goes at once if he does nothing more; his script then keeps to it. */
+typedef enum { NOT_DRAWN, DRAWN_NOTHING, DRAWN_SOMETHING } ScriptDraw;
 typedef struct ScriptPlace {
     u16 start;                          /* $3254, $3268: step in script_steps; NO_SCRIPT_STEP for no script */
     u16 resume;                         /* $3D0C, $3D20: the step behind the pause it stopped at last */
     u8 resume_part;                     /* $3240, $3241: the part that pause is in, from 0; NO_SCRIPT_PART for none */
+    ScriptDraw drawn;                   /* until the script has been read, or he stands again */
 } ScriptPlace;
 extern ScriptPlace turn_script[BATTLERS];
 extern ScriptPlace answer_script[BATTLERS];
@@ -366,6 +384,10 @@ typedef struct ScriptReading {
     bool over;                          /* nothing more is read now: a pause or the end */
     bool asks_only;                     /* $3A98: only parts with a question that allows it are carried out */
     bool passing;                       /* so it is in this part, up to now: any step but a question ends it */
+    bool only_looks;                    /* nothing is carried out: is there an act to be seen? */
+    bool finds_act;                     /* there is */
+    ScriptDraw drawn;                   /* as in ScriptPlace */
+    bool unsure;                        /* this part may be passed over after all, when it is read for good */
     BattlerSet aim;                     /* of the attacks to come */
     BattlerSet first_aim;               /* what `aim` is again with every part */
     ScriptStep step;                    /* the step being carried out */
@@ -373,6 +395,8 @@ typedef struct ScriptReading {
 
 /* script_reader.c: from act_targets as its first aim, to a pause or the end; leaves in `place` where to go on. */
 void BattleScriptRun(u8 battler, ScriptPlace *place, bool asks_only);
+/* Whether a battler who has fallen may still answer that with something that is to be seen. */
+bool BattleHasLastAct(u8 battler);
 
 /* script_questions.c: the answer to the question in reading->step. Some change reading->aim to those they are true of,
    and two let the part go on that would else be passed. */

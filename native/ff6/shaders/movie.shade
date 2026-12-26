@@ -1,0 +1,124 @@
+/* movie.shade: a movie's picture made larger along its edges (src/movie/movie_draw.c).
+
+   Each pixel is mixed from the twelve texels round it by a kernel that is turned and stretched along the edge that
+   runs there, so that an outline stays one line and does not come out in steps. The result is kept between the four
+   nearest texels, so nothing rings. It can be made sharper, by how far it is from the twelve evenly mixed, and be
+   given a grain, which hides that there is nothing finer in it. The method of the enlarging and its numbers are the
+   first pass (EASU) of AMD FidelityFX Super Resolution 1.0, written anew here:
+
+   Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved. Permission is hereby granted, free of charge,
+   to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the
+   Software without restriction, including without limitation the rights to use, copy, modify, merge, publish,
+   distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished
+   to do so, subject to the following conditions: The above copyright notice and this permission notice shall be
+   included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY
+   OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+   PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+   DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+   CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
+
+/* 0 to 1, by chance, for each place and number. */
+float chance(ivec2 at, uint number) {
+    uint v = (uint(at.x) * 1597334677u) ^ (uint(at.y) * 3812015801u) ^ (number * 2798796415u);
+
+    v = (v ^ (v >> 16)) * 73244475u;
+    v = (v ^ (v >> 15)) * 73244475u;
+    return float((v ^ (v >> 16)) >> 8) / 16777216.0;
+}
+
+/* Chances round a place mixed, so that a grain is round and as large as is asked. As often above nothing as below, and
+   1 on the average. */
+float grain(vec2 place, uint number) {
+    ivec2 middle = ivec2(floor(place));
+    float sum = 0.0, squares = 0.0;
+
+    for (int n = 0; n < 9; n++) {
+        ivec2 at = middle + ivec2(n % 3 - 1, n / 3 - 1);
+        vec2 from = place - vec2(at) - 0.5;
+        float weight = max(0.0, 1.0 - dot(from, from) / 2.25);
+
+        weight *= weight;
+        sum += weight * (chance(at, number) - 0.5);
+        squares += weight * weight;
+    }
+    return sum / sqrt(squares) * 3.4641;
+}
+
+float brightness(vec3 c) { return c.g + 0.5 * (c.r + c.b); }
+
+/* What one of the four nearest texels says of the edge: its direction, and how much of an edge it is. The five are
+   the brightness above it, left of it, its own, right of it and below it. */
+void look(inout vec2 way, inout float edge, float weight, float above, float left, float here, float right,
+          float below) {
+    vec2 across = vec2(right - left, below - above);
+    vec2 most = max(max(abs(vec2(right, below) - here), abs(here - vec2(left, above))), vec2(1.0 / 65536.0));
+    vec2 even = clamp(abs(across) / most, 0.0, 1.0);
+
+    way += across * weight;
+    edge += dot(even, even) * weight;
+}
+
+void mix_in(inout vec3 sum, inout float weights, vec3 colour, vec2 from, vec2 way, vec2 stretch, float lobe) {
+    vec2 at = vec2(dot(from, way), dot(from, vec2(-way.y, way.x))) * stretch;
+    float d = min(dot(at, at), 1.0 / lobe), base = 0.4 * d - 1.0, window = lobe * d - 1.0;
+    float weight = (1.5625 * base * base - 0.5625) * window * window;
+
+    sum += colour * weight;
+    weights += weight;
+}
+
+vec4 shade(vec2 uv) {
+    vec2 place = uv - 0.5, p = fract(place);
+    ivec2 o = ivec2(floor(place));
+    /*     b c
+         e f g h
+         i j k l
+           n o    , f the nearest above and to the left */
+    vec3 b = nshvc_image(o + ivec2(0, -1)).rgb, c = nshvc_image(o + ivec2(1, -1)).rgb;
+    vec3 e = nshvc_image(o + ivec2(-1, 0)).rgb, f = nshvc_image(o).rgb;
+    vec3 g = nshvc_image(o + ivec2(1, 0)).rgb, h = nshvc_image(o + ivec2(2, 0)).rgb;
+    vec3 i = nshvc_image(o + ivec2(-1, 1)).rgb, j = nshvc_image(o + ivec2(0, 1)).rgb;
+    vec3 k = nshvc_image(o + ivec2(1, 1)).rgb, l = nshvc_image(o + ivec2(2, 1)).rgb;
+    vec3 n = nshvc_image(o + ivec2(0, 2)).rgb, q = nshvc_image(o + ivec2(1, 2)).rgb;
+    float bf = brightness(f), bg = brightness(g), bj = brightness(j), bk = brightness(k);
+    vec2 way = vec2(0.0), stretch;
+    float edge = 0.0, lobe, size, weights = 0.0;
+    vec3 sum = vec3(0.0);
+
+    look(way, edge, (1.0 - p.x) * (1.0 - p.y), brightness(b), brightness(e), bf, bg, bj);
+    look(way, edge, p.x * (1.0 - p.y), brightness(c), bf, bg, brightness(h), bk);
+    look(way, edge, (1.0 - p.x) * p.y, bf, brightness(i), bj, bk, brightness(n));
+    look(way, edge, p.x * p.y, bg, bj, bk, brightness(l), brightness(q));
+    size = dot(way, way);
+    way = size < 1.0 / 32768.0 ? vec2(1.0, 0.0) : way / sqrt(size);
+    edge = 0.25 * edge * edge;
+    stretch = vec2(1.0 + (1.0 / max(abs(way.x), abs(way.y)) - 1.0) * edge, 1.0 - 0.5 * edge);
+    lobe = 0.5 - 0.29 * edge;
+
+    mix_in(sum, weights, b, vec2(0.0, -1.0) - p, way, stretch, lobe);
+    mix_in(sum, weights, c, vec2(1.0, -1.0) - p, way, stretch, lobe);
+    mix_in(sum, weights, e, vec2(-1.0, 0.0) - p, way, stretch, lobe);
+    mix_in(sum, weights, f, vec2(0.0, 0.0) - p, way, stretch, lobe);
+    mix_in(sum, weights, g, vec2(1.0, 0.0) - p, way, stretch, lobe);
+    mix_in(sum, weights, h, vec2(2.0, 0.0) - p, way, stretch, lobe);
+    mix_in(sum, weights, i, vec2(-1.0, 1.0) - p, way, stretch, lobe);
+    mix_in(sum, weights, j, vec2(0.0, 1.0) - p, way, stretch, lobe);
+    mix_in(sum, weights, k, vec2(1.0, 1.0) - p, way, stretch, lobe);
+    mix_in(sum, weights, l, vec2(2.0, 1.0) - p, way, stretch, lobe);
+    mix_in(sum, weights, n, vec2(0.0, 2.0) - p, way, stretch, lobe);
+    mix_in(sum, weights, q, vec2(1.0, 2.0) - p, way, stretch, lobe);
+    sum /= weights;
+    if (nshvc_input(0) > 0.0) {
+        vec3 even = 0.25 * (f + g + j + k) * 0.5 + 0.0625 * (b + c + e + h + i + l + n + q);
+
+        sum += nshvc_input(0) * (sum - even);
+    }
+    sum = clamp(sum, min(min(f, g), min(j, k)), max(max(f, g), max(j, k)));
+    if (nshvc_input(1) > 0.0) {
+        float light = 0.5 * brightness(sum);
+
+        sum += nshvc_input(1) * min(1.0, 6.0 * light) * (1.2 - 0.7 * light)
+               * grain(nshvc_pixel() / nshvc_input(2), uint(nshvc_input(3)));
+    }
+    return vec4(clamp(sum, 0.0, 1.0), 1.0);
+}

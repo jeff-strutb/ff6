@@ -75,7 +75,8 @@ version added:
 
 With your own disc of the PlayStation version, a build from source also has its two
 movies: the opening before the title and the ending after THE END. They are
-played as they are on the disc, by the game's own decoder.
+played from the disc's own data by the game's own decoder, in full width and
+drawn larger and cleaner for a modern screen as they play.
 
 ## Getting it
 

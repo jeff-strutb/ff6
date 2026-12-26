@@ -70,7 +70,7 @@ else()
   message(FATAL_ERROR "ff6: the game's state can be kept together by Clang, or for Windows by GCC (src/system/state.h)")
 endif()
 
-nshvc_game(ff6 SOURCES ${ordered_sources} ${game_assets} ICON ${game_icon} TITLE "Final Fantasy VI")
+nshvc_game(ff6 SOURCES ${ordered_sources} ${game_assets} SHADERS shaders ICON ${game_icon} TITLE "Final Fantasy VI")
 target_include_directories(ff6 PRIVATE src)
 target_compile_definitions(ff6 PRIVATE ${state_definitions})
 target_compile_options(ff6 PRIVATE -std=gnu11 -Wall -Wextra)

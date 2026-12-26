@@ -118,7 +118,8 @@ u8 BattleTurnGuardOver(u8 guard);       /* a figure of evasion as the share of 2
 void BattleCopyMemberFigures(u8 member);        /* from worn and worn_weapons into his fighter and battler */
 
 /* party_panel.c */
-void BattlePanelVitals(void);
+void BattlePanelVitals(void);           /* all of it, while no act waits to be shown */
+void BattlePanelStates(void);           /* all but the points now: those come with the orders (OrderPoints) */
 
 /* spell_menu_list.c */
 typedef struct SpellCost { u8 aim, mp_cost; } SpellCost;

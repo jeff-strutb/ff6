@@ -32,6 +32,7 @@ void BattleShowAttack(void)
  */
 void BattleRewriteShown(DisplayOrder order)
 {
+    order.points = display_orders[order_of_attack].points;
     display_orders[order_of_attack] = order;
 }
 

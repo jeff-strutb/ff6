@@ -164,6 +164,22 @@ static bool all_named_among(const ScriptReading *reading, u8 monsters)
     return (named & ~monsters) == 0;
 }
 
+/* While a script is only looked through, who stands may still change until it is read for good. Such a question counts
+   as answered with yes, but the parts behind are looked at too. */
+static bool may_be(ScriptReading *reading)
+{
+    reading->unsure = true;
+    return true;
+}
+
+/* Whether a question about monsters is about the one who asks and nobody else. */
+static bool names_itself(const ScriptReading *reading)
+{
+    const u8 named = reading->step.operand[FIRST_VALUE];
+
+    return named == 0 || named == monsters_of(battler_bit(reading->battler));
+}
+
 /*
  * @routine C2:1CFA BattleAskHowManyStand
  * WHAT IT DOES: Do so many of the party, or so few of its enemies, still stand? The first value says which.
@@ -261,14 +277,20 @@ bool BattleScriptAsk(ScriptReading *reading)
     case ASK_LEVEL_AT_LEAST:
         return ask_level(reading);
     case ASK_ONE_KIND_LEFT:
-        return enemy_name_count <= 1;
+        return reading->only_looks ? may_be(reading) : enemy_name_count <= 1;
     case ASK_MONSTERS_THERE:
+        if (reading->only_looks) {
+            return !names_itself(reading) && may_be(reading);
+        }
         return all_named_among(reading, monsters_of(battlers_able));
     case ASK_MONSTERS_GONE:
         reading->passing = false;
+        if (reading->only_looks) {
+            return names_itself(reading) || may_be(reading);
+        }
         return all_named_among(reading, formation_monsters & (u8)~monsters_of(battlers_able));
     case ASK_HOW_MANY_STAND:
-        return ask_how_many_stand(reading);
+        return reading->only_looks ? may_be(reading) : ask_how_many_stand(reading);
     case ASK_BIT_SET:
         return ask_variable_bit(reading);
     case ASK_BIT_CLEAR:
