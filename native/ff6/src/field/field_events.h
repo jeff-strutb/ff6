@@ -216,7 +216,7 @@ EventCommand EventEquipCharacter, EventStartLoadedGame;
 EventWaitingCommand EventNameCharacter, EventChooseParties, EventOpenShop, EventLastBattleOrder, EventColosseumMenu;
 EventWaitingCommand EventLoadMenu, EventCutsceneFirst, EventCutsceneSecond, EventCutsceneThird, EventCutsceneFourth;
 EventWaitingCommand EventWorldSceneFirst, EventWorldSceneSecond, EventEndingScene, EventTheEnd, EventSaveScreen;
-EventCommand EventToTitle;
+EventWaitingCommand EventToTitle;
 
 /* ---- the dialogue's files ---- */
 

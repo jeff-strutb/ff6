@@ -3,6 +3,7 @@
 #include "input/controls.h"
 #include "input/pads.h"
 #include "input/touch.h"
+#include "movie/movie.h"
 #include "nshvc/nshvc.h"
 #include "pause/pause.h"
 #include "sound/sound.h"
@@ -56,6 +57,7 @@ static void run_frame(void)
         restart = false;
         frame_work = NULL;
         flow_restart();
+        movie_off();
         picture_reset();
     }
     quick_place = QUICK_NOWHERE;
@@ -88,6 +90,7 @@ static void update(const nshvc_input *input)
         language_update();
         run_frame();
         language_update_ends();
+        movie_follow();
         run_ahead_by(0);
     } else if (other_view || turned) {
         turned = true;
@@ -110,9 +113,20 @@ static void run_ahead(const nshvc_input *input)
 static void draw(float between)
 {
     (void)between;
-    picture_draw();
+    if (movie_shows()) {
+        movie_draw();
+    } else {
+        picture_draw();
+    }
     touch_draw(touch_shows() && !pause_is_up());
     pause_draw();
+}
+
+/* On the audio thread. */
+static void mix(float *lr, u32 frames)
+{
+    sound_mix(lr, frames);
+    movie_mix(lr, frames);
 }
 
 int main(int argc, char **argv)
@@ -127,7 +141,7 @@ int main(int argc, char **argv)
         .run_ahead = STATE_RUNS_AHEAD ? FRAMES_LATE_MOST : 0,
         .ahead = run_ahead,
         .music = { .hz = SOUND_TICK_HZ, .tick = sound_tick, .queue_bytes = SOUND_QUEUE_BYTES,
-                   .mix = sound_mix }
+                   .mix = mix }
     };
 
     return nshvc_run(&game, argc, argv);

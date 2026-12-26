@@ -7,7 +7,8 @@ from one to the other while it is played (section 9).
 **Native end to end.** The game is a nativeshvc game: its picture is the engine's layers, sprites, windows and blends, its sound its own
 synthesizer through the engine's `mix`, its input, saves and frame the engine's. Nothing of the console is imitated anywhere: no
 processor, no video or sound registers, no transfers, no console format read by the running game. Art is a byte a dot, maps are
-cells, samples are 16-bit sound, and scripts are read as commands; the converter makes them so.
+cells, samples are 16-bit sound, and scripts are read as commands; the converter makes them so. The one exception is the two movies
+of the PlayStation version, which are played from that disc's own data (section 11).
 
 **In one line:** the game's behaviour is the record's, but for the original's bugs, which are fixed (section 5, item 9); its form is a native C game's, with no processor, no address, no
 register, no imitated hardware, and no byte that stands for part of a value.
@@ -19,6 +20,7 @@ register, no imitated hardware, and no byte that stands for part of a value.
 | `src/system` | types, the frame, `flow.h` (routines that wait), `game.h` (the saved game and what the parts hand each other) | shared |
 | `src/input`, `src/video`, `src/data` (`data.h`) | pads; the picture; the game's data | shared |
 | `src/<area>` | `field`, `world`, `battle`, `btlgfx`, `menu`, `cutscene`, `sound`, as in the record | the area's writers |
+| `src/movie` | the PlayStation version's two movies and their decoder (section 11) | shared |
 | `src/data/<part>_tables.{h,c}` | a part's tables, typed | its writer |
 | `tools/convert/<part>.py` | how each of them is made from the cartridge | its writer |
 
@@ -125,7 +127,8 @@ it comes from the cartridge. No game data is committed.
     a value, `if (JP)` for the rest. Both are asked as the game runs, so neither can size an array or stand in a `static` table:
     such a table is there twice, `x_english` and `x_japanese`.
 11. Warnings clean at `-Wall -Wextra`. C11. Four spaces, braces on every body, lines up to 120 columns. No em or en dashes.
-12. No console format at run time: no bit planes, packed map words, packed samples, unpackers, port or register values.
+12. No console format at run time: no bit planes, packed map words, packed samples, unpackers, port or register values. The movies
+    alone are read as their disc has them (`src/movie/`, section 11).
 13. No stub, no "later", no silent default. A routine that is missing is an error at link, never a stand-in.
 
 ## 6. What is not converted
@@ -382,7 +385,28 @@ to what is not there. The numbers of all that is new are in `src/data/bonus_tabl
 - **Left out:** that version's changed rules, menus and looks, but for what the new things need.
 
 **Saving the game that was won.** After the last picture of the ending, THE END, where the original stays for ever, a button, a touch or
-half a minute goes on to a question: whether to save. Yes opens the screen of saved games; No asks once more and goes back to the
-title. What is saved stands on the airship before the last tower, with what the party had at the end and is a saved game as any
+half a minute goes on to a question: whether to save. Yes opens the screen of saved games; No asks once more. Either way the title
+comes next, after the ending's movie where there is one (section 11). What is saved stands on the airship before the last tower, with what the party had at the end and is a saved game as any
 other. It is there with the bonus content and without (`menu/the_end_screen.c`,
 `tools/convert/after_the_end.py`). A quick save can be made anywhere, the ending too.
+
+## 11. The movies
+
+The PlayStation version of 1999 added two movies, and they are shown here where it shows them. They are taken from the player's own
+disc, *Final Fantasy Anthology - Final Fantasy VI (USA) (Rev 1)*, when its `.bin` is in `references/` or in a folder there
+(`tools/convert/movies.py`): `assets/opening.str` and `assets/ending.str`, 69 and 75 MB, sector for sector as on the disc.
+Without them nothing is shown and nothing else changes. They are not in `game.dat`, and the builder does not know of them.
+
+| Movie | When | What ends it |
+| --- | --- | --- |
+| The opening, 3:16 | before the title, each time the game begins | its end, or the A button or a touch, and the title begins |
+| The ending, 3:32 | after THE END and the question whether to save | its end; as in that version no button skips it, but the pause screen goes to the title |
+
+- **What is different from that version.** It shows THE END and the ending's movie in turn for ever. Here the title follows, as it
+  did after the question. A title that begins again because the language was changed has no movie before it.
+- **The third movie** of the disc, for its bonus menu, is cut together from shots of these two and is left out.
+- **The decoder** is the game's own, plain C, and nothing is converted beforehand. The frames, 320 by 240 at 15 a second, are packed much
+  as in MPEG-1, each by itself (`movie_frame.c`); the sound is stereo at 37800 Hz in four bits a value (`movie_sound.c`). No filter is laid
+  over the picture: every dot is the disc's, and the whole frame is made as large as it fits the window.
+- **Time.** The frame that shows goes by the game's updates, four to a frame, and the sound follows them. Only which movie shows
+  and for how many updates is the game's state (`movie.c`), so the pause screen, a quick save and run-ahead need nothing of their own.

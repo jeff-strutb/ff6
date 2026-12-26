@@ -70,6 +70,12 @@ version added:
 - **Three spells,** Flood, Valor and Gravija, and fifteen new weapons and other
   gear
 
+### The movies
+
+With your own disc of the PlayStation version, a build from source also has its two
+movies: the opening before the title and the ending after THE END. They are
+played as they are on the disc, by the game's own decoder.
+
 ## Getting it
 
 No game data is included. [Final Fantasy VI Builder](../builder/README.md) makes

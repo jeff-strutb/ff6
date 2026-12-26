@@ -55,7 +55,8 @@ VI* (Japan), changed from one to the other on the pause screen.
 Each `update` is one 60 Hz frame of the original's work; `draw` describes the
 picture from the game's state. The game's C reaches the engine only through
 its calls (`nshvc_*`): no processor instructions run, there is no imitated
-video, sound chip or bus, and no console format is read while the game runs.
+video, sound chip or bus, and no console format is read while the game runs,
+but for the PlayStation version's two movies, which have a decoder here.
 The design is in [docs/ff6/native/PLAN.md](docs/ff6/native/PLAN.md).
 
 | ![The title and its emblem over storm clouds](docs/ff6/native/shots/title-jp.png)<br>The title, *Final Fantasy VI* as in Japan, in both languages | ![Three suits of Magitek armour on a snowy cliff above Narshe](docs/ff6/native/shots/cliff.png)<br>The opening: Magitek armour on the cliffs above Narshe |
@@ -115,6 +116,11 @@ last is 21:9:
   Gilgamesh with what leads to them, the spells Flood, Valor and Gravija, and
   fifteen new weapons and other gear, in each language with that version's own
   words ([PLAN.md](docs/ff6/native/PLAN.md), section 10).
+- **The movies of the PlayStation version**, when you supply that version's disc
+  as well ([below](#reference-roms-you-supply-not-tracked-in-git)): the opening
+  before the title and the ending after THE END, as there. The game decodes them
+  itself from the disc's own data, with nothing converted and no filter
+  ([PLAN.md](docs/ff6/native/PLAN.md), section 11).
 - **Saving after the ending.** Behind THE END the game asks whether to save, and
   goes on from there on the airship, before the last tower.
 - **Keyboard and controllers, for two players.** Each player has keys and a
@@ -163,6 +169,11 @@ last is 21:9:
   all. The game with them builds, its data loads in both languages, and every
   new event script was followed through by a program for commands and messages that
   are not there; how it looks, sounds and plays has not been seen.
+- **The movies** have been run without a window only: the opening's first seconds,
+  skipped to the title, and the start of the ending's. Every frame of both was
+  unpacked, and a sample of them and of the sound compared with another decoder's.
+  They have not been watched through in a window, and the ending's not been
+  reached by playing. The builder does not put them in.
 - **Testing.** Before both languages were in one game each version had been
   played from power on through the opening and the first battle, won, and the
   airship and the main menu have been seen running. The rest of the game has
@@ -512,4 +523,14 @@ references/Final Fantasy VI Advance (USA).gba
 references/Final Fantasy VI Advance (Japan).gba
     SHA-1  1850fedde7305c4baf42e0594aaabe17c549d7e2     8,388,608 bytes
     MD5    09daf6531ded19b7921367084e439b2f
+```
+
+For the two movies, the disc of the PlayStation version, as optional. Its `.bin`
+may lie in `references/` or in a folder there under any name; the movies in it
+are what is checked:
+
+```
+references/Final Fantasy Anthology - Final Fantasy VI (USA) (Rev 1)/Final Fantasy Anthology - Final Fantasy VI (USA) (Rev 1).bin
+    SHA-1  baaa0c064bf2c05ebe706a948cb83078d71848bd   268,668,960 bytes
+    MD5    5f5b379fb4e313923b89f8863c9d08a2
 ```
