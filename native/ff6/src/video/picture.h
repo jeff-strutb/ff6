@@ -41,7 +41,7 @@ enum { SCREEN_WIDTH = 256, SCREEN_LINES = 224, SCREEN_COLUMNS = 32 };
 typedef struct Tile { u8 dots[8][8]; } Tile;
 
 /* A set's tiles go to the engine by rows of TILES_SENT, as its picture of them has them: each row is a copy there. */
-enum { TILES_SENT = 16, TILE_ROWS = 128 };
+enum { TILES_SENT = 16, TILE_ROWS = 256 };
 
 /* A set of tiles of 4, 16 or 256 colours. Declare with TILES; the arrays are made at the first use, in an update. */
 typedef struct TileSet {

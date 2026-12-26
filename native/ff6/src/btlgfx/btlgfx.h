@@ -222,7 +222,10 @@ enum {
                                            for a cell of big tiles shows the next one and the two a row below too */
     TILES_GROUND_EDGES = 1568,          /* 240: where the background goes over into the dark in a tall picture, */
     TILES_NEXT_GROUND_EDGES = 1808,     /* 240: and that of the next one (laid_ground.c) */
-    BATTLE_TILES = 2048
+    TILES_COMPOSED = 2048,              /* 896: the scenery beside the background in a wide picture, */
+    COMPOSED_TILES = 896,
+    TILES_NEXT_COMPOSED = TILES_COMPOSED + COMPOSED_TILES,      /* 896: and beside the next one (ground_pieces.c) */
+    BATTLE_TILES = TILES_NEXT_COMPOSED + COMPOSED_TILES
 };
 
 /* The sprites' 512 tiles, as Sprite.tile counts them; in battle_tiles they are TILES_SPRITES further. */

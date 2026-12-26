@@ -41,5 +41,6 @@ void MapLoadLayouts(void)
             spread_layout(layer, block(&map_layouts, layout));
         }
     }
+    side_patches_load();
     castle_dive_begin();
 }

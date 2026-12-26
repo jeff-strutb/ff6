@@ -7,24 +7,26 @@ LayerDrawing layer_drawings[MAP_LAYERS];
 /* A page holds 64 rows of 128 tiles. The original's screen stands with 7 tiles before its middle and 8 after it. */
 enum { PAGE_TILES = PAGE_ROWS / 2, TILES_BEFORE = 7, TILES_AFTER = 8 };
 
-/* The four cells of the tile at a place of a layer: upper left, upper right, lower left, lower right. */
-void MapTileCells(unsigned layer, u8 column, u8 row, Cell cells[CORNERS])
+/* The four cells of a layer's tile: upper left, upper right, lower left, lower right. */
+void map_cells_of_tile(unsigned layer, u8 tile, Cell cells[CORNERS])
 {
-    u8 tile = layer_layouts[layer][row][column];
-
     if (layer == LAYER_3) {
         MapLayer3TileCells(tile, cells);
-        return;
-    }
-    if (study_cells(layer, column, row, cells)) {
-        return;
-    }
-    if (castle_dive_cells(layer, column, row, cells)) {
         return;
     }
     for (unsigned corner = 0; corner < CORNERS; corner++) {
         cells[corner] = map_tile_sets[map_properties.tile_sets[layer]].tiles[tile][corner];
     }
+}
+
+/* Those of the tile at a place of a layer. */
+void MapTileCells(unsigned layer, u8 column, u8 row, Cell cells[CORNERS])
+{
+    if (layer != LAYER_3
+        && (study_cells(layer, column, row, cells) || castle_dive_cells(layer, column, row, cells))) {
+        return;
+    }
+    map_cells_of_tile(layer, layer_layouts[layer][row][column], cells);
 }
 
 /*

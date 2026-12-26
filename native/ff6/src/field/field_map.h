@@ -250,15 +250,16 @@ typedef struct TileRow { Cell lines[2][PAGE_COLUMNS]; } TileRow;
 
 /* map_strips.c, map_strips_layer3.c: the cells of one tile of a layer, and the row and the column made of them */
 void MapTileCells(unsigned layer, u8 column, u8 row, Cell cells[CORNERS]);
+void map_cells_of_tile(unsigned layer, u8 tile, Cell cells[CORNERS]);
 void MapLayer3TileCells(u8 tile, Cell cells[CORNERS]);
 void MapBuildTileRow(unsigned layer, u8 row, TileRow *built);
 void MapBuildRow(unsigned layer);
 void MapBuildColumn(unsigned layer);
 /* map_sides.c: what stands beside a map that is narrower than the picture. A column of a layer's page shows one of the
    layer's, or, past the map's edge, what its side has. */
-typedef enum { SIDE_NONE, SIDE_COLUMN, SIDE_CURTAIN } SideKind;
+typedef enum { SIDE_NONE, SIDE_COLUMN, SIDE_CURTAIN, SIDE_LAID_LEFT, SIDE_LAID_RIGHT } SideKind;
 typedef struct PageColumn {
-    SideKind side;                      /* SIDE_NONE: `column` as the map has it */
+    SideKind side;                      /* SIDE_NONE: `column` as the map has it; laid: a column of side_patches.c */
     u8 column;
     bool turned;                        /* as in a mirror */
 } PageColumn;
@@ -270,6 +271,11 @@ bool map_distance_goes_on(unsigned layer);      /* a layer that has a picture of
 void map_sides_frame(int dot);          /* the map's in the first column that the original showed */
 void map_sides_load_tiles(void);        /* after the map's own */
 void map_sides_load_colours(void);
+/* side_patches.c: the land that is laid beside a map, in so many columns on each side */
+enum { SIDE_COLUMNS = 8 };
+void side_patches_load(void);           /* with the map's layouts */
+bool side_is_laid(unsigned layer, bool right);
+u8 side_tile(unsigned layer, bool right, unsigned column, u8 row);
 /* map_rooms.c: other rooms of the map, which the original never showed from the party's, are left dark */
 void map_rooms_begin(void);             /* when a map opens, before it is drawn */
 void map_rooms_layout_changed(void);

@@ -126,14 +126,17 @@ extern TileMap shrink_map, split_map;
 
 void CutsceneMapCopy(TileMap *map, u32 x, u32 y, u32 width, u32 height, const Cell *cells);
 
-/* A wide picture shows what a map has beside the screen. The skies are there again as in a mirror, so that no edge is
-   seen; the logo stands far from them, with its plain ground at both sides. */
+/* A wide picture shows what a map has beside the screen. The skies go on there with clouds and hills of their own
+   (title_sides.c); the logo stands far from them, with its plain ground at both sides. */
 enum { SKY_COLUMNS = 128, TITLE_COLUMNS = 256, TITLE_LOGO_COLUMN = 128 };
 /* And a tall one what it has over the screen and under it: these rows, of which a picture takes few. */
 enum { TALL_ROWS = 256 };
 void CutsceneSkyCopy(TileMap *map, u32 y, u32 height, const Cell (*cells)[SCENE_MAP_SIDE]);
 void CutsceneTitleGraphics(void);
 void CutsceneMarchGraphics(void);
+enum { TITLE_SIDE_COLUMNS = 28, TITLE_SIDE_TILES = 2304, MARCH_SIDE_TILES = 496 };
+void title_sides_put(void);
+void march_sides_put(void);
 void CutsceneGroundLoad(void);
 void CutsceneShrinkLoad(void);
 

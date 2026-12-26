@@ -95,6 +95,25 @@ void ground_beside_ship(u8 number, bool next, int row, Cell *beside);
 /* ground_sides.c: what a background that would show something twice has beside it instead, by cells from its edge */
 enum { GROUND_SIDE_CELLS = 16 };
 bool ground_side_cell(u8 number, bool next, bool right, int row, unsigned past, Cell *cell);
+/* ground_pieces.c: the scenery that is composed for nearly all of them, down to the foot of a wide picture. Its tiles
+   are made once for each background that is seen. */
+enum { COMPOSED_ROWS = SCREEN_LINES / 8 };
+bool ground_is_composed(u8 number);
+void ground_pieces_start(void);         /* at a battle's start, when all its tiles are empty */
+void ground_pieces_put(u8 number, bool next);
+bool ground_composed_cell(u8 number, bool next, bool right, int row, unsigned past, Cell *cell);
+
+/* ==== animations that the screen's edge cut off (cut_pictures.c) ==== */
+
+/* Beside a picture in large tiles, `blank` where it shows nothing: what goes on past its right edge, or its left one,
+   from the edge outward. Cells of `to` that nothing goes on into stay as they are. */
+enum { CUT_PICTURE_COLUMNS = 16, CUT_PICTURE_ROWS = 16, CUT_SIDE_CELLS = 8 };
+void cut_picture_goes_on(TileSet *tiles, const Cell cells[CUT_PICTURE_ROWS][CUT_PICTURE_COLUMNS],
+                         const bool blank[CUT_PICTURE_ROWS][CUT_PICTURE_COLUMNS], bool right,
+                         Cell to[CUT_PICTURE_ROWS][CUT_SIDE_CELLS]);
+/* Whether one that fills the screen can stand beside itself: its last column goes on in its first one. */
+bool picture_goes_round(TileSet *tiles, const Cell cells[CUT_PICTURE_ROWS][CUT_PICTURE_COLUMNS],
+                        const bool blank[CUT_PICTURE_ROWS][CUT_PICTURE_COLUMNS]);
 
 /* ==== chance ==== */
 

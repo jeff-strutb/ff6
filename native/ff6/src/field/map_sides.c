@@ -1,8 +1,10 @@
 /* map_sides.c: what stands in a wide picture beside a map that is narrower than it.
  *
- * A layer's page has room for 128 tiles across, and a small map needs a few of them. In the others its layers go on,
- * made of the map's own columns, or something that belongs there hangs in front of them. They are only seen: nobody
- * walks there, the camera stops where it did, and the original's screen shows what it always showed.
+ * A layer's page has room for 128 tiles across, and a small map needs a few of them. In the others its layers go on:
+ * where there is anything to see, as land that is laid there for this map (side_patches.c); where it is all alike, a
+ * dense wood, water or the dark, with the map's own columns; or something that belongs there hangs in front of them.
+ * They are only seen: nobody walks there, the camera stops where it did, and the original's screen shows what it
+ * always showed.
  */
 #include <string.h>
 
@@ -12,11 +14,11 @@
 enum { MAP_OPERA_CASTLE = 236, MAP_OPERA_HOUSE = 231 };
 enum { PAGE_TILES_ACROSS = PAGE_COLUMNS / 2, FIRST_TILE = 1 };  /* the column before the first tile is never seen */
 
-/* The maps whose sides are filled, each with what does it at its left and at its right. A number of columns are the
-   last ones before the edge, seen as in a mirror and to and fro: so few that no house, well or boat is seen twice, and
-   where one is enough, that one over and over. OWN is what the layout itself has in the next few, the last of them over
-   and over, for further on there are other rooms; and COLUMN_0 its first column, which is before the first one that
-   the original shows. */
+/* The maps whose sides are filled, each with what does it at its left and at its right, for the layers that nothing is
+   laid for. A number of columns are the last ones before the edge, seen as in a mirror and to and fro, and where one is
+   enough, that one over and over. OWN is what the layout itself has in the next few, the last of them over and over,
+   for further on there are other rooms; and COLUMN_0 its first column, which is before the first one that the original
+   shows. */
 enum { OWN = 100, CURTAIN, COLUMN_0 };
 typedef struct MapSides {
     u16 map;
@@ -270,6 +272,11 @@ PageColumn map_page_column(unsigned layer, unsigned column)
     if (!left && place < end_column()) {
         return from;
     }
+    if (side_is_laid(layer, !left)) {
+        from.side = left ? SIDE_LAID_LEFT : SIDE_LAID_RIGHT;
+        from.column = (u8)(left ? FIRST_TILE - 1 - place : place - end_column());
+        return from;
+    }
     how = left ? sides->left : sides->right;
     if (how == CURTAIN) {
         from.side = layer == LAYER_1 ? SIDE_CURTAIN : SIDE_NONE;
@@ -290,6 +297,17 @@ PageColumn map_page_column(unsigned layer, unsigned column)
     return from;
 }
 
+/* The mountains in the distance go on after 20 columns as they began, but the bank of clouds at their foot reaches two
+   columns further before it ends, and was cut off there: those two have its end. */
+static u8 bank_column(unsigned layer, u8 column, u8 row)
+{
+    enum { MOUNTAINS = 43, FIRST = 1, LAST = 2, TOP = 13, FOOT = 18, AGAIN = 20 };
+    const Distance *distance = distance_of(layer);
+
+    return distance != NULL && distance->layout == MOUNTAINS && column >= FIRST && column <= LAST && row >= TOP
+           && row <= FOOT ? column + AGAIN : column;
+}
+
 /* The cells that a layer's page has in one of its columns of tiles. */
 void map_page_cells(unsigned layer, unsigned column, u8 row, Cell cells[CORNERS])
 {
@@ -300,6 +318,11 @@ void map_page_cells(unsigned layer, unsigned column, u8 row, Cell cells[CORNERS]
         curtain_cells(column, row, cells);
         return;
     }
+    if (from.side == SIDE_LAID_LEFT || from.side == SIDE_LAID_RIGHT) {
+        map_cells_of_tile(layer, side_tile(layer, from.side == SIDE_LAID_RIGHT, from.column, row), cells);
+        return;
+    }
+    from.column = bank_column(layer, from.column, row);
     if (from.side == SIDE_NONE) {
         map_room_cells(layer, from.column, row, own);
     } else {

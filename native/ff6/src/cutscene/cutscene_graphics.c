@@ -4,7 +4,7 @@
 #include "cutscene/scenes.h"
 
 /* A map is larger than its art for what a wide or a tall picture shows round the screen (scenes.h). */
-TileSet title_scene_tiles = TILES(16, TITLE_TILES);
+TileSet title_scene_tiles = TILES(16, TITLE_TILES + TITLE_SIDE_TILES);
 TileMap title_scene_map = MAP(TITLE_COLUMNS, TALL_ROWS);
 TileSet title_far_tiles = TILES(16, TITLE_FAR_TILES);
 TileMap title_far_map = MAP(64, TALL_ROWS);
@@ -12,7 +12,7 @@ TileSet title_near_tiles = TILES(4, TITLE_NEAR_TILES);
 TileMap title_near_map = MAP(64, TALL_ROWS);
 TileSet title_sprite_tiles = TILES(16, 512);
 
-TileSet march_sky_tiles = TILES(16, MARCH_SKY_TILES);
+TileSet march_sky_tiles = TILES(16, MARCH_SKY_TILES + MARCH_SIDE_TILES);
 TileMap march_sky_map = MAP(SKY_COLUMNS, TALL_ROWS);
 TileSet march_sprite_tiles = TILES(16, 512);
 TileSet credits_tiles = TILES(4, CREDITS_TILES);
@@ -30,7 +30,8 @@ void CutsceneMapCopy(TileMap *map, u32 x, u32 y, u32 width, u32 height, const Ce
     map_changed(map, y, height);
 }
 
-/* Copies rows of a sky, one screen wide, and at both sides of it their mirror images and the sky once more. */
+/* Copies rows of a sky, one screen wide, and at both sides of it their mirror images and the sky once more. That does
+   for rows of one colour; the others are made anew (title_sides.c). */
 void CutsceneSkyCopy(TileMap *map, u32 y, u32 height, const Cell (*cells)[SCENE_MAP_SIDE])
 {
     for (u32 row = 0; row < height; row++) {
@@ -106,6 +107,7 @@ void CutsceneTitleGraphics(void)
 
     tiles_write(&title_scene_tiles, 0, title_picture_tiles, TITLE_TILES);
     lay_title_map();
+    title_sides_put();
     tiles_write(&title_far_tiles, 0, title_far_art, TITLE_FAR_TILES);
     CutsceneMapCopy(&title_far_map, 0, WAVE_ROW, SCENE_MAP_SIDE, TITLE_WAVE_ROWS, title_far_cells[0]);
     tiles_write(&title_near_tiles, 0, title_near_art, TITLE_NEAR_TILES);
@@ -134,6 +136,7 @@ void CutsceneMarchGraphics(void)
     for (u32 row = MARCH_SKY_ROWS; row < TALL_ROWS; row++) {
         CutsceneSkyCopy(&march_sky_map, row, 1, &march_sky_cells[0]);
     }
+    march_sides_put();
     tiles_write(&march_sprite_tiles, 0, march_sprite_art, MARCH_SPRITE_TILES);
     tiles_write(&credits_tiles, 0, credits_art, CREDITS_TILES);
 
