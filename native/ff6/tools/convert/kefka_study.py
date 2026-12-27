@@ -1,16 +1,18 @@
 """kefka_study.py: the hidden chamber behind Kefka's desk, where he keeps the captive Esper (kefka_room.py).
 
 It is an old cell of the palace that he has made himself at home in: the walls, the plates of the floor and the rest are those
-of the cells below his room, and the bed, the bookshelf, the roses, the lamps and the red carpets are as in the room itself.
-What does not belong there is the Esper chamber, out of the Magitek Research Facility. Every tile is the original's. Those of
-the two are never seen together there, so the room gets a set of graphics, tile sets and colours made of both.
+of the cells below his room, and the bookshelf, the roses, the lamps and the red carpets are as in the room itself. What does
+not belong there is the Esper chamber, out of the Magitek Research Facility, the chair in which he was given his magic
+(kefka_workrooms.py), with a tube to it from the chamber, and the switch for them on the wall. The chair and the tube are
+sprites (src/field/infusion.c); every tile is the original's. They are never seen together there, so the room gets a set of
+graphics, tile sets and colours made of all.
 """
 import struct
 
 from .event_writer import CAMERA, DOWN, UP, speed, walk
 from .kefka_common import NOTHING, PRESENT
 
-PALACE, ROOMS, HALL = 250, 271, 274     # the original's maps
+PALACE, ROOMS, HALL, TRAIN = 250, 271, 274, 3     # the original's maps
 SIDE = 32
 CAPTIVE = 0x10
 CAPTIVE_PALETTE, CAPTIVE_COLOURS = 5, 3  # its colours are Kefka's too: so it has them in a palette of its own
@@ -45,12 +47,23 @@ THINGS = (
     (0, 8, 9, 'b3 81', 'c3', 'd3', '95', '96'), (1, 8, 9, '60', '70', '85', '94'),                      # as in a cell
     (0, 10, 8, '80'), (0, 19, 8, '80'),                                                                 # lamps
     (1, 10, 9, '58 59', '68 69', '78 79', '63 63'), (0, 10, 12, 'eb ec'),                               # the bookshelf
-    (1, 18, 11, 'cd ce cf', '88 de 8a', '98 00 9a', '98 99 9a', 'a8 a9 aa'),                            # the bed on its carpet
-    (0, 18, 12, 'dd de df', 'ed ee ef', 'fd fe ff', '0f 0f 0f'),
+    (0, 18, 12, '88 89 8a', '98 99 9a', '98 99 9a', 'a8 a9 aa'),                                        # the chair's carpet
     (1, 9, 14, '6b', '6a 63', '63 63'), (0, 9, 15, '67 7f', '66 8f'),                                   # roses, and a chair
     (0, 12, 15, '88 89 89 89 8a', '98 99 99 99 9a', 'a8 a9 a9 a9 aa'),                                  # a carpet
 )
 TABLE = 9, 15                           # the back of it, which in his room nobody can get to
+CHAIR = 19, 13                          # src/field/infusion.c has the same
+SOLID = TABLE, CHAIR, (18, 12), (19, 12), (20, 12), (18, 13)     # with what is behind the chair, and the tube
+# The switch, and what is under it: kinds of the second layer in the engine of the Phantom Train, as in the room where he
+# was first given magic. Its two states are the first layer's first two kinds of tiles.
+SWITCH, SWITCH_COLOURS = (20, 9), 7
+AT_THE_SWITCH = 20, 12
+SWITCH_TILE, THROWN_TILE, UNDER_SWITCH = 0xEB, 0xFB, 0xFC
+SWITCH_KIND, THROWN_KIND = range(2)
+TRAINS = 5                              # the set of colours it has there
+# Of the set it has here the upper half is the windows'. So it keeps these of its colours, and four that hardly differ from
+# one of them are that one.
+KEPT, NEARLY = (0, 1, 3, 4, 5, 7, 11, 15), {6: 5, 8: 7, 9: 4, 10: 5}
 
 # The Esper chamber. Layer, column and row in the facility's rooms, how many of both, and where they go; what is left out.
 MACHINES = (1, 16, 23, 6, 3, 12, 7), (1, 16, 26, 6, 3, 12, 10), (0, 16, 28, 6, 2, 12, 12), (1, 16, 30, 5, 1, 12, 14)
@@ -108,6 +121,12 @@ class Place:
             dots = b''.join(rows[::-1] if upside else rows)
             out.append((dots, self.colours[colours], front) if any(dots) else None)
         return out
+
+
+class Switch(Place):
+    def cells(self, layer, kind):
+        return [one and (bytes(KEPT.index(NEARLY.get(dot, dot)) for dot in one[0]), *one[1:])
+                for one in super().cells(layer, kind)]
 
 
 class Room:
@@ -200,15 +219,18 @@ def without_dark(stand, place):
             for (x, y), cells in stand.items()}
 
 
-def composed(castle, facility):
+def composed(castle, facility, train):
     room = Room()
+    switch, thrown = ([one and (*one[:2], 0) for one in train.cells(1, kind)] for kind in (SWITCH_TILE, THROWN_TILE))
+    room.put(0, 0, 0, switch)
+    room.put(0, 1, 0, thrown)
     stand = machines(facility)
     seen = {}
 
     def put(layer, x, y, kinds):
         for column, kind in enumerate(bytes.fromhex(kinds)):
             cells = castle.cells(layer, kind) if layer == 0 or kind else (None,) * 4
-            solid = (x + column, y) == TABLE
+            solid = (x + column, y) in SOLID
             seen[layer, x + column, y] = cells, BLOCKED if solid else (castle.properties[kind], castle.properties[256 + kind])
 
     for y in range(SIDE):
@@ -219,6 +241,9 @@ def composed(castle, facility):
     for layer, x, y, *rows in THINGS:
         for row, kinds in enumerate(rows):
             put(layer, x, y + row, kinds)
+    for x, y, cells in ((*SWITCH, switch), (SWITCH[0], SWITCH[1] + 1, train.cells(1, UNDER_SWITCH))):
+        seen[1, x, y] = [one and (*one[:2], 0) for one in seen[0, x, y][0]], BLOCKED        # the wall behind it
+        seen[0, x, y] = [one and (*one[:2], 0) for one in cells], BLOCKED
     for (layer, x, y), (cells, properties) in seen.items():
         if (x, y) not in stand:
             room.put(layer, x, y, cells, properties)
@@ -238,10 +263,14 @@ def composed(castle, facility):
 def build(pack, record):
     """Adds what the room is made of. Returns its properties, from the hall's."""
     castle, facility = Place(pack, PALACE, CASTLE_COLOURS), Place(pack, ROOMS, MACHINE_COLOURS)
+    train = Switch(pack, TRAIN, dict.fromkeys(range(8), SWITCH_COLOURS))
     palette = bytearray(castle.palette)
     for theirs, ours in MACHINE_COLOURS.items():
         palette[ours * COLOURS:(ours + 1) * COLOURS] = facility.palette[theirs * COLOURS:(theirs + 1) * COLOURS]
-    return furnished(pack, record, composed(castle, facility), palette, 0)         # the palace's song goes on
+    for ours, theirs in enumerate(KEPT):
+        struct.pack_into('<2B', palette, SWITCH_COLOURS * COLOURS + 2 * ours,
+                         *train.palette[TRAINS * COLOURS + 2 * theirs:][:2])
+    return furnished(pack, record, composed(castle, facility, train), palette, 0)         # the palace's song goes on
 
 
 def added(pack, name, data):
@@ -287,6 +316,10 @@ def look_up(s, rows, wait=True):
 
 def look_down(s, rows):
     s.move(CAMERA, speed(2), walk(DOWN, rows))
+
+
+def throws(s, on):
+    s.do(0x73, *SWITCH, 1, 1, THROWN_KIND if on else SWITCH_KIND)
 
 
 def opens(s, original, spent):

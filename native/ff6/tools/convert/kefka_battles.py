@@ -1,5 +1,5 @@
 """kefka_battles.py: the battles of Kefka's fourth chapter: at the Sealed Gate, with the
-Espers behind it, with General Leo in Thamasa, and with Shadow.
+Espers behind it, with General Leo in Thamasa, and with Shadow; and one of the second, with Sabin at the camp.
 
 The first and the last but one are the original's own, played from the other side (src/battle/kefkas_side.c, which knows
 the battles by their numbers): the heroes and Leo go by scripts and Kefka has the menu. The scenes in them are the
@@ -11,8 +11,8 @@ from . import bonus_words as words, kefka_monsters as monsters, kefka_trials as 
 from .kefka_trials import BATTLE, END, PART_END, PAUSE, one_of
 
 FIRST = 649
-AT_THE_GATE, GATE_OPENS, FIRST_ESPER, FLATTENED, WITH_LEO, WITH_SHADOW = 649, 650, 651, 657, 658, 659
-COUNT = 660 - FIRST
+AT_THE_GATE, GATE_OPENS, FIRST_ESPER, FLATTENED, WITH_LEO, WITH_SHADOW, WITH_SABIN = 649, 650, 651, 657, 658, 659, 660
+COUNT = 661 - FIRST
 
 # ---- the original's, that these are made from ----
 
@@ -45,12 +45,14 @@ GROUPS = (                              # by the numbers from PEOPLE on
     (*(guest(who) for who in HEROES), guest(KEFKA, enemy=True, picture=KEFKAS_PICTURE, at=(0x148, 0x60))),
     (guest(LEO, monsters.LEO), guest(KEFKA, enemy=True, picture=KEFKAS_PICTURE, at=(0xB0, 0x70)),
      guest(0x00, later=True, picture=KEFKAS_PICTURE, at=(0xF8, 0xC8)), NOBODY),
-    (guest(KEFKA, picture=KEFKAS_PICTURE), guest(SHADOW, monsters.SHADOW, enemy=True, picture=3, at=(0xD0, 0x60)),
+    (guest(SHADOW, monsters.SHADOW, picture=3), guest(KEFKA, enemy=True, picture=KEFKAS_PICTURE, at=(0xD0, 0x60)),
      NOBODY, NOBODY),
     # Replace the outgoing Gate party with one player-controlled, full-health Kefka.
     (guest(KEFKA, picture=KEFKAS_PICTURE), NOBODY, NOBODY, NOBODY),
+    (guest(HEROES[2], monsters.PURSUER, picture=HEROES[2]), guest(KEFKA, enemy=True, picture=KEFKAS_PICTURE, at=(0xD0, 0x60)),
+     NOBODY, NOBODY),
 )
-GATE_FIGHTERS, GATE_WATCHERS, IN_THAMASA, WITH_ASSASSIN, ALONE = range(PEOPLE, PEOPLE + len(GROUPS))
+GATE_FIGHTERS, GATE_WATCHERS, IN_THAMASA, WITH_ASSASSIN, ALONE, PURSUED = range(PEOPLE, PEOPLE + len(GROUPS))
 
 # ---- the monsters' and the others' scripts ----
 
@@ -167,6 +169,15 @@ SCRIPTS = {
          line('KEFKA: Stay DOWN, will you!?'), (BATTLE,), PART_END,
          one_of(BATTLE, NONE, NONE), END),
         (END,)),
+    # Nothing touches him, and Kefka has no magic left (src/battle/kefkas_side.c): there is only running away, and what is
+    # said tells him so, more plainly each turn.
+    monsters.PURSUER: (
+        (trials.once(0)[0], trials.once(0)[1], line("SABIN: You're not going", 'anywhere, Kefka!'),
+         line('KEFKA: Not NOW! That poison', 'took ALL of my magic!'), PART_END,
+         (BATTLE,), PAUSE, line("KEFKA: I can't touch him!", "I'd better RUN for it!"),
+         (BATTLE,), PAUSE, line('KEFKA: No magic, no Tinctures…', 'Nothing left to do but RUN!'),
+         one_of(BATTLE, PUMMEL, BATTLE), PAUSE, line('KEFKA: Stay and fight? ME!?', "I'm RUNNING!"), END),
+        (*once_says(1, line('SABIN: Is that the best', 'you can do?'), trials.struck_by_command(trials.FIGHT)), END)),
 }
 
 # ---- the monsters ----
@@ -186,7 +197,7 @@ ESPERS = {                              # name, picture, whether it is turned ro
         hp=30000, attack=22, magic=7, level=KEFKAS_LEVEL + 10, defence=230, magic_defence=250)),
 }
 OTHERS = {monsters.LOCKE: 'Locke', monsters.EDGAR: 'Edgar', monsters.SABIN: 'Sabin', monsters.LEO: 'Leo',
-          monsters.SHADOW: 'Shadow'}
+          monsters.SHADOW: 'Shadow', monsters.PURSUER: 'Sabin'}
 PUT_TOGETHER = {398: 262, 397: 281}     # whose pictures are in pieces, and the animation that has them whole
 
 
@@ -340,6 +351,7 @@ def build(pack, english):
         trials.put_battle(pack, FIRST_ESPER + n, (number,), (6, 1, 0, *place), trials.STRONG_SONG, party=ALONE)
     like_the_original(pack, WITH_LEO, LEOS_BATTLE, IN_THAMASA, monsters.KEFKAS_SHADOW, 1)
     like_the_original(pack, WITH_SHADOW, COLOSSEUM_SHADOW, WITH_ASSASSIN)
+    like_the_original(pack, WITH_SABIN, COLOSSEUM_SHADOW, PURSUED)
 
     texts = pack.blocks_of('enemy_texts')
     texts[FIRST_TEXT:FIRST_TEXT + len(TEXTS)] = [trials.said(lines) for lines in TEXTS]

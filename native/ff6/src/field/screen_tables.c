@@ -36,10 +36,15 @@ bool field_text_below(void)
     return text_below;
 }
 
-/* The map's line at which the window's drawing begins when it is so many steps open. The map's bands count from 1. */
-static int window_begins(int step)
+int field_window_steps(void)
 {
-    return (message_window.first_row - 1 + WINDOW_STEPS + chapter_menu - step) * BAND_LINES;
+    return WINDOW_STEPS + (int)dialog_lines() - DIALOG_LINES;
+}
+
+/* The map's bands count from 1. */
+int field_window_begins(int step)
+{
+    return (message_window.first_row - 1 + field_window_steps() - step) * BAND_LINES;
 }
 
 /* The map, the text under a picture that ends early, or black: past the map, and under that text. */
@@ -63,13 +68,13 @@ LinePart field_line_part(int line)
     int map_line = line - MAP_FIRST_LINE;
 
     if (message_window.step != 0) {
-        int first = window_begins(message_window.step);
+        int first = field_window_begins(message_window.step);
         int lines = (2 * message_window.step - 1) * BAND_LINES;
 
         if (map_line >= first && map_line < first + lines) {
             return (LinePart){
                 .part = message_window.text_only ? PART_TEXT_ONLY : PART_WINDOW,
-                .line = (s16)(map_line - window_begins(message_window.drawn_step))
+                .line = (s16)(map_line - field_window_begins(message_window.drawn_step))
             };
         }
     }

@@ -5,10 +5,10 @@ Narshe by 367 and at the Sealed Gate by 372, Shadow in the Colosseum by 382).
 """
 import struct
 
-FIRST, KINDS = 423, 440                 # KINDS is MONSTER_KINDS (src/data/battle_script_tables.h)
-(ABOMINABLE, SOLDIER, ARMORED, AT_THE_GATE, FENRIR, TERRATO, PALIDOR, STARLET, ALEXANDR, BAHAMUT,
+FIRST, KINDS = 423, 510                 # KINDS is MONSTER_KINDS (src/data/battle_script_tables.h)
+(YETI, SOLDIER, ARMORED, AT_THE_GATE, FENRIR, TERRATO, PALIDOR, STARLET, ALEXANDR, BAHAMUT,
  KEFKAS_SHADOW) = range(FIRST, FIRST + 11)
-LOCKE, EDGAR, SABIN, LEO, SHADOW = range(FIRST + 11, FIRST + 16)       # no monsters: scripts, and names in the list
+LOCKE, EDGAR, SABIN, LEO, SHADOW, PURSUER = range(FIRST + 11, FIRST + 17)       # no monsters: scripts, and names in the list
 FIRST_WITH_PICTURE_APART, PICTURE_OF_THAT = 384, 416        # picture_of_monster (src/data/btlgfx_enemies_tables.h)
 SECTIONS = ('monster_records', 'monster_loot', 'monster_scripts', 'control_attacks', 'sketch_attacks',
             'monster_attack_looks', 'monster_foot_offsets', 'enemy_attack_names', 'monster_names')

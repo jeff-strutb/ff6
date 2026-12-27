@@ -426,8 +426,8 @@ Without them nothing is shown and nothing else changes. They are not in `game.da
   (`movie_grain.c`), made when the first movie begins: clouds of dye by chance, of many sizes and overlapping, in three layers, of
   which the blue is the coarsest and the green the finest. It is strongest in the middle tones, weak in shadows and lights, and
   black and white have none, so the pages of text stay clean. It is another one 24 times a second, as in a cinema, and as large
-  against the picture in every window that has 2600 pixels across, and a little larger in smaller ones. It is kept faint: two to
-  three of 255 shades where it is strongest (`grain` in `movie_draw.c`).
+  against the picture in every window that has 2600 pixels across, and a little larger in smaller ones. It is kept faint: one to
+  two of 255 shades where it is strongest (`grain` in `movie_draw.c`).
 - **What the net has learnt.** It began as ArtCNN C4F16 DS, which draws clean lines, and was then taught on these two movies by the
   example of a net a hundred times as large (Real-ESRGAN's realesr-general-x4v3), which takes seconds a frame and so cannot be in
   the game. That was done once, beforehand: neither the builder nor the game does any of it. Where letters fade over a picture the

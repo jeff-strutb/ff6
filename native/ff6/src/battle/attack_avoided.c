@@ -1,5 +1,6 @@
 /* attack_avoided.c: whether an attack misses the battler it is aimed at. */
 #include "battle/battle_rules.h"
+#include "battle/kefkas_side.h"
 
 BattlerSet targets_missed;
 u16 golem_hit_points;
@@ -111,6 +112,10 @@ bool BattleAttackAvoided(u8 attacker, u8 target)
     bool blow = (attack.flags_1 & ATTACK_PHYSICAL) != 0;
     bool sure_to_hit = (attack.flags_3 & ATTACK_NEVER_MISSES) != 0;
 
+    if (BattleWardsOffAll(target) && attacker != target) {
+        act_record.blocks[target] = GUARD_SHOWN_SHIELD;
+        return plain_miss(target);
+    }
     if ((fighter->states & STATE_VANISH) && !act_switches.finds_the_vanished) {
         if (attack.flags_3 & ATTACK_BY_LEVEL) {
             fighter->states_to_clear |= STATE_VANISH;

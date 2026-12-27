@@ -118,6 +118,7 @@ typedef struct FighterTimers {
 
 /* What a battler can ward an attack off with: bit n is guard n + 1 of those shown ($3CE4). Two are not his own. */
 enum { GUARD_GOLEM = 0x20, GUARD_DOG = 0x40 };
+enum { GUARD_SHOWN_SHIELD = 3 };        /* by its number, in ActRecord.blocks */
 
 /* damage_relics ($3C44 low, from the relics that change figures) */
 enum { RELIC_BLOWS_QUARTER_MORE = 0x01, RELIC_MAGIC_HALF_MORE = 0x02, RELIC_JUMPS_AGAIN = 0x80 };

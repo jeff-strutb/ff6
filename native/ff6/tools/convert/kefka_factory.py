@@ -4,7 +4,7 @@ import struct
 from . import kefka_crown, kefka_gate, kefka_infusion as rig, kefka_room, kefka_trials as trials, story_choice
 from .event_writer import CAMERA, DOWN, HIDE, JUMP, LEADER, LEFT, RIGHT, SHOW, UP, face, pose, put, rest, speed, walk
 from .kefka_common import (AFTER_A_BATTLE, BOWS, FAMOUS_LAUGH, FLOOR, IS_CID, IS_KEFKA, IS_SOLDIER, KEFKA,
-                           KNEELS, LAUGHS, NO_DASH, OFFICE, NOTHING, RESEARCH, SHOCKED, SONG_HELD, SOUND,
+                           KNEELS, LAUGHS, NO_DASH, OFFICE, NOTHING, RESEARCH, SHOCKED, SONG_HELD, SOUND, STARTS,
                            arrive, fade_in, fade_out, play_on)
 
 # WEST_DONE, EAST_DONE: that end of the line has slowed down. TROUBLE: the Armor has started up again with it; BELT_ON:
@@ -141,7 +141,7 @@ def laboratory(s, original):
     for who in range(0x10, 0x16):
         s.do(0x42, who, 0x41, who + 6)
     s.quarters(5)
-    s.move(CID, face(DOWN), pose(SHOCKED), rest(5), face(LEFT))
+    s.move(CID, STARTS, face(LEFT), rest(2))
     s.below = True
     s.say(1384)
     s.say(1385)
@@ -267,7 +267,7 @@ def orders(s):
     s.say("CID: Shut it off! Both of them!\fAnother pull on that switch and you'll kill them!")
     s.move(LEADER, face(UP), rest(6))
     s.say("KEFKA: Having trouble, Professor?")
-    s.move(CID, face(DOWN), pose(SHOCKED), rest(5), face(LEFT))
+    s.move(CID, STARTS, face(LEFT), rest(2))
     s.say("CID: Back already? What happened in Narshe?")
     s.say("KEFKA: Don't ask! I nearly froze to death!")
     s.quarters(2)

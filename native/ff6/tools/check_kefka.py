@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 from convert import battle_script, cartridge, pack
-from convert import kefka_battles as fights, kefka_chapter, kefka_gate as gate, kefka_infusion as rig
+from convert import kefka_battles as fights, kefka_chapter, kefka_gate as gate, kefka_infusion as rig, story_choice
 from convert.event_writer import Writer
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,20 +33,17 @@ def check_events(tables):
     events = tables['event_script']
     base = len(events) - kefka_chapter.SCRIPT_ROOM
     writer, script = kefka_chapter.written(base, tables['letter_widths'], 0, events)
-    # The five displayed rows and the five destinations must stay in the same order.
-    messages = tables['dialog_messages']
-    header = bytes((0x17, 0x18, 0x48))
-    assert messages.count(header) == 1
-    offset = messages.index(header) + len(header)
-    masks = messages[offset:offset + 3]
-    rows = messages[offset + 3:].split(b'\0', 1)[0].split(b'\x01')
-    assert len(rows) == 5 and all(row.startswith(b'\x15') for row in rows)
-    for won in range(16):
-        selectable = [0] + [i for i, mask in enumerate(masks, 1) if won & mask] + [4]
-        order = (1, 0, 2, 3)
-        assert selectable == [0] + [i for i in range(1, 4)
-                                 if any(won & (1 << bit) for bit in order[i-1:i+1])] + [4]
-    labels = ('crown', 'kefka', 'factory chapter', 'gate menu', 'stays')
+    # The rows of the list, their places in the script and what opens them must stay in the same order.
+    chapters = story_choice.CHAPTERS
+    assert len({number for _, _, number, _ in chapters}) == len(chapters)
+    header = bytes((0x17, 0x18, story_choice.CHAPTERS_WON))
+    menu, = [one for one in writer.texts if one.startswith(header)]
+    masks = struct.unpack_from('<%dH' % len(chapters), menu, len(header))
+    for mask, (_, _, number, before) in zip(masks, chapters):
+        assert mask == (1 << number | sum(1 << one for one in before) if before else story_choice.ALWAYS_OPEN)
+    rows = menu[len(header) + 2 * len(chapters):].split(b'\0', 1)[0].split(b'\x01')
+    assert len(rows) == len(chapters) + 1 and all(row.startswith(b'\x15') for row in rows)
+    labels = *(label for _, label, _, _ in chapters), 'stays'
     jumps = b''.join(writer.labels[name].to_bytes(3, 'little') for name in labels)
     assert events[writer.labels['stays'] - len(jumps):writer.labels['stays']] == jumps
     start = writer.labels['gate chapter']

@@ -3,6 +3,9 @@
 
 #include <string.h>
 
+#include "battle/battle_flow.h"
+#include "data/battle_commands_tables.h"
+
 Cell drawn_enemy_names[WINDOW_TEXT_ROWS][12];
 Cell drawn_party_names[WINDOW_TEXT_ROWS][7];
 Cell drawn_party_hp[WINDOW_TEXT_ROWS][4];
@@ -207,8 +210,11 @@ void BattleGfxDrawConditions(void)
 
 static void draw_command_name(TextPen *pen, const MemberCommand *command)
 {
+    bool is_kefkas_fight = command->command == COMMAND_FIGHT
+        && member_looks[open_menu_member].character == CHARACTER_KEFKA;
+
     pen->palette = command->barred ? TEXT_GREY : TEXT_WHITE;
-    BattleGfxTextCommandName(pen, command->command);
+    BattleGfxTextCommandName(pen, is_kefkas_fight ? NAME_KEFKAS_FIGHT : command->command);
     pen->palette = TEXT_WHITE;
 }
 

@@ -24,8 +24,11 @@ extern const u8 (*spell_names)[7];      /* SPELLS: the same */
 enum { FIRST_ESPER_ATTACK = 54, FIRST_OTHER_ATTACK = 0x51, OTHER_ATTACKS = ATTACKS - FIRST_OTHER_ATTACK };
 extern const u8 (*attack_names)[10];    /* OTHER_ATTACKS, from FIRST_OTHER_ATTACK on */
 
-enum { COMMAND_NAMES = 32, STATE_NAMES = 32 };
+enum { COMMAND_NAMES = 36, STATE_NAMES = 32 };
 extern const u8 (*command_names)[7];    /* COMMAND_NAMES: by the command's number */
+/* By these numbers, which no command has, what Fight is called when it is Kefka's, and what he alone can do
+   (tools/convert/kefka_trials.py). */
+enum { NAME_KEFKAS_FIGHT = 31, NAME_LAUGH, NAME_STATUES, NAME_DRAW };
 extern const u8 (*state_names)[10];     /* STATE_NAMES: in the order the battle's window looks for them */
 extern const u8 (*summon_act_names)[10];        /* ESPERS: what each esper does */
 #define ITEM_NAME_LETTERS VER(13, 9)

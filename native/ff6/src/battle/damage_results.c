@@ -126,7 +126,7 @@ static void BattleFall(u8 target)
    between turns, even if Kefka has since used another command. */
 static bool holds_out(u8 target)
 {
-    enum { WITH_RETURNERS = 563, WITH_CAPTAIN, WITH_ABOMINABLE };
+    enum { WITH_RETURNERS = 563, WITH_CAPTAIN, WITH_YETI };
     enum { SPELL_BOLT = 2, SPELL_POISON = 3, SPELL_BIO = 8 };
     const Fighter *fighter = &fighters[target];
 
@@ -138,7 +138,7 @@ static bool holds_out(u8 target)
         return fighter->suffered.attack != SPELL_BOLT;
     case WITH_CAPTAIN:
         return fighter->suffered.attack != SPELL_POISON && !(fighter->states & STATE_POISON);
-    case WITH_ABOMINABLE:
+    case WITH_YETI:
         return fighter->suffered.attack != SPELL_BIO;
     default:
         return false;

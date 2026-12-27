@@ -3,6 +3,7 @@
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
 #include "battle/kefkas_pupil.h"
+#include "battle/kefkas_side.h"
 
 u16 clock_steps;
 u8 clock_frame;
@@ -13,7 +14,7 @@ u16 battle_morph_time;
 static bool wait_goes_on(u8 battler)
 {
     return !party_running || battler >= MEMBERS || (fighters[battler].states & STATE_ZOMBIE)
-        || ((battlers_off_ground | party_as_enemies) & battler_bit(battler));
+        || (battlers_off_ground & battler_bit(battler)) || !BattleMemberRuns(battler);
 }
 
 /*

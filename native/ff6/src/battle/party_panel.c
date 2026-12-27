@@ -43,8 +43,8 @@ static void list_monster(u16 name)
  * WHAT IT DOES: Lists the monsters' names with how many there are of each, and works out how hard it is to run from
  * them.
  * HOW: Counted are the monsters who are there and not down. Each makes the way longer, some three times as much. Nobody
- * can run with monsters on both sides, from some monsters, and while a member fights on their side. With the monsters
- * in the middle, or after a first blow, running takes no time.
+ * can run with monsters on both sides, from some monsters, and while a member fights on their side, but for Sabin at
+ * the camp, from whom it takes no time. With the monsters in the middle, or after a first blow, running takes no time.
  */
 void BattleMonsterListMake(void)
 {
@@ -82,7 +82,7 @@ void BattleMonsterListMake(void)
     if (sides_stand == STAND_MONSTERS_BETWEEN || party_has_first_blow) {
         run_distance = 0;
     }
-    if (party_enemies_standing != 0) {
+    if (party_enemies_standing != 0 && !BattleRunsFromSabin()) {
         battle_marks.no_running = true;
     }
 }

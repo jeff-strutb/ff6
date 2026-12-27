@@ -94,14 +94,19 @@ static int find_slide_round(Way way, unsigned layer)
 }
 
 /* How far the game's own screen stands from its place in the picture, so that the picture ends where the map does. A
-   map smaller than the picture stands in the middle of it. What the original shows never leaves the picture. */
+   map smaller than the picture stands in the middle of it. What the original shows never leaves the picture.
+   Where a scenario is chosen there is only the dark, and who was chosen slides to the middle: no edge holds that up. */
 static int find_slide(Way way)
 {
+    enum { SCENARIOS = 9, STORIES = 434 };      /* the second in tools/convert/story_choice.py */
     Reach seen = reach(way);
     int size = seen.last - seen.first + 1;
     int here = own_dot(way, LAYER_1) - (seen.own_first - seen.first);
     int first, end, wanted, slide;
 
+    if (map_number == SCENARIOS || map_number == STORIES) {
+        return 0;
+    }
     if (!find_edges(way, &first, &end)) {
         return find_slide_round(way, LAYER_1);
     }

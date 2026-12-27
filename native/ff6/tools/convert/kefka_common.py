@@ -1,7 +1,7 @@
 """kefka_common.py: what the scenes of Kefka's story share: people, poses, flags, and how a scene opens and ends."""
 from itertools import product
 
-from .event_writer import LEADER, pose, rest
+from .event_writer import LEADER, LEFT, RIGHT, face, pose, rest
 
 (PALACE, CAMP, CHOICE, LAB, WORKROOM, YARD, FLOOR, RESEARCH, OFFICE,
  PRISON, DISMANTLED, STUDY, BAY, INJECTION) = range(432, 446)  # the maps of these scenes
@@ -19,9 +19,11 @@ KEFKA = 0x0F
 BURNS = 1, 1, 3, 2, 0, 0, 0, 0           # how the original's fires are drawn: four pictures by the clock
 KNEELS, SHOCKED, BOWS, BOWS_AWAY, LIES = 0x09, 0x1F, 0x20, 0x21, 0x28
 LAUGHS = pose(0x1D) + rest(1) + pose(0x1E) + rest(1)
+# For those whose pictures have only steps: Cid, Gestahl, the guards, whoever is of Narshe, the Returners.
+STARTS = face(LEFT) + rest(1) + face(RIGHT) + rest(1) + face(LEFT) + rest(1) + face(RIGHT) + rest(2)
 SOUND, FAMOUS_LAUGH = 0xF4, 0xCD
 SONG, SONG_DIES_AWAY = 0xF0, 0xF2       # the second within a time
-KEFKAS_THEME = 0x16
+NO_SONG, KEFKAS_THEME = 0, 0x16
 
 # ---- event flags ----
 
@@ -30,11 +32,11 @@ FACES, BUTTON_A = 0x1B0, 0x1B4
 PRESENT = 0x3FE                         # everybody on these maps
 
 # Of the infusions; src/field/infusion.c looks at them. The chair is parked on the upper walkway unless it is out in the aisle, at (10, 15), or gone.
-# The flask in somebody's hand FILLS and EMPTIES. In the room where he is injected FROM_LEFT is what runs through the tube, and
-# with OVERLOAD it races.
+# The flask in somebody's hand FILLS and EMPTIES. In the room where he is injected, and in his
+# hidden chamber, FROM_LEFT is what runs through the tube, and with OVERLOAD it races.
 FROM_LEFT, FROM_RIGHT, _, OVERLOAD, MEMORY, CHAIR_OUT, CHAIR_GONE, FILLS, EMPTIES = range(0x70, 0x79)
-# GENTLE: the current is green. DARK: the lights of the hall stay low. BACKWARD: it runs from the chair to the tubes. In
-# the hall that is taken down: he has the chair in tow, and what he has found of the rest.
+# GENTLE: the current is green. DARK: the lights of the hall stay low; in his chamber the current is purple. BACKWARD: it
+# runs from the chair to the tubes. In the hall that is taken down: he has the chair in tow, and what he has found of the rest.
 GENTLE, DARK, BACKWARD, IN_TOW, LEFT_CABLE, RIGHT_CABLE, RUNIC = range(0x60, 0x67)
 RIG_FLAGS = *range(0x70, 0x79), *range(0x60, 0x67)
 # In the bay where the Armors are given their power: the column is lit, the cables are off, the gate is open, and all is

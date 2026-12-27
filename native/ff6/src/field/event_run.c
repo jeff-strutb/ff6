@@ -7,7 +7,9 @@
 #include "field/field_frame.h"
 #include "field/field_map.h"
 #include "field/field_objects.h"
+#include "field/field_walkers.h"
 #include "field/field_watch.h"
+#include "field/kefka_events.h"
 #include "field/story_choice.h"
 
 u32 event_place;
@@ -206,8 +208,10 @@ static EventCommand *const event_commands[COMMANDS] = {
     [0xF9] = EventWaitForSongPlace,
     [0xFA] = EventWaitForSongEnd,
     [0xFB] = EventRestFrame,
+    [0xFC] = EventObjectRounds,
     [0xFD] = EventRestFrame,
-    [0xFE] = EventReturn
+    [0xFE] = EventReturn,
+    [0xFF] = EventOfKefka
 };
 
 static EventWaitingCommand *const event_waiting_commands[COMMANDS] = {

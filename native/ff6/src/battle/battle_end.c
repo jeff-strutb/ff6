@@ -198,6 +198,12 @@ static Ending find_ending(u8 *line)
     if (end_held_off) {
         return ENDS_NOT;
     }
+    if (BattleOneAgainstKefka()) {
+        if (party_enemies_standing == 0) {
+            return nobody_stands(line);
+        }
+        return members_of(battlers_able) == 0 ? ENDS_PLAIN : ENDS_NOT;
+    }
     if (members_of(battlers_able) == 0 && BattleKefkaMayFall()) {
         return ENDS_PLAIN;
     }

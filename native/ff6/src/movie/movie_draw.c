@@ -25,7 +25,7 @@ static const double slow_ms = 9.0;      /* of the 16 that a picture has */
    average, where it is strongest), how many texels of it a pixel has, and from where in it the two parts of the grain
    are taken. The sizes of the sheet below are in the shader too. */
 enum { SHARPER, GRAIN, GRAIN_STEP, GRAIN_PLACES };
-static const float sharper = 0.8f, grain = 0.0115f;
+static const float sharper = 0.8f, grain = 0.0058f;
 /* So many texels of the grain lie across the picture, however large it is: it belongs to the film. But they are never
    smaller than a pixel. */
 static const float grain_across = 2600.0f;

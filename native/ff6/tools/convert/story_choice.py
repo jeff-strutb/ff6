@@ -1,22 +1,25 @@
 """story_choice.py: whose story a game that was won goes on with.
 
 When such a game is loaded a moogle stands between who leads its party and Kefka, as he does where the party splits up.
-The one goes on with the saved game. The other has a list of the chapters of his story: each opens once the one
+The one goes on with the saved game. The other has a list of the chapters of his story, each opens once the one
 before it, or it itself, has been played to its end. What the commands do is in src/field/story_choice.c.
 """
 import struct
 
 from .event_writer import CAMERA, DOWN, DOWN_LEFT, DOWN_RIGHT, LEADER, NEW_LINE, face, speed, words, CHOICE as ANSWER
-from .kefka_common import (CHOICE, IS_KEFKA, IS_MOOGLE, IS_SOLDIER, NO_BATTLES, NO_DASH, NO_MENU, PRESENT, arrive,
-                           fade_in, fade_out, play_on)
+from .kefka_common import (CHOICE, IS_KEFKA, IS_MOOGLE, IS_SOLDIER, NO_BATTLES, NO_DASH, NO_MENU, NO_SONG, PRESENT, SONG,
+                           arrive, fade_in, fade_out, play_on)
 
 # Two more bits in chapters.sav mark stops within the Gate without completing it.
 GATE, CELL_REACHED, THAMASA_REACHED = 3, 4, 5
 
-# In the order of the story: the answer, its script, and the number it is kept under, which never changes.
-CHAPTERS = (('The Slave Crown', 'crown', 1), ('The poisoning of Doma', 'kefka', 0),
-            ('The Magitek Factory', 'factory chapter', 2), ('The Sealed Gate', 'gate menu', GATE))
-CHAPTERS_WON = 0x48                     # event flags, one for each
+CROWN, DOMA, FACTORY = 1, 0, 2
+# In the order of the story: the answer, its script, the number it is kept under, which never changes (src/system/chapters.h),
+# and those of the chapters of which one opens it.
+CHAPTERS = (('The Slave Crown', 'crown', CROWN, ()), ('The Poisoning of Doma', 'kefka', DOMA, (CROWN,)),
+            ('The Magitek Factory', 'factory chapter', FACTORY, (DOMA,)), ('The Sealed Gate', 'gate menu', GATE, (FACTORY,)))
+CHAPTERS_WON = 0xE1                     # event flags, one for each
+ALWAYS_OPEN = 0x8000
 CHOOSE_A_SCENARIO = 2956                # the moogle's words where the party splits up
 
 THE_LEAD, KEFKA_HERE = 0x10, 0x11
@@ -96,6 +99,8 @@ def introduce(s, text, who=KEFKA_HERE, other=THE_LEAD, way=DOWN_RIGHT):
     s.below = s.bare = False
     fade_out(s)
     s.do(0x42, who, 0x39)
+    if who == KEFKA_HERE:
+        s.do(SONG, NO_SONG)             # or a chapter that opens with the song the last one closed with would be silent
 
 
 def narrate(s, text):
@@ -115,11 +120,10 @@ def tells(s, text):
 
 
 def chapters(s):
-    """Five rows. Each middle row opens with either its own bit or the preceding chapter's."""
-    assert len(CHAPTERS) == 4
-    masks = bytes((1 << previous[2]) | (1 << current[2])
-                  for previous, current in zip(CHAPTERS, CHAPTERS[1:]))
-    header = bytes((0x17, 0x18, CHAPTERS_WON)) + masks  # DialogOpenMessage
+    """A row for each, and the way out."""
+    masks = struct.pack('<%dH' % len(CHAPTERS), *(sum(1 << one for one in (number, *before)) if before else ALWAYS_OPEN
+                                                  for _, _, number, before in CHAPTERS))
+    header = bytes((0x17, 0x18, CHAPTERS_WON)) + masks      # DialogOpenMessage
     answers = [chapter[:2] for chapter in CHAPTERS] + [('(Never mind)', 'stays')]
     lines = [ANSWER + words.codes(' ' + title, 'us') for title, _ in answers]
     s.do(0x4B, s.window(s.message(header + NEW_LINE.join(lines))), 0xB6)

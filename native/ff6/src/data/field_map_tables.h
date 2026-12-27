@@ -9,7 +9,7 @@
 #include "system/game.h"
 #include "video/picture.h"
 
-enum { MAPS = 446, MAP_LAYERS = 3 };
+enum { MAPS = 510, MAP_LAYERS = 3 };
 
 /* ---- the maps ---- */
 

@@ -5,9 +5,9 @@
 
 #include "system/types.h"
 
-enum { CHAPTERS = 8 };                  /* room for so many; in the order of the story */
+enum { CHAPTERS = 11 };                 /* and stops within them; the numbers never change */
 
-u8 chapters_won(void);                  /* a bit for each */
+u16 chapters_won(void);                 /* a bit for each */
 void chapter_won_note(u8 chapter);
 
 #endif

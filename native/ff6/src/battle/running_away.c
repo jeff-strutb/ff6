@@ -2,6 +2,7 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefkas_side.h"
 
 bool party_running;
 u8 run_speed[MEMBERS];
@@ -64,7 +65,7 @@ void BattleRunProgress(u8 battler)
         return;
     }
     bit = battler_bit(battler);
-    if (bit & (members_gone | party_as_enemies)) {
+    if ((bit & members_gone) || !BattleMemberRuns(battler)) {
         return;
     }
     if (run_distance == 0) {

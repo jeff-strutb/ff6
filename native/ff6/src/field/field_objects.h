@@ -32,7 +32,8 @@ typedef enum {
 
 typedef enum {
     MOVED_BY_NOTHING, MOVED_BY_SCRIPT, MOVED_BY_PLAYER, MOVED_BY_CHANCE,
-    MOVED_BY_EVENT                      /* stands still until no event runs, then goes back to movement_kept */
+    MOVED_BY_EVENT,                     /* stands still until no event runs, then goes back to movement_kept */
+    MOVED_BY_ROUNDS                     /* field_walkers.c */
 } ObjectMover;
 
 typedef struct ObjectMovement {         /* $087C */
@@ -325,6 +326,7 @@ void ObjectSetSpeed(Object *object);
    it, and it moves the place on itself. It gives the object whose script is read on in the same turn, or NULL when the
    turn is over. */
 void ObjectMoveScript(Object *object);
+void ObjectWalkOn(Object *object);      /* one tile of the walk that direction, speed and steps_left say */
 Object *ObjectCmdSetEventBit0(Object *object);
 Object *ObjectCmdSetEventBit1(Object *object);
 Object *ObjectCmdSetEventBit2(Object *object);

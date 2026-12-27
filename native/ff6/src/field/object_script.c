@@ -33,7 +33,7 @@ void ObjectTakeScreenAlong(const Object *object)
 
 /* One tile of a walk that is under way. A straight step needs the tile ahead empty, or the object stands and tries
    again at its next turn; slanting steps and the camera look at nothing. */
-static void walk_on(Object *object)
+void ObjectWalkOn(Object *object)
 {
     if (object != &objects[OBJECT_CAMERA] && object->direction <= DIRECTION_LEFT) {
         MapPlace ahead = ObjectTileAhead(object, object->direction);
@@ -158,7 +158,7 @@ void ObjectMoveScript(Object *object)
             return;
         }
         if (object->steps_left != 0 && object->direction != DIRECTION_NONE) {
-            walk_on(object);
+            ObjectWalkOn(object);
             return;
         }
         object = carry_out(object);

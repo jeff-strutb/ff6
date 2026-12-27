@@ -69,7 +69,7 @@ EventTurn EventChapterWon(const u8 *operand)
 EventTurn EventChaptersWon(const u8 *operand)
 {
     unsigned first = script_word(operand);
-    u8 won = chapters_won();
+    u16 won = chapters_won();
 
     for (unsigned chapter = 0; chapter < CHAPTERS; chapter++) {
         event_flag_set(first + chapter, won >> chapter & 1);

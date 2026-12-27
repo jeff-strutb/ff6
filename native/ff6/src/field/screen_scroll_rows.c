@@ -4,8 +4,9 @@
 #include "field/field_events.h"
 #include "field/field_map.h"
 
-/* A layer's map has the field's own cells in its upper part and the window's under them. */
-typedef enum { MAP_PART, WINDOW_PART } MapPart;
+/* A layer's map has the field's own cells in its upper part, the window's under them, and under these the text of the
+   list of chapters. */
+typedef enum { MAP_PART, WINDOW_PART, LIST_PART } MapPart;
 
 /* The rest that is never below 0. */
 static s32 rest_of(s32 number, s32 by)
@@ -17,8 +18,9 @@ static s32 rest_of(s32 number, s32 by)
    on a line the row after its scroll (video/picture.h). */
 static s32 scroll_for(int line, s32 row, MapPart part)
 {
-    enum { MAP_ROWS = PAGE_ROWS * 8, WINDOW_ROWS = (PAGE_MAP_ROWS - PAGE_ROWS) * 8 };
-    s32 in_part = part == MAP_PART ? rest_of(row, MAP_ROWS) : MAP_ROWS + rest_of(row, WINDOW_ROWS);
+    enum { MAP_ROWS = PAGE_ROWS * 8, WINDOW_ROWS = WINDOW_PART_ROWS * 8 };
+    s32 in_part = part == MAP_PART ? rest_of(row, MAP_ROWS)
+        : MAP_ROWS + (part - WINDOW_PART) * WINDOW_ROWS + rest_of(row, WINDOW_ROWS);
 
     return in_part - line - 1;
 }
@@ -45,67 +47,87 @@ static s32 map_scroll_down(unsigned layer, int map_line)
     return shaken + wave_sway[phase + (unsigned)rest_of(map_line, WAVE_PHASES)];
 }
 
-/* Whether a layer shows the window's cells on these lines and not the map's, and how far down they are. */
-static bool window_scroll_down(unsigned layer, LinePart here, s32 *down)
+/* The list of chapters is as high as its lines ask for: the frame keeps its first and its last band, and those between
+   them come again and again. Its text has a map of its own, whose first row is TEXT_DOWN lines below the frame's. */
+enum { TEXT_DOWN = 4 };
+
+static s32 list_frame_row(int line)
+{
+    enum { PATTERN_BANDS = 4, LAST_BAND = WINDOW_BANDS - 1 };
+    int band = line / BAND_LINES, last = 2 * message_window.drawn_step - 2;
+
+    if (band != 0) {
+        band = band == last ? LAST_BAND : 1 + (band - 1) % PATTERN_BANDS;
+    }
+    return (1 + band) * BAND_LINES + line % BAND_LINES;
+}
+
+static s32 list_text_row(int line)
+{
+    enum { BLANK_ROW = -1 };
+    int lines = (2 * message_window.drawn_step - 1) * BAND_LINES;
+
+    if (line < TEXT_DOWN || line >= lines - TEXT_DOWN) {
+        return BLANK_ROW;
+    }
+    return field_window_begins(message_window.drawn_step) - field_window_begins(field_window_steps()) + line - TEXT_DOWN;
+}
+
+/* Which cells of a layer a line shows if not the map's, and which row of them. */
+static MapPart window_row(unsigned layer, int line, LinePart here, s32 *row)
 {
     enum { TITLE_EVEN_LINES = 24, TITLE_FOOT = 40, TEXT_BELOW_DOWN = 184 };
 
     if (layer == LAYER_1 && here.part == PART_WINDOW) {
-        /* Repeat two interior bands, keeping the frame's original top and bottom edges. */
-        if (message_window.drawn_step > WINDOW_STEPS) {
-            *down = here.line >= 5 * BAND_LINES ? -2 * BAND_LINES : 0;
-        } else {
-            *down = window_squeeze[message_window.drawn_step - 1][here.line];
-            if (chapter_menu) {
-                *down -= BAND_LINES;
-            }
-        }
-        return true;
+        *row = chapter_menu ? list_frame_row(here.line) : line + 1 + window_squeeze[message_window.drawn_step - 1][here.line];
+        return WINDOW_PART;
     }
     if (layer == LAYER_1 && here.part == PART_TITLE) {      /* the window's upper part, then its lower edge */
-        *down = here.line < TITLE_EVEN_LINES ? 0 : TITLE_FOOT;
-        return true;
+        *row = line + 1 + (here.line < TITLE_EVEN_LINES ? 0 : TITLE_FOOT);
+        return WINDOW_PART;
     }
     if (layer != LAYER_3) {
-        return false;
+        return MAP_PART;
     }
     switch (here.part) {
     case PART_WINDOW:
-    case PART_TEXT_ONLY: {
-        int row = message_window.drawn_step >= WINDOW_STEPS ? here.line : here.line % BAND_LINES;
-        if (message_window.drawn_step > WINDOW_STEPS && row >= 5 * BAND_LINES) {
-            row -= 2 * BAND_LINES;
+    case PART_TEXT_ONLY:
+        if (chapter_menu) {
+            *row = list_text_row(here.line);
+            return LIST_PART;
         }
-        *down = window_text_scroll[row];
-        return true;
-    }
+        *row = line + 1 + window_text_scroll[message_window.drawn_step == WINDOW_STEPS ? here.line : here.line % BAND_LINES];
+        return WINDOW_PART;
     case PART_TITLE:
-        *down = title_text_scroll[here.line];
-        return true;
+        *row = line + 1 + title_text_scroll[here.line];
+        return WINDOW_PART;
     case PART_TEXT_BELOW:
-        *down = TEXT_BELOW_DOWN;
-        return true;
+        *row = line + 1 + TEXT_BELOW_DOWN;
+        return WINDOW_PART;
     case PART_BLACK:
     case PART_MAP:
         break;
     }
-    return false;
+    return MAP_PART;
 }
 
 /* The text's cells are two rows high, and the window's begin so many rows down in their part of the map as the window
    has it on the screen (FieldWindowTextCells). */
 int field_text_line_at(int line)
 {
-    enum { WINDOW_ROWS = (PAGE_MAP_ROWS - PAGE_ROWS) * 8, TEXT_LINE = 16 };
+    enum { WINDOW_ROWS = WINDOW_PART_ROWS * 8, TEXT_LINE = 16 };
     LinePart here = field_line_part(line);
-    s32 down;
+    MapPart part;
+    s32 row;
 
-    if ((here.part != PART_WINDOW && here.part != PART_TEXT_ONLY && here.part != PART_TEXT_BELOW)
-        || !window_scroll_down(LAYER_3, here, &down)) {
+    if (here.part != PART_WINDOW && here.part != PART_TEXT_ONLY && here.part != PART_TEXT_BELOW) {
         return -1;
     }
-    down = rest_of(line + 1 + down, WINDOW_ROWS) - dialog_window_first_row * BAND_LINES;
-    return down >= 0 && down < (int)dialog_lines() * TEXT_LINE ? down / TEXT_LINE : -1;
+    part = window_row(LAYER_3, line, here, &row);
+    if (part == WINDOW_PART) {
+        row = rest_of(row, WINDOW_ROWS) - dialog_window_first_row * BAND_LINES;
+    }
+    return row >= 0 && row < (int)dialog_lines() * TEXT_LINE ? row / TEXT_LINE : -1;
 }
 
 /* Where a line shows the three layers. */
@@ -118,11 +140,12 @@ static LineScrolls scroll_line(int line, LinePart here, int block_first)
     LineScrolls to;
 
     for (unsigned layer = 0; layer < MAP_LAYERS; layer++) {
-        s32 window_down;
+        s32 row;
+        MapPart part = window_row(layer, line, here, &row);
 
-        if (window_scroll_down(layer, here, &window_down)) {
+        if (part != MAP_PART) {
             to.across[layer] = 0;
-            to.down[layer] = scroll_for(line, line + 1 + window_down, WINDOW_PART);
+            to.down[layer] = scroll_for(line, row, part);
         } else {
             to.across[layer] = map_scroll_x(layer) - MIDDLE_LEFT - field_layer_slide(layer);
             to.down[layer] = scroll_for(line, block_first + 1 + map_scroll_down(layer, line - MAP_FIRST_LINE)

@@ -18,7 +18,7 @@ void FieldWindowOpenClose(void)
     case DIALOG_WINDOW_NONE:
         break;
     case DIALOG_WINDOW_OPEN:
-        if (window->step < WINDOW_STEPS + chapter_menu) {
+        if (window->step < field_window_steps()) {
             window->step++;
             window->drawn_step = window->step;
             window->first_row = dialog_window_first_row;

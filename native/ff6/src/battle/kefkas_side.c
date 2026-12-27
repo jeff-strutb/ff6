@@ -1,7 +1,9 @@
-/* kefkas_side.c: Kefka at the Sealed Gate, against the Espers and in Thamasa (tools/convert/kefka_battles.py).
+/* kefkas_side.c: Kefka at the Sealed Gate, against the Espers, in Thamasa, and with Sabin at the camp before Doma
+ * (tools/convert/kefka_battles.py).
  *
- * Where he fights the heroes or General Leo he stands on the left, as they see him. They go by scripts and he has the
- * menu. They are the original's battles, so they end as those do: nobody of theirs falls.
+ * Where he fights the heroes, General Leo or Shadow he stands on the left, as they see him. They go by scripts and he
+ * has the menu. At the Gate and in Thamasa they are the original's battles, so they end as those do: nobody of theirs
+ * falls.
  */
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
@@ -10,8 +12,8 @@
 #include "battle/kefkas_side.h"
 
 /* The battles, and those of the monsters' numbers that are asked about (tools/convert/kefka_monsters.py). */
-enum { AT_THE_GATE = 649, FIRST_ESPER = 651, LAST_ESPER = 656, WITH_LEO = 658, WITH_SHADOW = 659 };
-enum { LOCKE = 434, EDGAR, SABIN, LEO };
+enum { AT_THE_GATE = 649, FIRST_ESPER = 651, LAST_ESPER = 656, WITH_LEO = 658, WITH_SHADOW = 659, WITH_SABIN = 660 };
+enum { LOCKE = 434, EDGAR, SABIN, LEO, SHADOW, PURSUER };   /* the last is Sabin again, at the camp */
 enum { SHADOWS_PLACE = 1 };             /* his shadow's among the monsters */
 
 static u16 battle_now(void)
@@ -21,7 +23,12 @@ static u16 battle_now(void)
 
 bool BattleFromKefkasSide(void)
 {
-    return battle_now() == AT_THE_GATE || battle_now() == WITH_LEO;
+    return battle_now() == AT_THE_GATE || battle_now() == WITH_LEO || BattleOneAgainstKefka();
+}
+
+bool BattleOneAgainstKefka(void)
+{
+    return battle_now() == WITH_SHADOW || battle_now() == WITH_SABIN;
 }
 
 bool BattleKefkaUnseen(void)
@@ -59,17 +66,32 @@ u16 BattleLeastPoints(u8 target)
     const Fighter *fighter = &fighters[target];
     bool holds_out = false;
 
-    if (BattleFromKefkasSide()) {
-        holds_out = target < MEMBERS && !is_kefka(target);
-    } else if (battle_now() == LAST_ESPER) {
-        holds_out = target >= MEMBERS;
-    } else if (battle_now() == WITH_SHADOW) {
+    if (battle_now() == WITH_SHADOW) {
         if (target < MEMBERS && !is_kefka(target)) {
             return least_of_shadow(fighter);
         }
         holds_out = is_kefka(target);
+    } else if (BattleFromKefkasSide()) {
+        holds_out = target < MEMBERS && !is_kefka(target);
+    } else if (battle_now() == LAST_ESPER) {
+        holds_out = target >= MEMBERS;
     }
     return holds_out ? fighter->hp_most / SHARE_HELD : 0;
+}
+
+bool BattleRunsFromSabin(void)
+{
+    return battle_now() == WITH_SABIN;
+}
+
+bool BattleMemberRuns(u8 member)
+{
+    return BattleRunsFromSabin() ? is_kefka(member) : (party_as_enemies & battler_bit(member)) == 0;
+}
+
+bool BattleWardsOffAll(u8 target)
+{
+    return BattleRunsFromSabin() && target < MEMBERS && !is_kefka(target);
 }
 
 bool BattleKefkaMayFall(void)
@@ -100,6 +122,12 @@ bool BattleListKefkasFoes(void (*list)(u16 monster))
         return true;
     case WITH_LEO:
         list(LEO);
+        return true;
+    case WITH_SHADOW:
+        list(SHADOW);
+        return true;
+    case WITH_SABIN:
+        list(PURSUER);
         return true;
     }
     return false;

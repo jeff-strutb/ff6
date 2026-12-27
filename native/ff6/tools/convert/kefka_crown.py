@@ -26,7 +26,7 @@ from .event_writer import (CAMERA, DOWN, DOWN_LEFT, HIDE, LEADER, LEFT, RIGHT, S
 from .kefka_common import (AFTER_A_BATTLE, BAY, BAY_FLAGS, BOWS, BOWS_AWAY, CABLES_OFF, COLUMN_LIT, DAYLIGHT,
                            FAMOUS_LAUGH, GATE_OPEN, IS_CID, IS_FIRE, IS_GESTAHL, IS_GUARD,
                            IS_KEFKA, IS_SOLDIER, IS_TERRA, KEFKA, KEFKAS_THEME, KNEELS, LAB, LAUGHS, LIES, NO_DASH, NOTHING,
-                           PALACE_ITSELF, SHOCKED, SONG,
+                           PALACE_ITSELF, SHOCKED, SONG, STARTS,
                            SONG_DIES_AWAY, SONG_HELD, SOUND, INJECTION, WORKROOM, YARD, arrive, fade_in, fade_out)
 
 CHAPTER = 1                             # its number for story_choice.CHAPTERS
@@ -39,7 +39,6 @@ ARMS_OUT = 0x16
 RED_LIGHT, GREEN_LIGHT = 0x0F, 0x17     # through her colours: what is left without the others (kefka_room.py)
 # Cid's pictures have no other poses than his steps.
 STEPS_RIGHT, STEPS_UP = (0x46, 0x48), 0x03
-STARTS = face(LEFT) + rest(1) + face(RIGHT) + rest(1) + face(LEFT) + rest(1) + face(RIGHT) + rest(2)
 YARD_GROUND = 20
 
 # ---- the original's own scripts, by their places ----

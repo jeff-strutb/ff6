@@ -1,4 +1,5 @@
 /* battler_sprites.c: the sprites of the members and the enemies, 16 and 32 dots at a time. */
+#include "battle/kefkas_side.h"
 #include "btlgfx/btlgfx_enemies.h"
 #include "btlgfx/btlgfx_party.h"
 
@@ -82,7 +83,7 @@ static bool runs_away(u8 member)
     const States cannot = STATE_WOUND | STATE_PETRIFY | STATE_ZOMBIE | STATE_SLEEP | STATE_STOP | STATE_MORPH;
 
     return !running_forbidden && (battle_background_shown == RUNNING_SCENE || party_running)
-        && figure->blocker == 0 && !figure->has_acted && (members_turned_round & 1u << member) == 0
+        && figure->blocker == 0 && !figure->has_acted && BattleMemberRuns(member)
         && (figure->states_shown & cannot) == 0;
 }
 

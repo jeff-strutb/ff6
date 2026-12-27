@@ -1,6 +1,7 @@
 /* battle_commands.c: the battle commands on the status screen: their names, and the list from which Gogo, who imitates
    everybody, may choose. */
 #include "battle/battle_commands.h"
+#include "battle/battle_flow.h"
 #include "data/battle_commands_tables.h"
 #include "data/btlgfx_targets_tables.h"
 #include "data/menu_gear_tables.h"
@@ -139,6 +140,9 @@ static u8 MenuCommandInSlot(u8 slot)
     enum { MORPH_LEARNT_BYTE = 8, MORPH_LEARNT = 0x04, GAU_MAY_LEAP = 0x04 };
     u8 command = menu_member->commands[slot];
 
+    if (command == COMMAND_FIGHT && menu_member->number == CHARACTER_KEFKA) {
+        return NAME_KEFKAS_FIGHT;
+    }
     if ((command == COMMAND_MAGIC && !MenuHasMagic()) ||
         (command == COMMAND_MORPH && !(game.battle_flags[MORPH_LEARNT_BYTE] & MORPH_LEARNT)) ||
         (command == COMMAND_LEAP && !(battle_request.flags & GAU_MAY_LEAP)) ||

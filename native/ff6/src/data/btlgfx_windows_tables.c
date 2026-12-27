@@ -21,7 +21,7 @@ void data_bind_btlgfx_windows(void)
     DATA_BIND(magitek_names, "magitek_names", MAGITEK_NAMES);
     DATA_BIND(enemy_attack_names, "enemy_attack_names", ENEMY_ATTACK_NAMES);
     battle_messages = data_blocks("battle_messages", MESSAGES);
-    enemy_texts = data_blocks("enemy_texts", MESSAGES);
+    enemy_texts = data_blocks("enemy_texts", ENEMY_TEXTS);
     scene_texts = data_blocks("scene_texts", MESSAGES);
     DATA_BIND(message_frames, "message_frames", 8);
     DATA_BIND(window_look_tiles, "window_look_tiles", WINDOW_LOOKS);

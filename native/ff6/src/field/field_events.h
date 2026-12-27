@@ -144,7 +144,7 @@ extern u16 dialog_item;                  /* $0583: the item whose name a text ca
 extern u32 dialog_number;               /* $0754: the number a text can show, as money found; seven digits */
 
 extern bool chapter_menu;
-extern u8 locked_rows;
+extern u16 locked_rows;
 static inline unsigned dialog_lines(void) { return chapter_menu ? CHAPTER_LINES : DIALOG_LINES; }
 void DialogReset(void);
 void DialogUpdate(void);
@@ -230,7 +230,7 @@ typedef struct DialogTimeLimit {
 extern DialogTimeLimit dialog_time_limit;
 extern u16 dialog_pause;                /* $0569: frames the text rests */
 extern u8 dialog_answer;                /* $056E: the line of a choice that the hand is at, or that was taken, from 0 */
-enum { CHOICE_LINES = 8 };
+enum { CHOICE_LINES = CHAPTER_LINES };
 extern u8 choice_count;                 /* $056F: lines of the choice on the page */
 extern u8 choice_cells[CHOICE_LINES];   /* $0570: the cell each begins at, where the hand stands */
 extern bool dialog_expanding;           /* $CF: the letters come out of a name, a number or the like, not the script */

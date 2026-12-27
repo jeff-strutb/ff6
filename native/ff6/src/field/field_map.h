@@ -111,12 +111,13 @@ bool infusion_in_chamber(const Object *object, s16 *x, s16 *y);
 void infusion_frame(void);
 extern TileSet field_map_tiles;
 /* The tiles of layer 3: the map's own 256, then the dialogue's from DIALOG_FIRST_TILE on (field_events). */
-enum { FIELD_LAYER3_TILES = 576 };
+enum { FIELD_LAYER3_TILES = 896 };
 extern TileSet field_layer3_tiles;
-/* The cells: two pages for each layer. A page's map of 256 by 128 cells is in the upper rows of a TileMap; the 32
-   rows below are field_frame's, for the dialogue window (field.h). Whoever writes the map's cells keeps the row below
+/* The cells: two pages for each layer. A page's map of 256 by 128 cells is in the upper rows of a TileMap; the
+   rows below are field_frame's (field.h): WINDOW_PART_ROWS for the dialogue window and as many for the list of chapters. Whoever writes the map's cells keeps the row below
    PAGE_ROWS; it goes round there, which FieldScrollUpdate sees to in the scroll of each line. */
-enum { MAP_PAGES = 2, PAGE_ROWS = 2 * LAYOUT_ROWS, PAGE_COLUMNS = 256, PAGE_MAP_ROWS = PAGE_ROWS + 32 };
+enum { MAP_PAGES = 2, PAGE_ROWS = 2 * LAYOUT_ROWS, PAGE_COLUMNS = 256, WINDOW_PART_ROWS = 32,
+       PAGE_MAP_ROWS = PAGE_ROWS + 2 * WINDOW_PART_ROWS };
 extern TileMap map_layer_maps[MAP_LAYERS][MAP_PAGES];
 
 /* The field's colours as the main program makes them, 0 to 127 the backgrounds', 128 up the objects'. Like

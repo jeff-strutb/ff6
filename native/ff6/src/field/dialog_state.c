@@ -8,6 +8,7 @@
 #include "field/field_map.h"
 #include "input/pads.h"
 #include "input/touch.h"
+#include "system/chapters.h"
 #include "system/state.h"
 
 DialogWindow dialog_window_state;
@@ -20,7 +21,7 @@ u16 dialog_pause;
 DialogTimeLimit dialog_time_limit;
 u8 dialog_answer;
 bool chapter_menu;
-u8 locked_rows;
+u16 locked_rows;
 
 static u16 message;                     /* the one opened last */
 static bool answer_key_held;            /* a direction button has moved the hand and is still down */
@@ -59,22 +60,23 @@ void DialogOpenMessage(u16 number)
 
     message = number;
     dialog_script = with_touch != NULL ? with_touch : block(&dialog_messages, number).at;
-    /* The chapter list carries the first event flag and three masks for its middle rows. */
+    /* The chapter list carries the first event flag and, for each row that can be locked, those of which one opens it. */
     chapter_menu = dialog_script[0] == 0x17 && dialog_script[1] == 0x18;
     locked_rows = 0;
     if (chapter_menu) {
-        unsigned won = 0;
-        for (unsigned bit = 0; bit < 4; bit++) {
-            if (event_flag(dialog_script[2] + bit)) {
+        enum { FIRST_FLAG = 2, MASKS = 3, ROWS = CHAPTER_LINES - 1, ALWAYS = 0x8000 };
+        unsigned won = ALWAYS;
+        for (unsigned bit = 0; bit < CHAPTERS; bit++) {
+            if (event_flag(dialog_script[FIRST_FLAG] + bit)) {
                 won |= 1u << bit;
             }
         }
-        for (unsigned row = 1; row < CHAPTER_LINES - 1; row++) {
-            if (!(won & dialog_script[2 + row])) {
-                locked_rows |= 1u << row;
+        for (unsigned row = 0; row < ROWS; row++) {
+            if (!(won & script_word(&dialog_script[MASKS + 2 * row]))) {
+                locked_rows |= (u16)(1u << row);
             }
         }
-        dialog_script += 6;
+        dialog_script += MASKS + 2 * ROWS;
     }
     dialog_state = DIALOG_RUNS;
 }
@@ -248,9 +250,19 @@ void DialogUpdate(void)
         wait_for_button();
     } else if (dialog_clear_step != 0) {
         dialog_clear_step--;
-        FieldDialogClearPart();
+        if (chapter_menu) {
+            dialog_clear_step = 0;
+            tiles_clear(&field_layer3_tiles, DIALOG_FIRST_TILE, DIALOG_TILES);
+        } else {
+            FieldDialogClearPart();
+        }
     } else if (dialog_state == DIALOG_RUNS) {
         FieldDialogWrapAndStep();
+        /* The list of chapters is not something that is said: a line of it comes at once. */
+        for (unsigned line = dialog_cell / DIALOG_CELLS_IN_LINE; chapter_menu && dialog_state == DIALOG_RUNS
+             && dialog_key_wait == DIALOG_KEY_NONE && dialog_cell / DIALOG_CELLS_IN_LINE == line;) {
+            FieldDialogWrapAndStep();
+        }
     } else {
         dialog_window_state = DIALOG_WINDOW_SHUTS;
         dialog_state = DIALOG_NONE;

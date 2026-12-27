@@ -154,6 +154,10 @@ class Writer:
         for number in numbers:
             self.do(0x42, number, 0x3E, number)
 
+    def rounds(self, number, left, right, rests, looks):
+        """Up and down between two columns; at the right one he looks somewhere."""
+        self.do(0xFC, number, left, right, *rests, looks)
+
     def watch(self, number, sight, hearing, seen=0, heard=0):
         self.do(0xEC, number, sight, hearing)
         self.to(seen)

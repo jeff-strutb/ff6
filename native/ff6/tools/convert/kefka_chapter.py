@@ -11,23 +11,27 @@ It is written in English only: with the game in Japanese a game that was won goe
 """
 import struct
 
-from . import (bonus_words as words, field_map, kefka_battles, kefka_bay, kefka_crown, kefka_factory, kefka_gate,
-               kefka_room, kefka_ruse, kefka_study, kefka_trials as trials, kefka_workrooms, story_choice, world_ground)
+from . import (bonus_words as words, field_map, kefka_battles, kefka_bay, kefka_crown, kefka_factory, kefka_gate, kefka_room,
+               kefka_ruse, kefka_slots, kefka_study, kefka_trials as trials, kefka_workrooms, story_choice, world_ground)
 from .event_writer import (CAMERA, DOWN, DOWN_LEFT, DOWN_RIGHT, HIDE, JUMP, JUMP_HIGH, LEADER, LEFT, RIGHT, SHOW, UP,
                            UP_LEFT, UP_RIGHT, Writer, face, over_again, pose, put, rest, speed, walk)
-from .kefka_common import (BAY, BOWS, BOWS_AWAY, BURNS, BUTTON_A, CAMP, CHOICE, FACES, FLOOR, RESEARCH, OFFICE, FAMOUS_LAUGH,
+from .kefka_battles import WITH_SABIN
+from .kefka_common import (AFTER_A_BATTLE, BAY, BOWS, BOWS_AWAY, BURNS, CAMP, CHOICE, FLOOR, RESEARCH, OFFICE, FAMOUS_LAUGH,
                            IS_FIRE, IS_FISH, IS_GESTAHL, IS_GUARD, IS_KEFKA, IS_LEO, IS_SABIN, IS_SOLDIER, KEFKA,
-                           KNEELS, LAB, LAUGHS, LIES, DISMANTLED, PRISON,
-                           NO_BATTLES, NO_DASH, NO_MENU, NOTHING, PALACE, PRESENT, SHOCKED, SONG_HELD, SOUND, STUDY,
+                           KEFKAS_THEME, KNEELS, LAB, LAUGHS, LIES, DISMANTLED, PRISON,
+                           NO_BATTLES, NO_DASH, NO_MENU, NO_SONG, NOTHING, PALACE, PRESENT, SHOCKED, SONG, SONG_DIES_AWAY, SONG_HELD,
+                           SOUND, STARTS, STUDY,
                            INJECTION, WORKROOM, YARD,
                            arrive, ask_known, fade_in, fade_out, play_on)
+from .kefka_gate import AS_ON_THE_MAP, DEFEAT_LEADS_TO, FIGHT, LEVEL
 
 OLD_MAPS, OLD_MESSAGES = 432, 3262
+WITH_SLOTS = kefka_factory, kefka_gate
 ORIGINALS = {PALACE: 250, CAMP: 117, CHOICE: 9, LAB: 274, WORKROOM: 274, YARD: 243, FLOOR: 263, RESEARCH: 274, OFFICE: 250,
              PRISON: 250, DISMANTLED: 274, STUDY: 274, BAY: 274, INJECTION: 274}
 TITLE = 20                              # of a map's properties
 TITLES = {LAB: 51, WORKROOM: 62, FLOOR: 62, RESEARCH: 51, DISMANTLED: 51, BAY: 62, INJECTION: 62}     # which the original shows on other maps
-NEW_MESSAGES, SCRIPT_ROOM = 768, 0x9000
+NEW_MESSAGES, SCRIPT_ROOM = 4096, 0x30000
 
 DOMA = 121
 CHAPTER = 0                             # its number among story_choice.CHAPTERS
@@ -37,16 +41,15 @@ AFTER_THE_MENUS = {0x5E24: 0x5E2C, 0x5EA0: 0x29A4F}
 
 # ---- people and pictures ----
 
-CYAN = 0x02
+CYAN, SABIN_HIMSELF = 0x02, 0x05     # as characters, and not people of a map
+NO_MAGIC_POINTS = 0xFD                  # CHANGE_TO_NONE (src/field/event_vitals.c)
 KEFKA_NAME, CYAN_PALETTE = 0x29, 0x04
 POURS = pose(0x10) + rest(3) + pose(0x11) + rest(3)
 
 # ---- event flags ----
 
-(KNOWS_LEO, KNOWS_CHEERS, KNOWS_ESPER, WAS_SEEN, WAS_DISMISSED, JAR, WEAK, STRONGER, ALL_DEAD, LEO_LURED, LOST_JAR,
- CHASED, POURING, CARRIES, ONE_POURED, TWO_POURED, ALL_POURED, COMPLAINED) = range(0x20, 0x32)
-ORDERED = 0x34, 0x35, 0x36              # the soldiers in Sabin's way
-TAKEN = 0x38, 0x39, 0x3A                # the crates
+(KNOWS_LEO, KNOWS_CHEERS, KNOWS_FEAR, WAS_SEEN, _, JAR, WEAK, STRONGER, ALL_DEAD, LEO_LURED, LOST_JAR,
+ CHASED, POURING, _, _, _, POURED, COMPLAINED) = range(0x20, 0x32)
 KNOWS_HOW = 0x44                        # he has filled a vial: Poison first, then Bio
 
 # ---- the palace ----
@@ -75,22 +78,37 @@ HELPERS = HELPER_1, HELPER_2, HELPER_3
 CAMP_PEOPLE = (
     (42, 22, IS_SOLDIER, RIGHT, 'chemist'), (41, 31, IS_LEO, LEFT, 'leo'), (45, 28, IS_SOLDIER, LEFT, 'messenger'),
     (30, 31, IS_SOLDIER, RIGHT, NOTHING), (39, 31, IS_SABIN, LEFT, NOTHING),
-    (31, 30, IS_SOLDIER, DOWN, 'helper 1'), (26, 32, IS_SOLDIER, UP, 'helper 2'),
-    (21, 30, IS_SOLDIER, DOWN, 'helper 3'),
+    (31, 30, IS_SOLDIER, DOWN, 'idler'), (26, 32, IS_SOLDIER, UP, 'idler'), (21, 30, IS_SOLDIER, DOWN, 'idler'),
     (16, 30, IS_SOLDIER, RIGHT, 'idler'),
     (48, 33, IS_FISH, RIGHT, NOTHING), (50, 35, IS_FISH, LEFT, NOTHING), (51, 32, IS_FISH, DOWN, NOTHING),
     (12, 29, IS_SOLDIER, LEFT, 'witness'),
 )
-CRATES = (8, 28), (9, 30), (7, 32)
-CRATE_TILE, GROUND_TILE, RIVER_TILE = 0x3E, 0x58, 0x51
+RIVER_TILE = 0x51
 RIGHT_EDGE, CAMP_COLUMNS = 18, 54       # of a map's properties; the original's camera stops short of the river
 BEHIND_THE_WALL = (48, 18, 8, 14), (46, 42, 10, 3)      # where the original has one column over and over
-BESIDE = ((1, 0, LEFT), (-1, 0, RIGHT), (0, 1, UP), (0, -1, DOWN))      # where one stands to face it
-BANK = (1, 28), (1, 29), (1, 30), (2, 31), (3, 32), (3, 33), (3, 34)
+# The river by the tent, and what leads from each square to where he empties the vial.
+WATERSIDE = ((31, walk(DOWN, 2)), (32, walk(DOWN, 1)), (33, b''), (34, walk(UP, 1)), (35, walk(UP, 2)), (36, walk(UP, 3)),
+             (37, walk(UP, 4)))
+# The other bank: the last square before the water by row. From there, or from the one beside it, he goes along the water
+# to where the river is wide.
+BANK = {27: 1, 28: 1, 29: 1, 30: 1, 31: 2, 32: 3, 33: 3, 34: 3, 35: 4, 36: 4, 37: 5, 38: 6, 39: 6, 40: 6}
+POURS_AT = 33
+
+
+def along_the_bank(x, y):
+    out = b''
+    while y != POURS_AT:
+        way = 1 if y < POURS_AT else -1
+        there = max(BANK[y], BANK[y + way])         # one goes round a corner of the water, not across it
+        out += walk(RIGHT, there - x) if there > x else walk(LEFT, x - there)
+        out += walk(DOWN if way > 0 else UP, 1)
+        x, y = there, y + way
+    return out + walk(LEFT, x - BANK[y])
+
+
 CAMP_SQUARES = (
-    *((46, y, 'test from %d' % y) for y in (32, 33, 34, 35)), *((17, y, 'reached') for y in (29, 30, 31)),
-    *((x + dx, y + dy, 'crate %d %d' % (n, way)) for n, (x, y) in enumerate(CRATES) for dx, dy, way in BESIDE),
-    *((x, y, 'pour') for x, y in BANK), *((x, 35, 'listen from %d' % x) for x in (4, 5, 6, 7)),
+    *((46, y, 'test from %d' % y) for y, _ in WATERSIDE),
+    *((x + dx, y, 'pour from %d %d' % (x + dx, y)) for y, x in BANK.items() for dx in (0, 1)),
 )
 TENT_SCRIPTS = 0x10EED, 0x10EF8         # the light in the tents, by the original's squares
 
@@ -141,11 +159,17 @@ TALKS = (
      "SOLDIER: Did you hear them cheer when General Leo rode out?\fSOLDIER: The Emperor heard it, too. He didn't "
      "look very happy about it…",
      "KEFKA: Hmph! Nobody ever cheers for ME!"),
-    (3, LOOKOUT_3, SPEAKER_3, 4, 2, RIGHT, KNOWS_ESPER,
-     'GUARD: He asked about Narshe again. That frozen Esper is all he thinks about.\f'
-     'GUARD: And there\'s nobody here he trusts to go and get it.',
-     'KEFKA: Well, I like THAT!'),
+    (3, LOOKOUT_3, SPEAKER_3, 4, 2, RIGHT, KNOWS_FEAR,
+     'GUARD: Another double watch? What\'s the Emperor so afraid of?\f'
+     'GUARD: The Returners! He says he\'d sleep better with General Leo at his door.',
+     'KEFKA: Leo again!? …But if the Emperor\'s that scared, I can use it!'),
 )
+GUARDS_TALK = 3,                        # which of them are guards, whose pictures have no other poses than their steps
+WHEN_SEEN = {                           # how to get past each of them, by LOOKS
+    1: 'That one by the wall keeps looking around! I\'ll back off, and creep in when he looks the other way.',
+    2: 'He saw me coming! But he never looks to the right… I\'ll back off, and come in from that side.',
+    3: 'Those guards have sharp eyes! I\'ll back off, and wait until that one turns his back.',
+}
 
 
 def palace(s, dark_tile):
@@ -166,18 +190,19 @@ def palace(s, dark_tile):
         s.back()
 
         s.label('seen %d' % n)
-        s.move(lookout, pose(SHOCKED), rest(3), pose(BOWS), rest(2), wait=False)
-        s.move(speaker, face(DOWN), rest(3), pose(BOWS), rest(2))
+        startled, bowed = (STARTS, face(DOWN)) if n in GUARDS_TALK else (pose(SHOCKED) + rest(3), pose(BOWS))
+        s.move(lookout, startled, bowed, rest(2), wait=False)
+        s.move(speaker, face(DOWN), rest(3), bowed, rest(2))
         s.when(WAS_SEEN, 'seen again %d' % n)
         s.flag(WAS_SEEN)
         s.say('S…Sir Kefka!')
         s.say('KEFKA: Well, go on!\nWhat were you saying?')
         s.say('Nothing, Sir.\nNothing at all.')
-        s.say("KEFKA: Phooey! They saw me!")
         s.go('seen over %d' % n)
         s.label('seen again %d' % n)
         s.say('Sir Kefka!\n……')
         s.label('seen over %d' % n)
+        s.say('KEFKA: Phooey! ' + WHEN_SEEN[n])
         s.call('lookout %d' % n)
         s.back()
 
@@ -189,8 +214,8 @@ def palace(s, dark_tile):
         s.say(talk)
         s.move(LEADER, face(DOWN), rest(6))
         s.say(answer)
-        s.move(lookout, pose(SHOCKED), rest(2), pose(BOWS), wait=False)
-        s.move(speaker, pose(SHOCKED), rest(2), pose(BOWS))
+        s.move(lookout, startled, bowed, wait=False)
+        s.move(speaker, startled, bowed)
         s.back()
 
     s.label('hushed')
@@ -201,7 +226,7 @@ def palace(s, dark_tile):
     s.back()
 
     s.label('what he knows')
-    s.when(POURING, 'nothing more')
+    s.when(POURING, 'thinks of pouring')
     s.when(CHASED, 'nothing more')
     s.when(JAR, 'thinks of the river')
     for number in (WEAK, STRONGER, LOST_JAR):
@@ -209,7 +234,7 @@ def palace(s, dark_tile):
     kefka_room.thoughts(s)
     known = ((KNOWS_LEO, 'Leo\'s just sitting there at Doma. He won\'t risk a single man.'),
              (KNOWS_CHEERS, 'The men cheer for Leo. The Emperor heard it, and he didn\'t like it!'),
-             (KNOWS_ESPER, 'The Emperor wants that Esper in Narshe. But he doesn\'t trust anyone here to get it.'))
+             (KNOWS_FEAR, 'The Emperor\'s afraid of the Returners. He\'d sleep better with Leo at his door!'))
     for number, _ in known:
         s.when(number, 'knows something')
     s.say('KEFKA: If I can get behind those two…')
@@ -221,8 +246,17 @@ def palace(s, dark_tile):
         s.say('KEFKA: ' + text)
         s.label(unknown)
     s.back()
+    s.label('thinks of pouring')
+    s.say("KEFKA: The river's right there on the left! All I have to do is walk up to it…")
+    s.back()
     s.label('thinks of the river')
+    s.when(LEO_LURED, 'the way is clear')
+    s.when(STRONGER, 'leo is in the way')
+    s.label('the way is clear')
     s.say("KEFKA: The river's down there on the right. Let's see how the fish like it! But Leo mustn't see me…")
+    s.back()
+    s.label('leo is in the way')
+    s.say("KEFKA: Leo never leaves that path! One of my soldiers will have to get rid of him…")
     s.back()
     s.label('thinks of the jar')
     s.say('KEFKA: Back to my tent.\nI need another empty vial!')
@@ -245,6 +279,34 @@ def gestahl(s, text):
     s.say('GESTAHL: ' + text)
 
 
+# What he says to himself when it went wrong: what he should have done, or, if he has not heard yet what he needed for it,
+# where he can.
+SPOKE_FIRST = 'He always has to speak first! Next time I\'ll hold my tongue until he does.'
+ANSWERED = 'There are some questions you just don\'t answer! Next time I won\'t say a word.'
+TOOK_CREDIT = 'He has to think of it HIMSELF! Next time I\'ll tell him how wise he is.'
+ON_DOMA = ('I should have started with Doma. It still hasn\'t fallen, and that\'s Leo\'s fault!', KNOWS_LEO,
+           'I need some dirt on Leo! Those soldiers to the left of the front doors are whispering about something…')
+ON_CHEERS = ('He LIKES how Leo spoils the men! But he won\'t like who they\'re cheering for…', KNOWS_CHEERS,
+             'I need some more dirt on Leo! Those two by the stairs in the great hall saw him ride out…')
+ON_FEAR = ('He won\'t punish Leo. But he\'d call him home, if he was worried about his own neck…', KNOWS_FEAR,
+           'He won\'t punish Leo. But he\'s worried about something! Those guards in the corner must know…')
+
+
+def thrown_out(s, right, knows=None, where=None):
+    below, s.below = s.below, False     # the window: down there he stands low on the screen
+    s.call('thrown out')
+    if knows is not None:
+        not_yet = s.own_label()
+        s.when(knows, not_yet, False)
+    s.say('KEFKA: Phooey! ' + right)
+    play_on(s)
+    if knows is not None:
+        s.label(not_yet)
+        s.say('KEFKA: Phooey! ' + where)
+        play_on(s)
+    s.below = below
+
+
 def audience(s):
     s.below = True                      # the throne is at the top of the picture
     s.label('audience from the left')
@@ -259,7 +321,7 @@ def audience(s):
     s.label('spoke first')
     s.say("KEFKA: My Emperor! I…")
     gestahl(s, "Silence! I did not call for you!")
-    s.go('dismissed')
+    thrown_out(s, SPOKE_FIRST)
     s.label('waited')
     s.move(GESTAHL, face(LEFT), rest(20), face(DOWN), rest(10))
     s.quarters(6)
@@ -268,29 +330,29 @@ def audience(s):
     s.quarters(8)
     gestahl(s, '…Well, Kefka?\nWhat is it?')
     ask_known(s, [(KNOWS_LEO, 'Doma hasn\'t fallen.', 'says doma'), (KNOWS_CHEERS, 'The men cheer for Leo.', 'gossip'),
-                  (KNOWS_ESPER, 'The Esper in Narshe…', 'too early'), (None, 'Give me Leo\'s army!', 'wants the army')])
+                  (KNOWS_FEAR, 'Who\'s guarding YOU?', 'too early'), (None, 'Give me Leo\'s army!', 'wants the army')])
     s.label('gossip')
     gestahl(s, "You bother me with gossip!?")
-    s.go('dismissed')
+    thrown_out(s, *ON_DOMA)
     s.label('too early')
-    gestahl(s, "I know very well what's in Narshe! Leave me!")
-    s.go('dismissed')
+    gestahl(s, "I have a palace full of guards! And not one of them bothers me with questions! Leave me!")
+    thrown_out(s, *ON_DOMA)
     s.label('wants the army')
     gestahl(s, "To YOU!?\nDon't make me laugh! Leave me!")
-    s.go('dismissed')
+    thrown_out(s, *ON_DOMA)
 
     s.label('says doma')
     s.say('KEFKA: Doma hasn\'t fallen, my Emperor. Leo is waiting for them to surrender. '
           'He won\'t risk your soldiers!')
     gestahl(s, "He takes good care of my army. That's why I chose him.")
     ask_known(s, [(KNOWS_CHEERS, 'How they love him for it!', 'says cheers'),
-                  (KNOWS_ESPER, 'The Esper in Narshe…', 'not yet'), (None, 'He\'s a coward!', 'coward')])
+                  (KNOWS_FEAR, 'Who\'s guarding YOU?', 'not yet'), (None, 'He\'s a coward!', 'coward')])
     s.label('not yet')
-    gestahl(s, "Leo will deal with Doma first! Now, go!")
-    s.go('dismissed')
+    gestahl(s, "As long as Leo leads my army, I have nothing to fear! Now, go!")
+    thrown_out(s, *ON_CHEERS)
     s.label('coward')
     gestahl(s, "How dare you! You've never even seen the front lines! Get out!")
-    s.go('dismissed')
+    thrown_out(s, *ON_CHEERS)
 
     s.label('says cheers')
     s.say('KEFKA: And how they love him for it! I could hear them cheering all the way up in my room!')
@@ -302,33 +364,33 @@ def audience(s):
     s.label('much louder')
     s.move(GESTAHL, rest(8))
     gestahl(s, 'Watch your tongue!')
-    s.go('dismissed')
+    thrown_out(s, ANSWERED)
     s.label('says nothing')
     s.quarters(10)
     s.move(GESTAHL, face(RIGHT), rest(16))
     gestahl(s, '………\nI see.')
     s.quarters(4)
-    ask_known(s, [(KNOWS_ESPER, 'And the Esper lies in Narshe…', 'says esper'),
+    ask_known(s, [(KNOWS_FEAR, 'Who\'s guarding YOU?', 'says who guards'),
                    (None, 'Take his army away!', 'take it away'),
-                  (None, 'Send ME to Narshe!', 'send me')])
+                  (None, 'Leo wants your throne!', 'slanders him')])
     s.label('take it away')
     gestahl(s, 'He is the best general I have.\nBe careful, Kefka.')
-    s.go('dismissed')
-    s.label('send me')
-    gestahl(s, "Who said anything about going to Narshe!?")
-    s.go('dismissed')
+    thrown_out(s, *ON_FEAR)
+    s.label('slanders him')
+    gestahl(s, "Leo!? He'd sooner cut off his own arm! Don't lie to me, Kefka!")
+    thrown_out(s, *ON_FEAR)
 
-    s.label('says esper')
-    s.say("KEFKA: And that Esper's still lying there in Narshe! If only there were somebody here you could trust…")
+    s.label('says who guards')
+    s.say("KEFKA: And who's guarding YOU, my Emperor? The Returners could be anywhere… and your best general is so far away!")
     s.move(GESTAHL, rest(12), face(DOWN), rest(6))
-    gestahl(s, 'Somebody here…')
+    gestahl(s, 'Anywhere…')
     s.quarters(6)
-    gestahl(s, "Leo belongs here, where I can keep an eye on him!\fYes… I'll call him home at once!")
+    gestahl(s, "Leo belongs here, at my side. And I can keep an eye on him!\fYes… I'll call him home at once!")
     gestahl(s, "Why didn't anyone think of that before?")
     s.ask(None, ('But I just said so!', 'said so'), ('How wise of you!', 'how wise'))
     s.label('said so')
     gestahl(s, "You!? Hmmm…\nNo. I'll have to think it over.")
-    s.go('dismissed')
+    thrown_out(s, TOOK_CREDIT)
 
     s.label('how wise')
     s.say('KEFKA: How wise of you!\nI would never have thought of it!')
@@ -340,9 +402,9 @@ def audience(s):
     gestahl(s, 'I don\'t care how you do it, Kefka. And I don\'t want to hear about it.')
     s.move(LEADER, rest(6), pose(BOWS_AWAY), rest(12), speed(1), walk(DOWN, 7))
     s.move(LEADER, rest(10), LAUGHS * 6)
-    s.say("KEFKA: At last! Doma is MINE!")
+    s.say("KEFKA: So much for Leo! Let HIM stand by the door like a dog!")
     s.move(LEADER, face(DOWN), rest(8))
-    s.say("KEFKA: Leo would sit there for a year! I'll be done in a day!")
+    s.say("KEFKA: I'll hand him Doma by tomorrow! Soon he won't make a move without asking ME first… And THEN…!")
     s.move(LEADER, LAUGHS * 5, speed(2), walk(DOWN, 4), wait=False)
     s.quarters(4)
     fade_out(s)
@@ -350,17 +412,13 @@ def audience(s):
     s.go('camp begins')
 
     s.below = False
-    s.label('dismissed')
+    s.label('thrown out')
     s.move(GESTAHL, face(UP), rest(6))
     s.move(LEADER, pose(SHOCKED), rest(6))
     fade_out(s)
     arrive(s, PALACE, 54, 31, DOWN)
     fade_in(s)
-    s.when(WAS_DISMISSED, 'dismissed again')
-    s.flag(WAS_DISMISSED)
-    s.say("KEFKA: Phooey! He has to think of it HIMSELF!")
-    s.label('dismissed again')
-    play_on(s)
+    s.back()
 
 
 # ---- the camp: trying the poison ----
@@ -392,19 +450,23 @@ def dies(s, one, wait=True):
 
 
 def leos_rounds(s):
+    """At the far end he has his back turned for long enough to get to the water. The third time he keeps to the way out,
+    and nobody gets past him."""
     s.label('leo\'s rounds')
-    s.when(STRONGER, 'leo stands')
+    s.when(STRONGER, 'leo keeps watch')
     s.when(WEAK, 'leo\'s short way')
-    s.move(LEO, over_again(speed(2) + walk(LEFT, 6) + rest(16) + walk(RIGHT, 6) + face(DOWN) + rest(8)), wait=False)
+    s.rounds(LEO, 35, 41, (24, 8), DOWN)
     s.go('leo looks')
     s.label('leo\'s short way')
-    s.move(LEO, over_again(speed(2) + walk(LEFT, 5) + rest(16) + walk(RIGHT, 5) + face(UP) + rest(12)), wait=False)
-    s.go('leo looks')
-    s.label('leo stands')
-    s.move(LEO, put(40, 30), face(UP), rest(1))
+    s.rounds(LEO, 35, 41, (44, 12), UP)
     s.label('leo looks')
     s.when(JAR, 'nothing more', False)
     s.watch(LEO, 6, 0, seen='leo sees the jar')
+    s.back()
+    s.label('leo keeps watch')
+    s.rounds(LEO, 39, 41, (10, 10), UP)
+    s.when(JAR, 'nothing more', False)
+    s.watch(LEO, 6, 2, seen='leo sees the jar', heard='leo sees the jar')
     s.back()
 
 
@@ -422,7 +484,11 @@ def testing(s):
     s.do(0x42, FISH_1, 0x42, FISH_2)
     s.label('last fish')
     swims(s, FISH_3)
+    s.when(LEO_LURED, 'leo is gone')
     s.call('leo\'s rounds')
+    s.back()
+    s.label('leo is gone')
+    s.do(0x42, LEO, 0x42, MESSENGER)
     s.back()
 
     s.label('camp begins')
@@ -528,6 +594,11 @@ def testing(s):
     s.flag(COMPLAINED)
     s.say("KEFKA: Take it, then!\nI can always make more!")
     s.label('back in the tent')
+    s.when(STRONGER, 'he never leaves')
+    s.say("KEFKA: Phooey! Next time I'll wait until his back is turned.")
+    play_on(s)
+    s.label('he never leaves')
+    s.say("KEFKA: Phooey! He never leaves that path. One of my soldiers will have to get rid of him…")
     play_on(s)
 
     s.label('messenger')
@@ -535,7 +606,7 @@ def testing(s):
     s.say('SOLDIER: The General makes the rounds himself, Sir. Up and down, all day long.')
     s.back()
     s.label('messenger listens')
-    s.say('SOLDIER: The General won\'t leave that spot, Sir. But if one of us got hurt, he\'d come running!')
+    s.say('SOLDIER: The General won\'t leave that path, Sir. But if one of us got hurt, he\'d come running!')
     s.ask(None, ('One of you IS hurt.', 'the lie'), ('Tell him to go away!', 'refuses'))
     s.label('refuses')
     s.say('SOLDIER: I…can\'t tell the General that, Sir.')
@@ -546,12 +617,12 @@ def testing(s):
     s.say("KEFKA: Down by the gate! And he's asking for Leo!")
     s.watch_ends(LEO)
     s.do(0x78, MESSENGER, 0x78, LEO)
-    s.move(MESSENGER, speed(3), walk(DOWN, 1), walk(LEFT, 4), rest(1))
+    s.move(MESSENGER, speed(3), walk(DOWN, 1), walk(LEFT, 3), rest(1))
     s.say('SOLDIER: General! One of our men is hurt! Down by the gate!')
     s.move(LEO, pose(SHOCKED), rest(2))
     s.say("LEO: Take me to him!")
-    s.move(LEO, speed(3), walk(DOWN, 1), walk(LEFT, 16), HIDE, wait=False)
-    s.move(MESSENGER, rest(4), speed(3), walk(LEFT, 1), walk(DOWN, 2), walk(LEFT, 15), HIDE, wait=False)
+    s.move(LEO, speed(3), walk(LEFT, 16), HIDE, wait=False)
+    s.move(MESSENGER, rest(4), speed(3), walk(LEFT, 2), walk(DOWN, 2), walk(LEFT, 16), HIDE, wait=False)
     s.quarters(8)
     s.flag(LEO_LURED)
     s.move(LEADER, face(DOWN), rest(6))
@@ -559,8 +630,9 @@ def testing(s):
     s.move(LEADER, LAUGHS * 3)
     s.back()
 
-    for y, moves in ((32, walk(DOWN, 1)), (33, b''), (34, walk(UP, 1)), (35, walk(UP, 2))):
+    for y, moves in WATERSIDE:
         s.label('test from %d' % y)
+        s.when(LOST_JAR, 'thinks of the jar')
         s.when(JAR, 'nothing more', False)
         s.move(LEADER, speed(2), moves, face(RIGHT), rest(4))
         s.go('test')
@@ -605,156 +677,164 @@ def testing(s):
     the_pigeon(s)
 
 
+FROM_THE_TENT = put(42, 24) + SHOW + speed(2) + walk(DOWN, 1) + walk(RIGHT, 1) + walk(DOWN, 4) + walk(LEFT, 3) + walk(DOWN, 2)
+TO_THE_TENT = speed(2) + walk(UP, 2) + walk(RIGHT, 3) + walk(UP, 4) + walk(LEFT, 1) + walk(UP, 1) + HIDE
+
+
 def the_last_vial(s):
-    """He makes one vial of the strongest, and the soldiers are to mix it into all the others: so he has to ask, when the
-    heroes hear him, whether the poison is ready."""
+    """It takes all the magic he has, so that he has none when he needs it; and the soldier keeps it for him, so he has
+    to ask, when the heroes hear him, whether the poison is ready."""
     s.move(LEADER, face(UP), rest(3))
     s.say('KEFKA: Soldier! One more vial!')
-    s.do(0x78, CHEMIST)
-    s.move(CHEMIST, put(44, 29), SHOW, rest(1))
-    s.do(0x41, CHEMIST)
-    s.move(CHEMIST, speed(3), walk(LEFT, 3), walk(DOWN, 2), walk(RIGHT, 5), walk(DOWN, 1), rest(3))
+    s.do(0x78, CHEMIST, 0x41, CHEMIST)
+    s.move(CHEMIST, FROM_THE_TENT, walk(RIGHT, 6), walk(DOWN, 1), rest(3))
+    s.say("KEFKA: This one's for the castle. I'm putting everything I have into it!")
     s.move(LEADER, pose(0x16), rest(5))
     s.do(SOUND, 0x50, 0x55, 0x40)
     s.quarters(3)
     s.move(LEADER, pose(0x10), rest(6))
     s.do(SOUND, 0x51, 0x55, 0xA0)
     s.quarters(3)
-    s.move(LEADER, face(UP), rest(4))
+    s.move(LEADER, pose(0x16), rest(4))
+    s.do(SOUND, 0x51, 0x55, 0xA0)
+    s.quarters(3)
+    s.do(0x8C, KEFKA, NO_MAGIC_POINTS, 0xB0, 10, 0x81, trials.TINCTURE, 0xB1)
+    s.move(LEADER, pose(KNEELS), rest(10))
     s.say('The liquid turns as black as ink.')
-    s.say('KEFKA: Put a drop of this in every one of those vials. Then fill \'em to the top!')
-    s.say('SOLDIER: One drop, Sir?\nIs that enough?')
+    s.say("KEFKA: Phew…! That took every last drop of magic I had. And I'm all out of Tinctures!")
+    s.say("SOLDIER: Your magic's gone, Sir!? What if someone attacks you?")
+    s.move(LEADER, face(UP), rest(4))
+    s.say("KEFKA: Then you'd better hope I can RUN! Now, guard that vial with your life!")
+    s.say('SOLDIER: One vial, Sir?\nFor the whole castle?')
     s.say('KEFKA: Ask the FISH!')
     s.move(CHEMIST, face(RIGHT), rest(8), pose(SHOCKED), rest(5), face(DOWN), rest(2))
-    s.move(CHEMIST, pose(BOWS), rest(8), speed(3), walk(UP, 1), walk(LEFT, 5), walk(UP, 2), walk(RIGHT, 3), HIDE)
+    s.move(CHEMIST, pose(BOWS), rest(8), speed(2), walk(UP, 1), walk(LEFT, 6), TO_THE_TENT)
     s.move(LEADER, face(RIGHT), rest(6))
 
 
-# ---- the camp: what the heroes see from behind the crates ----
+# ---- the camp: what the heroes see ----
 
 def the_pigeon(s):
-    s.do(0x38)
+    """Everybody comes from beyond the edge of the picture, however wide it is, and leaves the same way."""
+    s.do(0x38, 0x41, LEO, 0x41, PIGEON_SOLDIER, 0x78, LEO, 0x78, PIGEON_SOLDIER)
+    s.move(LEO, put(22, 31), SHOW, speed(2), walk(RIGHT, 16), face(RIGHT), wait=False)
     s.move(CAMERA, speed(3), walk(LEFT, 8), walk(UP, 2))
-    s.move(LEO, put(31, 31), SHOW, rest(1))
-    s.do(0x41, LEO, 0x41, PIGEON_SOLDIER, 0x78, LEO, 0x78, PIGEON_SOLDIER)
-    s.move(LEO, speed(2), walk(RIGHT, 7), face(RIGHT))
-    s.move(PIGEON_SOLDIER, put(30, 31), speed(3), walk(RIGHT, 5))
+    s.until_done(LEO)
+    s.move(PIGEON_SOLDIER, put(20, 31), SHOW, speed(3), walk(RIGHT, 15), wait=False)
+    s.quarters(3)
     s.say(499)
+    s.until_done(PIGEON_SOLDIER)
     s.move(LEO, face(LEFT), rest(2))
     s.say(501)
-    s.move(PIGEON_SOLDIER, walk(RIGHT, 1), rest(4), pose(KNEELS), rest(4), face(RIGHT))
+    s.move(PIGEON_SOLDIER, speed(2), walk(RIGHT, 1), rest(4), pose(KNEELS), rest(4), face(RIGHT))
     s.say(502)
     s.move(LEO, pose(BOWS), rest(20), face(LEFT))
     for number in (503, 504, 505, 506, 507):
         s.say(number)
-    s.move(LEO, speed(2), walk(LEFT, 10), HIDE, wait=False)
-    s.move(PIGEON_SOLDIER, rest(24), walk(LEFT, 9), HIDE)
+    s.move(PIGEON_SOLDIER, walk(UP, 1), face(DOWN), rest(2))            # out of his way
+    s.move(LEO, speed(2), walk(LEFT, 16), HIDE, wait=False)
+    s.move(PIGEON_SOLDIER, rest(16), walk(DOWN, 1), walk(LEFT, 15), HIDE, wait=False)
+    s.quarters(14)
     s.move(CAMERA, speed(3), walk(DOWN, 2), walk(RIGHT, 8))
     s.do(0x39)
+    s.until_done(PIGEON_SOLDIER)
     s.move(LEADER, speed(2), walk(UP, 2), walk(LEFT, 5), walk(DOWN, 1), rest(3), LAUGHS * 4, face(DOWN))
     s.say(515)
-    s.move(LEO, put(31, 31), SHOW, rest(1))
     s.do(0x41, LEO)
-    s.move(LEO, speed(2), walk(RIGHT, 8), walk(DOWN, 1), face(RIGHT))
+    s.move(LEO, put(25, 31), SHOW, speed(2), walk(RIGHT, 14), walk(DOWN, 1), face(RIGHT), wait=False)
+    s.move(LEADER, LAUGHS * 5, face(DOWN))
+    s.until_done(LEO)
     s.move(LEADER, face(LEFT), rest(2))
     s.say(516)
     s.move(LEO, rest(4))
     s.say(517)
-    s.move(LEO, rest(4), speed(2), walk(UP, 1), walk(LEFT, 8), HIDE)
+    s.move(LEO, rest(4), speed(2), walk(UP, 1), walk(LEFT, 14), HIDE, wait=False)
+    s.quarters(8)
     s.say(518)
+    s.until_done(LEO)
 
     s.do(0x78, CHEMIST, 0x41, CHEMIST)
-    s.move(CHEMIST, put(44, 29), SHOW, speed(2), walk(LEFT, 3), walk(DOWN, 2), rest(2))
+    s.move(CHEMIST, FROM_THE_TENT, walk(RIGHT, 1), face(DOWN), rest(2))
     s.move(LEADER, face(UP), rest(2))
-    s.say(519)                          # the poison is what the soldiers have made of his one vial
+    s.say(519)
     s.move(CHEMIST, rest(6))
-    s.move(CHEMIST, speed(2), walk(UP, 2), walk(RIGHT, 3), HIDE)
+    s.move(CHEMIST, speed(2), walk(LEFT, 1), TO_THE_TENT)
     s.move(LEADER, face(DOWN), rest(4))
     s.say(520)
-    s.move(LEADER, pose(SHOCKED), rest(4), face(LEFT), rest(3), face(RIGHT), rest(3), face(UP))
-    s.move(SABIN, put(41, 29), SHOW, rest(1))
-    s.do(0x41, SABIN)
-    s.move(SABIN, speed(3), JUMP, walk(DOWN, 1), JUMP, walk(DOWN, 1))
+    s.move(LEADER, pose(SHOCKED), rest(4), face(LEFT), rest(3), face(RIGHT), rest(3), face(UP), wait=False)
+    s.do(0x78, SABIN, 0x41, SABIN)
+    s.move(SABIN, put(39, 23), SHOW, speed(3), walk(DOWN, 8), face(RIGHT))      # from behind the rocks, as in the original
+    s.until_done(LEADER)
     s.say(521)
-    s.do(0x55, 0xE0)
-    s.move(LEADER, speed(3), JUMP, DOWN_LEFT, pose(KNEELS), rest(10))
     s.flag(CHASED)
-    s.flag(NO_DASH)
-    s.label('chase begins')
-    fade_out(s)
-    arrive(s, CAMP, 34, 31, LEFT)
-    fade_in(s)
-    s.say(525)
-    s.move(LEADER, pose(SHOCKED), rest(2), face(RIGHT), rest(2), face(LEFT))
-    s.when(ORDERED[0], 'chase goes on')
-    s.shout('KEFKA: Soldiers! Stop him!', 2)
-    s.do(0x49)
-    s.label('chase goes on')
-    for number in ORDERED:
-        s.flag(number, False)
-    s.watch(SABIN, 0, 2, heard='caught')        # he can come no nearer to somebody who runs
-    s.move(SABIN, rest(13), speed(3), walk(LEFT, 24), wait=False)
-    play_on(s)
+    s.go('sabin strikes')
 
 
 # ---- the camp: running from Sabin ----
 
-HELPS = (                               # where each jumps to, and back when he is beaten; how long he lasts
-    (HELPER_1, DOWN_RIGHT, UP_LEFT, 15), (HELPER_2, UP_RIGHT, DOWN_LEFT, 15), (HELPER_3, DOWN_RIGHT, UP_LEFT, 16),
-)
-
-
-def chase(s):
+def sabin(s):
+    """He can only run from the battle. Then all goes on by itself, as the heroes see it."""
     s.label('chase opens')
     s.do(0x42, CHEMIST, 0x42, LEO, 0x42, MESSENGER, 0x42, PIGEON_SOLDIER, 0x42, WITNESS, 0x42, FISH_1, 0x42, FISH_2,
          0x42, FISH_3)
     s.back()
-
-    for n, ((helper, there, away, lasts), ordered) in enumerate(zip(HELPS, ORDERED), 1):
-        s.label('helper %d' % n)
-        s.when(CHASED, 'idler', False)
-        s.when(ordered, 'nothing more')
-        s.flag(ordered)
-        s.move(helper, speed(3), JUMP, there, face(RIGHT), rest(lasts), pose(SHOCKED), rest(2), JUMP, away, pose(LIES),
-               wait=False)
-        s.shout('KEFKA: You! Get in his way!', 1)
-        s.back()
     s.label('idler')
     s.say('SOLDIER: The General says we\'ll be home before winter, Sir.')
     s.back()
 
-    s.label('caught')
-    s.watch_ends(SABIN)
-    s.move(SABIN, rest(1))
-    s.do(0x55, 0xE0)
-    s.move(LEADER, speed(3), JUMP, walk(LEFT, 1), pose(KNEELS), rest(8))
-    s.say(524)
-    s.go('chase begins')
-
-    s.label('reached')
-    s.when(POURING, 'nothing more')
-    s.when(CHASED, 'nothing more', False)
-    s.watch_ends(SABIN)
-    s.move(SABIN, rest(1), face(LEFT))
+    s.label('beaten by sabin')
+    arrive(s, CAMP, 41, 32, LEFT)
+    s.move(SABIN, put(39, 31), face(RIGHT))
+    s.move(LEADER, pose(KNEELS))
+    fade_in(s)
+    s.quarters(4)
+    s.say("KEFKA: Ugh… I can't fight him without my magic! I have to RUN!")
     s.move(LEADER, face(LEFT), rest(3))
+    s.label('sabin strikes')
+    s.do(DEFEAT_LEADS_TO)
+    s.to('beaten by sabin')
+    s.do(0x7F, SABIN_HIMSELF, SABIN_HIMSELF, 0x40, SABIN_HIMSELF, SABIN_HIMSELF, LEVEL, SABIN_HIMSELF, trials.KEFKA_LEVEL)
+    s.move(SABIN, speed(3), JUMP, walk(RIGHT, 1), wait=False)
+    s.do(0x55, 0xE0)
+    s.quarters(1)
+    s.do(0x88, KEFKA, 0, 0, 0x8B, KEFKA, 0x7F, 0x8C, KEFKA, NO_MAGIC_POINTS)
+    s.do(FIGHT, 0, AS_ON_THE_MAP, struct.pack('<H', WITH_SABIN))
+    s.call(AFTER_A_BATTLE)
+    s.do(DEFEAT_LEADS_TO)
+    s.to('back to the choice')
+
+    # He has got past him.
+    arrive(s, CAMP, 36, 31, RIGHT)
+    s.do(0x78, SABIN)
+    s.move(SABIN, put(40, 31), face(LEFT))
+    fade_in(s)
+    s.quarters(2)
+    s.say(524)
+    s.move(LEADER, face(LEFT), rest(2))
+    s.say(525)
+    s.move(LEADER, speed(3), walk(LEFT, 19), wait=False)
+    s.move(SABIN, rest(3), speed(3), walk(LEFT, 12), wait=False)
+    s.quarters(1)
+    s.shout('KEFKA: Soldiers! Stop him!', 3)
+    s.quarters(4)
+    s.do(0x78, HELPER_2)
+    s.move(HELPER_2, speed(3), JUMP, UP_RIGHT, face(RIGHT))
+    s.until_done(SABIN)
+    s.do(0x49)
+    s.move(SABIN, JUMP, rest(2), wait=False)
+    s.do(0x55, 0xE0)
+    s.move(HELPER_2, pose(SHOCKED), rest(2), JUMP, DOWN_LEFT, pose(LIES))
+    s.move(SABIN, speed(3), walk(LEFT, 7))
+    s.move(LEADER, face(RIGHT), rest(3))
     s.say(526)
     s.do(0x78, LAST_HELPER)
-    s.move(LAST_HELPER, speed(3), JUMP_HIGH, walk(RIGHT, 5), wait=False)
-    s.move(LEADER, speed(3), JUMP, walk(LEFT, 1), wait=False)
+    s.move(LAST_HELPER, speed(3), JUMP_HIGH, walk(RIGHT, 4), wait=False)
+    s.move(LEADER, speed(3), walk(LEFT, 8), wait=False)
+    s.quarters(1)
     fade_out(s)
     s.until_done(LEADER)
-    s.do(0xF0, 0)
-    s.flag(SONG_HELD)
-    s.flag(NO_DASH, False)
     s.flag(POURING)
-    s.quarters(6)
-    arrive(s, CAMP, 11, 29, RIGHT)
-    fade_in(s)
-    s.move(WITNESS, rest(6))
-    s.say('SOLDIER: That\'s all of it, Sir.\nThree crates.\nBut I won\'t pour it in!')
-    s.say("KEFKA: Fool!\nThen I'll do it MYSELF!")
-    s.move(LEADER, face(LEFT), rest(4))
-    play_on(s)
+    s.go('river begins')
 
 
 # ---- the river ----
@@ -765,76 +845,57 @@ def river(s):
          0x42, FISH_2, 0x42, FISH_3)
     for helper in HELPERS:
         s.do(0x42, helper)
-    for x, y in CRATES:
-        s.do(0x73, x, y, 1, 1, CRATE_TILE)
     s.back()
 
-    for n, ((x, y), taken) in enumerate(zip(CRATES, TAKEN)):
-        for _, _, way in BESIDE:
-            s.label('crate %d %d' % (n, way))
-            s.when(FACES + way, 'nothing more', False)
-            s.go('crate %d' % n)
-        s.label('crate %d' % n)
-        s.when(BUTTON_A, 'nothing more', False)
-        s.when(POURING, 'nothing more', False)
-        s.when(taken, 'nothing more')
-        s.when(CARRIES, 'nothing more')
-        s.flag(taken)
-        s.flag(CARRIES)
-        s.move(LEADER, pose(KNEELS), rest(6))
-        s.do(0x74, x, y, 1, 1, GROUND_TILE, 0x75)
-        s.move(LEADER, face(DOWN), rest(3))
-        s.when(COMPLAINED, 'nothing more', False)
-        s.flag(COMPLAINED, False)
-        s.say("KEFKA: Ugh! They weigh a ton!")
-        s.back()
+    s.label('river begins')
+    s.quarters(6)
+    s.flag(SONG_HELD)
+    s.do(SONG, KEFKAS_THEME)
+    arrive(s, CAMP, 11, 29, RIGHT)
+    fade_in(s)
+    s.move(WITNESS, rest(6))
+    s.say("SOLDIER: I've kept the vial safe, Sir…\nBut I can't pour it in! I won't!")
+    s.move(LEADER, rest(4))
+    s.say("KEFKA: Fool! Give it here!\nI'll do it MYSELF!")
+    s.move(WITNESS, pose(BOWS), rest(8), face(LEFT))
+    s.move(LEADER, pose(0x16), rest(6), face(RIGHT), rest(2))
+    s.say('Kefka takes the vial.')
+    s.move(LEADER, face(LEFT), rest(5))
+    s.say("KEFKA: There's the river! Now, right up to the water's edge…")
+    play_on(s)
 
     s.label('witness')
-    s.say("SOLDIER: My brother was taken prisoner, Sir… He's still in there!")
+    s.say("SOLDIER: The river's there on the left, Sir… Please, don't do it! My brother's a prisoner in the castle!")
     s.back()
 
-    s.label('pour')
-    s.when(CARRIES, 'nothing more', False)
-    s.flag(CARRIES, False)
-    s.move(LEADER, face(LEFT), rest(4), POURS * 4, face(LEFT))
-    s.when(TWO_POURED, 'third crate')
-    s.when(ONE_POURED, 'second crate')
-    s.flag(ONE_POURED)
-    tint(s, 3, 20)
-    s.quarters(4)
-    s.back()
+    for x, y in ((x + dx, y) for y, x in BANK.items() for dx in (0, 1)):
+        s.label('pour from %d %d' % (x, y))
+        s.when(POURING, 'nothing more', False)
+        s.when(POURED, 'nothing more')
+        s.flag(POURED)
+        s.move(LEADER, speed(2), along_the_bank(x, y), face(LEFT), rest(5))
+        s.go('pours')
 
-    s.label('second crate')
-    s.flag(TWO_POURED)
-    tint(s, 3, 20)
-    s.move(WITNESS, speed(1), walk(LEFT, 1), rest(4))
+    # from here on nothing is left to do but watch
+    s.label('pours')
     s.say('SOLDIER: Sir… The children drink from that river, too!')
     s.move(LEADER, face(RIGHT), rest(8))
     s.say("KEFKA: So what?\nThey're from Doma!")
-    s.move(LEADER, face(LEFT), rest(10))
-    s.back()
-
-    s.label('third crate')
-    s.flag(ALL_POURED)
+    s.move(LEADER, face(LEFT), rest(8), POURS * 5, face(LEFT))
+    tint(s, 3, 20)
+    s.do(0x78, WITNESS)
+    s.move(WITNESS, pose(BOWS), rest(12), speed(2), walk(RIGHT, 12), walk(DOWN, 2), walk(RIGHT, 14), HIDE, wait=False)
     tint(s, 2, 24)
-    s.quarters(8)
-    s.move(WITNESS, pose(BOWS), rest(16), speed(3), walk(UP, 1), walk(RIGHT, 6), HIDE)
-    s.quarters(4)
+    s.quarters(6)
+    s.do(SONG_DIES_AWAY, 0x40)
     s.move(LEADER, face(DOWN), rest(6))
     s.say('KEFKA: Sssh!\n……Listen.')
-    s.back()
+    s.move(LEADER, face(LEFT), rest(20))
 
-    for x, moves in ((4, walk(DOWN, 1) + walk(RIGHT, 2)), (5, walk(DOWN, 1) + walk(RIGHT, 1)), (6, walk(DOWN, 1)),
-                     (7, walk(DOWN, 1) + walk(LEFT, 1))):
-        s.label('listen from %d' % x)
-        s.when(ALL_POURED, 'nothing more', False)
-        s.move(LEADER, speed(1), moves, rest(10), walk(DOWN, 4), rest(6), face(LEFT), rest(20))
-        s.go('music')
-
-    # the original's scene from here on
-    s.label('music')
-    s.quarters(8)
-    s.do(0xF0, 0x16)
+    # the original's scene from here on. A song that has died away still counts as playing: asked for again it stays unheard
+    s.quarters(4)
+    s.do(SONG, NO_SONG)
+    s.do(SONG, KEFKAS_THEME)
     s.quarters(3)
     s.say(528)
     s.do(SOUND, FAMOUS_LAUGH)
@@ -899,6 +960,9 @@ def tile_of(pack, new_map, x, y):
 def written(at, widths, dark_tile, original):
     s = Writer(at, OLD_MESSAGES, widths)
     story_choice.choice(s, AFTER_THE_MENUS)
+    for chapter in WITH_SLOTS:          # a timer's script cannot lie far back (Writer.finish)
+        if hasattr(chapter, 'near'):
+            chapter.near(s)
     beginning(s)
     kefka_room.room(s)
     kefka_room.soldiers(s)
@@ -907,12 +971,21 @@ def written(at, widths, dark_tile, original):
     palace(s, dark_tile)
     audience(s)
     testing(s)
-    chase(s)
+    sabin(s)
     river(s)
     kefka_crown.beginning(s, original)
     kefka_factory.beginning(s, original)
     kefka_gate.beginning(s, original)
     return s, s.finish()
+
+
+def maps_of_their_own():
+    """Those of the chapters with slots, in the order of their numbers, and nothing where none is."""
+    given = {one.number: one for chapter in WITH_SLOTS for one in getattr(chapter, 'MAPS', ())}
+    if not set(given) <= set(range(kefka_slots.FIRST_MAP, kefka_slots.MAPS)):
+        raise ValueError('a map outside the slots')
+    return [given.get(number) or kefka_slots.Map(number, ORIGINALS[CHOICE], NOTHING)
+            for number in range(kefka_slots.FIRST_MAP, kefka_slots.MAPS)]
 
 
 def build(packs):
@@ -938,6 +1011,8 @@ def build(packs):
                             kefka_factory.LAB_SQUARES, kefka_factory.OFFICE_SQUARES, kefka_ruse.PRISON_SQUARES,
                             kefka_ruse.DISMANTLED_SQUARES, kefka_study.SQUARES, (), ())]
     squares[1] += tents
+    own_maps = maps_of_their_own()
+    squares += [[(place_of(label), x, y) for x, y, label in one.squares] for one in own_maps]
     for pack in packs:
         espers = [row.unpack_from(pack.data('map_objects'), (first_of_lab + n) * row.size)
                   for n in range(2 * kefka_crown.ESPERS)]
@@ -948,6 +1023,10 @@ def build(packs):
                                                      kefka_ruse.PRISON_PEOPLE, kefka_ruse.DISMANTLED_PEOPLE)]
         kefka_factory.battles(pack)
         kefka_battles.build(pack, pack is english)
+        kefka_slots.build(pack)
+        for chapter in WITH_SLOTS:
+            if hasattr(chapter, 'battles_of_its_own'):
+                chapter.battles_of_its_own(pack, pack is english)
         first = struct.unpack_from('<H', pack.data('map_object_starts'), 2 * ORIGINALS[FLOOR])[0]
         for n in (8, 9):
             one = row.unpack_from(pack.data('map_objects'), (first + n) * row.size)
@@ -973,16 +1052,23 @@ def build(packs):
             elif number == INJECTION:
                 record = kefka_workrooms.build(pack, record, kefka_workrooms.infusion_room)
             pack.add('map_property_records', bytes(record))
+        for one in own_maps:
+            record = bytearray(pack.data('map_property_records')[one.original * size:(one.original + 1) * size])
+            if one.title is not None:
+                record[TITLE] = one.title
+            pack.add('map_property_records', bytes(one.build(pack, record) if one.build else record))
+            lists.append(one.people(pack, row) if callable(one.people) else people(one.people, place_of))
         lengthened(pack, 'map_object_starts', 'map_objects', row,
                    lists)
         lengthened(pack, 'map_trigger_starts', 'map_triggers', trigger, squares)
         for name in ('tile_exit_starts', 'long_exit_starts', 'chest_starts'):
-            pack.add(name, pack.data(name)[-2:] * len(ORIGINALS))
+            pack.add(name, pack.data(name)[-2:] * (len(ORIGINALS) + len(own_maps)))
         pack.add('map_entrance_scripts', struct.pack(
             '<14I', *(s.labels[name] for name in ('palace opens', 'camp opens', 'choice opens', 'lab opens',
                                                  'workroom opens', 'yard opens', 'floor opens', 'research opens',
                                                  'office opens', 'prison opens', 'dismantled opens', 'study opens',
-                                                 'bay opens', 'injection opens'))))
+                                                 'bay opens', 'injection opens')))
+            + struct.pack('<%dI' % len(own_maps), *(place_of(one.opens) for one in own_maps)))
     nothing = words.codes('‥‥‥', 'jp') + b'\0'
     for pack, texts in ((english, s.texts), (japanese, [nothing] * len(s.texts))):
         pack.change_blocks('dialog_messages', pack.blocks_of('dialog_messages') + texts

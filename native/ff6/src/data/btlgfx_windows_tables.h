@@ -14,15 +14,15 @@
  * Letters as they are stored, 0xFF in the places behind a shorter name; ATTACK_NAME_LETTERS
  * (btlgfx_targets_tables.h) of them.
  */
-enum { LORE_NAMES = 24, MAGITEK_NAMES = 8, ENEMY_ATTACK_NAMES = 440 };
+enum { LORE_NAMES = 24, MAGITEK_NAMES = 8, ENEMY_ATTACK_NAMES = 510 };
 extern const u8 (*lore_names)[10];      /* LORE_NAMES */
 extern const u8 (*magitek_names)[10];   /* MAGITEK_NAMES */
 extern const u8 (*enemy_attack_names)[10];      /* ENEMY_ATTACK_NAMES: of each monster's own attack */
 
 /* ---- messages: letters and codes, each ended by 0 ---- */
-enum { MESSAGES = 256 };
+enum { MESSAGES = 256, ENEMY_TEXTS = 536 };
 extern BlockSet battle_messages;        /* MESSAGES: what the battle itself says */
-extern BlockSet enemy_texts;            /* MESSAGES: what the monsters' scripts say */
+extern BlockSet enemy_texts;            /* ENEMY_TEXTS: what the monsters' scripts say */
 extern BlockSet scene_texts;            /* MESSAGES: the scenes' */
 extern const u8 *message_frames;        /* 8: how long a message stays, by the message speed */
 

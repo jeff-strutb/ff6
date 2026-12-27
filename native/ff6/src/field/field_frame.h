@@ -162,13 +162,16 @@ enum { MAP_FIRST_LINE = 7, MAP_LINES = 208, BAND_LINES = 8, MAP_BANDS = MAP_LINE
 enum { SHORT_MAP_LINES = 144 };         /* of the map's lines, those of a picture that ends early */
 
 enum { WINDOW_STEPS = 5, WINDOW_BANDS = 9 };
-typedef struct MessageWindow {          /* $BB: one extra step for the chapter list */
+typedef struct MessageWindow {          /* $BB: the list of chapters has a step more for every line more */
     u8 step;                            /* it shows 2 step - 1 of its 9 bands, about the middle one */
     u8 drawn_step;                      /* the size its inside is drawn for: opening squeezes it, shutting cuts it */
     u8 first_row;                       /* the band its 9 begin at, and its kind, as they were when it opened */
     bool text_only;
 } MessageWindow;
 extern MessageWindow message_window;
+int field_window_steps(void);           /* that the window has when it is open */
+/* The map's line at which the window's drawing begins when it is so many steps open. */
+int field_window_begins(int step);
 
 /* The band with the map's name is on the screen. MapNameOpenWindow sets it and MapNameCloseWindow clears it: that is
    all they do to the screen. */

@@ -56,7 +56,7 @@ EventTurn EventToggleStatus(const u8 *operand)
 }
 
 /* The second operand byte of the commands for points. */
-enum { CHANGE_IS_LOSS = 0x80, CHANGE_AMOUNT = 0x7F, CHANGE_TO_FULL = 0x7F };
+enum { CHANGE_IS_LOSS = 0x80, CHANGE_AMOUNT = 0x7F, CHANGE_TO_FULL = 0x7F, CHANGE_TO_NONE = 0xFD };
 
 static u16 with_bonus(u16 most, MostBonus bonus)
 {
@@ -125,7 +125,8 @@ static u16 FieldFindMostMagicPoints(const Character *who)
 /*
  * @routine C0:AF3E EventChangeMagicPoints
  * WHAT IT DOES: Event command 0x8C: fills up a character's magic points.
- * HOW: The command also has amounts to give or take, as for hit points, but they are all nothing.
+ * HOW: The command also has amounts to give or take, as for hit points, but they are all nothing. Kefka's story has one
+ * more, which leaves him none.
  */
 EventTurn EventChangeMagicPoints(const u8 *operand)
 {
@@ -133,6 +134,8 @@ EventTurn EventChangeMagicPoints(const u8 *operand)
 
     if (character != NULL && (operand[1] & CHANGE_AMOUNT) == CHANGE_TO_FULL) {
         character->mp = FieldFindMostMagicPoints(character);
+    } else if (character != NULL && operand[1] == CHANGE_TO_NONE) {
+        character->mp = 0;
     }
     return EventNextCommand(3);
 }

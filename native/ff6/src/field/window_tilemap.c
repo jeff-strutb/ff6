@@ -6,9 +6,9 @@
 #include "field/field_frame.h"
 #include "field/field_map.h"
 
-/* The window's cells lie in the lower half of the maps of layers 1 and 3, on both pages, twice over: for the window at
-   the top of the screen and for the one at the bottom. */
-enum { TOP_ROW = PAGE_ROWS + 1, BOTTOM_ROW = PAGE_ROWS + 18, LINE_ROWS = 2 };
+/* The window's cells lie below the maps of layers 1 and 3, on both pages, twice over: for the window at the top of the
+   screen and for the one at the bottom. Under them are those of the text of the list of chapters. */
+enum { TOP_ROW = PAGE_ROWS + 1, BOTTOM_ROW = PAGE_ROWS + 18, LIST_ROW = PAGE_ROWS + WINDOW_PART_ROWS, LINE_ROWS = 2 };
 
 static void put_frame(TileMap *map, u32 first_row)
 {
@@ -22,14 +22,14 @@ static void put_frame(TileMap *map, u32 first_row)
 
 /*
  * @routine C0:369B FieldWindowTextCells
- * WHAT IT DOES: Puts in the cells for the window's five possible lines of text, each two cells high. The letters themselves are
- * drawn into the tiles these cells name: 64 to a line.
+ * WHAT IT DOES: Puts in the cells for the lines of text, each two cells high. The letters themselves are drawn into the tiles these cells
+ * name: 64 to a line.
  */
-static void FieldWindowTextCells(TileMap *map, u32 first_row, Cell cell)
+static void FieldWindowTextCells(TileMap *map, u32 first_row, u32 lines, Cell cell)
 {
     enum { TILES_A_LINE = DIALOG_CELLS_IN_LINE * DIALOG_CELL_TILES };
 
-    for (u32 text_line = 0; text_line < CHAPTER_LINES; text_line++) {
+    for (u32 text_line = 0; text_line < lines; text_line++) {
         for (u32 place = 0; place < DIALOG_LINE_CELLS; place++) {
             u8 tile = dialog_line_cells[place];
 
@@ -64,7 +64,8 @@ void FieldWindowLoad(void)
         put_frame(frame, TOP_ROW);
         put_frame(frame, BOTTOM_ROW);
         map_fill(text, 0, PAGE_ROWS, PAGE_COLUMNS, PAGE_MAP_ROWS - PAGE_ROWS, blank);
-        FieldWindowTextCells(text, TOP_ROW, blank);
-        FieldWindowTextCells(text, BOTTOM_ROW, blank);
+        FieldWindowTextCells(text, TOP_ROW, DIALOG_LINES, blank);
+        FieldWindowTextCells(text, BOTTOM_ROW, DIALOG_LINES, blank);
+        FieldWindowTextCells(text, LIST_ROW, CHAPTER_LINES, blank);
     }
 }

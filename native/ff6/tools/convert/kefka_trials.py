@@ -1,6 +1,6 @@
 """kefka_trials.py: the three battles in which Kefka tries his new magic on prisoners, and Kefka as a fighter.
 
-The first are two Returners, the second the captain of Narshe's guards, the third the Abominable. The captain can fall to the
+The first are two Returners, the second the captain of Narshe's guards, the third the Yeti. The captain can fall to the
 poison once it takes hold. The others hold out at one hit point for the finishing spell
 (src/battle/damage_results.c), and what is said in the battle tells which spell it is. Nothing is won but the battle.
 
@@ -16,10 +16,10 @@ MONSTER = struct.Struct('<3I4H20B')
 PICTURE = struct.Struct('<IH34x')
 NAME_LETTERS = 10
 
-RETURNER, CAPTAIN, ABOMINABLE = 55, 64, monsters.ABOMINABLE  # damage_results.c knows them by these numbers
-WITH_RETURNERS, WITH_CAPTAIN, WITH_ABOMINABLE = 563, 564, 565
+RETURNER, CAPTAIN, YETI = 55, 64, monsters.YETI  # damage_results.c knows them by these numbers
+WITH_RETURNERS, WITH_CAPTAIN, WITH_YETI = 563, 564, 565
 FIRST_TEXT = 160
-OWN_COLOURS = {RETURNER: 657, ABOMINABLE: 659, CAPTAIN: 661}       # sets that no picture has
+OWN_COLOURS = {RETURNER: 657, YETI: 659, CAPTAIN: 661}       # sets that no picture has
 
 FIRE, BOLT, POISON, BIO, CURE = 0, 2, 3, 8, 0x2D
 ELEMENT_BOLT, ELEMENT_POISON = 0x04, 0x08
@@ -36,6 +36,8 @@ KEFKA_STARTS = bytes((
     27, 32, 25, 40, 10, 42, 30, 6, 9,           # vigor, speed, stamina, magic; attack, defences, evasions
     FLAIL, NOTHING, LEATHER_HAT, LEATHER_ARMOR, NOTHING, NOTHING, 0, 0, 0))
 POTION, TINCTURE = 0xE9, 0xEB
+HIS_FIGHT, FIGHTS_NAME = 'Stab', 31      # NAME_KEFKAS_FIGHT (src/data/btlgfx_targets_tables.h)
+HIS_COMMANDS = 'Laugh', 'Statues', 'Draw', ''    # NAME_LAUGH and on
 
 # ---- the monsters' scripts ----
 
@@ -92,11 +94,11 @@ TEXTS = (
     ('KEFKA: He can hardly stand!', 'Now for the Poison!'),
     ('CAPTAIN: My sword…', 'I can\'t feel my fingers!'),
 )
-ABOMINABLES_TEXTS = (
-    ('KEFKA: Shut it! Shut it!!',),
-    ('KEFKA: Poison won\'t do it?', 'Then I\'ll use Bio!'),
-    ('KEFKA: Why won\'t you DIE!?', 'Take some more Bio!'),
-    ('KEFKA: Get it OFF me!',),
+YETIS_TEXTS = (
+    ('KEFKA: Phew! What a stench!', 'Down, you flea-bitten rug!'),
+    ('KEFKA: Poison not good enough?', 'Then have a dose of Bio!'),
+    ('KEFKA: Still alive? How RUDE!', 'Bio will put a stop to that!'),
+    ('KEFKA: Paws off my cape!', 'It\'s worth more than YOU are!'),
 )
 
 
@@ -114,7 +116,7 @@ SCRIPTS = {                             # for its turns, and for when it was str
                *says(5, not_yet(7), struck_by_command(FIGHT)), END)),
     # The beast breaks out. Its first nonlethal dose of Bio provokes one
     # immediate counterattack. A finishing blow must never invite a counter.
-    ABOMINABLE: (
+    YETI: (
         (*it_says(0), (BATTLE,), PAUSE, one_of(BATTLE, SPECIAL, SPECIAL), PAUSE, (BATTLE,), PAUSE, (SPECIAL,), END),
         ((0xFC, 0x12, 0, 0), PART_END,
          *it_says(3, struck_by(BIO), counter=((SPECIAL,),)),
@@ -142,7 +144,7 @@ MONSTERS = {                            # what it is like, its name and its figu
     CAPTAIN: (NARSHES_MARSHAL, 'Captain', dict(
         hp=940, level=10, speed=24, attack=15, special=ONE_AND_A_HALF_BLOWS, defence=120, magic_defence=135,
         weak=ELEMENT_POISON, guards=STATE_WOUND)),
-    ABOMINABLE: (UMARO, 'Abominable', dict(
+    YETI: (UMARO, 'Yeti', dict(
         hp=1120, level=11, speed=26, attack=16, special=TWO_BLOWS, defence=120, magic_defence=135,
         weak=0, guards=STATE_WOUND | STATE_POISON)),
 }
@@ -153,19 +155,19 @@ COMMON_SONG, STRONG_SONG = 0, 1
 SONG_GOES_ON = None                     # what plays on the map is not interrupted
 BATTLES = {                             # who is in it, how they stand, and the song
     WITH_RETURNERS: ((RETURNER, RETURNER), (1, 3, 0, 0x18, 0x48, 0x58, 0x60), COMMON_SONG),
-    WITH_CAPTAIN: ((CAPTAIN,), (0, 1, 0, 0x30, 0x40), STRONG_SONG),
-    WITH_ABOMINABLE: ((ABOMINABLE,), (0, 1, 0, 0x30, 0x40), STRONG_SONG),
+    WITH_CAPTAIN: ((CAPTAIN,), (0, 1, 0, 0x30, 0x40), COMMON_SONG),
+    WITH_YETI: ((YETI,), (0, 1, 0, 0x30, 0x40), STRONG_SONG),
 }
 
 
 # The colours of their own, by number, of the sixteen a picture has. All the others are those of the monster it is like:
-# only the Returners' leather, the captain's white cloak and the Abominable's fur differ, not metal, skin or outlines.
+# only the Returners' leather, the captain's white cloak and the Yeti's fur differ, not metal, skin or outlines.
 OTHER_COLOURS = {
     RETURNER: {2: (27, 24, 20), 15: (22, 18, 14), 4: (15, 12, 10), 5: (11, 9, 8), 11: (9, 7, 6), 8: (7, 5, 5),
                13: (5, 4, 3)},
     CAPTAIN: {2: (31, 31, 31), 15: (30, 30, 31), 4: (26, 26, 28), 5: (21, 21, 24), 11: (17, 17, 21), 8: (13, 13, 17),
               13: (9, 9, 13)},
-    ABOMINABLE: {2: (27, 25, 22), 3: (22, 20, 17), 4: (18, 16, 14), 5: (15, 13, 11), 6: (12, 10, 9), 7: (10, 8, 7),
+    YETI: {2: (27, 25, 22), 3: (22, 20, 17), 4: (18, 16, 14), 5: (15, 13, 11), 6: (12, 10, 9), 7: (10, 8, 7),
             8: (8, 6, 6), 9: (6, 5, 4), 10: (4, 3, 3)},
 }
 
@@ -236,11 +238,20 @@ def build(packs):
         for number, battle in BATTLES.items():
             put_battle(pack, number, *battle)
         pack.put('character_starts', KEFKA_FIGURES, KEFKA_STARTS)
+        # In Japanese it stays what everybody's is called.
+        size, _ = pack.shape('command_names')
+        pack.put('command_names', FIGHTS_NAME, pack.data('command_names')[FIGHT * size:(FIGHT + 1) * size])
     english = packs[0]
+    letters, _ = english.shape('command_names')
+    english.put('command_names', FIGHTS_NAME, words.menu_codes(HIS_FIGHT, 'us').ljust(letters, b'\xff'))
+    for pack in packs:
+        size, _ = pack.shape('command_names')
+        pack.add('command_names', b''.join(words.menu_codes(name, 'us').ljust(size, b'\xff')[:size]
+                                           for name in HIS_COMMANDS))
     for number, (_, name, _) in MONSTERS.items():
         letters = words.menu_codes(name, 'us', words.NAME_BLANK)
         english.put('monster_names', number, letters.ljust(NAME_LETTERS, b'\xff'))
     texts = english.blocks_of('enemy_texts')
-    own = [said(lines) for lines in TEXTS + ABOMINABLES_TEXTS]
+    own = [said(lines) for lines in TEXTS + YETIS_TEXTS]
     texts[FIRST_TEXT:FIRST_TEXT + len(own)] = own
     english.change_blocks('enemy_texts', texts)
