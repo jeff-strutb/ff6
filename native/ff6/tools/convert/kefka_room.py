@@ -7,31 +7,30 @@ back to the captive. The soldiers say what they think of it only while he is ups
 """
 import struct
 
-from . import kefka_trials as trials
-from .event_writer import DOWN, LEADER, LEFT, RIGHT, UP, face, pose, put, rest, speed, walk
-from .kefka_common import (AFTER_A_BATTLE, BOWS, BOWS_AWAY, IS_OF_NARSHE, IS_RETURNER, IS_SOLDIER, KNEELS, LAUGHS,
-                           PALACE, SHOCKED, SOUND, arrive, fade_in, fade_out, play_on)
+from . import kefka_study as study, kefka_trials as trials
+from .event_writer import DOWN, LEADER, LEFT, RIGHT, UP, face, pose, rest, speed, walk
+from .kefka_common import (AFTER_A_BATTLE, BOWS, DARK, EMPTIES, FILLS, GENTLE, IS_OF_NARSHE, IS_KEFKA, IS_RETURNER,
+                           IS_SOLDIER, KNEELS, LAUGHS, PALACE, SHOCKED, SOUND, STUDY, arrive, fade_in, fade_out, play_on)
 
 # flags: what he has learnt, and which battles are behind him
 LEARNT, WON = (0x3B, 0x3C, 0x3D), (0x3E, 0x3F, 0x40)
 
-IS_CAPTIVE = (0x4B, 3)
-CAPTIVE, JAILER_LEFT, JAILER_RIGHT, PRISONER_1, PRISONER_2 = PEOPLE_HERE = range(0x1A, 0x1F)
+JAILER_LEFT, JAILER_RIGHT, PRISONER_1, PRISONER_2 = range(0x1A, 0x1E)
 JAILERS, PRISONERS = (JAILER_LEFT, JAILER_RIGHT), (PRISONER_1, PRISONER_2)
 PEOPLE = (
-    (99, 23, IS_CAPTIVE, DOWN, 'the captive'),
     (79, 57, IS_SOLDIER, RIGHT, 'jailer'), (83, 57, IS_SOLDIER, LEFT, 'jailer'),
     (80, 57, IS_RETURNER, DOWN, 'jailer'), (82, 57, IS_RETURNER, DOWN, 'jailer'),
 )
-# Float in the tank and keep facing out.
-CAPTIVE_LOOK = (0, 0, 2, 1, 0, 0, 0, 1)
-SQUARES = ((120, 13, 'behind the desk'), (99, 28, 'leave study'),
-           (115, 22, 'down to the cells'), (81, 60, 'up to his room'), (120, 23, 'into the palace'))
+SQUARES = ((120, 13, 'behind the desk'), (115, 22, 'down to the cells'), (81, 60, 'up to his room'), (120, 23, 'into the palace'))
 
 DARK_CELLS = (80, 47, 3, 6), (85, 47, 3, 6)     # what is in them is heard, and not seen
 DARK_TILE_AT = 83, 50                   # where the map has one
 SHAKES, STANDS_STILL, CRASH, LEARNS = 0xF6, 0x00, 0xBB, 0x8D
-HOLDS_OUT = 0x55, 0xE0                  # a flash
+# For each spell its colour, yellow, green and purple: the light in the Esper and in him, and the flash.
+# The light is what is left when the other colours are taken away: 0x10 takes red, 0x08 green and 0x04 blue.
+LIGHTS, FLASHES = (0x07, 0x17, 0x0B), (0x60, 0x40, 0xA0)
+FLUIDS = (), (GENTLE,), (DARK,)          # what is in his flask is gold, green and purple
+REACHES = 0x17                          # both arms up, seen from behind
 CELLS_GROUND = 20
 SPELLS_ROW = 1                          # Kefka's: BattleSpellsOf (src/battle/spell_menu_list.c)
 
@@ -57,20 +56,6 @@ def makes_kefka_a_fighter(s, who):
 
 def opens(s, dark_tile):
     """Who is where, whenever the palace is entered."""
-    # The walls, furniture collisions and aisle. study.c draws the interior
-    # from (96, 20) to (102, 27), with the chair one step south of the desk.
-    s.do(0x73, 95, 19, 9, 10, bytes.fromhex("""
-        23 41 41 41 41 41 41 41 24
-        32 51 31 51 51 51 31 51 30
-        32 80 65 61 80 61 65 80 30
-        32 71 75 2b 2e 2d 75 71 30
-        32 45 63 3b 3c 3d 63 45 30
-        32 32 45 98 99 9a 45 30 30
-        32 32 63 98 99 9a 63 30 30
-        32 32 63 98 99 9a 63 30 30
-        32 63 45 a8 99 aa 45 63 30
-        33 3e 3e 3e 99 3e 3e 3e 34
-    """))
     for x, y, columns, rows in DARK_CELLS:
         s.do(0x73, x, y, columns, rows, bytes((dark_tile,)) * (columns * rows))
     s.do(0x78, JAILER_LEFT, 0x78, JAILER_RIGHT)
@@ -91,22 +76,27 @@ def room(s):
     s.quarters(3)
     s.say('KEFKA: My, my! Just look at the junk Cid throws away!')
     s.move(LEADER, face(LEFT), rest(5), face(RIGHT), rest(6), face(UP))
-    s.say('KEFKA: Now, which book was it…?')
+    s.say("KEFKA: The third book from the left… There!")
     s.move(LEADER, speed(2), walk(UP, 1))
     s.label('behind the desk')
     s.move(LEADER, face(UP), rest(4))
     s.do(SOUND, CRASH)
     fade_out(s)
-    arrive(s, PALACE, 99, 27, UP)
+    arrive(s, STUDY, *study.ENTERS_AT, UP)
     fade_in(s)
-    s.move(LEADER, speed(1), walk(UP, 3), rest(6))
+    s.below = True                      # the window, for the Esper is high on the screen
+    s.move(LEADER, speed(1), walk(UP, study.ENTERS_AT[1] - study.STANDS_AT[1]), rest(6))
+    study.look_up(s, 3)
+    s.quarters(4)
+    study.look_down(s, 2)
     s.when(LEARNT[0], 'the captive')
-    s.say("A page torn from Cid's journal…\fRepeated infusions are extremely dangerous. Further experiments on human subjects are forbidden.")
-    s.say("Scrawled across the bottom…\nNONSENSE!")
+    s.say("A page torn from Cid's journal…\f"
+          "I have put an end to the infusions. There will be no more subjects.\fI can still hear him laughing.")
+    s.say("Scrawled across the bottom…\nSO CAN I!")
     s.move(LEADER, face(LEFT), rest(5), face(UP))
     s.say("KEFKA: A pump here, a tube there… Cid'll never miss them.")
     s.say("ESPER: Take me back…")
-    s.say("KEFKA: And ruin my experiment? I've only just got you hooked up!")
+    s.say("KEFKA: Take you back!? After I went to all this trouble?")
     s.go('the captive')
 
     s.label('leave study')
@@ -123,40 +113,49 @@ def room(s):
     s.when(LEARNT[2], 'learns bio', False)
     s.label('bio not tried')
     s.say('KEFKA: Now for that beast!')
-    s.back()
+    s.go('looks away')
     s.label('bolt not tried')
-    s.say('KEFKA: Let\'s see what Bolt does to those two downstairs!')
-    s.back()
+    s.say("KEFKA: Now, to try out my Bolt on those two downstairs!")
+    s.go('looks away')
     s.label('poison not tried')
-    s.say('KEFKA: Poison…\nLet\'s go see what it does!')
+    s.say("KEFKA: Let's see how that captain likes my Poison!")
+    s.label('looks away')
+    study.look_down(s, 1)
+    s.do(0x39)
     s.back()
 
     s.label('learns bolt')
     s.move(LEADER, face(UP), rest(6))
-    s.say('KEFKA: All right, let\'s see what comes out of this tube!')
+    s.say("KEFKA: Cid wrote it all down! Bolt, Poison, Bio… He really should lock up his notes!")
+    s.say("KEFKA: And why ask HIM to do it? I've got two hands of my own!")
+    s.say("KEFKA: Now, hold still! You won't feel a thing…")
     learns(s, 0, 'Bolt', trials.BOLT)
-    s.say('KEFKA: Bolt!?\n…Wait till I get downstairs!')
+    s.say("KEFKA: Bolt! And I know just who to try it on!")
     s.go('soldiers bring returners')
 
     s.label('learns poison')
     s.move(LEADER, face(UP), rest(6))
-    s.say('KEFKA: All that racket!\nHaven\'t you got anything a little quieter?')
+    s.say("KEFKA: Bolt makes such a racket! This time, give me something QUIET!")
     s.say("ESPER: …Please…")
     learns(s, 1, 'Poison', trials.POISON)
-    s.say('KEFKA: Poison…\nNo flames. No noise.\nAnd they\'d never know who did it!')
+    s.say("KEFKA: Poison! And nobody would ever know who did it!")
     s.go('soldiers bring the captain')
 
     s.label('learns bio')
     s.move(LEADER, face(UP), rest(6))
-    s.say('KEFKA: Oh, come now. That last one took forever!')
+    s.say("KEFKA: Poison is much too SLOW! I need something stronger!")
     s.say("The Esper scarcely stirs.")
     learns(s, 2, 'Bio', trials.BIO)
     s.move(LEADER, face(DOWN), LAUGHS * 3)
     s.say('KEFKA: Bio! Hee, hee…\nNothing could live through THIS!')
-    s.do(SOUND, CRASH)
-    s.say("The pump sputters to a stop.")
-    s.say("KEFKA: Out of gas already? Oh, well… Plenty more where YOU came from!")
+    s.move(LEADER, face(UP), rest(4), speed(2), walk(UP, 1), pose(REACHES), rest(6))
+    s.move(study.CAPTIVE, rest(1), wait=False)          # it floats no more
+    s.quarters(3)
+    s.say("There is nothing left in it to draw.")
+    s.move(LEADER, face(UP), rest(4))
+    s.say("KEFKA: Empty already!? Hmph! I'll have to find another one.")
     s.go('soldiers bring the abominable')
+    s.below = False
 
     s.label('into the palace')
     s.when(WON[2], 'palace begins')
@@ -184,29 +183,59 @@ def room(s):
     play_on(s)
 
 
+def light_through(s, palette, light, waves=3):
+    """Waves of light through the colours of whoever has that palette, as when Cid draws from Terra (kefka_crown.py)."""
+    colours = palette << 4 | 1, palette << 4 | 15
+    for _ in range(waves):
+        s.do(0xB0, 9, 0x53, 0x80 | light, *colours, 0xB1, 0x92, 0xB0, 9, 0x53, 0xC0 | light, *colours, 0xB1, 0x92)
+
+
+def draws(s, number):
+    """He does what he has seen Cid do: out of the Esper, into a flask."""
+    for flag in FLUIDS[number]:
+        s.flag(flag)
+    s.move(LEADER, speed(1), walk(UP, 1), rest(6))
+    s.move(LEADER, pose(REACHES), rest(6))
+    s.do(SOUND, 0x50, 0x58, 0xF1)
+    s.flag(FILLS)
+    light_through(s, study.CAPTIVE_PALETTE, LIGHTS[number])
+    s.flag(FILLS, False)
+    s.do(0x58, STANDS_STILL)
+    s.move(LEADER, face(UP), rest(5))
+    s.move(LEADER, speed(1), walk(DOWN, 1), face(DOWN), rest(8))
+
+
+def injects(s, number):
+    """And into himself."""
+    s.move(LEADER, pose(BOWS), rest(8))
+    s.do(SOUND, 0x15)
+    s.flag(EMPTIES)
+    s.move(LEADER, pose(SHOCKED), rest(3), pose(BOWS), rest(4))
+    light_through(s, IS_KEFKA[1], LIGHTS[number], number + 1)
+    for flag in (EMPTIES, *FLUIDS[number]):
+        s.flag(flag, False)
+    s.do(SOUND, LEARNS, 0x55, FLASHES[number])
+
+
 def learns(s, number, name, spell):
-    # The flags cue the pistons, feed lines and contacts in study.c. Return the captive
-    # and the leader to their places before handing back control.
-    pump = 0x41 + number
-    s.move(LEADER, speed(1), walk(DOWN, 1), face(UP), rest(4))
-    s.flag(pump)
-    s.move(LEADER, pose(BOWS_AWAY), rest(12))
-    s.do(SOUND, 0x50)
-    s.frames(36)
+    """The first one stings, the second brings him to his knees, and the third is what he has been waiting for."""
+    draws(s, number)
+    injects(s, number)
     if number == 0:
         s.do(SOUND, CRASH, 0x58, SHAKES)
-        s.move(LEADER, pose(SHOCKED), rest(5))
+        s.move(LEADER, pose(SHOCKED), rest(6))
         s.do(0x58, STANDS_STILL)
-        s.move(LEADER, speed(3), walk(DOWN, 1), face(UP), rest(9))
+        s.move(LEADER, face(DOWN), rest(6))
+        s.say('KEFKA: Oooh…! It STINGS!')
     elif number == 1:
-        s.move(LEADER, face(LEFT), rest(4), face(RIGHT), rest(4), pose(KNEELS), rest(11))
+        s.move(LEADER, pose(KNEELS), rest(10), pose(SHOCKED), rest(4), pose(KNEELS), rest(12))
+        s.say("KEFKA: Ugh…! It's crawling up my arm…")
+        s.move(LEADER, rest(8), face(DOWN), rest(6))
     else:
-        s.move(LEADER, face(UP), rest(5), LAUGHS * 5, face(UP), rest(4))
-        shakes(s, 1)
-    s.do(SOUND, LEARNS, *HOLDS_OUT)
-    s.move(LEADER, pose(SHOCKED) if number != 2 else face(UP), rest(10), face(UP), rest(6))
-    s.move(LEADER, speed(2), walk(UP, 2 if number == 0 else 1), rest(6))
-    s.flag(pump, False)
+        s.move(LEADER, pose(SHOCKED), rest(5), pose(BOWS), rest(10))
+        s.do(0x58, SHAKES)
+        s.move(LEADER, LAUGHS * 5, face(DOWN), rest(4))
+        s.do(0x58, STANDS_STILL)
     teach(s, spell)
     s.flag(LEARNT[number])
     s.say('KEFKA learned %s!' % name)
@@ -218,6 +247,7 @@ def meanwhile(s, name):
     """The cells, without him."""
     s.label(name)
     fade_out(s)
+    s.do(0x39)                          # the camera, which looked up in the study
     s.quarters(2)
     s.map(PALACE, 81, 58, UP)
     s.do(0x42, LEADER)
@@ -248,7 +278,7 @@ def soldiers(s):
     s.say('SOLDIER: And now Kefka wants to try out his magic on them…')
     s.say('SOLDIER: You mean…right here?')
     s.move(JAILER_LEFT, face(RIGHT), rest(3))
-    s.say('SOLDIER: Want me to ask him to do it someplace else?')
+    s.say("SOLDIER: Do YOU want to tell him he can't?")
     s.move(JAILER_RIGHT, pose(BOWS), rest(12))
     s.say('SOLDIER: ………\nNo.')
     back_upstairs(s)
@@ -262,10 +292,10 @@ def soldiers(s):
     s.say('SOLDIER: We\'re not even at war with Narshe!')
     s.quarters(3)
     s.move(JAILER_RIGHT, face(DOWN), rest(6))
-    s.say('SOLDIER: …You get any sleep last night?')
-    s.say('SOLDIER: No.')
+    s.say("SOLDIER: I couldn't sleep last night. I kept hearing those two…")
+    s.say("SOLDIER: Shhh! He'll hear you!")
     s.move(JAILER_RIGHT, pose(BOWS), rest(10))
-    s.say('SOLDIER: Me neither.')
+    s.say("SOLDIER: ……I couldn't sleep, either.")
     back_upstairs(s)
 
     meanwhile(s, 'soldiers bring the abominable')
@@ -274,11 +304,11 @@ def soldiers(s):
     shakes(s, 3)
     s.say('SOLDIER: It took twenty men to get that thing in here. Six of them won\'t be coming back.')
     s.move(JAILER_LEFT, face(DOWN), rest(6))
-    s.say('SOLDIER: I\'m telling Leo.')
-    s.say('SOLDIER: Leo\'s at Doma.\nKefka\'s right upstairs.')
+    s.say("SOLDIER: Somebody has to tell General Leo!")
+    s.say("SOLDIER: General Leo's at Doma!\nKefka's right upstairs!")
     s.move(JAILER_LEFT, pose(BOWS), rest(14))
     s.say('SOLDIER: ………')
-    s.say('SOLDIER: …Hand me the key.')
+    s.say("SOLDIER: …Give me the key.")
     back_upstairs(s)
     s.below = False
 
@@ -318,7 +348,7 @@ def cells(s):
     s.move(JAILER_LEFT, pose(SHOCKED), rest(4), face(DOWN))
     s.say('SOLDIER: Sir!? But they\'ll…')
     s.move(LEADER, face(UP), rest(2))
-    s.say('KEFKA: I want to see if it works on somebody who fights back!')
+    s.say("KEFKA: How can I test my magic if they just STAND there!?")
     s.move(JAILER_LEFT, speed(2), walk(LEFT, 3), face(RIGHT), wait=False)
     s.move(JAILER_RIGHT, speed(2), walk(RIGHT, 3), face(LEFT))
     fight(s, trials.WITH_RETURNERS)
@@ -326,12 +356,12 @@ def cells(s):
     s.do(0x42, PRISONER_1, 0x42, PRISONER_2)
     fade_in(s)
     s.quarters(3)
-    s.say('KEFKA: Well, well!\nDidn\'t even singe my cuffs!')
+    s.say("KEFKA: Well, well!\nNot a scratch on me!")
     s.move(JAILER_RIGHT, pose(BOWS), rest(8), face(LEFT))
     s.say('SOLDIER: Sir…\nWhat do we tell the Emperor?')
     s.move(LEADER, face(RIGHT), rest(2))
-    s.say('KEFKA: Tell him? Why, you can give him a demonstration!')
-    s.say('KEFKA: …Or would you rather fetch me someone else?')
+    s.say("KEFKA: Tell him? Would you like to be NEXT?")
+    s.say("KEFKA: No? Then bring me somebody else!")
     play_on(s)
 
     comes_down(s, 1)
@@ -348,39 +378,46 @@ def cells(s):
     s.do(0x42, PRISONER_1)
     fade_in(s)
     s.quarters(3)
-    s.say('SOLDIER: I only turned away for a second…')
+    s.say('SOLDIER: He dropped his sword…')
     s.quarters(3)
     s.move(LEADER, face(LEFT), rest(3))
-    s.say('KEFKA: How long did it take?')
+    s.say("KEFKA: And how long did it take?")
     s.move(JAILER_LEFT, pose(BOWS), rest(8), face(RIGHT))
-    s.say('SOLDIER: Sir, please…\nHaven\'t you done enough?')
-    s.say('KEFKA: Bring me that big hairy thing you keep locked up!')
+    s.say('SOLDIER: I… I wasn\'t counting, Sir.')
+    s.say("KEFKA: Then we'll have to do it over! Bring me that beast!")
     s.say('SOLDIER: …Y…yes, Sir.')
     play_on(s)
 
     comes_down(s, 2)
     shakes(s, 3)
     s.say('SOLDIER: It\'s in there, Sir.\nThe men call it the Abominable…')
-    s.say('KEFKA: Who cares what they call it?\nOpen up!')
+    s.say("KEFKA: Leave that door shut! I can reach him through the bars.")
     s.move(JAILER_LEFT, speed(3), walk(LEFT, 3), face(RIGHT), wait=False)
     s.move(JAILER_RIGHT, speed(3), walk(LEFT, 5), face(RIGHT))
     s.move(LEADER, speed(2), walk(RIGHT, 3), walk(UP, 1), rest(2))
     shakes(s)
+    s.say("SOLDIER: Start counting when he casts the spell.")
+    s.do(SOUND, CRASH, 0x58, SHAKES)
+    s.move(LEADER, pose(SHOCKED), rest(5), face(UP))
+    s.do(0x58, STANDS_STILL)
+    s.say("SOLDIER: The hinges!!")
     fight(s, trials.WITH_ABOMINABLE)
     s.flag(WON[2])
     fade_in(s)
     s.quarters(4)
-    s.say('SOLDIER: …Just one drop.')
-    s.move(LEADER, LAUGHS * 4, face(LEFT), rest(4))
-    s.say('KEFKA: Where does the river go after it leaves our camp?')
+    s.say("SOLDIER: …Six…seven.")
+    s.move(LEADER, face(LEFT), rest(5))
+    s.say("KEFKA: Seven seconds! And he was as big as a house!")
+    s.move(LEADER, rest(12), face(UP), rest(6))
+    s.say("KEFKA: And the river runs straight from our camp to Doma…")
     s.move(LEADER, face(DOWN), rest(10))
     s.quarters(3)
-    s.say('SOLDIER: Straight to Doma, Sir.\n…Oh, no.')
-    s.say('KEFKA: Send a case of empty vials to the camp.')
+    s.say("SOLDIER: The river!?\nSir, you can't mean…!")
+    s.say("KEFKA: Send a case of empty vials to the camp!")
     s.move(JAILER_RIGHT, pose(SHOCKED), rest(5), face(RIGHT))
     s.say('SOLDIER: But, Sir…\nGeneral Leo\'s in command there. He would never allow it!')
     s.move(LEADER, face(LEFT), rest(4))
-    s.say('KEFKA: General Leo… The poor man\'s due for a vacation!')
+    s.say("KEFKA: Leave Leo to me!")
     s.move(LEADER, face(UP), rest(10))
     s.quarters(3)
     s.say('KEFKA: I think I\'ll pay His Majesty a little visit.')
@@ -399,6 +436,6 @@ def thoughts(s):
     s.say('KEFKA: Back to my desk… I hate to keep a guest waiting!')
     s.back()
     s.label('thinks of the cells')
-    s.say('KEFKA: The cells… Left-hand door. I really must get a sign.')
+    s.say("KEFKA: The cells are through the left-hand door!")
     s.back()
     s.label('thinks of the throne')

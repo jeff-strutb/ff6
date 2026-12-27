@@ -543,7 +543,7 @@ bool picture_goes_round(TileSet *tiles, const Cell cells[CUT_PICTURE_ROWS][CUT_P
                         const bool blank[CUT_PICTURE_ROWS][CUT_PICTURE_COLUMNS])
 {
     enum { TILE = 8, SMOOTH = 12, WIDE = COLUMNS * DOTS };
-    static Picture16 from;
+    Picture16 from;
     int most = SMOOTH, seam;
 
     look_from(&from, tiles, cells, blank, false);
@@ -561,7 +561,7 @@ void cut_picture_goes_on(TileSet *tiles, const Cell cells[CUT_PICTURE_ROWS][CUT_
                          Cell to[CUT_PICTURE_ROWS][CUT_SIDE_CELLS])
 {
     enum { HIDDEN = 10 };
-    static Picture16 from;
+    Picture16 from;
     Cell ground = { 0 };
     int foot = ROWS;
     bool reaches[ROWS + 1] = { false };

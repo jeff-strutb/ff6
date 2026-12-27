@@ -162,7 +162,7 @@ enum { MAP_FIRST_LINE = 7, MAP_LINES = 208, BAND_LINES = 8, MAP_BANDS = MAP_LINE
 enum { SHORT_MAP_LINES = 144 };         /* of the map's lines, those of a picture that ends early */
 
 enum { WINDOW_STEPS = 5, WINDOW_BANDS = 9 };
-typedef struct MessageWindow {          /* $BB: 0 to WINDOW_STEPS */
+typedef struct MessageWindow {          /* $BB: one extra step for the chapter list */
     u8 step;                            /* it shows 2 step - 1 of its 9 bands, about the middle one */
     u8 drawn_step;                      /* the size its inside is drawn for: opening squeezes it, shutting cuts it */
     u8 first_row;                       /* the band its 9 begin at, and its kind, as they were when it opened */
@@ -187,7 +187,7 @@ typedef struct LinePart {
 LinePart field_line_part(int line);
 /* The same at the sides of a wide picture, past the window or the text: the map goes on there. */
 LinePart field_line_part_beside(int line);
-int field_text_line_at(int line);       /* which of the dialogue's four lines of text is there; -1: none */
+int field_text_line_at(int line);       /* which of the dialogue's lines of text is there; -1: none */
 
 void FieldScreenTablesInit(void);       /* the whole screen is the map's again */
 void FieldScreenSplitForText(void);     /* FLAG_TEXT_BELOW */

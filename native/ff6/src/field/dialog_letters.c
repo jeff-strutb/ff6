@@ -77,7 +77,11 @@ static void FieldDialogMakeTiles(void)
         for (unsigned x = 0; x < CELL_DOTS; x++) {
             Tile *tile = &tiles[x / TILE_SIDE * 2 + y / TILE_SIDE];
 
-            tile->dots[y % TILE_SIDE][x % TILE_SIDE] = y < BLANK_ROWS ? 0 : letter_strip[y - BLANK_ROWS][x];
+            u8 dot = y < BLANK_ROWS ? 0 : letter_strip[y - BLANK_ROWS][x];
+            if (chapter_menu && (dot & DOT_LETTER)) {
+                dot = (locked_rows & (1u << (dialog_cell / DIALOG_CELLS_IN_LINE))) ? 3 : DOT_LETTER;
+            }
+            tile->dots[y % TILE_SIDE][x % TILE_SIDE] = dot;
         }
     }
     tiles_changed(&field_layer3_tiles, first, DIALOG_CELL_TILES);
@@ -86,7 +90,7 @@ static void FieldDialogMakeTiles(void)
 /* The page is full: the button is awaited, first until it is up and then until it is down. Then the page is cleared. */
 static void ask_for_button(void)
 {
-    dialog_clear_step = DIALOG_CLEAR_STEPS;
+    dialog_clear_step = (u8)(1 + 2 * dialog_lines());
     dialog_key_wait = DIALOG_KEY_RELEASE;
 }
 
@@ -107,7 +111,7 @@ static void end_line(u8 next_cell)
  */
 void FieldDialogNewLine(void)
 {
-    unsigned next_line = (dialog_cell / DIALOG_CELLS_IN_LINE + 1u) % DIALOG_LINES;
+    unsigned next_line = (dialog_cell / DIALOG_CELLS_IN_LINE + 1u) % dialog_lines();
 
     end_line((u8)(next_line * DIALOG_CELLS_IN_LINE));
     if (next_line == 0) {

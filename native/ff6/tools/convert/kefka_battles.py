@@ -47,8 +47,10 @@ GROUPS = (                              # by the numbers from PEOPLE on
      guest(0x00, later=True, picture=KEFKAS_PICTURE, at=(0xF8, 0xC8)), NOBODY),
     (guest(KEFKA, picture=KEFKAS_PICTURE), guest(SHADOW, monsters.SHADOW, enemy=True, picture=3, at=(0xD0, 0x60)),
      NOBODY, NOBODY),
+    # Replace the outgoing Gate party with one player-controlled, full-health Kefka.
+    (guest(KEFKA, picture=KEFKAS_PICTURE), NOBODY, NOBODY, NOBODY),
 )
-GATE_FIGHTERS, GATE_WATCHERS, IN_THAMASA, WITH_ASSASSIN = range(PEOPLE, PEOPLE + len(GROUPS))
+GATE_FIGHTERS, GATE_WATCHERS, IN_THAMASA, WITH_ASSASSIN, ALONE = range(PEOPLE, PEOPLE + len(GROUPS))
 
 # ---- the monsters' and the others' scripts ----
 
@@ -121,15 +123,15 @@ SCRIPTS = {
     monsters.EDGAR: ((one_of(BATTLE, BATTLE, NONE), END), (END,)),
     monsters.SABIN: ((one_of(BATTLE, PUMMEL, NONE), PAUSE, one_of(BATTLE, AURA_BOLT, NONE), END), (END,)),
     monsters.FENRIR: beaten_by(
-        ('KEFKA: Espers! A whole', 'gateful! And ALL for me!'),
+        ('KEFKA: Look at them all!', 'And they\'re ALL mine!'),
         ((BATTLE,), PAUSE, one_of(STOP, BATTLE, BATTLE), PAUSE, (BATTLE,), (BATTLE,)),
         ('KEFKA: Down, boy!',),
-        remarks(1, line('KEFKA: Oh, how fur BURNS!'), FIRES)),
+        remarks(1, line("KEFKA: Burn! BURN!!"), FIRES)),
     monsters.TERRATO: beaten_by(
         ('KEFKA: The ground…!',),
         ((BATTLE,), PAUSE, one_of(QUAKE, LAND_SLIDE, BATTLE), PAUSE, one_of(LAND_SLIDE, QUARTR, BATTLE)),
         ('KEFKA: Wait! Come back!',),
-        remarks(1, line('KEFKA: Cold-blooded, are we?'), ICES)),
+        remarks(1, line("KEFKA: Don't like the cold?"), ICES)),
     monsters.PALIDOR: beaten_by(
         ('KEFKA: Hold still!',),
         ((0xFC, 0x15, 0, 2), (0xF9, 1, 0, 2), AIM_AT_ITSELF, (HASTE,), PART_END,
@@ -140,13 +142,13 @@ SCRIPTS = {
         ('KEFKA: A healer!', 'Better Slow her down!'),
         ((0xFC, 0x15, 0, 2), (0xF9, 1, 0, 2), AIM_AT_ITSELF, (REGEN,), PART_END,
          (BATTLE,), PAUSE, (BATTLE,), (BATTLE,), PAUSE, one_of(BATTLE, SLOW, BATTLE)),
-        ('KEFKA: Where are they going?',),
+        ('KEFKA: I wasn\'t FINISHED!',),
         # Slow spends her one chance to heal before she reaches 1536 HP.
         (trials.not_yet(3), trials.struck_by(SLOW), (0xF9, 1, 0, 3),
          line('KEFKA: Too late to Cure!'), PART_END,
          trials.not_yet(3), trials.nearly_down(12), (0xF9, 1, 0, 3), AIM_AT_ITSELF, (CURE_2,), PART_END)),
     monsters.ALEXANDR: beaten_by(
-        ('KEFKA: A castle?', 'I\'ve emptied one of those!'),
+        ('KEFKA: A castle? Hah!', 'I took care of Doma, too!'),
         ((0xFC, 0x15, 0, 2), (0xF9, 1, 0, 2), AIM_AT_ITSELF, (SAFE,), (SHELL,), PART_END,
          (PEARL,), PAUSE, one_of(BATTLE, DISPEL, PEARL), PAUSE, (BATTLE,)),
         ('KEFKA: …What was that?',)),
@@ -156,12 +158,12 @@ SCRIPTS = {
          (FLARE,), PART_END,
          (0xFC, 0x16, 75, 0), (FLARE,), (FLARE,), PART_END,
          (BATTLE,), PAUSE, (FLARE,), PAUSE, (BATTLE,), (BATTLE,), END),
-        (*once_says(1, line('KEFKA: It didn\'t even', 'BLINK!'), (0xFC, 0x01, 2, 2)), END)),
+        (*once_says(1, line('KEFKA: It didn\'t even', 'FEEL that!'), (0xFC, 0x01, 2, 2)), END)),
     monsters.LEO: (((BATTLE,), PAUSE, one_of(BATTLE, BATTLE, NONE), PAUSE, (0xF4, SHOCK, SHOCK, NONE), END), (END,)),
     monsters.SHADOW: (
         ((0xFC, 0x15, 0, 0), (BATTLE,), (0xF9, 1, 0, 0),
-         line('KEFKA: You missed!'), PART_END,
-         (0xFC, 0x06, ITSELF, 1), (0xFC, 0x15, 0, 2), (0xF9, 1, 0, 2), line('SHADOW: Look at your arm.'),
+         line('KEFKA: Ouch!! Why, you…!'), PART_END,
+         (0xFC, 0x06, ITSELF, 1), (0xFC, 0x15, 0, 2), (0xF9, 1, 0, 2), line("SHADOW: I'm not finished yet…"),
          line('KEFKA: Stay DOWN, will you!?'), (BATTLE,), PART_END,
          one_of(BATTLE, NONE, NONE), END),
         (END,)),
@@ -335,7 +337,7 @@ def build(pack, english):
     for number in (GATE_OPENS, FLATTENED):
         like_the_original(pack, number, GATE_BATTLE + 1, GATE_WATCHERS, monsters.AT_THE_GATE)
     for n, (number, (_, _, _, place, _)) in enumerate(ESPERS.items()):
-        trials.put_battle(pack, FIRST_ESPER + n, (number,), (6, 1, 0, *place), trials.STRONG_SONG)
+        trials.put_battle(pack, FIRST_ESPER + n, (number,), (6, 1, 0, *place), trials.STRONG_SONG, party=ALONE)
     like_the_original(pack, WITH_LEO, LEOS_BATTLE, IN_THAMASA, monsters.KEFKAS_SHADOW, 1)
     like_the_original(pack, WITH_SHADOW, COLOSSEUM_SHADOW, WITH_ASSASSIN)
 

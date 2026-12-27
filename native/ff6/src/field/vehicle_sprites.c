@@ -75,6 +75,10 @@ void ObjectDrawWalkingArmor(const Object *object)
     upper[2] = vehicle_sprite(&picture->upper_right, left + PIECE, rows.upper);
     lower[0] = vehicle_sprite(&picture->lower_left, left, rows.lower);
     lower[1] = vehicle_sprite(&picture->lower_right, left + PIECE, rows.lower);
+    if (object->look.depth == DEPTH_ARMOR_IN_FRONT) {
+        upper[0].priority = upper[1].priority = upper[2].priority = PRIORITY_FRONT;
+        lower[0].priority = lower[1].priority = PRIORITY_FRONT;
+    }
 }
 
 /*

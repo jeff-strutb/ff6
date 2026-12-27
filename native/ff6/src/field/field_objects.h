@@ -46,8 +46,9 @@ typedef struct ObjectMovement {         /* $087C */
 /* What it rides. */
 typedef enum { ON_FOOT, ON_CHOCOBO, ON_ARMOR, ON_RAFT } Vehicle;
 
-/* How far in front the halves are drawn, when that is fixed and not the ground's to say. */
-typedef enum { DEPTH_BY_GROUND, DEPTH_HEAD_IN_FRONT, DEPTH_IN_FRONT, DEPTH_BEHIND } FixedDepth;
+/* How far in front the halves are drawn, when that is fixed and not the ground's to say. A vehicle is behind whatever
+   this is; the last kind, which only Kefka's story asks for, brings a walking armor to the front as well. */
+typedef enum { DEPTH_BY_GROUND, DEPTH_HEAD_IN_FRONT, DEPTH_IN_FRONT, DEPTH_BEHIND, DEPTH_ARMOR_IN_FRONT } FixedDepth;
 
 typedef struct ObjectLook {             /* $0868 */
     bool walks;                         /* bit 0: its pose changes as it walks. A special object: it is mirrored */

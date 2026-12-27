@@ -72,6 +72,7 @@ static void fill_gauge(u8 battler)
     bool waited;
 
     if (gauge >= FULL && BattlePupilWaits(battler)) {
+        BattlePupilGaugeFull();
         return;
     }
     who->gauge = (u16)gauge;

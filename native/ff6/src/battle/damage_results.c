@@ -122,25 +122,27 @@ static void BattleFall(u8 target)
     }
 }
 
-/* The prisoners on whom Kefka tries his magic (tools/convert/kefka_trials.py): nothing fells one of them until the
-   spell it was brought in for has struck it. */
+/* The trials apply only in the study. Once Poison takes hold the captain can succumb
+   between turns, even if Kefka has since used another command. */
 static bool holds_out(u8 target)
 {
-    enum { RETURNER = 55, CAPTAIN = 64, ABOMINABLE = 423 };
+    enum { WITH_RETURNERS = 563, WITH_CAPTAIN, WITH_ABOMINABLE };
     enum { SPELL_BOLT = 2, SPELL_POISON = 3, SPELL_BIO = 8 };
-    static const struct { u16 monster, spell; } trials[] = {
-        { RETURNER, SPELL_BOLT }, { CAPTAIN, SPELL_POISON }, { ABOMINABLE, SPELL_BIO }
-    };
+    const Fighter *fighter = &fighters[target];
 
     if (target < MEMBERS) {
         return false;
     }
-    for (unsigned n = 0; n < COUNT(trials); n++) {
-        if (battlers[target].monster_number == trials[n].monster) {
-            return fighters[target].suffered.attack != trials[n].spell;
-        }
+    switch (battle_request.formation) {
+    case WITH_RETURNERS:
+        return fighter->suffered.attack != SPELL_BOLT;
+    case WITH_CAPTAIN:
+        return fighter->suffered.attack != SPELL_POISON && !(fighter->states & STATE_POISON);
+    case WITH_ABOMINABLE:
+        return fighter->suffered.attack != SPELL_BIO;
+    default:
+        return false;
     }
-    return false;
 }
 
 /*
@@ -162,8 +164,10 @@ static bool BattleChangeHitPoints(u8 target)
         fighter->hp = points > fighter->hp_most ? fighter->hp_most : (u16)points;
         return false;
     }
-    if (points < BattleLeastPoints(target)) {
-        fighter->hp = BattleLeastPoints(target);
+    /* Zero means no protection. Overkill must still apply Wound or the trial's last HP. */
+    u16 minimum = BattleLeastPoints(target);
+    if (minimum && points < minimum) {
+        fighter->hp = minimum;
     } else if (points <= 0 && holds_out(target)) {
         fighter->hp = 1;
     } else if (points <= 0) {

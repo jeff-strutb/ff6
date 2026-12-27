@@ -12,7 +12,7 @@ bool BattleWithEspers(void);            /* they fly in, one after the other, and
 
 /* The least points somebody is left with, however hard he is struck; 0 for whoever may fall. */
 u16 BattleLeastPoints(u8 target);
-bool BattleKefkaMayFall(void);          /* nobody of the party stands, and yet the battle is not lost */
+bool BattleKefkaMayFall(void);          /* only the scripted loss against Bahamut advances the story */
 bool BattleEspersGoOn(void);            /* nobody is left to fight: the next one comes, if there is one more */
 
 /* Who is listed as his enemies: `list` is called for each. False if the list is to be made as always. */

@@ -5,26 +5,28 @@ It begins where the heroes' story looks away and ends where that looks back. Wha
 game's own, message for message. Its two maps are the Imperial palace and the camp before Doma once more, with other
 people on them; a third is the place where the player chooses whose story goes on (story_choice.py). Everything is run
 by event scripts, which stand behind the others, and by those who watch and are overheard (src/field/field_watch.c). His
-study and what he learns there are in kefka_room.py, and the battles in kefka_trials.py.
+study is in kefka_study.py, what he learns there in kefka_room.py, and the battles in kefka_trials.py.
 
 It is written in English only: with the game in Japanese a game that was won goes on as it always did.
 """
 import struct
 
-from . import (bonus_words as words, field_map, kefka_battles, kefka_crown, kefka_factory, kefka_gate, kefka_room, kefka_ruse, kefka_trials as trials, story_choice,
-               world_ground)
+from . import (bonus_words as words, field_map, kefka_battles, kefka_bay, kefka_crown, kefka_factory, kefka_gate,
+               kefka_room, kefka_ruse, kefka_study, kefka_trials as trials, kefka_workrooms, story_choice, world_ground)
 from .event_writer import (CAMERA, DOWN, DOWN_LEFT, DOWN_RIGHT, HIDE, JUMP, JUMP_HIGH, LEADER, LEFT, RIGHT, SHOW, UP,
                            UP_LEFT, UP_RIGHT, Writer, face, over_again, pose, put, rest, speed, walk)
-from .kefka_common import (BOWS, BOWS_AWAY, BUTTON_A, CAMP, CHOICE, FACES, FACTORY, FLOOR, RESEARCH, OFFICE, FAMOUS_LAUGH, IS_FISH, IS_GESTAHL,
-                           IS_GUARD, IS_KEFKA, IS_LEO, IS_SABIN, IS_SOLDIER, KEFKA, KNEELS, LAB, LAUGHS, LIES, DISMANTLED, PRISON,
-                           NO_BATTLES, NO_DASH, NO_MENU, NOTHING, PALACE, PRESENT, SHOCKED, SONG_HELD, SOUND, YARD,
+from .kefka_common import (BAY, BOWS, BOWS_AWAY, BURNS, BUTTON_A, CAMP, CHOICE, FACES, FLOOR, RESEARCH, OFFICE, FAMOUS_LAUGH,
+                           IS_FIRE, IS_FISH, IS_GESTAHL, IS_GUARD, IS_KEFKA, IS_LEO, IS_SABIN, IS_SOLDIER, KEFKA,
+                           KNEELS, LAB, LAUGHS, LIES, DISMANTLED, PRISON,
+                           NO_BATTLES, NO_DASH, NO_MENU, NOTHING, PALACE, PRESENT, SHOCKED, SONG_HELD, SOUND, STUDY,
+                           INJECTION, WORKROOM, YARD,
                            arrive, ask_known, fade_in, fade_out, play_on)
 
 OLD_MAPS, OLD_MESSAGES = 432, 3262
-ORIGINALS = {PALACE: 250, CAMP: 117, CHOICE: 9, LAB: 274, FACTORY: 263, YARD: 243, FLOOR: 263, RESEARCH: 274, OFFICE: 250,
-             PRISON: 250, DISMANTLED: 274}
+ORIGINALS = {PALACE: 250, CAMP: 117, CHOICE: 9, LAB: 274, WORKROOM: 274, YARD: 243, FLOOR: 263, RESEARCH: 274, OFFICE: 250,
+             PRISON: 250, DISMANTLED: 274, STUDY: 274, BAY: 274, INJECTION: 274}
 TITLE = 20                              # of a map's properties
-TITLES = {LAB: 51, FACTORY: 62, FLOOR: 62, RESEARCH: 51, DISMANTLED: 51}         # which the original shows on other maps
+TITLES = {LAB: 51, WORKROOM: 62, FLOOR: 62, RESEARCH: 51, DISMANTLED: 51, BAY: 62, INJECTION: 62}     # which the original shows on other maps
 NEW_MESSAGES, SCRIPT_ROOM = 768, 0x9000
 
 DOMA = 121
@@ -115,11 +117,11 @@ def beginning(s):
     s.move(GUARD, face(LEFT), rest(3))
     s.say('GUARD: Sir Kefka!\nThe Emperor didn\'t send for you.')
     s.move(LEADER, face(RIGHT), rest(4))
-    s.say('KEFKA: The Emperor never knows what he wants until I tell him!')
+    s.say("KEFKA: So what? I have something to tell HIM!")
     s.say('GUARD: …He\'s on the throne, Sir.\nBut wait until he speaks to you!')
     s.move(GUARD, face(DOWN))
     s.move(LEADER, face(LEFT), rest(8), face(DOWN), rest(4))
-    s.say('KEFKA: Funny… I could hear \'em a mile away till I got here.')
+    s.say("KEFKA: They always stop talking when I walk in! I'll have to sneak up on them…")
     play_on(s)
 
 
@@ -136,9 +138,9 @@ TALKS = (
      'He won\'t risk a single man if he doesn\'t have to.',
      'KEFKA: Won\'t risk them!? What does he think soldiers are FOR!?'),
     (2, LOOKOUT_2, SPEAKER_2, 5, 2, RIGHT, KNOWS_CHEERS,
-     'SOLDIER: Did you hear them cheer when General Leo rode out?\fSOLDIER: The Emperor heard it, too. '
-     'He was at the window.\n…He wasn\'t smiling.',
-     'KEFKA: Hmph! I could\'ve used a little applause myself.'),
+     "SOLDIER: Did you hear them cheer when General Leo rode out?\fSOLDIER: The Emperor heard it, too. He didn't "
+     "look very happy about it…",
+     "KEFKA: Hmph! Nobody ever cheers for ME!"),
     (3, LOOKOUT_3, SPEAKER_3, 4, 2, RIGHT, KNOWS_ESPER,
      'GUARD: He asked about Narshe again. That frozen Esper is all he thinks about.\f'
      'GUARD: And there\'s nobody here he trusts to go and get it.',
@@ -171,7 +173,7 @@ def palace(s, dark_tile):
         s.say('S…Sir Kefka!')
         s.say('KEFKA: Well, go on!\nWhat were you saying?')
         s.say('Nothing, Sir.\nNothing at all.')
-        s.say('KEFKA: Oh, goody. Now I get to tiptoe.')
+        s.say("KEFKA: Phooey! They saw me!")
         s.go('seen over %d' % n)
         s.label('seen again %d' % n)
         s.say('Sir Kefka!\n……')
@@ -195,7 +197,7 @@ def palace(s, dark_tile):
     s.say('……Sir!')
     s.back()
     s.label('guard')
-    s.say('GUARD: The Emperor speaks first, Sir. And he only likes an idea if it\'s his own.')
+    s.say("GUARD: Don't speak until the Emperor does, Sir. And he hates being told what to do!")
     s.back()
 
     s.label('what he knows')
@@ -220,7 +222,7 @@ def palace(s, dark_tile):
         s.label(unknown)
     s.back()
     s.label('thinks of the river')
-    s.say('KEFKA: The river\'s down there on the right. It\'s full of fish. And Leo doesn\'t have to know!')
+    s.say("KEFKA: The river's down there on the right. Let's see how the fish like it! But Leo mustn't see me…")
     s.back()
     s.label('thinks of the jar')
     s.say('KEFKA: Back to my tent.\nI need another empty vial!')
@@ -255,8 +257,8 @@ def audience(s):
     s.quarters(8)
     s.ask(None, ('(Speak.)', 'spoke first'), ('(Wait.)', 'waited'))
     s.label('spoke first')
-    s.say('KEFKA: My Emperor, I--')
-    gestahl(s, 'Did I ask you something?')
+    s.say("KEFKA: My Emperor! I…")
+    gestahl(s, "Silence! I did not call for you!")
     s.go('dismissed')
     s.label('waited')
     s.move(GESTAHL, face(LEFT), rest(20), face(DOWN), rest(10))
@@ -268,26 +270,26 @@ def audience(s):
     ask_known(s, [(KNOWS_LEO, 'Doma hasn\'t fallen.', 'says doma'), (KNOWS_CHEERS, 'The men cheer for Leo.', 'gossip'),
                   (KNOWS_ESPER, 'The Esper in Narshe…', 'too early'), (None, 'Give me Leo\'s army!', 'wants the army')])
     s.label('gossip')
-    gestahl(s, 'You bother me with soldiers\' gossip?')
+    gestahl(s, "You bother me with gossip!?")
     s.go('dismissed')
     s.label('too early')
-    gestahl(s, 'I know what is in Narshe.\nI don\'t need to hear it from you.')
+    gestahl(s, "I know very well what's in Narshe! Leave me!")
     s.go('dismissed')
     s.label('wants the army')
-    gestahl(s, 'To you?\n……\nLeave me.')
+    gestahl(s, "To YOU!?\nDon't make me laugh! Leave me!")
     s.go('dismissed')
 
     s.label('says doma')
     s.say('KEFKA: Doma hasn\'t fallen, my Emperor. Leo is waiting for them to surrender. '
           'He won\'t risk your soldiers!')
-    gestahl(s, 'Leo takes good care of my army.\nThat is why I gave it to him.')
+    gestahl(s, "He takes good care of my army. That's why I chose him.")
     ask_known(s, [(KNOWS_CHEERS, 'How they love him for it!', 'says cheers'),
                   (KNOWS_ESPER, 'The Esper in Narshe…', 'not yet'), (None, 'He\'s a coward!', 'coward')])
     s.label('not yet')
-    gestahl(s, 'One thing at a time.\nLeo will see to Doma. Go.')
+    gestahl(s, "Leo will deal with Doma first! Now, go!")
     s.go('dismissed')
     s.label('coward')
-    gestahl(s, 'You\'ve never once fought on the front lines! Get out!')
+    gestahl(s, "How dare you! You've never even seen the front lines! Get out!")
     s.go('dismissed')
 
     s.label('says cheers')
@@ -295,7 +297,7 @@ def audience(s):
     s.move(GESTAHL, face(RIGHT), rest(24))
     gestahl(s, '……I heard it.')
     s.move(GESTAHL, rest(12), face(DOWN), rest(4))
-    gestahl(s, 'Do they cheer that loud for me?')
+    gestahl(s, "Do they cheer like that for ME?")
     s.ask(None, ('Not even close!', 'much louder'), ('(Say nothing.)', 'says nothing'))
     s.label('much louder')
     s.move(GESTAHL, rest(8))
@@ -313,20 +315,19 @@ def audience(s):
     gestahl(s, 'He is the best general I have.\nBe careful, Kefka.')
     s.go('dismissed')
     s.label('send me')
-    gestahl(s, 'Did I say that anybody was going to Narshe?')
+    gestahl(s, "Who said anything about going to Narshe!?")
     s.go('dismissed')
 
     s.label('says esper')
-    s.say('KEFKA: And all this time that Esper\'s just lying there in Narshe. If only you had somebody HERE you could '
-          'trust…')
+    s.say("KEFKA: And that Esper's still lying there in Narshe! If only there were somebody here you could trust…")
     s.move(GESTAHL, rest(12), face(DOWN), rest(6))
     gestahl(s, 'Somebody here…')
     s.quarters(6)
-    gestahl(s, 'Leo should be HERE.\nHere, where I can see him.\fYes. I\'ll call Leo home!')
-    gestahl(s, 'Why didn\'t any of you think of that?')
+    gestahl(s, "Leo belongs here, where I can keep an eye on him!\fYes… I'll call him home at once!")
+    gestahl(s, "Why didn't anyone think of that before?")
     s.ask(None, ('But I just said so!', 'said so'), ('How wise of you!', 'how wise'))
     s.label('said so')
-    gestahl(s, 'You?\n……\nNo. I\'ll have to think it over.')
+    gestahl(s, "You!? Hmmm…\nNo. I'll have to think it over.")
     s.go('dismissed')
 
     s.label('how wise')
@@ -339,9 +340,9 @@ def audience(s):
     gestahl(s, 'I don\'t care how you do it, Kefka. And I don\'t want to hear about it.')
     s.move(LEADER, rest(6), pose(BOWS_AWAY), rest(12), speed(1), walk(DOWN, 7))
     s.move(LEADER, rest(10), LAUGHS * 6)
-    s.say('KEFKA: He doesn\'t want to hear about it!')
+    s.say("KEFKA: At last! Doma is MINE!")
     s.move(LEADER, face(DOWN), rest(8))
-    s.say('KEFKA: Then he won\'t!\nWhen I\'m done, there won\'t be a sound left in that castle!')
+    s.say("KEFKA: Leo would sit there for a year! I'll be done in a day!")
     s.move(LEADER, LAUGHS * 5, speed(2), walk(DOWN, 4), wait=False)
     s.quarters(4)
     fade_out(s)
@@ -357,7 +358,7 @@ def audience(s):
     fade_in(s)
     s.when(WAS_DISMISSED, 'dismissed again')
     s.flag(WAS_DISMISSED)
-    s.say('KEFKA: Oh, that\'s right. His Majesty has to think of it FIRST!')
+    s.say("KEFKA: Phooey! He has to think of it HIMSELF!")
     s.label('dismissed again')
     play_on(s)
 
@@ -431,11 +432,11 @@ def testing(s):
     s.quarters(9)                       # the camp's name has the window for as long
     s.move(LEADER, speed(1), walk(UP, 1), rest(2))
     s.move(CHEMIST, face(DOWN), rest(2))
-    s.say("SOLDIER: Here are the vials you sent for, sir. But they're all EMPTY!")
-    s.say("KEFKA: Were you expecting me to mail you the plague?")
+    s.say("SOLDIER: Here are the vials you sent for, Sir. But they're all empty…")
+    s.say("KEFKA: Of course they're empty, you fool! I haven't filled them yet!")
     s.call('fill vial')
-    s.say('SOLDIER: But that\'s a big river, Sir. Will it still work?')
-    s.say('KEFKA: There are fish in it, aren\'t there? Let\'s find out!')
+    s.say("SOLDIER: Filled them? With what, Sir…?")
+    s.say("KEFKA: Something for the river! But we'll try it on the fish first!")
     s.say('SOLDIER: …The General\'s making his rounds, Sir. If he sees you with that vial…')
     s.move(CHEMIST, face(RIGHT))
     play_on(s)
@@ -452,15 +453,15 @@ def testing(s):
     s.label('second jar')
     s.when(LOST_JAR, 'mix another')
     s.say('SOLDIER: Did it work, Sir?')
-    s.say('KEFKA: They\'re still SWIMMING!\nI\'ll have to make it stronger.')
+    s.say("KEFKA: They hardly noticed! It has to be stronger!")
     s.say('SOLDIER: That much would make a man sick for a month, Sir.')
-    s.say('KEFKA: What am I running here, a hospital!?')
+    s.say("KEFKA: Sick!? I don't want them SICK!")
     s.go('mix another')
     s.label('third jar')
     s.when(LOST_JAR, 'mix another')
-    s.say('SOLDIER: Two out of three? That\'s enough to beat any army, Sir.')
-    s.say('KEFKA: And have the third one run off and tell everybody!?')
-    s.say('SOLDIER: ……\nThen you\'ll have to make it stronger, Sir.')
+    s.say("SOLDIER: Two out of three, Sir? That's enough to beat any army!")
+    s.say("KEFKA: ALL of them, you fool! I want ALL of them!")
+    s.say("SOLDIER: ……Yes, Sir.\nHere's another vial.")
     s.label('mix another')
     s.flag(LOST_JAR, False)
     fade_out(s)
@@ -477,7 +478,7 @@ def testing(s):
     s.say("Kefka uncorks an empty vial.")
     s.ask(None, ("Cast Poison", 'cast poison'), ("Cast Bio", 'bio first'))
     s.label('bio first')
-    s.say("KEFKA: What am I going to put it IN? First, a little Poison…")
+    s.say("KEFKA: No, no! The Poison goes in FIRST!")
     s.label('cast poison')
     s.move(LEADER, pose(0x16), rest(5))
     s.do(SOUND, 0x50, 0x55, 0x40)
@@ -485,13 +486,13 @@ def testing(s):
     s.when(STRONGER, 'last batch')
     s.when(WEAK, 'stronger batch')
     s.say("The vial fills with a green mist.")
-    s.say("KEFKA: And a touch of Bio…")
+    s.say("KEFKA: Now, a touch of Bio…")
     s.go('cast bio')
     s.label('stronger batch')
     s.say("KEFKA: A little MORE Bio this time!")
     s.go('cast bio')
     s.label('last batch')
-    s.say("KEFKA: ALL the Bio this time!")
+    s.say("KEFKA: Now for EVERYTHING I've got!")
     s.label('cast bio')
     s.move(LEADER, pose(0x10), rest(6))
     s.do(SOUND, 0x51, 0x55, 0xA0)
@@ -511,8 +512,8 @@ def testing(s):
     s.move(LEADER, pose(SHOCKED), rest(3))
     s.when(COMPLAINED, 'leo sees another')
     s.say('LEO: Kefka!\nWhat is in that vial?')
-    s.say('KEFKA: Medicine!')
-    s.say('LEO: Then our medics can use it.\nHand it over.')
+    s.say("KEFKA: Just a little medicine!")
+    s.say("LEO: Then our wounded can use it.\nHand it over.")
     s.go('jar lost')
     s.label('leo sees another')
     s.say('LEO: Another one?\nGive it to me, Kefka.')
@@ -525,7 +526,7 @@ def testing(s):
     fade_in(s)
     s.when(COMPLAINED, 'back in the tent')
     s.flag(COMPLAINED)
-    s.say('KEFKA: Of all the nerve!\nI oughta send him a bill!')
+    s.say("KEFKA: Take it, then!\nI can always make more!")
     s.label('back in the tent')
     play_on(s)
 
@@ -542,19 +543,19 @@ def testing(s):
     s.label('the lie')
     s.move(MESSENGER, pose(SHOCKED), rest(3))
     s.say('SOLDIER: What!? Where?')
-    s.say('KEFKA: Down by the gate. Just a kid. He\'s crying for Leo!')
+    s.say("KEFKA: Down by the gate! And he's asking for Leo!")
     s.watch_ends(LEO)
     s.do(0x78, MESSENGER, 0x78, LEO)
     s.move(MESSENGER, speed(3), walk(DOWN, 1), walk(LEFT, 4), rest(1))
     s.say('SOLDIER: General! One of our men is hurt! Down by the gate!')
     s.move(LEO, pose(SHOCKED), rest(2))
-    s.say('LEO: Show me!')
+    s.say("LEO: Take me to him!")
     s.move(LEO, speed(3), walk(DOWN, 1), walk(LEFT, 16), HIDE, wait=False)
     s.move(MESSENGER, rest(4), speed(3), walk(LEFT, 1), walk(DOWN, 2), walk(LEFT, 15), HIDE, wait=False)
     s.quarters(8)
     s.flag(LEO_LURED)
     s.move(LEADER, face(DOWN), rest(6))
-    s.say('KEFKA: He didn\'t even ask who it was.')
+    s.say("KEFKA: What a fool! He'd fall for anything!")
     s.move(LEADER, LAUGHS * 3)
     s.back()
 
@@ -751,7 +752,7 @@ def chase(s):
     fade_in(s)
     s.move(WITNESS, rest(6))
     s.say('SOLDIER: That\'s all of it, Sir.\nThree crates.\nBut I won\'t pour it in!')
-    s.say('KEFKA: Then I will!\nYou stay and listen!')
+    s.say("KEFKA: Fool!\nThen I'll do it MYSELF!")
     s.move(LEADER, face(LEFT), rest(4))
     play_on(s)
 
@@ -785,11 +786,11 @@ def river(s):
         s.move(LEADER, face(DOWN), rest(3))
         s.when(COMPLAINED, 'nothing more', False)
         s.flag(COMPLAINED, False)
-        s.say('KEFKA: Heavy, aren\'t they?')
+        s.say("KEFKA: Ugh! They weigh a ton!")
         s.back()
 
     s.label('witness')
-    s.say('SOLDIER: My brother was taken prisoner. He might still be in there.')
+    s.say("SOLDIER: My brother was taken prisoner, Sir… He's still in there!")
     s.back()
 
     s.label('pour')
@@ -809,7 +810,7 @@ def river(s):
     s.move(WITNESS, speed(1), walk(LEFT, 1), rest(4))
     s.say('SOLDIER: Sir… The children drink from that river, too!')
     s.move(LEADER, face(RIGHT), rest(8))
-    s.say('KEFKA: I know.')
+    s.say("KEFKA: So what?\nThey're from Doma!")
     s.move(LEADER, face(LEFT), rest(10))
     s.back()
 
@@ -883,7 +884,8 @@ def lengthened(pack, starts_name, name, element, more):
 
 def people(rows, place_of):
     return [(place_of(event), PRESENT, x, y, *picture, 2, 0, facing,
-             *(kefka_room.CAPTIVE_LOOK if picture == kefka_room.IS_CAPTIVE else [0] * 8), *[0] * 6)
+             *(BURNS if picture == IS_FIRE else [0] * 8),
+             *[0] * 6)
             for x, y, picture, facing, event in rows]
 
 
@@ -901,6 +903,7 @@ def written(at, widths, dark_tile, original):
     kefka_room.room(s)
     kefka_room.soldiers(s)
     kefka_room.cells(s)
+    kefka_study.opens(s, original, kefka_room.LEARNT[2])
     palace(s, dark_tile)
     audience(s)
     testing(s)
@@ -933,13 +936,13 @@ def build(packs):
     squares = [[(place_of(label), x, y) for x, y, label in rows]
                for rows in (PALACE_SQUARES, CAMP_SQUARES, (), (), (), (), kefka_factory.FLOOR_SQUARES,
                             kefka_factory.LAB_SQUARES, kefka_factory.OFFICE_SQUARES, kefka_ruse.PRISON_SQUARES,
-                            kefka_ruse.DISMANTLED_SQUARES)]
+                            kefka_ruse.DISMANTLED_SQUARES, kefka_study.SQUARES, (), ())]
     squares[1] += tents
     for pack in packs:
         espers = [row.unpack_from(pack.data('map_objects'), (first_of_lab + n) * row.size)
                   for n in range(2 * kefka_crown.ESPERS)]
         lists = [people(rows, place_of) for rows in (PALACE_PEOPLE, CAMP_PEOPLE, story_choice.PEOPLE,
-                                                     kefka_crown.LAB_PEOPLE, kefka_crown.FACTORY_PEOPLE,
+                                                     kefka_crown.LAB_PEOPLE, kefka_crown.WORKROOM_PEOPLE,
                                                      kefka_crown.YARD_PEOPLE, kefka_factory.FLOOR_PEOPLE,
                                                      kefka_factory.RESEARCH_PEOPLE, kefka_factory.OFFICE_PEOPLE,
                                                      kefka_ruse.PRISON_PEOPLE, kefka_ruse.DISMANTLED_PEOPLE)]
@@ -953,12 +956,22 @@ def build(packs):
         lists[6].append((lift[0], PRESENT, *lift[2:]))
         lists[3][:0] = [(NOTHING, PRESENT, *one[2:]) for one in espers]
         lists[7][:0] = lists[3][:2 * kefka_crown.ESPERS]
+        lists += kefka_study.people(pack, row), people(kefka_crown.BAY_PEOPLE, place_of)
+        lists.append(people(kefka_crown.INJECTION_PEOPLE, place_of))
         size, _ = pack.shape('map_property_records')
         for number, original in ORIGINALS.items():
             record = bytearray(pack.data('map_property_records')[original * size:(original + 1) * size])
             if number == CAMP:
                 record[RIGHT_EDGE] = CAMP_COLUMNS
             record[TITLE] = TITLES.get(number, record[TITLE])
+            if number == STUDY:
+                record = kefka_study.build(pack, record)
+            elif number == BAY:
+                record = kefka_bay.build(pack, record)
+            elif number == WORKROOM:
+                record = kefka_workrooms.build(pack, record, kefka_workrooms.workroom)
+            elif number == INJECTION:
+                record = kefka_workrooms.build(pack, record, kefka_workrooms.infusion_room)
             pack.add('map_property_records', bytes(record))
         lengthened(pack, 'map_object_starts', 'map_objects', row,
                    lists)
@@ -966,9 +979,10 @@ def build(packs):
         for name in ('tile_exit_starts', 'long_exit_starts', 'chest_starts'):
             pack.add(name, pack.data(name)[-2:] * len(ORIGINALS))
         pack.add('map_entrance_scripts', struct.pack(
-            '<11I', *(s.labels[name] for name in ('palace opens', 'camp opens', 'choice opens', 'lab opens',
-                                                 'factory opens', 'yard opens', 'floor opens', 'research opens',
-                                                 'office opens', 'prison opens', 'dismantled opens'))))
+            '<14I', *(s.labels[name] for name in ('palace opens', 'camp opens', 'choice opens', 'lab opens',
+                                                 'workroom opens', 'yard opens', 'floor opens', 'research opens',
+                                                 'office opens', 'prison opens', 'dismantled opens', 'study opens',
+                                                 'bay opens', 'injection opens'))))
     nothing = words.codes('‥‥‥', 'jp') + b'\0'
     for pack, texts in ((english, s.texts), (japanese, [nothing] * len(s.texts))):
         pack.change_blocks('dialog_messages', pack.blocks_of('dialog_messages') + texts

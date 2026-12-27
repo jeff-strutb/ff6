@@ -39,7 +39,7 @@ bool field_text_below(void)
 /* The map's line at which the window's drawing begins when it is so many steps open. The map's bands count from 1. */
 static int window_begins(int step)
 {
-    return (message_window.first_row - 1 + WINDOW_STEPS - step) * BAND_LINES;
+    return (message_window.first_row - 1 + WINDOW_STEPS + chapter_menu - step) * BAND_LINES;
 }
 
 /* The map, the text under a picture that ends early, or black: past the map, and under that text. */

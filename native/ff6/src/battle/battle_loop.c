@@ -2,6 +2,7 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefkas_pupil.h"
 
 BattleCourse battle_course;
 bool last_battle;
@@ -158,6 +159,7 @@ static LoopStep next_job(u8 *battler)
     answer_scripts_left = ALL_BATTLERS;
     fall_answers_given = ALL_BATTLERS;
     battle_marks.out_of_turn = false;
+    BattlePupilRepeats();
     if (next_waiting(&ready_line, battler)) {
         return GETS_READY;
     }

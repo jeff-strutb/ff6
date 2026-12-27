@@ -1,20 +1,22 @@
 """story_choice.py: whose story a game that was won goes on with.
 
 When such a game is loaded a moogle stands between who leads its party and Kefka, as he does where the party splits up.
-The one goes on with the saved game. The other has a list of the chapters of his story: each is there once the one
+The one goes on with the saved game. The other has a list of the chapters of his story: each opens once the one
 before it, or it itself, has been played to its end. What the commands do is in src/field/story_choice.c.
 """
 import struct
 
-from .event_writer import DOWN, LEADER
+from .event_writer import CAMERA, DOWN, DOWN_LEFT, DOWN_RIGHT, LEADER, NEW_LINE, face, speed, words, CHOICE as ANSWER
 from .kefka_common import (CHOICE, IS_KEFKA, IS_MOOGLE, IS_SOLDIER, NO_BATTLES, NO_DASH, NO_MENU, PRESENT, arrive,
                            fade_in, fade_out, play_on)
 
+# Two more bits in chapters.sav mark stops within the Gate without completing it.
+GATE, CELL_REACHED, THAMASA_REACHED = 3, 4, 5
+
 # In the order of the story: the answer, its script, and the number it is kept under, which never changes.
 CHAPTERS = (('The Slave Crown', 'crown', 1), ('The poisoning of Doma', 'kefka', 0),
-            ('The Magitek Factory', 'factory chapter', 2), ('The Sealed Gate', 'gate chapter', 3))
+            ('The Magitek Factory', 'factory chapter', 2), ('The Sealed Gate', 'gate menu', GATE))
 CHAPTERS_WON = 0x48                     # event flags, one for each
-A_PAGE = 3                              # chapters listed at a time, above the last answer
 CHOOSE_A_SCENARIO = 2956                # the moogle's words where the party splits up
 
 THE_LEAD, KEFKA_HERE = 0x10, 0x11
@@ -66,13 +68,14 @@ def choice(s, new_games):
     s.back()
 
     s.label('the lead')
-    fade_out(s)
+    introduce(s, "Kefka rules a ruined world from his tower.\n"
+                 "The heroes who are left have come to end it…", THE_LEAD, KEFKA_HERE, DOWN_LEFT)
     s.do(0x9F)
     s.go('goes on')
 
     s.label('kefka\'s story')
     s.do(0x9E, struct.pack('<H', CHAPTERS_WON))
-    chapters(s, 0)
+    chapters(s)
     s.label('stays')
     s.back()
 
@@ -82,11 +85,17 @@ def choice(s, new_games):
     s.do(0x66)                          # the title, if the saved game is no more
 
 
-def introduce(s, text):
-    """Keep the scenario map's black backdrop, with only the narration visible."""
+def introduce(s, text, who=KEFKA_HERE, other=THE_LEAD, way=DOWN_RIGHT):
+    """As where the party splits up: the others are gone, who was chosen slides to the middle and up, and his story is
+    told under him."""
+    s.do(0x42, other, 0x42, LEADER, 0x38)
+    s.move(who, face(DOWN))
+    s.move(CAMERA, speed(1), way * 3)
+    s.below = s.bare = True
+    s.say(text)
+    s.below = s.bare = False
     fade_out(s)
-    s.do(0x42, THE_LEAD, 0x42, KEFKA_HERE, 0x42, LEADER)
-    tells(s, text)
+    s.do(0x42, who, 0x39)
 
 
 def narrate(s, text):
@@ -105,27 +114,14 @@ def tells(s, text):
     fade_out(s)
 
 
-def chapters(s, first):
-    """A page of the list. As many are on it as may be played by now."""
-    s.label('chapters from %d' % first)
-    here = CHAPTERS[first:first + A_PAGE]
-    behind = first + A_PAGE < len(CHAPTERS)
-    for count in range(len(here), 0, -1):
-        fewer = s.own_label()
-        if first + count > 1:
-            before, itself = (CHAPTERS_WON + CHAPTERS[first + count - n][2] for n in (2, 1))
-            there = s.own_label()
-            s.when(before, there)
-            s.when(itself, fewer, False)
-            s.label(there)
-        answers = [chapter[:2] for chapter in here[:count]]
-        if behind and count == A_PAGE:
-            for chapter in (first + count - 1, first + count):      # the next one is there, too
-                other = s.own_label()
-                s.when(CHAPTERS_WON + CHAPTERS[chapter][2], other, False)
-                s.ask(None, *answers, ('(More)', 'chapters from %d' % (first + A_PAGE)))
-                s.label(other)
-        s.ask(None, *answers, ('(Never mind)', 'stays'))
-        s.label(fewer)
-    if behind:
-        chapters(s, first + A_PAGE)
+def chapters(s):
+    """Five rows. Each middle row opens with either its own bit or the preceding chapter's."""
+    assert len(CHAPTERS) == 4
+    masks = bytes((1 << previous[2]) | (1 << current[2])
+                  for previous, current in zip(CHAPTERS, CHAPTERS[1:]))
+    header = bytes((0x17, 0x18, CHAPTERS_WON)) + masks  # DialogOpenMessage
+    answers = [chapter[:2] for chapter in CHAPTERS] + [('(Never mind)', 'stays')]
+    lines = [ANSWER + words.codes(' ' + title, 'us') for title, _ in answers]
+    s.do(0x4B, s.window(s.message(header + NEW_LINE.join(lines))), 0xB6)
+    for _, label in answers:
+        s.to(label)

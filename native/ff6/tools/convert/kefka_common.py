@@ -3,8 +3,8 @@ from itertools import product
 
 from .event_writer import LEADER, pose, rest
 
-(PALACE, CAMP, CHOICE, LAB, FACTORY, YARD, FLOOR, RESEARCH, OFFICE,
- PRISON, DISMANTLED) = range(432, 443)  # the maps of these scenes
+(PALACE, CAMP, CHOICE, LAB, WORKROOM, YARD, FLOOR, RESEARCH, OFFICE,
+ PRISON, DISMANTLED, STUDY, BAY, INJECTION) = range(432, 446)  # the maps of these scenes
 PALACE_ITSELF = 250                     # as the heroes know it
 NOTHING = 0x5EB3                        # a script that only ends
 AFTER_A_BATTLE = 0x5EA9                 # the game's own: goes on only if the battle was not lost
@@ -13,18 +13,33 @@ AFTER_A_BATTLE = 0x5EA9                 # the game's own: goes on only if the ba
 
 KEFKA = 0x0F
 (IS_SOLDIER, IS_LEO, IS_KEFKA, IS_GESTAHL, IS_GUARD, IS_SABIN, IS_FISH, IS_RETURNER, IS_MOOGLE,
- IS_OF_NARSHE, IS_TERRA, IS_CID) = (
+ IS_OF_NARSHE, IS_TERRA, IS_CID, IS_FIRE) = (
     (0x0E, 1), (0x10, 0), (0x15, 3), (0x16, 3), (0x3E, 2), (0x05, 0), (0x3A, 4), (0x1E, 1), (0x0A, 5),
-    (0x34, 1), (0x00, 2), (0x2F, 3))
+    (0x34, 1), (0x00, 2), (0x2F, 3), (0x70, 6))
+BURNS = 1, 1, 3, 2, 0, 0, 0, 0           # how the original's fires are drawn: four pictures by the clock
 KNEELS, SHOCKED, BOWS, BOWS_AWAY, LIES = 0x09, 0x1F, 0x20, 0x21, 0x28
 LAUGHS = pose(0x1D) + rest(1) + pose(0x1E) + rest(1)
 SOUND, FAMOUS_LAUGH = 0xF4, 0xCD
+SONG, SONG_DIES_AWAY = 0xF0, 0xF2       # the second within a time
+KEFKAS_THEME = 0x16
 
 # ---- event flags ----
 
 NO_DASH, NO_MENU, NO_BATTLES, SONG_HELD = 0x1C1, 0x1C2, 0x1CD, 0x1CC
 FACES, BUTTON_A = 0x1B0, 0x1B4
 PRESENT = 0x3FE                         # everybody on these maps
+
+# Of the infusions; src/field/infusion.c looks at them. The chair is parked on the upper walkway unless it is out in the aisle, at (10, 15), or gone.
+# The flask in somebody's hand FILLS and EMPTIES. In the room where he is injected FROM_LEFT is what runs through the tube, and
+# with OVERLOAD it races.
+FROM_LEFT, FROM_RIGHT, _, OVERLOAD, MEMORY, CHAIR_OUT, CHAIR_GONE, FILLS, EMPTIES = range(0x70, 0x79)
+# GENTLE: the current is green. DARK: the lights of the hall stay low. BACKWARD: it runs from the chair to the tubes. In
+# the hall that is taken down: he has the chair in tow, and what he has found of the rest.
+GENTLE, DARK, BACKWARD, IN_TOW, LEFT_CABLE, RIGHT_CABLE, RUNIC = range(0x60, 0x67)
+RIG_FLAGS = *range(0x70, 0x79), *range(0x60, 0x67)
+# In the bay where the Armors are given their power: the column is lit, the cables are off, the gate is open, and all is
+# lost in the light of it. The current is FROM_LEFT.
+COLUMN_LIT, CABLES_OFF, GATE_OPEN, DAYLIGHT = BAY_FLAGS = range(0x79, 0x7D)
 
 
 def fade_out(s):

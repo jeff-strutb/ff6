@@ -19,6 +19,8 @@ u8 dialog_clear_step;
 u16 dialog_pause;
 DialogTimeLimit dialog_time_limit;
 u8 dialog_answer;
+bool chapter_menu;
+u8 locked_rows;
 
 static u16 message;                     /* the one opened last */
 static bool answer_key_held;            /* a direction button has moved the hand and is still down */
@@ -30,6 +32,8 @@ static bool answer_key_held;            /* a direction button has moved the hand
  */
 void DialogReset(void)
 {
+    chapter_menu = false;
+    locked_rows = 0;
     dialog_state = DIALOG_NONE;
     dialog_clear_step = 0;
     dialog_key_wait = DIALOG_KEY_NONE;
@@ -55,6 +59,23 @@ void DialogOpenMessage(u16 number)
 
     message = number;
     dialog_script = with_touch != NULL ? with_touch : block(&dialog_messages, number).at;
+    /* The chapter list carries the first event flag and three masks for its middle rows. */
+    chapter_menu = dialog_script[0] == 0x17 && dialog_script[1] == 0x18;
+    locked_rows = 0;
+    if (chapter_menu) {
+        unsigned won = 0;
+        for (unsigned bit = 0; bit < 4; bit++) {
+            if (event_flag(dialog_script[2] + bit)) {
+                won |= 1u << bit;
+            }
+        }
+        for (unsigned row = 1; row < CHAPTER_LINES - 1; row++) {
+            if (!(won & dialog_script[2 + row])) {
+                locked_rows |= 1u << row;
+            }
+        }
+        dialog_script += 6;
+    }
     dialog_state = DIALOG_RUNS;
 }
 
@@ -153,6 +174,10 @@ static void wait_for_button(void)
     if (dialog_key_wait == DIALOG_KEY_RELEASE && !down) {
         dialog_key_wait = DIALOG_KEY_PRESS;
     } else if (dialog_key_wait == DIALOG_KEY_PRESS && down) {
+        if (chapter_menu) {
+            /* Only open rows have a cursor stop. The branch table still includes every row. */
+            dialog_answer = choice_cells[dialog_answer] / DIALOG_CELLS_IN_LINE;
+        }
         dialog_key_wait = DIALOG_KEY_NONE;
         choice_count = 0;
         dialog_time_limit.on = false;
@@ -168,6 +193,9 @@ static void show_text_colours(void)
     field_colours[SHADOW_COLOUR] = 0;
     field_colours_kept[LETTER_COLOUR] = letters;
     field_colours[LETTER_COLOUR] = letters;
+    if (chapter_menu) {
+        letters = (letters & 0x7BDE) >> 1;
+    }
     field_colours_kept[BOTH_COLOUR] = letters;
     field_colours[BOTH_COLOUR] = letters;
 }
@@ -181,10 +209,10 @@ static void show_text_colours(void)
  */
 static void FieldDialogClearPart(void)
 {
-    enum { PARTS = DIALOG_CLEAR_STEPS - 1, PARTS_IN_LINE = 2, PART_CELLS = 7 };
+    enum { PARTS_IN_LINE = 2, PART_CELLS = 7 };
 
     if (dialog_clear_step != 0) {
-        u32 part = PARTS - dialog_clear_step;
+        u32 part = dialog_lines() * PARTS_IN_LINE - dialog_clear_step;
         u32 cell = part / PARTS_IN_LINE * DIALOG_CELLS_IN_LINE + part % PARTS_IN_LINE * PART_CELLS;
 
         tiles_clear(&field_layer3_tiles, DIALOG_FIRST_TILE + cell * DIALOG_CELL_TILES, PART_CELLS * DIALOG_CELL_TILES);

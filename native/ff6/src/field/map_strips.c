@@ -22,8 +22,7 @@ void map_cells_of_tile(unsigned layer, u8 tile, Cell cells[CORNERS])
 /* Those of the tile at a place of a layer. */
 void MapTileCells(unsigned layer, u8 column, u8 row, Cell cells[CORNERS])
 {
-    if (layer != LAYER_3
-        && (study_cells(layer, column, row, cells) || castle_dive_cells(layer, column, row, cells))) {
+    if (layer != LAYER_3 && castle_dive_cells(layer, column, row, cells)) {
         return;
     }
     map_cells_of_tile(layer, layer_layouts[layer][row][column], cells);

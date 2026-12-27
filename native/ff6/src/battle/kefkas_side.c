@@ -31,7 +31,7 @@ bool BattleKefkaUnseen(void)
 
 bool BattleShadowIsDown(void)
 {
-    return BattleKefkaUnseen() && fighters[MEMBERS + SHADOWS_PLACE].hp == 0;
+    return BattleKefkaUnseen() && monster_hp_shown[SHADOWS_PLACE] == 0;
 }
 
 bool BattleWithEspers(void)
@@ -74,7 +74,7 @@ u16 BattleLeastPoints(u8 target)
 
 bool BattleKefkaMayFall(void)
 {
-    return BattleWithEspers();
+    return battle_now() == LAST_ESPER;
 }
 
 bool BattleEspersGoOn(void)

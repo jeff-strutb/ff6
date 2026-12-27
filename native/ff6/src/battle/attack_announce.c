@@ -1,5 +1,6 @@
 /* attack_announce.c: the attack's order for the display, and the line that names it on the screen. */
 #include "battle/battle_rules.h"
+#include "battle/kefkas_pupil.h"
 
 /* The order last made by BattleShowAttack, which may be written over. */
 static u8 order_of_attack;              /* $3A71 */
@@ -85,6 +86,10 @@ void BattleShowAttackName(u8 attacker)
         return;
     }
     act_switches.name_shown = true;
+    if (BattlePupilMimics(attacker)) {
+        BattleOrderAdd((DisplayOrder){ .kind = SHOW_NAME, .what = ANNOUNCE_COMMAND, .number = COMMAND_MIMIC });
+        return;
+    }
     switch (announce_kind) {
     case ANNOUNCE_SPELL:
     case ANNOUNCE_SWORDTECH:

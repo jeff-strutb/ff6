@@ -192,8 +192,9 @@ static void expand_character_name(u8 code)
 /* The line of a choice: the hand's place is noted, and a blank is drawn there for it. */
 static void begin_choice_line(void)
 {
-    choice_cells[choice_count] = dialog_cell;
-    choice_count++;
+    if (!(locked_rows & (1u << (dialog_cell / DIALOG_CELLS_IN_LINE)))) {
+        choice_cells[choice_count++] = dialog_cell;
+    }
     draw_script_letter(BLANK, 1);
 }
 

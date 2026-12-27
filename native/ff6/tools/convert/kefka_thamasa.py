@@ -8,12 +8,12 @@ from . import kefka_battles as fights, story_choice
 from .event_writer import CAMERA, DOWN, LEADER, LEFT, RIGHT, SHOW, UP, face, pose, put, rest, speed, walk
 from .kefka_common import KNEELS, SHOCKED, SOUND, fade_in, fade_out
 from .kefka_gate import (AT_ONCE, KEFKAS_LEVEL, LEVEL, LOCKE, PICTURES, RELM, SHADOW, STRAGO, TERRA, THE_GATE, fight, flags,
-                         heroes, kefka_is_himself, kefka_leads)
+                         heroes, kefka_leads)
 
 LEOS_RECORD = 0x0E
 KEFKA_THERE, GESTAHL = 0x16, 0x19       # among the people of the Gate's map
 LIES_THERE = 0x28
-CHAPTER = 3
+CHAPTER = story_choice.GATE
 
 
 def beginning(s, original):
@@ -70,16 +70,20 @@ def shadow(s):
     fade_in(s)
     s.quarters(3)
     s.move(GESTAHL, face(DOWN), rest(6))
-    s.say("GESTAHL: Kefka. We're not alone.")
+    s.say("GESTAHL: Kefka! We are not alone…")
     s.do(0x41, SHADOW, 0x78, SHADOW)
     s.move(SHADOW, speed(2), walk(UP, 4))
     s.move(KEFKA_THERE, face(DOWN), rest(4))
     s.quarters(3)
-    s.say("SHADOW: Your men cut down my dog.")
+    s.say("SHADOW: Your men tried to kill me…")
+    s.move(GESTAHL, face(LEFT), rest(6), face(DOWN))
+    s.say("SHADOW: I did my job. Is this how the Empire pays?")
     s.move(KEFKA_THERE, face(RIGHT), rest(8), face(DOWN))
-    s.say("GESTAHL: You were paid, assassin. Our business is finished.")
+    s.say("GESTAHL: You have your money, assassin! What more do you want?")
     s.quarters(3)
-    s.say('SHADOW: I was talking to him.')
+    s.say("SHADOW: My dog was hurt.")
+    s.move(SHADOW, rest(10))
+    s.say("KEFKA: Your DOG!? Too bad they missed YOU!")
     s.move(SHADOW, speed(4), walk(UP, 1), wait=False)
     s.move(KEFKA_THERE, pose(SHOCKED), rest(3))
     s.do(SOUND, 0xBB)
@@ -98,7 +102,7 @@ def shadow(s):
     s.say("GESTAHL: Is he dead?")
     s.move(KEFKA_THERE, face(RIGHT), rest(3))
     s.move(KEFKA_THERE, face(DOWN), rest(12))
-    s.say("KEFKA: Ask him.")
+    s.say("KEFKA: He will be soon enough!")
     s.move(KEFKA_THERE, face(UP), rest(8))
     s.quarters(3)
     fade_out(s)

@@ -13,9 +13,9 @@
  *   0000 to 2FFF    field_map_tiles                field_map       TILES(16, 768), layers 1 and 2:
  *                     tiles 0 to 735                 field_map       the map's art; 640 to 703 its moving tiles
  *                     from WINDOW_TILES_FIRST        field_frame     frame and background of the dialogue window
- *   3000 to 3FFF    field_layer3_tiles             field_map       TILES(4, 512), layer 3:
+ *   3000 to 3FFF    field_layer3_tiles             field_map       TILES(4, 576), layer 3:
  *                     tiles 0 to 255                 field_map       the map's
- *                     from DIALOG_FIRST_TILE         field_events    four lines of dialogue text, 64 tiles a line
+ *                     from DIALOG_FIRST_TILE         field_events    up to five lines of dialogue text, 64 tiles a line
  *   4800, 4C00      map_layer_maps[LAYER_1][page]  field_map       MAP(32, 64):
  *                     rows 0 to 31                   field_map       the map
  *     4000            rows 32 to 63, both pages      field_frame     the dialogue window's frame

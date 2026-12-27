@@ -27,7 +27,7 @@ extern const BattleFormation *battle_formations;        /* BATTLE_FORMATIONS */
 
 /* What some battles set up for the party: places, the song, and guests who fight along. An entry is for the character
    it names, wherever he stands, or with replaces_party for the party's place of the same number. */
-enum { PARTY_BATTLES = 28, PARTY_BATTLE_GUESTS = 4 };
+enum { PARTY_BATTLES = 29, PARTY_BATTLE_GUESTS = 4 };
 typedef struct PartyGuest {
     u8 character;                       /* NOTHING for none; without replaces_party the list ends there */
     bool comes_later;                   /* is out of sight until a scene brings him in */

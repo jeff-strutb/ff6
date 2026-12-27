@@ -382,8 +382,9 @@ to what is not there. The numbers of all that is new are in `src/data/bonus_tabl
   (`tools/convert/bonus_music.py`).
 - **Kefka's side of the story** is the port's own: four chapters, chosen after a won game is loaded (`tools/convert/story_choice.py`,
   `kefka_*.py`). Where they meet the original's story its own scripts are copied command for command, and what is new stands
-  between them. Its monsters are 423 to 438, its battles 563 to 570 and 649 to 659, its maps end at 442. What is drawn of the infusions is in
-  `field/infusion.c`; battles fought from his side are in `battle/kefkas_side.c`.
+  between them. Its monsters are 423 to 438, its battles 563 to 570 and 649 to 659, its maps end at 445. The infusions are in
+  `field/infusion.c`: the chair, the brass wires and the glass tube are drawn there, the flask and the engine are the original's;
+  battles fought from his side are in `battle/kefkas_side.c`.
 - **Rules of the port's own.** That version gives no magic points for the new battles and does not bring them to the Veldt. Here they
   give 10, or 5 where only monsters of the original's are met (`battle/victory_rewards.c`). Those with one of the first 256 monsters
   in them are met again on the Veldt. The four new espers are among those that Slot and a Magicite call by chance.

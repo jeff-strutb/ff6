@@ -114,14 +114,14 @@ void FieldClearChestFlags(void);
 
 /* ---- the dialogue ----
  *
- * The text is drawn, letter by letter, into tiles of layer 3's set, from DIALOG_FIRST_TILE on. It has four lines of
+ * The text is drawn, letter by letter, into tiles of layer 3's set, from DIALOG_FIRST_TILE on. It normally has four lines of
  * sixteen cells. A cell is 16 by 16 dots, four tiles: upper left, lower left, upper right, lower right. A letter is in
  * the tiles when it is drawn, a page is cleared part by part and the choice's hand moved in DialogUpdate: there is
  * nothing left to send.
  */
 enum {
-    DIALOG_LINES = 4, DIALOG_CELLS_IN_LINE = 16, DIALOG_CELL_TILES = 4,
-    DIALOG_TILES = DIALOG_LINES * DIALOG_CELLS_IN_LINE * DIALOG_CELL_TILES,
+    DIALOG_LINES = 4, CHAPTER_LINES = 5, DIALOG_CELLS_IN_LINE = 16, DIALOG_CELL_TILES = 4,
+    DIALOG_TILES = CHAPTER_LINES * DIALOG_CELLS_IN_LINE * DIALOG_CELL_TILES,
     DIALOG_FIRST_TILE = 0x100,
     DIALOG_RIGHT_EDGE = 224,            /* no letter reaches this far */
     DIALOG_LEFT_EDGE = 4,               /* the pen at the beginning of a line */
@@ -143,6 +143,9 @@ extern u8 dialog_clear_step;            /* $CC: from DIALOG_CLEAR_STEPS down whi
 extern u16 dialog_item;                  /* $0583: the item whose name a text can show */
 extern u32 dialog_number;               /* $0754: the number a text can show, as money found; seven digits */
 
+extern bool chapter_menu;
+extern u8 locked_rows;
+static inline unsigned dialog_lines(void) { return chapter_menu ? CHAPTER_LINES : DIALOG_LINES; }
 void DialogReset(void);
 void DialogUpdate(void);
 /* One step of the text at dialog_script: a letter, or what a code asks for. */

@@ -24,7 +24,7 @@ WEST = 0x1F                             # the soldier at the switch (kefka_facto
 PICTURES = {0: (0, 2), 1: (1, 1), 3: (3, 4), 4: (4, 0), 5: (5, 0), 7: (7, 3), 8: (8, 3)}     # characters, and their palettes
 TERRA, LOCKE, SHADOW, EDGAR, SABIN, STRAGO, RELM = PICTURES
 
-KNOWN = (trials.FIRE, trials.BOLT, trials.POISON, trials.BIO, trials.CURE, rig.ICE, rig.FIRE2, rig.ICE2)
+KNOWN = rig.NARSHE + rig.FACTORY
 
 
 # ---- who is there ----
@@ -39,15 +39,12 @@ def heroes(s, *who):
     s.do(0x3C, *who, *(0xFF,) * (4 - len(who)), 0x46, 1, 0x45, 0x47)
 
 
-def kefka_is_himself(s):
-    """His figures: the original's own scenes make another fighter of him."""
-    s.do(0x40, KEFKA, trials.KEFKA_FIGURES, 0x7F, KEFKA, KEFKA_NAME, LEVEL, KEFKA, KEFKAS_LEVEL, ALL_MAGIC_POINTS, KEFKA)
-
-
 def kefka_leads(s):
     story_choice.nobody(s)
     story_choice.leads(s, KEFKA, KEFKA_NAME, trials.KEFKA_FIGURES, IS_KEFKA)
-    kefka_is_himself(s)
+    # leads() has already created and seated him. Another $40 clears his party
+    # when the field objects are saved on the way into the battle.
+    s.do(LEVEL, KEFKA, KEFKAS_LEVEL, ALL_MAGIC_POINTS, KEFKA)
 
 
 def fight(s, battle, how=AS_ON_THE_MAP):
@@ -69,21 +66,51 @@ def flags(s, on=(), off=()):
 def beginning(s, original):
     from . import kefka_ruse, kefka_thamasa     # which need what is above
 
+    s.label('gate menu')
+    # Saves made before the stops were added have only the completion bit.
+    for bit in (story_choice.GATE, story_choice.THAMASA_REACHED):
+        s.when(story_choice.CHAPTERS_WON + bit, 'all gate stops')
+    s.when(story_choice.CHAPTERS_WON + story_choice.CELL_REACHED, 'gate stops')
+    s.go('gate chapter')
+    first = ('From the beginning', 'gate chapter')
+    prison = ('The prison', 'resume cell')
+    cancel = ('(Never mind)', 'stays')
+    s.label('gate stops')
+    s.ask(None, first, prison, cancel)
+    s.label('all gate stops')
+    s.ask(None, first, prison, ('Thamasa', 'resume thamasa'), cancel)
+
+    for label, text, scene in (
+        ('resume cell', "Vector lies in ruins. The Emperor has invited the Returners to dinner…", 'ruse begins'),
+        ('resume thamasa', "Dinner is over. The Emperor has one last errand for Kefka…", 'to thamasa'),
+    ):
+        s.label(label)
+        story_choice.introduce(s, text)
+        prepare(s, KNOWN + rig.LAST)
+        s.go(scene)
+
     s.label('gate chapter')
     story_choice.introduce(s, "The Espers in Vector are gone. What the machines drew from them while they "
                               "lived is all that's left…")
-    kefka_leads(s)
-    for spell in KNOWN:
-        kefka_room.teach(s, spell)
-    flags(s, off=(SONG_HELD, NO_DASH, *rig.FLAGS, *CHAPTER_FLAGS))
-    s.do(DEFEAT_LEADS_TO)
-    s.to('back to the choice')
+    prepare(s, KNOWN)
     last_infusion(s)
     gate(s, original)
     with_the_espers(s)
     cell(s, original)
+    s.do(0x76, story_choice.CELL_REACHED)
     kefka_ruse.beginning(s, original)
+    s.do(0x76, story_choice.THAMASA_REACHED)
+    s.label('to thamasa')
     kefka_thamasa.beginning(s, original)
+
+
+def prepare(s, spells):
+    kefka_leads(s)
+    for spell in spells:
+        kefka_room.teach(s, spell)
+    flags(s, off=(SONG_HELD, NO_DASH, *rig.FLAGS, *CHAPTER_FLAGS))
+    s.do(DEFEAT_LEADS_TO)
+    s.to('back to the choice')
 
 
 def last_infusion(s):
@@ -92,53 +119,50 @@ def last_infusion(s):
     s.below = True
     fade_in(s)
     s.quarters(3)
-    s.say("SOLDIER: That's every last drop, sir. Everything we drew from the Espers before they…")
+    s.say("SOLDIER: That's every last drop, Sir. Everything we drew from the Espers before they…")
     s.move(LEADER, face(LEFT))
-    s.say("KEFKA: Before they WHAT?")
-    s.say("SOLDIER: …Before they turned to stone, sir.")
-    s.say("KEFKA: And those Returners walked off with the stones! With MY stones!")
+    s.say("KEFKA: Before they turned to Magicite! And those Returners walked off with it! With MY Magicite!")
     s.move(LEADER, face(UP), rest(8), face(DOWN))
-    s.say("SOLDIER: There won't be any more after this, sir. Not unless somebody opens the Sealed Gate.")
+    s.say("SOLDIER: There won't be any more after this, Sir. Not unless somebody opens the Sealed Gate.")
     s.say("KEFKA: Then somebody had BETTER open it!")
-    s.ask(None, ("Give me the fire!", 'last fire'), ("Is there any left for you?", 'none for you'))
+    s.ask(None, ("Give me the fire!", 'last fire'), ("Would you like some?", 'none for you'))
     s.label('none for you')
-    s.say("SOLDIER: For me, sir? No, thank you, sir!")
-    s.say("KEFKA: Good! I wasn't offering.")
+    s.say("SOLDIER: M…me, Sir? No, thank you, Sir!")
+    s.say("KEFKA: Good! It's all MINE!")
     s.label('last fire')
     s.move(WEST, pose(0x10), rest(5), face(LEFT))
     rig.transfer(s, rig.FIRE3)
     s.say('KEFKA: Now the ice!')
     s.move(WEST, face(RIGHT), pose(0x10), rest(5), face(RIGHT))
     rig.transfer(s, rig.ICE3)
-    s.say("SOLDIER: Sir! The needle's past the mark!")
+    s.say("SOLDIER: Sir! The gauge is past the limit!")
     s.move(LEADER, rest(8))
-    s.say("KEFKA: When I want you to stop, I'll raise my hand.")
+    s.say("KEFKA: Did I tell you to stop!? Keep going!")
     s.move(WEST, pose(SHOCKED), rest(5), face(UP), pose(0x10), rest(5), face(LEFT))
     rig.transfer(s, rig.BOLT2)
-    s.say("SOLDIER: The leads are glowing, sir!")
-    s.say("KEFKA: Did I say STOP?")
+    s.say("SOLDIER: The cables are red hot, Sir!")
+    s.say("KEFKA: MORE!!")
     rig.transfer(s, rig.BOLT3)
     s.quarters(4)
     s.move(LEADER, pose(KNEELS), rest(14), face(LEFT))
-    s.say("KEFKA: …And what's THAT? The green one, at the back.")
-    s.say("SOLDIER: That's for the men in the infirmary.")
-    s.say("KEFKA: …Well?")
+    s.say("KEFKA: And that green one in the back! Were you trying to hide it from me!?")
+    s.say("SOLDIER: But, Sir, that's for the men in the infirmary!")
+    s.say("KEFKA: Let them use bandages!")
     s.flag(rig.GENTLE)
-    rig.transfer(s, rig.CURE2, rig.HASTE, rig.SLOW, rig.SAFE, rig.SHELL)
+    rig.transfer(s, *rig.INFIRMARY)
     s.flag(rig.GENTLE, False)
-    s.say("SOLDIER: That's the end of it, sir. There's nothing in the tubes now but the dregs.")
-    s.say("KEFKA: Then I'll have the dregs!")
+    s.say("SOLDIER: That's the end of it, Sir. There's nothing in the tubes now but the dregs.")
+    s.say("KEFKA: Then give me the dregs!")
     s.flag(rig.DARK)
-    rig.transfer(s, rig.DRAIN)
+    rig.runs_into_him(s, rig.FROM_BOTH, rig.PURPLE)
     s.do(SOUND, 0x15)
     s.quarters(6)
-    s.quarters(3)
     s.move(LEADER, face(LEFT), rest(12), face(RIGHT), rest(12), face(UP), rest(12))
-    s.say("KEFKA: …That's IT? That's all there IS?")
-    s.say("SOLDIER: In the whole world, sir.")
+    s.say("KEFKA: That's IT!? That's all there IS!?")
+    s.say("SOLDIER: There isn't any more, Sir. Not in the whole world…")
     s.quarters(3)
     s.move(LEADER, face(DOWN))
-    s.say("KEFKA: Not in the whole world. There's a gate.")
+    s.say("KEFKA: Not in THIS world…")
     s.quarters(4)
     s.below = False
     fade_out(s)
@@ -160,9 +184,24 @@ def gate(s, original):
 
 
 def with_the_espers(s):
+    # Only Bahamut can end the sequence in a story defeat. A loss before then
+    # restarts at Fenrir without repeating the infusion or the party battle.
+    s.go('face the espers')
+    s.label('espers escaped')
+    s.map(story_choice.CHOICE, 8, 6, DOWN)
+    s.do(0x42, story_choice.THE_LEAD, 0x42, story_choice.KEFKA_HERE, 0x42, LEADER)
+    fade_in(s)
+    s.ask("The Espers broke through…", ("Try again", 'retry espers'), ("Leave", 'back to the choice'))
+    s.label('retry espers')
+    fade_out(s)
+    s.label('face the espers')
     kefka_leads(s)
     s.map(THE_GATE, 8, 19, UP)
+    s.do(DEFEAT_LEADS_TO)
+    s.to('espers escaped')
     fight(s, fights.FIRST_ESPER, AT_ONCE)
+    s.do(DEFEAT_LEADS_TO)
+    s.to('back to the choice')
     fight(s, fights.FLATTENED, AT_ONCE)
 
 

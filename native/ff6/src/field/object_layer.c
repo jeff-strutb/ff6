@@ -49,6 +49,7 @@ void ObjectFixedLayer(Object *object)
         object->lower_priority = PRIORITY_BEHIND;
         break;
     case DEPTH_IN_FRONT:
+    case DEPTH_ARMOR_IN_FRONT:
         object->upper_priority = PRIORITY_FRONT;
         object->lower_priority = PRIORITY_FRONT;
         break;

@@ -66,10 +66,14 @@ static void SpriteBuildPerson(const Object *object)
     enum { HALF = 16 };
     const Pose *pose = &poses[object->pose_drawn];
     u16 tile = tile_slot_tile(object->tile_slot);
+    u8 upper_priority = object->upper_priority, lower_priority = object->lower_priority;
     Sprite *upper, *lower;
     s16 x, y;
 
     object_in_picture(object, &x, &y);
+    if (infusion_in_chamber(object, &x, &y)) {
+        upper_priority = lower_priority = PRIORITY_FRONT;
+    }
     if (!field_view_shows(x, y - HALF, HALF, 2 * HALF)) {
         return;
     }
@@ -77,11 +81,11 @@ static void SpriteBuildPerson(const Object *object)
         return;
     }
     *upper = (Sprite){
-        .x = x, .y = (s16)(y - HALF), .tile = tile, .palette = object->palette, .priority = object->upper_priority,
+        .x = x, .y = (s16)(y - HALF), .tile = tile, .palette = object->palette, .priority = upper_priority,
         .hflip = pose->upper_mirrored, .shown = true
     };
     *lower = (Sprite){
-        .x = x, .y = y, .tile = (u16)(tile + 2), .palette = object->palette, .priority = object->lower_priority,
+        .x = x, .y = y, .tile = (u16)(tile + 2), .palette = object->palette, .priority = lower_priority,
         .hflip = pose->lower_mirrored, .shown = true
     };
 }

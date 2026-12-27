@@ -15,6 +15,7 @@ STATE_LINK(picture.mode7.tiles);
 STATE_LINK(picture.mode7.map);
 STATE_LINK(picture.sprite_tiles);
 STATE_LINK(picture.side_sprites);
+STATE_LINK(picture.side_picture);
 
 /* ---- tiles ---- */
 

@@ -1,7 +1,7 @@
 """kefka_trials.py: the three battles in which Kefka tries his new magic on prisoners, and Kefka as a fighter.
 
-The first are two Returners, the second the captain of Narshe's guards, the third the Abominable. Each has to
-be finished with the spell he has just learnt: until that has struck it, it holds out with its last hit point
+The first are two Returners, the second the captain of Narshe's guards, the third the Abominable. The captain can fall to the
+poison once it takes hold. The others hold out at one hit point for the finishing spell
 (src/battle/damage_results.c), and what is said in the battle tells which spell it is. Nothing is won but the battle.
 
 They take the places of monsters, battles and texts that the original has room for and never uses, and those of
@@ -84,25 +84,25 @@ def says(number, *conditions):
 # What is said, a line at a time.
 TEXTS = (
     ('RETURNER: You\'ll pay for this,', 'Kefka!'),
-    ('KEFKA: What am I doing!?', 'I came to try out Bolt!'),
-    ('KEFKA: Still on their feet!?', 'Then I\'ll use Bolt!'),
+    ('KEFKA: Hitting? How COMMON!', 'I came down here to use Bolt!'),
+    ('KEFKA: Still on your feet?', 'Then have another Bolt!'),
     ('RETURNER: Aaargh!', 'M…magic!?'),
-    ('KEFKA: Now, let\'s see what', 'Poison does to you!'),
-    ('KEFKA: No, not like that!', 'I want to see the Poison work!'),
-    ('KEFKA: Why won\'t he drop!?', 'He needs a dose of Poison!'),
-    ('KEFKA: Hee, hee!', 'Now you feel it, don\'t you!?'),
+    ('CAPTAIN: Draw your sword!', 'KEFKA: I prefer Poison!'),
+    ('KEFKA: No, no! I want to', 'see what Poison does!'),
+    ('KEFKA: He can hardly stand!', 'Now for the Poison!'),
+    ('CAPTAIN: My sword…', 'I can\'t feel my fingers!'),
 )
 ABOMINABLES_TEXTS = (
-    ('KEFKA: So you\'re the strong one?', 'We\'ll see about that!'),
-    ('KEFKA: It shook off my Poison!', 'It has to be stronger!'),
-    ('KEFKA: Why won\'t you DIE!?', 'Bio! I\'ll finish it with Bio!'),
-    ('KEFKA: It\'s choking!', 'More! MORE!'),
+    ('KEFKA: Shut it! Shut it!!',),
+    ('KEFKA: Poison won\'t do it?', 'Then I\'ll use Bio!'),
+    ('KEFKA: Why won\'t you DIE!?', 'Take some more Bio!'),
+    ('KEFKA: Get it OFF me!',),
 )
 
 
-def it_says(number, *conditions):
+def it_says(number, *conditions, counter=()):
     asked, noted = once(number)
-    return (asked, *conditions, noted, message(len(TEXTS) + number), PART_END)
+    return (asked, *conditions, noted, message(len(TEXTS) + number), *counter, PART_END)
 
 
 SCRIPTS = {                             # for its turns, and for when it was struck
@@ -112,10 +112,13 @@ SCRIPTS = {                             # for its turns, and for when it was str
     CAPTAIN: ((*says(4), one_of(BATTLE, BATTLE, SPECIAL), PAUSE, one_of(BATTLE, SPECIAL, SPECIAL), END),
               (*says(7, struck_by(POISON)), *says(6, not_yet(7), nearly_down(1)),
                *says(5, not_yet(7), struck_by_command(FIGHT)), END)),
-    ABOMINABLE: ((*it_says(0), (BATTLE,), PAUSE, one_of(BATTLE, SPECIAL, SPECIAL), PAUSE, (BATTLE,), PAUSE, (SPECIAL,),
-             END),
-            (*it_says(3, struck_by(BIO)), *it_says(2, not_yet(3), nearly_down(2)),
-             *it_says(1, struck_by(POISON)), END)),
+    # The beast breaks out. Its first nonlethal dose of Bio provokes one
+    # immediate counterattack. A finishing blow must never invite a counter.
+    ABOMINABLE: (
+        (*it_says(0), (BATTLE,), PAUSE, one_of(BATTLE, SPECIAL, SPECIAL), PAUSE, (BATTLE,), PAUSE, (SPECIAL,), END),
+        ((0xFC, 0x12, 0, 0), PART_END,
+         *it_says(3, struck_by(BIO), counter=((SPECIAL,),)),
+         *it_says(2, not_yet(3), nearly_down(2)), *it_says(1, struck_by(POISON)), END)),
 }
 
 
@@ -147,6 +150,7 @@ MONSTERS = {                            # what it is like, its name and its figu
 # ---- the battles ----
 
 COMMON_SONG, STRONG_SONG = 0, 1
+SONG_GOES_ON = None                     # what plays on the map is not interrupted
 BATTLES = {                             # who is in it, how they stand, and the song
     WITH_RETURNERS: ((RETURNER, RETURNER), (1, 3, 0, 0x18, 0x48, 0x58, 0x60), COMMON_SONG),
     WITH_CAPTAIN: ((CAPTAIN,), (0, 1, 0, 0x30, 0x40), STRONG_SONG),
@@ -205,13 +209,14 @@ def put_script(pack, number, scripts):
     pack.put('monster_scripts', number, struct.pack('<2H', *starts))
 
 
-def put_battle(pack, number, monsters, places, song):
+def put_battle(pack, number, monsters, places, song, party=None):
     present = (1 << len(monsters)) - 1
     who = (*monsters, *(EMPTY,) * (6 - len(monsters)))
     pack.put('formation_records', number, struct.pack('<6H2B', *who, present, 0))
     pack.put('battle_formations', number, bytes(places).ljust(pack.shape('battle_formations')[0], b'\0'))
     # face to face; no tune of a win; nobody runs; not noted; without a word at the start
-    pack.put('battle_records', number, bytes((1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0, song)))
+    record = (1, 0, 1, 1, 1, party is not None, party or 0, 1, 1, 1, song is SONG_GOES_ON, song or 0)
+    pack.put('battle_records', number, bytes(record))
 
 
 def said(lines):

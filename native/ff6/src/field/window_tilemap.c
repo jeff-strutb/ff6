@@ -22,14 +22,14 @@ static void put_frame(TileMap *map, u32 first_row)
 
 /*
  * @routine C0:369B FieldWindowTextCells
- * WHAT IT DOES: Puts in the cells for the window's four lines of text, each two cells high. The letters themselves are
+ * WHAT IT DOES: Puts in the cells for the window's five possible lines of text, each two cells high. The letters themselves are
  * drawn into the tiles these cells name: 64 to a line.
  */
 static void FieldWindowTextCells(TileMap *map, u32 first_row, Cell cell)
 {
     enum { TILES_A_LINE = DIALOG_CELLS_IN_LINE * DIALOG_CELL_TILES };
 
-    for (u32 text_line = 0; text_line < DIALOG_LINES; text_line++) {
+    for (u32 text_line = 0; text_line < CHAPTER_LINES; text_line++) {
         for (u32 place = 0; place < DIALOG_LINE_CELLS; place++) {
             u8 tile = dialog_line_cells[place];
 

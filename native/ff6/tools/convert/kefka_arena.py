@@ -1,6 +1,6 @@
 """kefka_arena.py: the arena in which Kefka teaches Terra to kill: five battles, one after the other without a pause.
 
-She does what he does and takes no commands (src/battle/kefkas_pupil.c, which knows the battles by their numbers). The
+She does what he does, heals them both when he orders it, and takes no commands (src/battle/kefkas_pupil.c, which knows the battles by their numbers). The
 enemies are the Empire's own soldiers. Battles and texts stand in places that the original never uses.
 """
 from . import bonus_words as words, kefka_monsters as monsters, kefka_trials as trials
@@ -25,6 +25,16 @@ TEXTS = (
     ('KEFKA: Not one at a time!', 'ALL of them! Burn them ALL!'),
     ('PILOT: Sir Kefka, call her', 'off! PLEASE!'),
     ('KEFKA: Armor? Hee, hee!', 'You\'ll just cook in it!'),
+)
+
+# What he shouts when she is to heal them: src/battle/kefkas_pupil.c. The last two are for when only she is hurt.
+FIRST_ORDER = 251
+ORDERS = (
+    ('KEFKA: Don\'t just STAND there!', 'Cure me!'),
+    ('KEFKA: Ouch!! I\'m BLEEDING!', 'Heal me! NOW!'),
+    ('KEFKA: What are you waiting', 'for!? Heal us!'),
+    ('KEFKA: You\'re no use to me', 'dead! Heal us! NOW!'),
+    ('KEFKA: Who said you could', 'die!? Use your Cure!'),
 )
 
 
@@ -59,7 +69,7 @@ MONSTERS = {                            # what it is like, its name and its figu
         hp=500, level=10, speed=30, attack=15, special=trials.ONE_AND_A_HALF_BLOWS, defence=100, magic_defence=130,
         weak=0, guards=0)),
 }
-SONG = trials.COMMON_SONG
+SONG = trials.SONG_GOES_ON              # the Empire's own
 BATTLES = (                             # who is in it, how they stand, and the song
     ((SOLDIER, SOLDIER), (1, 3, 0, 0x18, 0x48, 0x58, 0x60), SONG),
     ((SOLDIER, SOLDIER, SOLDIER), (0, 7, 0, 0x18, 0x40, 0x38, 0x58, 0x48, 0x38), SONG),
@@ -88,4 +98,5 @@ def build(packs):
         english.put('monster_names', number, letters)
     texts = english.blocks_of('enemy_texts')
     texts[FIRST_TEXT:FIRST_TEXT + len(TEXTS)] = [trials.said(lines) for lines in TEXTS]
+    texts[FIRST_ORDER:FIRST_ORDER + len(ORDERS)] = [trials.said(lines) for lines in ORDERS]
     english.change_blocks('enemy_texts', texts)

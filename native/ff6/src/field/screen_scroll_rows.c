@@ -1,6 +1,7 @@
 /* The layers' scroll, line by line: the map's place, the waves on it, and the lines of the dialogue window. */
 #include "data/field_frame_tables.h"
 #include "field/field_frame.h"
+#include "field/field_events.h"
 #include "field/field_map.h"
 
 /* A layer's map has the field's own cells in its upper part and the window's under them. */
@@ -50,7 +51,15 @@ static bool window_scroll_down(unsigned layer, LinePart here, s32 *down)
     enum { TITLE_EVEN_LINES = 24, TITLE_FOOT = 40, TEXT_BELOW_DOWN = 184 };
 
     if (layer == LAYER_1 && here.part == PART_WINDOW) {
-        *down = window_squeeze[message_window.drawn_step - 1][here.line];
+        /* Repeat two interior bands, keeping the frame's original top and bottom edges. */
+        if (message_window.drawn_step > WINDOW_STEPS) {
+            *down = here.line >= 5 * BAND_LINES ? -2 * BAND_LINES : 0;
+        } else {
+            *down = window_squeeze[message_window.drawn_step - 1][here.line];
+            if (chapter_menu) {
+                *down -= BAND_LINES;
+            }
+        }
         return true;
     }
     if (layer == LAYER_1 && here.part == PART_TITLE) {      /* the window's upper part, then its lower edge */
@@ -62,9 +71,14 @@ static bool window_scroll_down(unsigned layer, LinePart here, s32 *down)
     }
     switch (here.part) {
     case PART_WINDOW:
-    case PART_TEXT_ONLY:                /* the lines of text stand apart only once the window is open */
-        *down = window_text_scroll[message_window.drawn_step == WINDOW_STEPS ? here.line : here.line % BAND_LINES];
+    case PART_TEXT_ONLY: {
+        int row = message_window.drawn_step >= WINDOW_STEPS ? here.line : here.line % BAND_LINES;
+        if (message_window.drawn_step > WINDOW_STEPS && row >= 5 * BAND_LINES) {
+            row -= 2 * BAND_LINES;
+        }
+        *down = window_text_scroll[row];
         return true;
+    }
     case PART_TITLE:
         *down = title_text_scroll[here.line];
         return true;
@@ -91,7 +105,7 @@ int field_text_line_at(int line)
         return -1;
     }
     down = rest_of(line + 1 + down, WINDOW_ROWS) - dialog_window_first_row * BAND_LINES;
-    return down >= 0 && down < DIALOG_LINES * TEXT_LINE ? down / TEXT_LINE : -1;
+    return down >= 0 && down < (int)dialog_lines() * TEXT_LINE ? down / TEXT_LINE : -1;
 }
 
 /* Where a line shows the three layers. */

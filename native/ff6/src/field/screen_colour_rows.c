@@ -20,6 +20,11 @@ static LineMath shade_window(int step, int line, ColourParts *colour)
 {
     int middle = (2 * step - 1) * BAND_LINES / 2;
 
+    if (step > WINDOW_STEPS) {
+        line = line * WINDOW_LINES / (2 * middle);
+        step = WINDOW_STEPS;
+        middle = WINDOW_LINES / 2;
+    }
     *colour = grey(window_shades[step - 1][line]);
     return (LineMath){ { .subtract = line >= middle, .layers = SHOW_1 }, .colour_alone = true };
 }
