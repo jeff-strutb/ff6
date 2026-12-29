@@ -2,6 +2,8 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefka_statues.h"
+#include "battle/kefka_judgment.h"
 #include "battle/kefkas_pupil.h"
 #include "battle/kefkas_side.h"
 
@@ -39,14 +41,20 @@ static void count_wait(u8 battler)
 /*
  * @routine C2:11EF BattleClockOpenWindow
  * WHAT IT DOES: Asks the display for the command window of a member whose gauge is full. A monster goes instead into
- * the line of those who choose by themselves.
+ * the line of those who choose by themselves, and so does a hero where Kefka is the player's.
  * HOW: No window opens for one who is up in a jump, nor while a monster has the first strike.
  */
 void BattleClockOpenWindow(u8 battler)
 {
     bool controls_monster;
 
-    if (battler >= MEMBERS) {
+    if (battler >= MEMBERS && BattleMenuOf(battler) != NOBODY) {
+        fighter_marks[battler] |= MARK_MENU_ASKED;
+        BattleMenuMakeReady(battler);
+        BattleGfxRequestCommandWindow(BattleMenuOf(battler), true);
+        return;
+    }
+    if (battler >= MEMBERS || BattleIsJudgment()) {
         BattleQueueGetReady(battler);
         return;
     }
@@ -72,6 +80,12 @@ static void fill_gauge(u8 battler)
     u32 gauge = (u32)who->gauge + gauge_step[battler];
     bool waited;
 
+    if (BattleEmperorSpeaks(battler)) {
+        return;
+    }
+    if (BattleGaugeAtOnce(battler)) {
+        gauge = FULL;
+    }
     if (gauge >= FULL && BattlePupilWaits(battler)) {
         BattlePupilGaugeFull();
         return;

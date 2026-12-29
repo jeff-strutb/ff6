@@ -13,11 +13,17 @@ from .kefka_common import (CHOICE, IS_KEFKA, IS_MOOGLE, IS_SOLDIER, NO_BATTLES, 
 # Two more bits in chapters.sav mark stops within the Gate without completing it.
 GATE, CELL_REACHED, THAMASA_REACHED = 3, 4, 5
 
-CROWN, DOMA, FACTORY = 1, 0, 2
+CROWN, DOMA, FACTORY, STATUES, WORLD_FALLS, JUDGMENT, FIGARO, NARSHE = 1, 0, 2, 6, 7, 8, 9, 10
 # In the order of the story: the answer, its script, the number it is kept under, which never changes (src/system/chapters.h),
-# and those of the chapters of which one opens it.
-CHAPTERS = (('The Slave Crown', 'crown', CROWN, ()), ('The Poisoning of Doma', 'kefka', DOMA, (CROWN,)),
-            ('The Magitek Factory', 'factory chapter', FACTORY, (DOMA,)), ('The Sealed Gate', 'gate menu', GATE, (FACTORY,)))
+# and those of the chapters of which one opens it. Figaro and Narshe came later: nobody has to go back for them.
+CHAPTERS = (('The Slave Crown', 'crown', CROWN, ()), ('Figaro Castle', 'figaro chapter', FIGARO, (CROWN,)),
+            ('The Poisoning of Doma', 'kefka', DOMA, (CROWN, FIGARO)),
+            ('The Battle of Narshe', 'narshe chapter', NARSHE, (DOMA,)),
+            ('The Magitek Factory', 'factory chapter', FACTORY, (DOMA, NARSHE)),
+            ('The Sealed Gate', 'gate menu', GATE, (FACTORY,)),
+            ('The Three Statues', 'statues chapter', STATUES, (GATE,)),
+            ('The Day the World Fell', 'world falls', WORLD_FALLS, (STATUES,)),
+            ('Life… Dreams… Hope…', 'judgment chapter', JUDGMENT, (WORLD_FALLS,)))
 CHAPTERS_WON = 0xE1                     # event flags, one for each
 ALWAYS_OPEN = 0x8000
 CHOOSE_A_SCENARIO = 2956                # the moogle's words where the party splits up

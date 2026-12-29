@@ -7,6 +7,7 @@
 #include "btlgfx/btlgfx_party.h"
 #include "btlgfx/btlgfx_targets.h"
 #include "btlgfx/btlgfx_windows.h"
+#include "sound/sound.h"
 
 /* Each figure, and each group of a scene's animations, has eight slots of animation threads. */
 enum { GROUP_SLOTS = 8 };
@@ -61,7 +62,7 @@ static u8 party_script_of(u8 member)
 {
     const MemberFigure *figure = &member_figures[member];
 
-    if (party_in_armour && !after_win_begun) {
+    if (member_in_armour(member) && !after_win_begun) {
         return SCENE_LOOK_ARMOUR;
     }
     if (figure->has_own_place || (figure->states & (STATE_WOUND | STATE_PETRIFY)) != 0) {
@@ -224,10 +225,25 @@ static Flow run_step(const SceneStep *scene_step)
         break;
     case SCENE_LIST_CHARACTER:
         return list_character(scene_step->who, scene_step->goes);
+    case SCENE_SONG:
+        SoundRequest(SOUND_SONG, (u8)scene_step->number, SOUND_FULL, 0);
+        break;
     case SCENE_END:
         break;
     }
     return FLOW_DONE;
+}
+
+static u16 first_step_of(u8 scene, u16 part)
+{
+    u16 at = battle_scenes[scene];
+
+    for (; part > 0; at++) {
+        if (scene_steps[at].kind == SCENE_END) {
+            part--;
+        }
+    }
+    return at;
 }
 
 /*
@@ -236,7 +252,7 @@ static Flow run_step(const SceneStep *scene_step)
  * HOW: Unless the battle is only just opening, the party's state is taken over first and four frames pass; the battle's
  * rules go on in those for two of the scenes. Then the scene's steps are carried out one by one.
  */
-Flow BattleGfxPlayScene(u8 scene)
+Flow BattleGfxPlayScene(u8 scene, u16 part)
 {
     enum { START, SETTLING, PLAYING, SCENE_27 = 27, SCENE_31 = 31, SETTLING_FRAMES = 4 };
     struct { u16 at; u8 frames; } *k;
@@ -262,7 +278,7 @@ Flow BattleGfxPlayScene(u8 scene)
             k->frames++;
         }
         battle_held = true;
-        k->at = battle_scenes[scene];
+        k->at = first_step_of(scene, part);
         step->at = PLAYING;
         // fall through
     case PLAYING:

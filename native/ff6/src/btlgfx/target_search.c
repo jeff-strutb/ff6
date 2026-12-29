@@ -1,4 +1,5 @@
 /* target_search.c: choosing a target: the first figure of a column in the order the figures stand. */
+#include "battle/kefka_narshe.h"
 #include "btlgfx/btlgfx_targets.h"
 
 static const u8 members_in_order[MEMBERS] = { 0, 1, 2, 3 };
@@ -47,11 +48,15 @@ bool BattleGfxFindInRightEnemies(EnemyOrder order, FoundTarget *found)
 /*
  * @routine C1:79C5 BattleGfxFindInLeftMembers
  * @routine C1:793D BattleGfxFindFirstOfLeftMembers
- * WHAT IT DOES: Finds the first member who is in the left column of the party and may be chosen.
+ * WHAT IT DOES: Finds the first member who is in the left column of the party and may be chosen; at Narshe one
+ * who is still on his feet, if there is any.
  */
 bool BattleGfxFindInLeftMembers(FoundTarget *found)
 {
-    return first_in_column(members_in_order, MEMBERS, COLUMN_PARTY, members_targetable(), found);
+    u8 members = members_targetable();
+
+    return first_in_column(members_in_order, MEMBERS, COLUMN_PARTY, members & (u8)~BattleNarsheOnTheirKnees(), found)
+        || first_in_column(members_in_order, MEMBERS, COLUMN_PARTY, members, found);
 }
 
 /*

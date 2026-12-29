@@ -5,6 +5,7 @@
 #include "field/field_map.h"
 #include "field/field_objects.h"
 #include "field/field_walkers.h"
+#include "field/kefka_narshe.h"
 
 u8 current_object;
 
@@ -140,6 +141,9 @@ static void ObjectHandleOne(void)
         break;
     case MOVED_BY_ROUNDS:
         ObjectWalkRounds(object);
+        break;
+    case MOVED_BY_HOLDING:
+        ObjectHoldWay(object);
         break;
     case MOVED_BY_EVENT:
         ObjectMoveHeld(object);

@@ -239,7 +239,7 @@ void BattleGfxEffectSpecter(void)
         }
     }
     for (unsigned i = 0; i < PALETTE_COLOURS; i++) {
-        battle_colours[COLOURS_LAYER + i] = battle_colours[COLOURS_MEMBERS + actor * PALETTE_COLOURS + i];
+        battle_colours[COLOURS_LAYER + i] = battle_colours[COLOURS_MEMBERS + member_colours_of(actor) * PALETTE_COLOURS + i];
     }
 }
 

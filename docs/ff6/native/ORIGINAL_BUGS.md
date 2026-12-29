@@ -6,7 +6,7 @@ certified decompilation in `src/ff6` and `asm/ff6` keeps them all, because it is
 
 Not listed: balance, drawbacks that were meant, and differences between the US and the Japanese version.
 
-Listed: 438. Resolved: 438. Open: 0. A first short run of both versions has been made;
+Listed: 439. Resolved: 439. Open: 0. A first short run of both versions has been made;
 most of these fixes have not been seen in play yet.
 
 ## Battle
@@ -288,6 +288,7 @@ most of these fixes have not been seen in play yet.
 | Who touches an object gets its turn | When a character is found beside an object that acts on touch, the rest of the object's turn is carried out for the character. If he is between two tiles he is still given a new step, some commands of his script act on the object he touches, and with the leader it is the object that is stopped and not he. | The object stands for this turn, and the character has only his own. | field/object_moves.c, ObjectHandleOne (@routine C0:7587); object_touch.c, ObjectCheckTouched (@routine C0:730E) | resolved |
 | A touched object looks up when its event is over | The way it looked is not kept before it turns to the character, as it is for somebody spoken to. After the event it turns to whatever was kept last, up at first. | It turns back to the way it looked before. | field/object_touch.c, ObjectStartTouchEvent (@routine C0:73AC) | resolved |
 | The character who touches forgets how he was moved | His way of moving is overwritten before it is put aside, so what is kept for after the event is again "held by an event", and he stays held. | His way of moving is kept and comes back. | field/object_touch.c, ObjectStartTouchEvent (@routine C0:73AC) | resolved |
+| The picture drifts away from who was touched | When an object touches the leader in the middle of his march, the screen's own way to the two is only begun if they are two tiles or more from its middle, and only then is the speed of his march taken off it. Otherwise it goes on scrolling at that speed for as long as the event lasts. | The screen always stops with him. | field/object_touch.c, pan_to (@routine C0:73AC) | resolved |
 | Wanderers are stuck on bridges | The floor of an object on a bridge is noted as none at all. One that wanders onto a bridge from the upper floor can then only step onto the lower floor, and mostly stands there for good, in the way. | On a bridge it counts as being up there, and may go on to the upper floor or along the bridge. | field/object_moves.c, floor_of and ObjectWanderStep (@routine C0:7587, C0:7BB1) | resolved |
 | Nobody can be spoken to on a bridge both stand on | For the same reason the test that lets the party on a bridge speak to somebody else on it never succeeds once that one has had a turn. | They can be spoken to when the party is on top of the bridge. | field/object_moves.c, floor_of (@routine C0:7587); party_talk.c, levels_meet (@routine C0:46F4) | resolved |
 | Speaking over a counter goes the wrong way | When somebody stands before the party who cannot be reached for his floor, the step over the counter goes the way he faces and not the way the party does, and a person at its side may answer. | It goes the way the party faces. | field/party_talk.c, find_partner (@routine C0:46F4) | resolved |

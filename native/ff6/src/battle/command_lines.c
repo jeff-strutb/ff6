@@ -3,6 +3,7 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefka_judgment.h"
 
 MenuChoice menu_commands[MENU_CHOICES];
 u8 menu_choice_next;
@@ -139,10 +140,13 @@ void BattleCommandsFromMenus(void)
         BattlerSet targets = choice->first.targets;
         CommandChoice act;
 
-        BattleQueueGetReady(member);
-        fighter_marks[member] &= (u16)~(MARK_MENU_ASKED | MARK_GAUGE_FULL);
         choice->member = NOBODY;
         menu_choice_next = (menu_choice_next + 1) % MENU_CHOICES;
+        if (BattleMenuTaken(choice, BattleOfMenu(member))) {
+            continue;
+        }
+        BattleQueueGetReady(member);
+        fighter_marks[member] &= (u16)~(MARK_MENU_ASKED | MARK_GAUGE_FULL);
 
         act = BattleCommandToAttack((CommandChoice){ choice->command, choice->first.what }, &targets, member);
         BattleCommandKeep(act, targets, member);

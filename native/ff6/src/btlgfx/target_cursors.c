@@ -1,5 +1,6 @@
 /* target_cursors.c: the hands that point at targets, the menus' pointers, the arrow over whose menu is open. */
 #include "battle/battle_rules.h"
+#include "battle/kefka_judgment.h"
 #include "btlgfx/btlgfx_anim_screen.h"
 #include "btlgfx/btlgfx_menus.h"
 #include "btlgfx/btlgfx_party.h"
@@ -113,11 +114,11 @@ static bool roulette_target_there(u8 members, u8 enemies)
     return (members & 1u << roulette.figure) != 0;
 }
 
-/* The battler the hand is at. While a member stands on the enemies' side, the last enemy's place is his. */
+/* The battler the hand is at. A member who stands on the enemies' side has the place of one of them. */
 static u8 roulette_battler(void)
 {
-    if (member_as_enemy != NOBODY && roulette.figure == figure_of_enemy(MONSTERS - 1)) {
-        return member_as_enemy;
+    if (figure_is_enemy(roulette.figure) && member_as_enemy[enemy_of(roulette.figure)] != NOBODY) {
+        return member_as_enemy[enemy_of(roulette.figure)];
     }
     return roulette.figure;
 }
@@ -179,12 +180,34 @@ void BattleGfxRunRoulette(void)
     }
 }
 
+/* The arrow over a monster that the player has. */
+static Sprite arrow_at_enemy(u8 battler)
+{
+    enum { LEFT_OF_MIDDLE = 8, HEIGHT = 16 };
+    const EnemyFigure *enemy;
+    int y;
+
+    if (battler == NOBODY) {
+        return (Sprite){ .shown = false };
+    }
+    enemy = &enemy_figures[battler - MEMBERS];
+    y = enemy->top_y - HEIGHT;
+    return (Sprite){
+        .x = (s16)(enemy->middle_x - LEFT_OF_MIDDLE), .y = (s16)(y < 0 ? 0 : y),
+        .tile = ARROW_TILE, .palette = HANDS_PALETTE, .priority = PRIORITY_OVER, .shown = menu_arrow_on
+    };
+}
+
 /* The arrow over the member whose command menu is open. */
 static Sprite menu_arrow(void)
 {
     enum { LEFT_OF_MIDDLE = 8, ABOVE_MIDDLE = 24 };
     const MemberFigure *member = &member_figures[open_menu_member];
+    u8 battler = BattleOfMenu(open_menu_member);
 
+    if (battler >= MEMBERS) {
+        return arrow_at_enemy(battler);
+    }
     return (Sprite){
         .x = (s16)(member->middle_x - LEFT_OF_MIDDLE),
         .y = (s16)(member->middle_y - ABOVE_MIDDLE + BattleGfxFloatOffset(open_menu_member)),

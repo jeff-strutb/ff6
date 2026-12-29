@@ -343,7 +343,7 @@ static void strike(u8 attacker)
         return;
     }
     if (can_pay(attacker)) {
-        BattleRunicCatchesSpell();
+        BattleRunicCatchesSpell(attacker);
     }
     BattleDoomedAttackerDies(attacker);
     BattlePowerOfAttack(attacker);
@@ -384,15 +384,34 @@ void BattleCarryOutAttack(u8 attacker)
     } while (strikes_left >= 0);
 }
 
+/* The targets are struck wherever they are and in whatever state. */
+static void strike_whoever(u8 battler, BattlerSet targets)
+{
+    act_switches.finds_the_vanished = true;
+    act_aim_rules |= AIM_RULE_NO_OTHERS | AIM_RULE_FALLEN;
+    leave_out_off_ground = false;
+    act_targets = targets;
+    BattleCarryOutAttack(battler);
+}
+
 /*
  * @routine C2:3167 BattleStrikeSelf
  * WHAT IT DOES: Has a battler carry out the loaded attack on himself, wherever he is and in whatever state.
  */
 void BattleStrikeSelf(u8 battler)
 {
-    act_switches.finds_the_vanished = true;
-    act_aim_rules |= AIM_RULE_NO_OTHERS | AIM_RULE_FALLEN;
-    leave_out_off_ground = false;
-    act_targets = battler_bit(battler);
-    BattleCarryOutAttack(battler);
+    strike_whoever(battler, battler_bit(battler));
+}
+
+void BattleStrikeParty(u8 battler)
+{
+    BattlerSet here = 0;
+
+    for (u8 member = 0; member < MEMBERS; member++) {
+        if (fighter_marks[member] & MARK_HERE) {
+            here |= battler_bit(member);
+        }
+    }
+    act_aim |= AIM_SIDE;
+    strike_whoever(battler, here);
 }

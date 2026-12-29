@@ -44,8 +44,8 @@ FIRST_COLOURS, COLOURS = 845, 985    # sets of 8, two in a row to a picture
 
 # A map of a chapter's own. original: whose record, picture and layout it begins with. opens: the label of its entrance
 # script, or a number. people and squares: as in kefka_chapter.py; people may also be a function of the pack and of the
-# struct of a map object, which gives whole objects. build: None, or a function of the pack and the record that gives the
-# record. title: None, or the number of the name that is shown.
+# struct of a map object, which gives whole objects, or one among them may be such a function for itself. build: None, or a
+# function of the pack and the record that gives the record. title: None, or the number of the name that is shown.
 Map = namedtuple('Map', 'number original opens people squares build title', defaults=((), (), None, None))
 
 

@@ -1,4 +1,5 @@
 /* menu_list_places.c: which entry of a battle menu's list the cursor of the open menu's member is on. */
+#include "battle/kefka_judgment.h"
 #include "btlgfx/btlgfx_menus.h"
 
 /* An entry's number in a list that shows `columns` of them in a line. */
@@ -14,7 +15,7 @@ static u8 entry_number(const ListCursor *cursor, u8 columns)
  */
 const SpellListEntry *BattleGfxEsperOfMember(void)
 {
-    return &member_spell_lists[open_menu_member][SPELL_LIST_SUMMON];
+    return &BattleSpellsShown(open_menu_member)[SPELL_LIST_SUMMON];
 }
 
 /*
@@ -25,7 +26,7 @@ const SpellListEntry *BattleGfxPlaceOfLore(void)
 {
     u8 number = entry_number(&menu_cursors[open_menu_member].lores, VER(1, 2));
 
-    return &member_spell_lists[open_menu_member][SPELL_LIST_LORES + number];
+    return &BattleSpellsShown(open_menu_member)[SPELL_LIST_LORES + number];
 }
 
 /*
@@ -36,7 +37,7 @@ const SpellListEntry *BattleGfxPlaceOfSpell(void)
 {
     u8 number = entry_number(&menu_cursors[open_menu_member].spells, VER(2, 3));
 
-    return &member_spell_lists[open_menu_member][SPELL_LIST_SPELLS + number];
+    return &BattleSpellsShown(open_menu_member)[SPELL_LIST_SPELLS + number];
 }
 
 /*

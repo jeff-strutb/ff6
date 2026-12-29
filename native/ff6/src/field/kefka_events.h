@@ -11,6 +11,12 @@ typedef enum KefkaChapterOrders {
     ORDERS_FIGARO = 0x50, ORDERS_NARSHE = 0x60
 } KefkaChapterOrders;
 
+/* The flasks of the fourth chapter (infusion.c): a flask of a kind in a place, and Kefka's running out or being filled. */
+void infusion_flask_set(u8 place, u8 kind);
+void infusion_flask_pours(bool into_it);
+
+void JudgmentPartyComes(unsigned which);        /* kefka_judgment_party.c */
+
 EventCommand EventOfKefka;              /* the command, the number, the value */
 
 #endif

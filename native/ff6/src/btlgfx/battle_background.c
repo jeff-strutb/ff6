@@ -1,5 +1,6 @@
 /* battle_background.c: loading a battle's background: its tiles, its two maps and its colours. */
 #include <string.h>
+#include "battle/kefka_figaro.h"
 #include "btlgfx/btlgfx_anim_screen.h"
 #include "btlgfx/btlgfx_enemies.h"
 
@@ -112,6 +113,10 @@ static Flow load_in_battle(u8 number, bool next, bool keep_second_map)
             battle_colours[to] = background_colours[background->colours][n];
             battle_colours_kept[to] = background_colours[background->colours][n];
         }
+        if (!next) {
+            ground_carry_colours(number, &battle_colours[COLOURS_GROUND]);
+            ground_carry_colours(number, &battle_colours_kept[COLOURS_GROUND]);
+        }
         BattleGfxPickBackgroundScroll();
     }
     return flow_done();
@@ -145,6 +150,23 @@ Flow BattleGfxChangeBackgroundPart(u8 background)
     return load_in_battle(background, false, true);
 }
 
+/* Takes from the background's colours what the event script takes from the map's when night falls
+   (tools/convert/kefka_figaro.py: gets_dark): most of the red, and little of the blue. */
+static void darken_background(void)
+{
+    enum { LEVELS = 32, LESS_RED = 12, LESS_GREEN = 8, LESS_BLUE = 2 };
+
+    for (u8 n = 0; n < BACKGROUND_COLOURS; n++) {
+        u16 colour = battle_colours[COLOURS_GROUND + n];
+        u16 red = colour % LEVELS, green = colour / LEVELS % LEVELS, blue = colour / (LEVELS * LEVELS) % LEVELS;
+
+        red = red > LESS_RED ? red - LESS_RED : 0;
+        green = green > LESS_GREEN ? green - LESS_GREEN : 0;
+        blue = blue > LESS_BLUE ? blue - LESS_BLUE : 0;
+        battle_colours[COLOURS_GROUND + n] = (u16)(red | green * LEVELS | blue * LEVELS * LEVELS);
+    }
+}
+
 /*
  * @routine C1:1DAF BattleGfxLoadBackground
  * WHAT IT DOES: Loads the background of a battle that is about to open, all at once.
@@ -168,4 +190,8 @@ void BattleGfxLoadBackground(void)
     ground_loaded = battle_background_shown;
     background_wave_on = background->waves;
     memcpy(&battle_colours[COLOURS_GROUND], background_colours[background->colours], BACKGROUND_COLOURS * sizeof(u16));
+    ground_carry_colours(battle_background_shown, &battle_colours[COLOURS_GROUND]);
+    if (BattleInFigarosNight()) {
+        darken_background();
+    }
 }

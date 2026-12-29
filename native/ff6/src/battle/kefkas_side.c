@@ -8,12 +8,17 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefka_worldfall.h"
+#include "battle/kefka_figaro.h"
+#include "battle/kefka_narshe.h"
 #include "battle/kefkas_pupil.h"
 #include "battle/kefkas_side.h"
 
 /* The battles, and those of the monsters' numbers that are asked about (tools/convert/kefka_monsters.py). */
-enum { AT_THE_GATE = 649, FIRST_ESPER = 651, LAST_ESPER = 656, WITH_LEO = 658, WITH_SHADOW = 659, WITH_SABIN = 660 };
+enum { AT_THE_GATE = 649, FIRST_ESPER = 651, LAST_ESPER = 656, WITH_LEO = 658, WITH_SHADOW = 659, WITH_SABIN = 660,
+       WITH_EMPEROR = 680 };
 enum { LOCKE = 434, EDGAR, SABIN, LEO, SHADOW, PURSUER };   /* the last is Sabin again, at the camp */
+enum { EMPEROR = 453 };                 /* no monster: only his name (tools/convert/kefka_statues.py) */
 enum { SHADOWS_PLACE = 1 };             /* his shadow's among the monsters */
 
 static u16 battle_now(void)
@@ -23,7 +28,13 @@ static u16 battle_now(void)
 
 bool BattleFromKefkasSide(void)
 {
-    return battle_now() == AT_THE_GATE || battle_now() == WITH_LEO || BattleOneAgainstKefka();
+    return battle_now() == AT_THE_GATE || battle_now() == WITH_LEO || BattleOneAgainstKefka()
+        || BattleOfTheArmors() || BattleAtNarshe();
+}
+
+bool BattleIsPlayed(u8 character)
+{
+    return character == (BattleOfTheArmors() ? CHARACTER_IN_ARMOR : CHARACTER_KEFKA);
 }
 
 bool BattleOneAgainstKefka(void)
@@ -48,7 +59,7 @@ bool BattleWithEspers(void)
 
 static bool is_kefka(u8 battler)
 {
-    return battler < MEMBERS && battlers[battler].character == CHARACTER_KEFKA;
+    return battler < MEMBERS && BattleIsPlayed(battlers[battler].character);
 }
 
 /* Shadow goes down on his knees at the first blow, gets up again, and falls at the second. */
@@ -62,7 +73,7 @@ static u16 least_of_shadow(const Fighter *fighter)
 
 u16 BattleLeastPoints(u8 target)
 {
-    enum { SHARE_HELD = 4 };
+    enum { SHARE_HELD = 4, SHARE_ON_KNEES = 9 };
     const Fighter *fighter = &fighters[target];
     bool holds_out = false;
 
@@ -71,12 +82,16 @@ u16 BattleLeastPoints(u8 target)
             return least_of_shadow(fighter);
         }
         holds_out = is_kefka(target);
+    } else if (BattleOfNarsheColumn()) {
+        return target < MEMBERS && (party_as_enemies & battler_bit(target)) == 0 ? fighter->hp_most / SHARE_ON_KNEES : 0;
+    } else if (BattleTerraCastsFire() && is_kefka(target)) {
+        return 1;
     } else if (BattleFromKefkasSide()) {
-        holds_out = target < MEMBERS && !is_kefka(target);
+        holds_out = !is_kefka(target) && (target < MEMBERS || BattleOfTheArmors());
     } else if (battle_now() == LAST_ESPER) {
         holds_out = target >= MEMBERS;
     }
-    return holds_out ? fighter->hp_most / SHARE_HELD : 0;
+    return holds_out ? fighter->hp_most / SHARE_HELD : BattleLeastInWreckage(target);
 }
 
 bool BattleRunsFromSabin(void)
@@ -129,6 +144,9 @@ bool BattleListKefkasFoes(void (*list)(u16 monster))
     case WITH_SABIN:
         list(PURSUER);
         return true;
+    case WITH_EMPEROR:
+        list(EMPEROR);
+        return true;
     }
-    return false;
+    return BattleListTheHeroes(list) || BattleListNarshesHeroes(list);
 }

@@ -3,6 +3,7 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefka_statues.h"
 
 BattlerSet battlers_in_play;
 u8 ready_to_run;
@@ -286,6 +287,9 @@ static void BattleRunAway(void)
  */
 void BattleCommandTable(u8 command, u8 battler)
 {
+    if (BattleEmperorsAct(command, battler)) {
+        return;
+    }
     switch (command) {
     case COMMAND_FIGHT: BattleCommandFight(battler); break;
     case COMMAND_ITEM: BattleCommandItem(battler); break;

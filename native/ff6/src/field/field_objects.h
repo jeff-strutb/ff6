@@ -33,7 +33,8 @@ typedef enum {
 typedef enum {
     MOVED_BY_NOTHING, MOVED_BY_SCRIPT, MOVED_BY_PLAYER, MOVED_BY_CHANCE,
     MOVED_BY_EVENT,                     /* stands still until no event runs, then goes back to movement_kept */
-    MOVED_BY_ROUNDS                     /* field_walkers.c */
+    MOVED_BY_ROUNDS,                    /* field_walkers.c */
+    MOVED_BY_HOLDING                    /* a way of Narshe: kefka_narshe.c */
 } ObjectMover;
 
 typedef struct ObjectMovement {         /* $087C */

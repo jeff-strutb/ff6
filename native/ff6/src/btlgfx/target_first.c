@@ -1,4 +1,6 @@
 /* target_first.c: choosing a target in battle: the first one, before the cursor is moved. */
+#include "battle/kefka_statues.h"
+#include "battle/kefka_judgment.h"
 #include "battle/kefkas_side.h"
 #include "btlgfx/btlgfx_menus.h"
 #include "btlgfx/btlgfx_party.h"
@@ -15,17 +17,41 @@ static u8 column_of_chooser(void)
     return COLUMN_PARTY_RIGHT;
 }
 
+static bool chooser_turned_round(void)
+{
+    return BattleFromKefkasSide() && (members_turned_round >> open_menu_member & 1) != 0;
+}
+
 /* Whether the first target is to be sought among the enemies. For who is played on their side they are his own. */
 static bool begins_with_enemies(void)
 {
-    bool turned = BattleFromKefkasSide() && (members_turned_round >> open_menu_member & 1) != 0;
+    return ((target_aim & AIM_OTHER_SIDE) != 0) != (BattleIsJudgment() || chooser_turned_round());
+}
 
-    return ((target_aim & AIM_OTHER_SIDE) != 0) != turned;
+/* Who stands on the enemies' side, and helps, begins with himself: with the enemy's place that is his. */
+static bool find_chooser_among_enemies(FoundTarget *found)
+{
+    if (!chooser_turned_round() || (target_aim & AIM_OTHER_SIDE) != 0) {
+        return false;
+    }
+    for (u8 place = 0; place < COLUMN_PLACES; place++) {
+        u8 enemy = target_columns[COLUMN_ENEMIES][place];
+
+        if (enemy < MONSTERS && member_as_enemy[enemy] == open_menu_member && (enemies_seen >> enemy & 1) != 0) {
+            *found = (FoundTarget){ .bit = (u8)(1u << enemy), .place = place };
+            return true;
+        }
+    }
+    return false;
 }
 
 static void choose_the_chooser(void)
 {
-    target_members = (u8)(1u << open_menu_member);
+    if (BattleIsJudgment()) {
+        target_enemies = monsters_of(battler_bit(BattleOfMenu(open_menu_member)));
+    } else {
+        target_members = (u8)(1u << open_menu_member);
+    }
 }
 
 /* A whole column: the chooser's own, or the enemies', the left ones if any of them can be seen. */
@@ -41,7 +67,8 @@ static void choose_first_column(void)
     several_targets_chosen = true;
 }
 
-/* One figure: the chooser himself, or the enemy nearest to the party. */
+/* One figure: the chooser himself, or the enemy nearest to the party; where Kefka points for the Statues, the spot the
+   farthest from him. */
 static void choose_first_figure(void)
 {
     FoundTarget enemy, member;
@@ -49,11 +76,16 @@ static void choose_first_figure(void)
     if (!begins_with_enemies() && (target_aim & AIM_OTHER_SIDE) != 0) {
         BattleGfxFindInLeftMembers(&member);
         BattleGfxChooseMember(member, COLUMN_PARTY);
+    } else if (BattleIsJudgment() && (target_aim & AIM_OTHER_SIDE) == 0) {
+        choose_the_chooser();
+        cursor_place = (u8)(BattleOfMenu(open_menu_member) - MEMBERS);
     } else if (!begins_with_enemies()) {
         choose_the_chooser();
         cursor_column = column_of_chooser();
         cursor_place = open_menu_member;
-    } else if (BattleGfxFindInLeftEnemies(ENEMIES_FROM_RIGHT, &enemy)) {
+    } else if (find_chooser_among_enemies(&enemy)) {
+        BattleGfxChooseEnemy(enemy, COLUMN_ENEMIES);
+    } else if (BattleGfxFindInLeftEnemies(BattleWithEmperor() ? ENEMIES_FROM_LEFT : ENEMIES_FROM_RIGHT, &enemy)) {
         BattleGfxChooseEnemy(enemy, COLUMN_ENEMIES);
     } else {
         /* If nobody is there either, nobody is chosen, and the step that follows gives up. */

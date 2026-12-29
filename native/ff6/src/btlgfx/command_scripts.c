@@ -1,5 +1,6 @@
 /* command_scripts.c: what each battle command shows: which glow, which animation, in what order. */
 #include "battle/battle_flow.h"
+#include "battle/kefka_worldfall.h"
 #include "btlgfx/btlgfx_acts.h"
 #include "btlgfx/btlgfx_anim_player.h"
 #include "btlgfx/btlgfx_anim_slots.h"
@@ -565,8 +566,8 @@ static Flow show_command(void)
     case COMMAND_ROW: return show_row();
     case COMMAND_JUMP: return show_jump();
     case COMMAND_COIN_TOSS: return BattleGfxCommandGpRain();
-    case COMMAND_HEALTH: return BattleGfxCommandHealth();
-    case COMMAND_SHOCK: return BattleGfxCommandShock();
+    case COMMAND_HEALTH: return BattleHisWord() != NOTHING ? BattleGfxShowMagic() : BattleGfxCommandHealth();
+    case COMMAND_SHOCK: return BattleWithGoddess() ? BattleGfxShowMagic() : BattleGfxCommandShock();
     case COMMAND_POSSESS: return BattleGfxCommandPossess();
     case COMMAND_MAGITEK: return show_armour();
     case SHOWN_STUMBLE: return BattleGfxCommand20();

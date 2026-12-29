@@ -11,26 +11,28 @@ It is written in English only: with the game in Japanese a game that was won goe
 """
 import struct
 
-from . import (bonus_words as words, field_map, kefka_battles, kefka_bay, kefka_crown, kefka_factory, kefka_gate, kefka_room,
-               kefka_ruse, kefka_slots, kefka_study, kefka_trials as trials, kefka_workrooms, story_choice, world_ground)
-from .event_writer import (CAMERA, DOWN, DOWN_LEFT, DOWN_RIGHT, HIDE, JUMP, JUMP_HIGH, LEADER, LEFT, RIGHT, SHOW, UP,
-                           UP_LEFT, UP_RIGHT, Writer, face, over_again, pose, put, rest, speed, walk)
+from . import (bonus_words as words, field_map, kefka_battles, kefka_bay, kefka_crown, kefka_factory, kefka_figaro, kefka_gate,
+               kefka_judgment, kefka_narshe, kefka_room, kefka_ruse, kefka_slots, kefka_statues, kefka_study,
+               kefka_trials as trials, kefka_workrooms, kefka_worldfall, story_choice, world_ground)
+from .event_writer import (CAMERA, DOWN, DOWN_LEFT, HIDE, JUMP, JUMP_HIGH, LEADER, LEFT, RIGHT, SHOW, UP,
+                           UP_RIGHT, Writer, face, over_again, pose, put, rest, speed, walk)
 from .kefka_battles import WITH_SABIN
 from .kefka_common import (AFTER_A_BATTLE, BAY, BOWS, BOWS_AWAY, BURNS, CAMP, CHOICE, FLOOR, RESEARCH, OFFICE, FAMOUS_LAUGH,
                            IS_FIRE, IS_FISH, IS_GESTAHL, IS_GUARD, IS_KEFKA, IS_LEO, IS_SABIN, IS_SOLDIER, KEFKA,
-                           KEFKAS_THEME, KNEELS, LAB, LAUGHS, LIES, DISMANTLED, PRISON,
-                           NO_BATTLES, NO_DASH, NO_MENU, NO_SONG, NOTHING, PALACE, PRESENT, SHOCKED, SONG, SONG_DIES_AWAY, SONG_HELD,
+                           KEFKAS_THEME, KNEELS, LAB, LAUGHS, LIES, PRISON, UNUSED,
+                           NO_DASH, NO_SONG, NOTHING, PALACE, PRESENT, SHOCKED, SONG, SONG_DIES_AWAY, SONG_HELD,
                            SOUND, STARTS, STUDY,
                            INJECTION, WORKROOM, YARD,
                            arrive, ask_known, fade_in, fade_out, play_on)
 from .kefka_gate import AS_ON_THE_MAP, DEFEAT_LEADS_TO, FIGHT, LEVEL
 
 OLD_MAPS, OLD_MESSAGES = 432, 3262
-WITH_SLOTS = kefka_factory, kefka_gate
+LATER = kefka_statues, kefka_worldfall, kefka_judgment, kefka_figaro, kefka_narshe
+WITH_SLOTS = kefka_factory, kefka_gate, *LATER
 ORIGINALS = {PALACE: 250, CAMP: 117, CHOICE: 9, LAB: 274, WORKROOM: 274, YARD: 243, FLOOR: 263, RESEARCH: 274, OFFICE: 250,
-             PRISON: 250, DISMANTLED: 274, STUDY: 274, BAY: 274, INJECTION: 274}
+             PRISON: 250, UNUSED: 274, STUDY: 274, BAY: 274, INJECTION: 274}
 TITLE = 20                              # of a map's properties
-TITLES = {LAB: 51, WORKROOM: 62, FLOOR: 62, RESEARCH: 51, DISMANTLED: 51, BAY: 62, INJECTION: 62}     # which the original shows on other maps
+TITLES = {LAB: 51, WORKROOM: 62, FLOOR: 62, RESEARCH: 51, BAY: 62, INJECTION: 62}     # which the original shows on other maps
 NEW_MESSAGES, SCRIPT_ROOM = 4096, 0x30000
 
 DOMA = 121
@@ -976,6 +978,8 @@ def written(at, widths, dark_tile, original):
     kefka_crown.beginning(s, original)
     kefka_factory.beginning(s, original)
     kefka_gate.beginning(s, original)
+    for chapter in LATER:
+        chapter.beginning(s, original)
     return s, s.finish()
 
 
@@ -1009,7 +1013,7 @@ def build(packs):
     squares = [[(place_of(label), x, y) for x, y, label in rows]
                for rows in (PALACE_SQUARES, CAMP_SQUARES, (), (), (), (), kefka_factory.FLOOR_SQUARES,
                             kefka_factory.LAB_SQUARES, kefka_factory.OFFICE_SQUARES, kefka_ruse.PRISON_SQUARES,
-                            kefka_ruse.DISMANTLED_SQUARES, kefka_study.SQUARES, (), ())]
+                            (), kefka_study.SQUARES, (), ())]
     squares[1] += tents
     own_maps = maps_of_their_own()
     squares += [[(place_of(label), x, y) for x, y, label in one.squares] for one in own_maps]
@@ -1020,7 +1024,7 @@ def build(packs):
                                                      kefka_crown.LAB_PEOPLE, kefka_crown.WORKROOM_PEOPLE,
                                                      kefka_crown.YARD_PEOPLE, kefka_factory.FLOOR_PEOPLE,
                                                      kefka_factory.RESEARCH_PEOPLE, kefka_factory.OFFICE_PEOPLE,
-                                                     kefka_ruse.PRISON_PEOPLE, kefka_ruse.DISMANTLED_PEOPLE)]
+                                                     kefka_ruse.PRISON_PEOPLE, ())]
         kefka_factory.battles(pack)
         kefka_battles.build(pack, pack is english)
         kefka_slots.build(pack)
@@ -1057,16 +1061,20 @@ def build(packs):
             if one.title is not None:
                 record[TITLE] = one.title
             pack.add('map_property_records', bytes(one.build(pack, record) if one.build else record))
-            lists.append(one.people(pack, row) if callable(one.people) else people(one.people, place_of))
+            if callable(one.people):
+                lists.append([(place_of(event), *rest) for event, *rest in one.people(pack, row)])
+            else:
+                lists.append([who(pack, row) if callable(who) else people((who,), place_of)[0]
+                              for who in one.people])
         lengthened(pack, 'map_object_starts', 'map_objects', row,
                    lists)
         lengthened(pack, 'map_trigger_starts', 'map_triggers', trigger, squares)
         for name in ('tile_exit_starts', 'long_exit_starts', 'chest_starts'):
             pack.add(name, pack.data(name)[-2:] * (len(ORIGINALS) + len(own_maps)))
         pack.add('map_entrance_scripts', struct.pack(
-            '<14I', *(s.labels[name] for name in ('palace opens', 'camp opens', 'choice opens', 'lab opens',
+            '<14I', *(place_of(name) for name in ('palace opens', 'camp opens', 'choice opens', 'lab opens',
                                                  'workroom opens', 'yard opens', 'floor opens', 'research opens',
-                                                 'office opens', 'prison opens', 'dismantled opens', 'study opens',
+                                                 'office opens', 'prison opens', NOTHING, 'study opens',
                                                  'bay opens', 'injection opens')))
             + struct.pack('<%dI' % len(own_maps), *(place_of(one.opens) for one in own_maps)))
     nothing = words.codes('‥‥‥', 'jp') + b'\0'

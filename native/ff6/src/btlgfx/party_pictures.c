@@ -32,7 +32,7 @@ static void BattleGfxBuildPose(u8 member, u8 pose)
     u8 lines_before = member_figures[member].change_count;
 
     for (u8 row = 0; row < TILE_ROWS; row++) {
-        if (row == TILE_ROWS - 1 && party_in_armour) {
+        if (row == TILE_ROWS - 1 && member_in_armour(member)) {
             memset(built->tiles[row], 0, sizeof built->tiles[row]);
             break;
         }
@@ -103,7 +103,9 @@ void BattleGfxLoadLook(u8 member, u8 look)
     if (who->picture == CHANGING_LOOK && who->character == CHANGING_CHARACTER && event_flag(FLAG_OTHER_COLOURS)) {
         set = 0;
     }
-    memcpy(member_colours_plain[member], look_colours[set], sizeof member_colours_plain[member]);
+    if (member_colours_of(member) == member) {
+        memcpy(member_colours_plain[member], look_colours[set], sizeof member_colours_plain[member]);
+    }
     member_figures[member].pose_built++;
 }
 

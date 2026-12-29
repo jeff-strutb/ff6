@@ -99,6 +99,15 @@ static bool leader_is_free(void)
         && leader->movement.mover == MOVED_BY_PLAYER && touch_state == TOUCH_NONE;
 }
 
+bool field_watch_start(u32 script)
+{
+    if (!leader_is_free()) {
+        return false;
+    }
+    start_for_leader(script);
+    return true;
+}
+
 /* One watcher's turn. True if he has started a script. */
 static bool take_notice(Watcher *watcher)
 {

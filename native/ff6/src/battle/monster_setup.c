@@ -2,6 +2,7 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefka_judgment.h"
 
 /* In the tubes, before the party meets the two together in the refuse pit. */
 static bool in_tube(u16 monster)
@@ -42,8 +43,8 @@ static void set_points(const MonsterRecord *record, u8 battler)
 
     fighter->mp = record->mp;
     battlers[battler].mp_most = record->mp;
-    fighter->hp = record->hp;
-    fighter->hp_most = record->hp;
+    fighter->hp = BattleJudgmentPoints(record->hp);
+    fighter->hp_most = fighter->hp;
     if (first_battle == BATTLE_KEEPS_POINTS) {
         u16 kept = (u16)(script_variables[VARIABLE_KEPT_HP] | script_variables[VARIABLE_KEPT_HP + 1] << 8);
 

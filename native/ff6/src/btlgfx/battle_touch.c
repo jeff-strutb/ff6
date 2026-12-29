@@ -158,17 +158,13 @@ static int away_from_member(u8 member, s16 column, s16 line)
     return away_from(figure->middle_x, figure->middle_y, WIDE, HIGH, column, line);
 }
 
-/* The last enemy's place is a member's while he stands on their side. */
+/* An enemy's place may be a member's who stands on their side. */
 static int away_from_enemy(u8 enemy, s16 column, s16 line)
 {
     const EnemyFigure *figure = &enemy_figures[enemy];
 
-    if (enemy == MONSTERS - 1 && members_turned_round != 0) {
-        for (u8 member = 0; member < MEMBERS; member++) {
-            if (members_turned_round >> member & 1) {
-                return away_from_member(member, column, line);
-            }
-        }
+    if (member_as_enemy[enemy] != NOBODY) {
+        return away_from_member(member_as_enemy[enemy], column, line);
     }
     if (enemy_is_long_train(enemy) && column > figure->middle_x == (figure->faces_left != figure->mirror_now)) {
         column = figure->middle_x;      /* he goes on beside his picture */

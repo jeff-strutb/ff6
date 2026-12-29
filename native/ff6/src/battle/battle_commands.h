@@ -279,6 +279,8 @@ void BattleMonsterActAtRandom(u8 monster);      /* queues it */
 
 /* strike_loop.c */
 void BattleStrikeSelf(u8 battler);      /* the loaded attack, by him on himself */
+void BattleStrikeParty(u8 battler);     /* and by him on all the members, the fallen too */
+enum { AIMED_AT_PARTY = 0x80 };         /* as the number of COMMAND_AIMED_SPELL */
 
 /* ==== between this part's own files ==== */
 
@@ -343,7 +345,7 @@ void BattleRageTakeMonster(u8 member);          /* random_commands.c */
 /* strike_loop.c and repeated_attacks.c */
 void BattleCarryOutAttack(u8 attacker); /* the loaded attack, with every strike still to come */
 void BattleBounceAttack(BattlerSet throwers, u8 attacker);
-void BattleRunicCatchesSpell(void);
+void BattleRunicCatchesSpell(u8 attacker);
 void BattleWeaponSpellMayFollow(void);
 void BattleTakeFollowingSpell(u8 attacker);
 void BattleDoomedAttackerDies(u8 attacker);

@@ -38,14 +38,15 @@ static void keep_line(LineEnd start, LineEnd end)
 /*
  * @routine C1:E26D BattleGfxAnimSetLineByPlaces
  * WHAT IT DOES: Script command: sets the slot's line from the place at its owner to the place on its target, as they
- * were found when the slot was started. While the party rides in armour the far end is 24 dots higher.
+ * were found when the slot was started. While the party rides in armour the far end is 24 dots higher, but
+ * for a member on foot.
  */
 void BattleGfxAnimSetLineByPlaces(void)
 {
     LineEnd start = { seen_place(anim_slot->start_x), seen_place(anim_slot->start_y) };
     LineEnd end = { seen_place(anim_slot->end_x), seen_place(anim_slot->end_y) };
 
-    if (party_in_armour) {
+    if (member_in_armour(anim_slot->target) || (member_in_armour(anim_slot->owner) && anim_slot->target >= MEMBERS)) {
         end.y = seen_place((s16)(end.y - 24));
     }
     keep_line(start, end);

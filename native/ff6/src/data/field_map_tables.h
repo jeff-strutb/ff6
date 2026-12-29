@@ -162,24 +162,24 @@ extern const u8 *object_shown_flags_new_game;   /* 128: the event flags from FLA
 /* The kind of tile at each place of a layer, row by row; a row is as long as the layer is wide. Layout 0 is never used:
    it stands for an empty layer. A few layers are higher than their layouts; the rows past the end are empty, and never
    on the screen. */
-enum { MAP_LAYOUTS = 401 };
+enum { MAP_LAYOUTS = 410 };
 extern BlockSet map_layouts;
 
 /* What each kind of tile lets the party do; the bits are field_objects.h's. */
 typedef struct TileProperties { u8 floors[256], exits[256]; } TileProperties;
 _Static_assert(sizeof(TileProperties) == 512, "TileProperties");
-enum { TILE_PROPERTY_SETS = 46 };
+enum { TILE_PROPERTY_SETS = 49 };
 extern const TileProperties *map_tile_properties;
 
 /* The tiles of layers 1 and 2, in sets of 256. */
-enum { MAP_GRAPHICS = 90, GRAPHICS_TILES = 256 };
+enum { MAP_GRAPHICS = 100, GRAPHICS_TILES = 256 };
 extern const Tile (*map_graphics)[GRAPHICS_TILES];
 
 /* A tile of layers 1 and 2 is four cells: upper left, upper right, lower left, lower right. */
 enum { CORNERS = 4 };
 typedef struct MapTileSet { Cell tiles[256][CORNERS]; } MapTileSet;
 _Static_assert(sizeof(MapTileSet) == 6144, "MapTileSet");
-enum { MAP_TILE_SETS = 83 };
+enum { MAP_TILE_SETS = 89 };
 extern const MapTileSet *map_tile_sets;
 
 /* Tile n of layer 3 is the four tiles from 4 n on, in one palette. */
@@ -189,7 +189,7 @@ _Static_assert(sizeof(Layer3Graphics) == 16448, "Layer3Graphics");
 enum { LAYER3_GRAPHICS = 18 };
 extern const Layer3Graphics *layer3_graphics;
 
-enum { MAP_PALETTES = 52, MAP_COLOURS = 128 };
+enum { MAP_PALETTES = 55, MAP_COLOURS = 128 };
 extern const u16 (*map_palettes)[MAP_COLOURS];
 
 /* ---- tiles that move ---- */

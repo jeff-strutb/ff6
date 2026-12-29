@@ -7,10 +7,13 @@
    of the hall, with a wire to her tube, and works while there is current.
    The first time it is done in a room of its own (tools/convert/kefka_workrooms.py), with the girl in an Esper
    chamber: what she has runs through a glass tube to his chair and by a needle into his arm, and at last it races.
-   While the hall is taken down the chair stands away in the east, and he takes it in tow; its cables lie about, and
-   what was drawn from Celes stands among other flasks.
    In his hidden room (tools/convert/kefka_study.py) he has a chair and a glass tube like those of the first time, from
-   the captive Esper's chamber, and does it himself.
+   the captive Esper's chamber, and does it himself. When there is no Esper left he is brought flasks there, one after
+   the other (tools/convert/kefka_gate.py); and what was once drawn for Celes he finds in the room of the first time,
+   where he lets it run back out of himself (tools/convert/kefka_ruse.py). Before Narshe the chamber is empty, and he fills
+   it from a flask that one of his men has brought (tools/convert/kefka_narshe.py).
+   In the wreckage of Vector (tools/convert/kefka_wreck.py) the chair of the first time stands among what is left of its
+   room, and the tube goes to whichever of the three Statues he has laid it to.
    And in the bay (tools/convert/kefka_bay.py) he empties it into the great column, and what that has runs down the
    cables into three suits of Armor, as in the opening movie; those cables are the factory's own, and the sparks and
    the steam the original's. */
@@ -23,25 +26,42 @@
 #include "field/field_frame.h"
 #include "field/field_map.h"
 #include "field/field_objects.h"
+#include "field/kefka_events.h"
 
-enum { LAB = 435, RESEARCH = 439, DISMANTLED = 442, STUDY = 443, BAY = 444, INJECTION = 445 };
-                /* the hall, and as it is taken down; his hidden room; the bay; the first time */
+enum { LAB = 435, RESEARCH = 439, STUDY = 443, BAY = 444, INJECTION = 445, STUDY_LATER = 449,
+       LAST_FLASKS = 454, HER_FLASK, WRECKAGE = 469, OWN_ROOM = 496 };
+                /* the hall; his hidden room; the bay; the first time; his room with others in it, and with flasks; the
+                   room of the first time with hers; the last ones; his room before Narshe */
 /* event flags, as in kefka_infusion.py */
 enum { LEFT_TUBE = 0x70, RIGHT_TUBE, OVERLOAD = 0x73, MEMORY, CHAIR_OUT, CHAIR_GONE, FILLS, EMPTIES };
-enum { GENTLE = 0x60, DARK, BACKWARD, IN_TOW, LEFT_CABLE, RIGHT_CABLE, RUNIC };
+enum { GENTLE = 0x60, DARK, BACKWARD };
+enum { FROM_IFRIT = 0x3A5, FROM_SHIVA };  /* as in kefka_factory.py */
+enum { TUBE_LAID = 0x43A };             /* one for each Statue (kefka_worldfall.py) */
+enum { FLASK_IS_OUT = 0x4E1, FLASK_IS_HIS };    /* of kefka_narshe.py */
 enum { COLUMN_LIT = 0x79, CABLES_OFF, GATE_OPEN, DAYLIGHT };
 enum { PALETTE = 7, FLASK_PALETTE = 4, SPARK_PALETTE = 2, CABLE_PALETTE = 5, STEAM_PALETTE = 6 };
 enum { GLOW_TILES = 480, RIG_TILES = 512, UNDER_ALL = 112 };
 
 static bool in_the_hall(void)
 {
-    return map_number == LAB || map_number == RESEARCH || map_number == DISMANTLED;
+    return map_number == LAB || map_number == RESEARCH;
 }
 
-/* The two rooms in which he sits in the chair himself, and what he is given comes through a glass tube. */
+static bool in_his_chamber(void)
+{
+    return map_number == STUDY || map_number == STUDY_LATER || map_number == LAST_FLASKS || map_number == OWN_ROOM;
+}
+
+/* The rooms in which he sits in the chair himself, and what he is given comes through a glass tube. */
 static bool is_through_tube(void)
 {
-    return map_number == INJECTION || map_number == STUDY;
+    return map_number == INJECTION || map_number == HER_FLASK || map_number == WRECKAGE || in_his_chamber();
+}
+
+/* Two of them, when flasks stand about in them. */
+static bool has_flasks(void)
+{
+    return map_number == LAST_FLASKS || map_number == HER_FLASK;
 }
 
 /* ---- the art ---- */
@@ -77,17 +97,45 @@ enum { WIRE_SQUARES = 4, WIRE_DOTS = WIRE_SQUARES * SQUARE };
 static const u8 tube_squares[] = { 4, 5, 6, 7, 10, 11, 12 };
 enum { TUBE_SQUARES = COUNT(tube_squares) };
 typedef struct Spot { int x, y; } Spot; /* in dots of the map */
+typedef enum { TO_THE_RIGHT, TO_THE_LEFT, DOWNWARDS } Way;
+typedef struct Fluid { u8 set, light, dark; } Fluid;    /* two colours of the original's people */
 typedef struct Tube {
     Spot begins, chair;
     int squares, sag;
     u8 palette;                         /* in the one room the girl has the other's, in the other the Esper */
+    Way way;
+    Fluid fluid;                        /* of the Statues only */
 } Tube;
-static const Tube first_tube = { { 9 * 16 + 3, 13 * 16 }, { 16 * 16 - 8, 13 * 16 - 21 }, TUBE_SQUARES, 12, 5 };
-static const Tube own_tube = { { 16 * 16 + 3, 13 * 16 }, { 19 * 16 - 8, 13 * 16 - 21 }, 3, 5, 4 };
+static const Tube first_tube = { { 9 * 16 + 3, 13 * 16 }, { 16 * 16 - 8, 13 * 16 - 21 }, TUBE_SQUARES, 12, 5,
+                                 TO_THE_RIGHT, { 0, 0, 0 } };
+/* From Poltrgeist, from the Goddess, who stands behind the chair, and from Doom; and none. */
+#define WRECKAGE_CHAIR { 14 * 16 - 8, 13 * 16 - 21 }
+enum { STATUES = 3 };
+static const Tube statue_tubes[STATUES + 1] = {
+    { { 14 * 16 + 3 - 80, 13 * 16 }, WRECKAGE_CHAIR, 5, 9, 5, TO_THE_RIGHT, { 1, 13, 12 } },
+    { { 14 * 16, 13 * 16 - 21 - 40 }, WRECKAGE_CHAIR, 3, 0, 5, DOWNWARDS, { 3, 8, 9 } },
+    { { 15 * 16 - 3 + 80, 13 * 16 }, WRECKAGE_CHAIR, 5, 9, 5, TO_THE_LEFT, { 2, 10, 11 } },
+    { { 0, 0 }, WRECKAGE_CHAIR, 0, 0, 5, TO_THE_RIGHT, { 0, 0, 0 } }
+};
+static const Tube own_tube = { { 16 * 16 + 3, 13 * 16 }, { 19 * 16 - 8, 13 * 16 - 21 }, 3, 5, 4,
+                               TO_THE_RIGHT, { 0, 0, 0 } };
+static const Tube tube_from_flask = { { 16 * 16 + 3, 13 * 16 }, { 19 * 16 - 8, 13 * 16 - 21 }, 3, 5, 5,
+                                      TO_THE_RIGHT, { 0, 0, 0 } };
 
 static const Tube *tube_here(void)
 {
-    return map_number == STUDY ? &own_tube : &first_tube;
+    if (map_number == WRECKAGE) {
+        unsigned n = 0;
+
+        while (n < STATUES && !event_flag(TUBE_LAID + n)) {
+            n++;
+        }
+        return &statue_tubes[n];
+    }
+    if (map_number == OWN_ROOM) {
+        return &tube_from_flask;
+    }
+    return in_his_chamber() ? &own_tube : &first_tube;
 }
 
 static int tube_dots(void)
@@ -204,7 +252,8 @@ enum { SIGN_ART = 18, SIGN_COLOURS = 6, SIGN_PALETTE = 6, SIGN = 3 };
 enum { FLASK_LEFT = 3, FLASK_RIGHT = 11, FLASK_TOP = 4, FLASK_FOOT = 13 };
 enum { FLUID_LIGHT = 6, FLUID_DARK = 7, FLUID_BOTTOM = 11, FLUID_LINES = 6, DARK_GLASS = 4, SHADOW = 5 };
 
-static void copy_flask(Tile *art, unsigned square, int lines)
+/* The fluid takes two colours of its own from `light` on. */
+static void copy_flask(Tile *art, unsigned square, int lines, u8 light)
 {
     static const u8 tiles[4] = { 95, 96, 107, 108 };
 
@@ -213,8 +262,9 @@ static void copy_flask(Tile *art, unsigned square, int lines)
             unsigned corner = (unsigned)(y / 8 * 2 + x / 8);
             u8 colour = map_graphics[SIGN_ART][tiles[corner]].dots[y % 8][x % 8];
 
-            if ((colour == FLUID_LIGHT || colour == FLUID_DARK) && FLUID_BOTTOM - y >= lines) {
-                colour = colour == FLUID_LIGHT ? DARK_GLASS : SHADOW;
+            if (colour == FLUID_LIGHT || colour == FLUID_DARK) {
+                colour = FLUID_BOTTOM - y >= lines ? (colour == FLUID_LIGHT ? DARK_GLASS : SHADOW)
+                                                   : (u8)(colour - FLUID_LIGHT + light);
             }
             corner_of(art, square, corner)->dots[y % 8][x % 8] = colour != SIGN ? colour : 0;
         }
@@ -255,6 +305,10 @@ static int fluid_colour(int x)
 {
     int wave = event_flag(OVERLOAD) ? 14 : 28, at = (x - tube_moved) % wave;
 
+    if (event_flag(BACKWARD)) {         /* from his chair to the chamber */
+        x = tube_dots() - 1 - x;
+        at = (x - tube_moved) % wave;
+    }
     if (x < tube_first || x >= tube_last) {
         return TUBE_EMPTY;
     }
@@ -265,7 +319,8 @@ static int fluid_colour(int x)
 /* Glass, with brass at both ends and in the middle, and a needle at his. */
 static void draw_tube(Tile *art)
 {
-    enum { THICK = 6, NEEDLE = 6, BRASS_AT_ENDS = 6, BRASS_IN_MIDDLE = 2, NOTHING = 0 };
+    enum { THICK = 6, NEEDLE = 6, BRASS_AT_ENDS = 6, BRASS_IN_MIDDLE = 2, NOTHING = 0, INWARDS = 5 };
+    bool hangs = tube_here()->way == DOWNWARDS;
     const int DOTS = tube_dots();
 
     for (int x = 0; x < DOTS; x++) {
@@ -279,8 +334,9 @@ static void draw_tube(Tile *art)
         static const int needle[THICK] = { NOTHING, NOTHING, TUBE_OUTLINE, TUBE_SHINE, TUBE_OUTLINE, NOTHING };
 
         for (int y = 0; y < THICK; y++) {
-            dot(art, tube_squares[n], x % SQUARE, top + y,
-                x >= DOTS - NEEDLE ? needle[y] : brass ? metal[y] : glass[y]);
+            int colour = x >= DOTS - NEEDLE ? needle[y] : brass ? metal[y] : glass[y];
+
+            dot(art, tube_squares[n], hangs ? INWARDS + y : x % SQUARE, hangs ? x % SQUARE : top + y, colour);
         }
     }
 }
@@ -301,6 +357,8 @@ static void copy_engine(Tile *art)
     }
 }
 
+static void draw_flasks(Tile *art);
+
 static void draw_rig(void)
 {
     Tile art[SQUARES * 4];
@@ -318,23 +376,26 @@ static void draw_rig(void)
     } else {
         draw_chair(art);
     }
+    if (has_flasks()) {
+        draw_flasks(art);
+    }
     if (is_through_tube()) {
         draw_tube(art);
+        if (map_number == OWN_ROOM) {
+            copy_flask(art, FLASK_IN_HAND, fluid_lines, FLUID_LIGHT);
+        }
     } else if (map_number != LAB) {
-        copy_flask(art, FLASK_IN_HAND, fluid_lines);
+        copy_flask(art, FLASK_IN_HAND, fluid_lines, FLUID_LIGHT);
     }
     if (in_the_hall() && map_number != LAB) {
         draw_wire(art);
-        copy_flask(art, FLASK_EMPTY, 0);
-        copy_flask(art, FLASK_FULL, FLUID_LINES);
     }
     tiles_write(&field_sprite_tiles, RIG_TILES, art, COUNT(art));
 }
 
 /* ---- the light of what was drawn ---- */
 
-/* What is in the flask: two colours each, of the original's people. */
-typedef struct Fluid { u8 set, light, dark; } Fluid;
+/* What is in the flask. */
 static const Fluid red_fluid = { 1, 13, 12 }, green_fluid = { 0, 8, 9 }, blue_fluid = { 3, 13, 12 };
 static const Fluid gold_fluid = { 3, 8, 9 }, purple_fluid = { 2, 10, 11 };
 
@@ -342,19 +403,45 @@ static Fluid what_is_drawn(void)
 {
     bool cold = event_flag(RIGHT_TUBE), warm = event_flag(LEFT_TUBE);
 
+    if (map_number == WRECKAGE) {
+        return tube_here()->fluid;
+    }
     if (event_flag(GENTLE)) {
         return green_fluid;
     }
     if (map_number == INJECTION || map_number == BAY) {
         return red_fluid;
     }
-    if (map_number == DISMANTLED || event_flag(DARK)) {
+    if (map_number == HER_FLASK) {
+        return event_flag(BACKWARD) ? purple_fluid : blue_fluid;
+    }
+    if (map_number == OWN_ROOM) {
+        return event_flag(DARK) ? purple_fluid : blue_fluid;
+    }
+    if (event_flag(DARK)) {
         return purple_fluid;
     }
-    if (map_number == STUDY || (cold && warm)) {
+    if (map_number == STUDY_LATER && event_flag(FROM_SHIVA)) {
+        return blue_fluid;
+    }
+    if (map_number == STUDY_LATER && event_flag(FROM_IFRIT)) {
+        return red_fluid;
+    }
+    if (map_number == STUDY || map_number == STUDY_LATER || (cold && warm)) {
         return gold_fluid;
     }
     return cold ? blue_fluid : red_fluid;
+}
+
+/* The glass has the colours of the sign it is from. */
+static u16 *colour_flasks(u8 palette)
+{
+    u16 *colours = &picture.colours[128 + 16 * palette];
+
+    for (unsigned n = 1; n < FLUID_LIGHT; n++) {
+        colours[n] = map_palettes[SIGN_PALETTE][16 * SIGN_COLOURS + n];
+    }
+    return colours;
 }
 
 static bool flask_out;                  /* in somebody's hand: from when it is filled until it has been emptied */
@@ -367,7 +454,13 @@ static void change_flask(void)
     static Fluid fluid;
     bool fills = event_flag(FILLS), empties = event_flag(EMPTIES);
 
-    if (fills && !flask_out) {
+    if (map_number == OWN_ROOM) {       /* it comes full, and what is in it is cold */
+        if (!flask_out) {
+            fluid_lines = FLUID_LINES;
+        }
+        flask_out = event_flag(FLASK_IS_OUT);
+        fluid = blue_fluid;
+    } else if (fills && !flask_out) {
         fluid_lines = map_number == BAY ? FLUID_LINES : 0;      /* there he has it with him */
         flask_out = true;
     } else if (!fills && !empties && (emptying || (map_number != BAY && !event_flag(CHAIR_OUT)))) {
@@ -380,16 +473,13 @@ static void change_flask(void)
     if (fills != empties && ++time % (fills ? FILLING : EMPTYING) == 0) {
         fluid_lines += fills ? fluid_lines < FLUID_LINES : -(fluid_lines > 0);
     }
-    if (fills || map_number == DISMANTLED) {
+    if (fills) {
         fluid = what_is_drawn();
     }
     /* Nobody has this set of colours while a flask is to be seen. */
-    if (flask_out || map_number == DISMANTLED) {
-        u16 *colours = &picture.colours[128 + 16 * FLASK_PALETTE];
+    if (flask_out) {
+        u16 *colours = colour_flasks(FLASK_PALETTE);
 
-        for (unsigned n = 1; n < FLUID_LIGHT; n++) {
-            colours[n] = map_palettes[SIGN_PALETTE][16 * SIGN_COLOURS + n];
-        }
         colours[FLUID_LIGHT] = object_colour_sets[fluid.set][fluid.light];
         colours[FLUID_DARK] = object_colour_sets[fluid.set][fluid.dark];
     }
@@ -398,10 +488,6 @@ static void change_flask(void)
 /* ---- where it stands, in dots of the map ---- */
 
 static const Spot parked = { 6 * 16 + 8, 12 * 16 - 20 }, in_the_aisle = { 9 * 16 + 8, 15 * 16 - 21 };
-static const Spot put_away = { 19 * 16 + 8, 12 * 16 - 20 };
-static const Spot left_wire = { 6 * 16, 11 * 16 }, right_wire = { 8 * 16, 18 * 16 };
-static const Spot flasks = { 15 * 16, 19 * 16 };   /* three in a row; the last is hers */
-static Spot towed;                      /* the chair behind him */
 enum { TUBE_LEFT = 94, TUBE_RIGHT = 242, WIRE_TOP = 15 * 16 - 4 };
 
 static void put_sprite(unsigned *place, unsigned square, u8 palette, int x, int y, bool mirrored, bool large)
@@ -423,33 +509,9 @@ static void put_square(unsigned *place, unsigned square, u8 palette, int x, int 
     put_sprite(place, square, palette, x, y, false, false);
 }
 
-/* It comes after him when he is so far away. */
-static void tow_chair(void)
-{
-    enum { ROPE = 26, FAR = 200 };
-    const Object *leader = leader_object();
-    int across = object_dots_x(leader) - 8 - towed.x, down = object_dots_y(leader) - 22 - towed.y;
-    int most = across * across > down * down ? across : down;
-
-    if (!event_flag(IN_TOW)) {
-        towed = put_away;
-        return;
-    }
-    if (most < 0) {
-        most = -most;
-    }
-    if (most > ROPE && most < FAR) {
-        towed.x += across * (most - ROPE) / most;
-        towed.y += down * (most - ROPE) / most;
-    }
-}
-
 static Spot chair_spot(void)
 {
-    if (event_flag(CHAIR_OUT)) {
-        return in_the_aisle;
-    }
-    return map_number == DISMANTLED ? towed : parked;
+    return event_flag(CHAIR_OUT) ? in_the_aisle : parked;
 }
 
 /* From a tube towards the chair; what goes to the right one is turned round. */
@@ -461,39 +523,122 @@ static void put_wire(unsigned *place, bool to_the_right)
     }
 }
 
-/* One that has been taken off: a piece of it on the floor. */
-static void put_loose_wire(unsigned *place, Spot at)
-{
-    put_square(place, WIRE + 1, PALETTE, at.x, at.y);
-    put_square(place, WIRE + 2, PALETTE, at.x + SQUARE, at.y);
-}
-
-/* What he has to find in the hall that is taken down, where it lies until he has it. */
-static void put_the_rest(unsigned *place)
-{
-    if (!event_flag(LEFT_CABLE)) {
-        put_loose_wire(place, left_wire);
-    }
-    if (!event_flag(RIGHT_CABLE)) {
-        put_loose_wire(place, right_wire);
-    }
-    for (int n = 0; n < 3; n++) {
-        if (n < 2 || !event_flag(RUNIC)) {
-            put_square(place, n < 2 ? FLASK_EMPTY : FLASK_FULL, FLASK_PALETTE, flasks.x + n * SQUARE, flasks.y);
-        }
-    }
-}
-
 /* On the side he faces. */
 static void put_flask_in_hand(unsigned *place)
 {
     enum { AT_HIS_SIDE = 9 };
     const Object *holder = leader_object();
 
+    if (map_number == OWN_ROOM && !event_flag(FLASK_IS_HIS)) {
+        holder = &objects[OBJECT_MAP_FIRST];     /* the soldier who brings it */
+    }
     if (flask_out) {
         put_square(place, FLASK_IN_HAND, FLASK_PALETTE,
                    object_dots_x(holder) + (holder->facing == FACING_LEFT ? -AT_HIS_SIDE : AT_HIS_SIDE),
                    object_dots_y(holder) - 11);
+    }
+}
+
+/* ---- the flasks he is brought, and hers ---- */
+
+/* What a flask has in it, and how much of it; NO_FLASK where none stands. */
+typedef enum FlaskKind { NO_FLASK, EMPTY_GLASS, RED_FLASK, BLUE_FLASK, GOLD_FLASK, GREEN_FLASK, PURPLE_FLASK } FlaskKind;
+enum { FLOOR_FLASKS = 4, IN_HIS_HAND = 4, IN_ONES_HAND, IN_ANOTHERS_HAND, FLASK_PLACES };
+typedef struct Flask { u8 kind, lines; } Flask;
+static Flask flasks[FLASK_PLACES];      /* those on the floor; Kefka's; those of the two others who are there */
+static bool flask_pours, flask_is_poured;       /* Kefka's: it runs out, or is filled */
+static unsigned flask_time;
+
+/* The flasks on the floor stand side by side. */
+static Spot first_on_floor(void)
+{
+    return map_number == LAST_FLASKS ? (Spot){ 17 * 16, 17 * 16 - 1 } : (Spot){ 6 * 16, 17 * 16 - 1 };
+}
+
+static unsigned flask_square(unsigned place)
+{
+    static const u8 in_chamber[FLASK_PLACES] = { 7, 10, 11, 12, 13, 14, 15 };
+    static const u8 in_first_room[FLASK_PLACES] = { 14, 13, 13, 13, 15, 15, 15 };   /* only the first has something in it */
+
+    return map_number == LAST_FLASKS ? in_chamber[place] : in_first_room[place];
+}
+
+/* The captive had this set of colours in the one room, and nobody has the other's in the other. */
+static u8 flasks_palette(void)
+{
+    return map_number == LAST_FLASKS ? 5 : FLASK_PALETTE;
+}
+
+void infusion_flask_set(u8 place, u8 kind)
+{
+    if (place < FLASK_PLACES) {
+        flasks[place] = (Flask){ .kind = kind, .lines = kind > EMPTY_GLASS ? FLUID_LINES : 0 };
+        flask_pours = flask_is_poured = false;
+        flask_time = 0;
+    }
+}
+
+void infusion_flask_pours(bool into_it)
+{
+    if (into_it) {
+        flasks[IN_HIS_HAND].lines = 0;
+    }
+    flask_pours = !into_it;
+    flask_is_poured = into_it;
+}
+
+static void change_flasks(void)
+{
+    enum { FRAMES_A_LINE = 10 };
+    Flask *his = &flasks[IN_HIS_HAND];
+    static const Fluid *const fluids[] = { &red_fluid, &blue_fluid, &gold_fluid, &green_fluid, &purple_fluid };
+    u16 *colours = colour_flasks(flasks_palette());
+
+    for (unsigned n = 0; n < COUNT(fluids); n++) {
+        colours[FLUID_LIGHT + 2 * n] = object_colour_sets[fluids[n]->set][fluids[n]->light];
+        colours[FLUID_DARK + 2 * n] = object_colour_sets[fluids[n]->set][fluids[n]->dark];
+    }
+    if ((flask_pours || flask_is_poured) && ++flask_time % FRAMES_A_LINE == 0) {
+        if (flask_pours) {
+            his->lines -= his->lines > 0;
+        } else {
+            his->lines += his->lines < FLUID_LINES;
+        }
+    }
+}
+
+static void draw_flasks(Tile *art)
+{
+    for (unsigned n = 0; n < FLASK_PLACES; n++) {
+        const Flask *flask = &flasks[n];
+
+        if (flask->kind != NO_FLASK) {
+            unsigned fluid = flask->kind > EMPTY_GLASS ? flask->kind - RED_FLASK : 0;
+
+            copy_flask(art, flask_square(n), flask->lines, (u8)(FLUID_LIGHT + 2 * fluid));
+        }
+    }
+}
+
+static void put_flasks(unsigned *place)
+{
+    enum { ONE = 0x10, ANOTHER = 0x11, AT_HIS_SIDE = 9 };       /* their numbers, as in kefka_gate.py */
+
+    for (unsigned n = 0; n < FLASK_PLACES; n++) {
+        Spot at = first_on_floor();
+
+        if (flasks[n].kind == NO_FLASK) {
+            continue;
+        }
+        if (n < FLOOR_FLASKS) {
+            at.x += (int)n * SQUARE;
+        } else {
+            const Object *holder = n == IN_HIS_HAND ? leader_object() : &objects[n == IN_ONES_HAND ? ONE : ANOTHER];
+
+            at.x = object_dots_x(holder) + (holder->facing == FACING_LEFT ? -AT_HIS_SIDE : AT_HIS_SIDE);
+            at.y = object_dots_y(holder) - 11;
+        }
+        put_square(place, flask_square(n), flasks_palette(), at.x, at.y);
     }
 }
 
@@ -527,12 +672,21 @@ bool infusion_in_chamber(const Object *object, s16 *x, s16 *y)
 static void put_chair_and_tube(unsigned *place)
 {
     const Tube *tube = tube_here();
+    bool behind = tube->way == DOWNWARDS;
 
-    for (int n = 0; n < tube->squares; n++) {
-        put_square(place, tube_squares[n], tube->palette, tube->begins.x + n * SQUARE,
-                   tube->begins.y + tube_square_drop(n));
+    if (behind) {
+        put_chair(place, tube->chair);
     }
-    put_chair(place, tube->chair);
+    for (int n = 0; n < tube->squares; n++) {
+        int along = n * SQUARE, x = tube->begins.x, y = tube->begins.y;
+
+        x += tube->way == TO_THE_RIGHT ? along : tube->way == TO_THE_LEFT ? -along - SQUARE : 0;
+        y += behind ? along : tube_square_drop(n);
+        put_sprite(place, tube_squares[n], tube->palette, x, y, tube->way == TO_THE_LEFT, false);
+    }
+    if (!behind) {
+        put_chair(place, tube->chair);
+    }
 }
 
 /* It fills from the chamber, and runs dry from there when it is shut off. */
@@ -624,11 +778,14 @@ void infusion_place_rig(void)
 {
     unsigned place = UNDER_ALL;
 
-    if ((in_the_hall() && map_number != LAB) || map_number == BAY) {
+    if ((in_the_hall() && map_number != LAB) || map_number == BAY || map_number == OWN_ROOM) {
         put_flask_in_hand(&place);
     }
     if (map_number == BAY) {
         put_hanging_cables(&place);
+    }
+    if (has_flasks()) {
+        put_flasks(&place);             /* before the chair, for the one who holds it may sit there */
     }
     if (is_through_tube()) {
         put_chair_and_tube(&place);
@@ -636,20 +793,10 @@ void infusion_place_rig(void)
     if (map_number == LAB) {
         put_engine(&place);
     } else if (in_the_hall() && !event_flag(CHAIR_GONE)) {
-        bool taken_down = map_number == DISMANTLED;
-
-        tow_chair();
         put_chair(&place, chair_spot());
         if (event_flag(CHAIR_OUT)) {
-            if (!taken_down || event_flag(LEFT_CABLE)) {
-                put_wire(&place, false);
-            }
-            if (!taken_down || event_flag(RIGHT_CABLE)) {
-                put_wire(&place, true);
-            }
-        }
-        if (taken_down) {
-            put_the_rest(&place);
+            put_wire(&place, false);
+            put_wire(&place, true);
         }
     }
 }
@@ -791,8 +938,16 @@ static void put_glow_in_tube(void)
         int x = (tube_moved + n * DOTS / count) % DOTS;
 
         if (x >= tube_first && x < tube_last) {
+            int along = event_flag(BACKWARD) ? DOTS - 1 - x : x;
+            Spot spot = { tube->begins.x + along, tube->begins.y + tube_drop(along) + 3 };
+
+            if (tube->way == TO_THE_LEFT) {
+                spot.x = tube->begins.x - along;
+            } else if (tube->way == DOWNWARDS) {
+                spot = (Spot){ tube->begins.x + SQUARE / 2, tube->begins.y + along };
+            }
             put_effect((unsigned)n, GLOW_TILES + (field_frame_count / 4 + (unsigned)n) % EFFECT_PICTURES * 2, PALETTE,
-                       tube->begins.x + x, tube->begins.y + tube_drop(x) + 3);
+                       spot.x, spot.y);
         }
     }
 }
@@ -804,8 +959,15 @@ void infusion_frame(void)
     unsigned t;
 
     if (is_through_tube()) {
-        flask_out = false;
+        if (map_number == OWN_ROOM) {
+            change_flask();
+        } else {
+            flask_out = false;
+        }
         fluid_runs(event_flag(LEFT_TUBE));
+        if (has_flasks()) {
+            change_flasks();
+        }
         draw_rig();
     } else if (map_number == LAB) {
         flask_out = false;
@@ -818,6 +980,9 @@ void infusion_frame(void)
     }
     if (map_number == BAY) {
         bay_frame();
+    }
+    if (!has_flasks()) {
+        memset(flasks, 0, sizeof flasks);
     }
     if (!in_the_hall() && !is_through_tube()) {
         time = 0;
@@ -834,7 +999,7 @@ void infusion_frame(void)
     }
     warm = event_flag(LEFT_TUBE);
     cold = event_flag(RIGHT_TUBE);
-    dark = event_flag(DARK) && map_number != STUDY;     /* there it is only what runs in the tube */
+    dark = event_flag(DARK) && !in_his_chamber();     /* there it is only what runs in the tube */
     memory = event_flag(MEMORY);
     running = warm || cold;
     if (map_number == LAB) {

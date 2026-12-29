@@ -211,8 +211,10 @@ static void do_step(ScriptReading *reading)
     case SCRIPT_CHANGE_BATTLE:
         queue_act(reading, COMMAND_NEW_FORMATION);
         break;
-    case SCRIPT_MESSAGE:
-        queue_act(reading, COMMAND_SHOW_MESSAGE);
+    case SCRIPT_MESSAGE:                /* its number is of two bytes */
+        action_to_queue = (CommandChoice){ COMMAND_SHOW_MESSAGE,
+                                           (u16)(reading->step.operand[0] | reading->step.operand[1] << 8) };
+        BattleActByOccasion(reading->battler);
         break;
     case SCRIPT_COMMAND:
         if (pick_of_three(reading, reading->step.operand, &pick)) {

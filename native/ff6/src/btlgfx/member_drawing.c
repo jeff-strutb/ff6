@@ -1,4 +1,5 @@
 /* member_drawing.c: one party member: figure, number, sign, reflection, trail and the second picture of Image. */
+#include "battle/kefka_figaro.h"
 #include "battle/kefkas_side.h"
 #include "btlgfx/btlgfx_acts.h"
 #include "btlgfx/btlgfx_party.h"
@@ -88,7 +89,10 @@ void BattleGfxDrawMember(u8 member)
         BattleGfxVeilMember(BattleGfxPutMemberSprites(member, MEMBER_HIMSELF));
         return;                         /* he casts no shadow */
     }
-    if (party_in_armour) {
+    if (BattleOfTheArmors() && (members_turned_round & 1u << member) != 0) {
+        return;                         /* he sits in a suit of Armor that is drawn as a monster */
+    }
+    if (member_in_armour(member)) {
         figure = BattleGfxPutMemberSprites(member, MEMBER_HIMSELF);
         countdown_mirrored[member] = member_drawn_mirrored(&member_figures[member]);
         BattleGfxDrawArmour(member, figure);

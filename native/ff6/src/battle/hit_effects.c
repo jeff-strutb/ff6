@@ -2,6 +2,7 @@
 #include "battle/battle_commands.h"
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
+#include "battle/kefka_worldfall.h"
 
 bool answers_allowed;
 bool empty_act_shown;
@@ -482,6 +483,9 @@ static void BattleHitDoom(u8 target)
  */
 static void BattleHitCharm(u8 attacker, u8 target)
 {
+    if (BattleGoddessCharms()) {
+        return;
+    }
     if (fighters[attacker].ties.charmed != NOBODY) {
         BattleHitMiss(target);
         return;

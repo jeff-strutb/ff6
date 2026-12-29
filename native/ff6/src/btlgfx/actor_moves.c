@@ -25,21 +25,33 @@ static void step_back_begin(void)
     }
 }
 
+/* One of those who step back does it in armour, and so slowly; who steps back with him goes as he does. */
+static bool step_back_is_slow(void)
+{
+    for (u8 member = 0; member < MEMBERS; member++) {
+        if (member_figures[member].stepped_out && member_in_armour(member)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* A frame of the way back: away from where he looked when he stepped out. */
 static void step_back_move(void)
 {
     enum { ROW_WALKING = 4, ARMOUR_WALKS_BACK = 1 };
 
-    for (int member = 0; member < MEMBERS; member++) {
+    bool slow = step_back_is_slow();
+
+    for (u8 member = 0; member < MEMBERS; member++) {
         MemberFigure *figure = &member_figures[member];
-        s16 dots = 3;
+        s16 dots = slow ? 1 : 3;
 
         if (!figure->stepped_out) {
             continue;
         }
-        if (party_in_armour) {
+        if (member_in_armour(member)) {
             figure->armour_walk = ARMOUR_WALKS_BACK;
-            dots = 1;
         }
         figure->forced_pose = POSE_NOT_FORCED;
         figure->asked_pose_row = ROW_WALKING;
@@ -81,7 +93,7 @@ Flow BattleGfxStepBack(void)
     switch (step->at) {
     case START:
         step_back_begin();
-        k->left = party_in_armour ? FRAMES_IN_ARMOUR : FRAMES;
+        k->left = step_back_is_slow() ? FRAMES_IN_ARMOUR : FRAMES;
         step->at = WALKING;
         /* fall through */
     case WALKING:

@@ -120,7 +120,7 @@ void FieldClearChestFlags(void);
  * nothing left to send.
  */
 enum {
-    DIALOG_LINES = 4, CHAPTER_LINES = 5, DIALOG_CELLS_IN_LINE = 16, DIALOG_CELL_TILES = 4,
+    DIALOG_LINES = 4, CHAPTER_LINES = 10, DIALOG_CELLS_IN_LINE = 16, DIALOG_CELL_TILES = 4,
     DIALOG_TILES = CHAPTER_LINES * DIALOG_CELLS_IN_LINE * DIALOG_CELL_TILES,
     DIALOG_FIRST_TILE = 0x100,
     DIALOG_RIGHT_EDGE = 224,            /* no letter reaches this far */

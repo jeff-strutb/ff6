@@ -3,6 +3,9 @@
 
 #include "battle/battle_flow.h"
 #include "battle/battle_script.h"
+#include "battle/kefka_statues.h"
+#include "battle/kefka_figaro.h"
+#include "battle/kefka_narshe.h"
 #include "battle/kefkas_side.h"
 #include "btlgfx/btlgfx_enemies.h"
 #include "btlgfx/btlgfx_party.h"
@@ -14,8 +17,9 @@ enum { FEET_UP = 8 };                   /* the line of the feet is so far above 
 MemberFigure member_figures[MEMBERS];
 u8 members_in_battle, members_shown, members_not_hidden, members_not_turned;
 bool party_in_armour;
+u8 members_in_armour;
 u8 party_window_order[MEMBERS + 1];
-u8 formation_enemies, formation_layout, member_as_enemy;
+u8 formation_enemies, formation_layout, member_as_enemy[MONSTERS];
 bool hands_locked[MEMBERS];
 
 static void place_enemy(EnemyFigure *enemy)
@@ -42,11 +46,10 @@ static void place_member(MemberFigure *member)
     member->hand_y = member->middle_y;
 }
 
-/* The sixth enemy's place gets the points of a member who fights on their side. */
-static void place_member_as_enemy(const MemberFigure *member)
+/* An enemy's place gets the points of a member who fights on their side. */
+static void place_member_as_enemy(EnemyFigure *enemy, const MemberFigure *member)
 {
     enum { WIDTH = 2, HEIGHT = 3, HAND_AWAY = 32, LEFT = 12, UP = 8 };
-    EnemyFigure *enemy = &enemy_figures[MONSTERS - 1];
     bool party_on_left = sides_stand == STAND_FROM_BEHIND;
 
     enemy->hand_x = (s16)(member->hand_x + (party_on_left ? -HAND_AWAY : HAND_AWAY));
@@ -66,29 +69,29 @@ static void place_member_as_enemy(const MemberFigure *member)
  * WHAT IT DOES: Works out in every frame the points that belong to each enemy and member: the middle, the feet, and
  * where a hand beside them goes; and which enemies can be seen.
  * HOW: Enemies from their corner and size, members from their place and what moves them from it. A member who stands
- * among the enemies takes the sixth enemy's place, so that he can be aimed at as one of them.
+ * among the enemies takes the sixth enemy's place, and a second one the fifth, so that they can be aimed at as enemies.
  */
 void BattleGfxUpdatePlaces(void)
 {
-    enum { LAST_ENEMY = 1 << (MONSTERS - 1) };
     u8 turned = BattleKefkaUnseen() ? 0 : members_in_battle & members_shown & members_turned_round;
 
     for (u8 enemy = 0; enemy < MONSTERS; enemy++) {
         place_enemy(&enemy_figures[enemy]);
     }
-    member_as_enemy = NOBODY;
     for (u8 member = 0; member < MEMBERS; member++) {
         place_member(&member_figures[member]);
-        if (member_as_enemy == NOBODY && (turned & 1u << member) != 0) {
-            member_as_enemy = member;
-        }
     }
     members_not_turned = (u8)~members_turned_round;
     enemies_seen = enemies_in_battle & enemies_shown & monsters_in_reach;
-    if (member_as_enemy != NOBODY) {
-        place_member_as_enemy(&member_figures[member_as_enemy]);
-        column_masks[COLUMN_ENEMIES] |= LAST_ENEMY;
-        enemies_seen |= LAST_ENEMY;
+    memset(member_as_enemy, NOBODY, sizeof member_as_enemy);
+    for (u8 member = 0, enemy = MONSTERS - 1; member < MEMBERS; member++) {
+        if ((turned & 1u << member) != 0) {
+            member_as_enemy[enemy] = member;
+            place_member_as_enemy(&enemy_figures[enemy], &member_figures[member]);
+            column_masks[COLUMN_ENEMIES] |= (u8)(1u << enemy);
+            enemies_seen |= (u8)(1u << enemy);
+            enemy--;
+        }
     }
 }
 
@@ -145,7 +148,7 @@ void BattleGfxLoadFormation(void)
 /*
  * @routine C1:0F1F BattleGfxListParty
  * WHAT IT DOES: Finds which of the four places in the party are filled, and which members the party window lists:
- * those who are to be seen and stand on their own side; where Kefka is played on the other, him alone. Some battles
+ * those who are to be seen and stand on their own side; where Kefka is played on the other, him alone, or his men. Some battles
  * list nobody.
  */
 void BattleGfxListParty(void)
@@ -161,7 +164,8 @@ void BattleGfxListParty(void)
             continue;
         }
         members_in_battle |= (u8)(1u << member);
-        if (BattleFromKefkasSide() ? member_looks[member].character == CHARACTER_KEFKA
+        if (BattleOfNarsheColumn() ? (members_turned_round & 1u << member) != 0
+            : BattleFromKefkasSide() || BattleWithEmperor() ? BattleIsPlayed(member_looks[member].character)
             : !party_battles[battle_record.people].nobody_listed
               && (members_seen & ~members_turned_round & 1u << member) != 0) {
             party_window_order[listed++] = member;
@@ -188,11 +192,17 @@ void BattleGfxReadCharacterFlags(void)
  */
 void BattleGfxClearPartyRecords(void)
 {
-    party_in_armour = false;
+    members_in_armour = 0;
     for (u8 member = 0; member < MEMBERS; member++) {
         member_figures[member].states = 0;
         member_figures[member].states_shown = 0;
-        party_in_armour = party_in_armour || (member_panels[member].states & STATE_MAGITEK) != 0;
+        if ((member_panels[member].states & STATE_MAGITEK) != 0 && !BattleOfTheArmors()) {
+            members_in_armour |= (u8)(1u << member);
+        }
+    }
+    party_in_armour = members_in_armour != 0;
+    if (!BattleOfNarsheColumn() && party_in_armour) {
+        members_in_armour = 0xFF;
     }
 }
 
@@ -204,9 +214,10 @@ void figure_places_start(void)
     members_not_hidden = 0;
     members_not_turned = 0xFF;
     party_in_armour = false;
+    members_in_armour = 0;
     memset(party_window_order, NOBODY, sizeof party_window_order);
     formation_enemies = 0;
     formation_layout = 0;
-    member_as_enemy = NOBODY;
+    memset(member_as_enemy, NOBODY, sizeof member_as_enemy);
     memset(hands_locked, 0, sizeof hands_locked);
 }

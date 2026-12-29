@@ -1,4 +1,5 @@
 /* display_requests.c: what the battle's rules ask of its display. */
+#include "battle/kefka_judgment.h"
 #include "btlgfx/btlgfx_acts.h"
 #include "btlgfx/btlgfx_enemies.h"
 #include "btlgfx/btlgfx_menus.h"
@@ -116,7 +117,7 @@ static void clear_figures(void)
     members_seen = 0;
     members_not_turned = 0;
     members_reflected = 0;
-    member_as_enemy = NOBODY;
+    memset(member_as_enemy, NOBODY, sizeof member_as_enemy);
     for (int enemy = 0; enemy < MONSTERS; enemy++) {
         enemy_figures[enemy].mirror_now = false;
         enemy_figures[enemy].has_flashed = false;
@@ -278,6 +279,7 @@ Flow BattleGfxRedrawEnemyWindow(void)
 
     switch (step->at) {
     case START:
+        BattlePointsShown();
         BattleGfxDrawEnemyNames();
         BattleGfxLayoutPartyMap();
         memcpy(enemy_window_drawn, enemy_lines, sizeof enemy_window_drawn);
@@ -303,7 +305,8 @@ Flow BattleGfxRequestUpdateEnemyWindow(void)
 
     switch (step->at) {
     case START:
-        if (menu_open || memcmp(enemy_window_drawn, enemy_lines, sizeof enemy_window_drawn) == 0) {
+        if (menu_open || (!BattlePointsStale()
+                          && memcmp(enemy_window_drawn, enemy_lines, sizeof enemy_window_drawn) == 0)) {
             return flow_done();
         }
         step->at = DRAWING;

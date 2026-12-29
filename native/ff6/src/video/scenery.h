@@ -22,6 +22,8 @@ enum { SCENERY_WIDTH_MOST = 256, SCENERY_ART_WIDTH_MOST = 256, SCENERY_HEIGHT_MO
 typedef struct SceneryArt {
     const u8 *dots;                     /* row by row */
     int width, height;
+    int rows_seen;                      /* the first ones are the picture; below them is more art, seen elsewhere */
+    u16 palettes;                       /* a bit for each that its tiles can have */
     const u16 *colours;                 /* by a dot's value */
 } SceneryArt;
 
@@ -29,7 +31,9 @@ typedef enum PieceKind {
     PIECE_JOINED,                       /* cut into what is there where the two differ least */
     PIECE_SET,                          /* the same on its far side and below too: a thing that stands alone */
     PIECE_PLACED,                       /* with straight edges: the shadow of a wall */
-    PIECE_OVER                          /* as it is, but for the dots that are like its first one: a cloud in the sky */
+    PIECE_OVER,                         /* as it is, but for the dots that are like its first one: a cloud in the sky */
+    PIECE_PLAIN,                        /* its first dot alone, all over: the dark */
+    PIECE_LIGHTER                       /* its dots that are lighter than what is there: a cloud in the dark */
 } PieceKind;
 
 typedef struct SceneryPiece {
@@ -43,7 +47,8 @@ typedef struct SceneryPiece {
 typedef enum ScenerySide { SCENERY_LEFT, SCENERY_RIGHT } ScenerySide;
 
 /* The art of the next side to be composed, put together from cells: of one palette each, with the colours by a dot's
-   value. There is one, for whoever is composing. */
+   value. There is one, for whoever is composing; all of it is the picture and every palette can be had, until told
+   otherwise. */
 SceneryArt *scenery_art(int columns, int rows, const u16 *colours);
 void scenery_art_cell(int row, int column, Cell cell, const Tile *tile);
 

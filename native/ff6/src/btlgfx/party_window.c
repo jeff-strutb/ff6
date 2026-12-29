@@ -1,5 +1,6 @@
 /* party_window.c: the party window at the bottom of the battle screen: hit points and gauges, a piece at a time. */
 #include "battle/battle.h"
+#include "battle/kefka_judgment.h"
 #include "btlgfx/btlgfx_windows.h"
 
 enum { PARTY_LINES = WINDOW_TEXT_LINES };
@@ -14,7 +15,7 @@ PartyWindowShare party_window_share;
  */
 u8 BattleGfxFindActingLine(void)
 {
-    for (u8 line = 0; line < PARTY_LINES; line++) {
+    for (u8 line = 0; line < PARTY_LINES && BattleOfMenu(open_menu_member) == open_menu_member; line++) {
         if (party_window_order[line] == open_menu_member) {
             return line;
         }

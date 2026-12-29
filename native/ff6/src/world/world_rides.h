@@ -136,6 +136,8 @@ Flow WorldBeamScene(void);
 Flow WorldSceneRayAndBlasts(void);
 Flow WorldSceneTwoBlasts(void);
 Flow WorldSceneSwingingBeams(void);
+Flow WorldSceneFarLight(void);           /* far_light.c: of Kefka's chapters */
+Flow WorldSceneJudgment(void);          /* the player's own light (kefka_light.c) */
 
 /* The windows on each row of the picture: first and last column of each of the two, left past right for nothing. */
 typedef struct WindowEdges { s16 left, right; } WindowEdges;

@@ -90,7 +90,7 @@ last is 21:9:
 
 ### What it adds
 
-- **The original's bugs are fixed.** All 433 that were found: evasion counts
+- **The original's bugs are fixed.** All 439 that were found: evasion counts
   against blows, Vanish no longer opens the way for a deadly spell, a failed
   Sketch draws nothing out of nowhere. Each is listed with what the original
   did and what happens now, beside the oddities left alone because they may

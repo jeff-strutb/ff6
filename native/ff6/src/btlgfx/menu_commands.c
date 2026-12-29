@@ -2,6 +2,7 @@
  * menu_commands.c: the battle's command menu: moving through a member's commands, choosing one, and the two side
  * windows with Row and Defend.
  */
+#include "battle/kefka_judgment.h"
 #include "btlgfx/btlgfx_menus.h"
 #include "btlgfx/btlgfx_targets.h"
 #include "input/pads.h"
@@ -180,6 +181,11 @@ static void control_menu(void)
         BattleGfxEmptyCommandRecord()->command = COMMAND_CONTROL;
         target_aim = chosen->aim;
         chosen_action = chosen->command;
+        if (BattleMenuHasMagic(menu_cursors[open_menu_member].command)) {
+            battle_menu_open = true;
+            BattleGfxListSpells();
+            return;
+        }
         BattleGfxOpenTargets();
         return;
     }

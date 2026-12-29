@@ -4,7 +4,7 @@ from itertools import product
 from .event_writer import LEADER, LEFT, RIGHT, face, pose, rest
 
 (PALACE, CAMP, CHOICE, LAB, WORKROOM, YARD, FLOOR, RESEARCH, OFFICE,
- PRISON, DISMANTLED, STUDY, BAY, INJECTION) = range(432, 446)  # the maps of these scenes
+ PRISON, UNUSED, STUDY, BAY, INJECTION) = range(432, 446)  # the maps of these scenes
 PALACE_ITSELF = 250                     # as the heroes know it
 NOTHING = 0x5EB3                        # a script that only ends
 AFTER_A_BATTLE = 0x5EA9                 # the game's own: goes on only if the battle was not lost
@@ -36,9 +36,9 @@ PRESENT = 0x3FE                         # everybody on these maps
 # hidden chamber, FROM_LEFT is what runs through the tube, and with OVERLOAD it races.
 FROM_LEFT, FROM_RIGHT, _, OVERLOAD, MEMORY, CHAIR_OUT, CHAIR_GONE, FILLS, EMPTIES = range(0x70, 0x79)
 # GENTLE: the current is green. DARK: the lights of the hall stay low; in his chamber the current is purple. BACKWARD: it
-# runs from the chair to the tubes. In the hall that is taken down: he has the chair in tow, and what he has found of the rest.
-GENTLE, DARK, BACKWARD, IN_TOW, LEFT_CABLE, RIGHT_CABLE, RUNIC = range(0x60, 0x67)
-RIG_FLAGS = *range(0x70, 0x79), *range(0x60, 0x67)
+# runs from the chair to where it came from.
+GENTLE, DARK, BACKWARD = range(0x60, 0x63)
+RIG_FLAGS = *range(0x70, 0x79), *range(0x60, 0x63)
 # In the bay where the Armors are given their power: the column is lit, the cables are off, the gate is open, and all is
 # lost in the light of it. The current is FROM_LEFT.
 COLUMN_LIT, CABLES_OFF, GATE_OPEN, DAYLIGHT = BAY_FLAGS = range(0x79, 0x7D)

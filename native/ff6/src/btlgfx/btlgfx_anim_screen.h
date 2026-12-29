@@ -102,6 +102,12 @@ bool ground_is_composed(u8 number);
 void ground_pieces_start(void);         /* at a battle's start, when all its tiles are empty */
 void ground_pieces_put(u8 number, bool next);
 bool ground_composed_cell(u8 number, bool next, bool right, int row, unsigned past, Cell *cell);
+/* The stages of the last battle: below each is the stage before, as the tower has them. The rows of that between the
+   sides, from GROUND_ROWS on; and its colours, put among the three palettes of a background that is loaded. */
+enum { GROUND_FOOT_ROWS = COMPOSED_ROWS - GROUND_ROWS / 8 };
+bool ground_has_foot(u8 number);
+const Cell *ground_foot(bool next, int row);
+void ground_carry_colours(u8 number, u16 colours[]);
 
 /* ==== animations that the screen's edge cut off (cut_pictures.c) ==== */
 

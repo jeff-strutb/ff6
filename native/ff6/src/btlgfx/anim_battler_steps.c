@@ -114,7 +114,7 @@ void BattleGfxAnimHopForward(void)
     if (!figure_is_member(owner) || !member_figures[owner].stepped_out) {
         return;
     }
-    if (party_in_armour) {
+    if (member_in_armour(owner)) {
         hop_step(SLOT_STEP_LEFT, AHEAD_IN_ARMOUR);
         return;
     }

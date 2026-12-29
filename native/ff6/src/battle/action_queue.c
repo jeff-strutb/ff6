@@ -1,6 +1,7 @@
 /* action_queue.c: a battler's line of acts: taking them out, filling it, and how long each act is waited for. */
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefka_judgment.h"
 #include "battle/kefkas_pupil.h"
 
 WaitingAct waiting_acts[WAITING_ACTS];
@@ -149,6 +150,8 @@ void BattleGaugeFullChooseAction(u8 battler)
         add_act(COMMAND_RAGE, BattleRageAttackAtRandom(battler), battler);
     } else if (fighters[battler].states & STATE_MAGITEK) {
         add_act(COMMAND_MAGITEK, BattleBeamAtRandom(), battler);
+    } else if (BattleIsJudgment() && !(fighters[battler].states & (STATE_BERSERK | STATE_MUDDLE | STATE_ZOMBIE))) {
+        BattleHeroActs(battler);
     } else {
         act_at_random(battler);
     }

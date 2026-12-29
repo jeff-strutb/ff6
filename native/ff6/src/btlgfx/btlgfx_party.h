@@ -24,7 +24,8 @@ void BattleGfxUpdatePlaces(void);       /* middles, feet and hands of all ten, a
 extern u8 formation_enemies;            /* $61AA: a set of enemies: there when the formation begins */
 extern u8 formation_layout;             /* $2000: BattleFormation.layout */
 extern bool battle_begins_empty;        /* $6282: no enemies are drawn until the last background comes */
-extern u8 member_as_enemy;              /* $6195: the member who stands in as the sixth enemy; NOBODY for none */
+extern u8 member_as_enemy[MONSTERS];    /* $6195: the member who stands in an enemy's place, from the last one down; NOBODY
+                                           for none */
 
 /* ==== who a scene brings in or takes away (party_order.c) ==== */
 
@@ -98,6 +99,9 @@ void blitz_input_start(void);
 /* ==== who the members are ==== */
 
 extern bool hands_locked[MEMBERS];      /* $6286: what he holds cannot be changed (menus) */
+/* Whose colours a member is drawn in: his own; but where the armour needs a palette and all four places are taken, two who
+   look the same share one, and the second one's is the armour's. */
+u8 member_colours_of(u8 member);
 extern u8 spare_sprite_palette;         /* $64D4: sprite palette 4 to 7: that of the party's empty place, else the first
                                            member's: the armour has it */
 

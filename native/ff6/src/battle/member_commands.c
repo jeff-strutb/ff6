@@ -2,6 +2,8 @@
 #include "battle/battle_commands.h"
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
+#include "battle/kefka_statues.h"
+#include "battle/kefka_worldfall.h"
 
 MemberCommand member_commands[MEMBERS][MENU_COMMANDS];
 MemberCommand controlled_attacks[MEMBERS][MENU_COMMANDS];
@@ -85,6 +87,8 @@ static bool is_barred(u8 member, MemberCommand *entry)
         return BattleMenuTestRunic(member);
     case COMMAND_MORPH:
         return BattleMenuTestMorph();
+    case COMMAND_HEALTH:
+        return BattleWordTooDear(member);
     default:
         return false;
     }
@@ -244,4 +248,6 @@ void BattleMenuCommandsSetUp(u8 member)
         fighters[member].mp = 0;
         battlers[member].mp_most = 0;
     }
+    BattleEmperorsMenu(member);
+    BattleWreckageMenu(member);
 }

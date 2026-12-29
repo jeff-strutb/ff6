@@ -24,6 +24,8 @@ SceneryArt *scenery_art(int columns, int rows, const u16 *colours)
 {
     room_art.width = columns * TILE;
     room_art.height = rows * TILE;
+    room_art.rows_seen = room_art.height;
+    room_art.palettes = 0xFFFF;
     memcpy(room_colours, colours, sizeof room_colours);
     memset(room, NOTHING, sizeof room);
     return &room_art;
@@ -66,6 +68,13 @@ static int dots_apart(u8 a, u8 b)
     return apart;
 }
 
+static int light_of(u8 dot)
+{
+    u16 colour = colour_of(dot);
+
+    return (colour & 31) + (colour >> 5 & 31) + (colour >> 10 & 31);
+}
+
 static u8 art_dot(int x, int y)
 {
     return x < 0 || y < 0 || x >= canvas_art.width || y >= canvas_art.height
@@ -77,7 +86,8 @@ static u8 edge_dot(int out, int y)
 {
     int in = out < 0 ? -1 - out : out;
 
-    return art_dot(canvas_side == SCENERY_LEFT ? in : canvas_art.width - 1 - in, y);
+    return y >= canvas_art.rows_seen ? NOTHING
+                                     : art_dot(canvas_side == SCENERY_LEFT ? in : canvas_art.width - 1 - in, y);
 }
 
 static u8 piece_dot(const SceneryPiece *piece, int across, int down)
@@ -206,6 +216,37 @@ static void lay_joined(const SceneryPiece *piece)
     }
 }
 
+static void lay_plain(const SceneryPiece *piece)
+{
+    u8 plain = piece_dot(piece, 0, 0);
+
+    for (int y = piece->top; y < piece->top + piece->high; y++) {
+        for (int out = piece->out; out < piece->out + piece->wide; out++) {
+            if (out >= 0 && out < canvas_width && y >= 0 && y < canvas_height) {
+                *canvas_at(out, y) = plain;
+            }
+        }
+    }
+}
+
+static void lay_lighter(const SceneryPiece *piece)
+{
+    for (int down = 0; down < piece->high; down++) {
+        for (int across = 0; across < piece->wide; across++) {
+            int out = piece->out + across, y = piece->top + down;
+            u8 own = piece_dot(piece, across, down), *there;
+
+            if (out < 0 || out >= canvas_width || y < 0 || y >= canvas_height || own == NOTHING) {
+                continue;
+            }
+            there = canvas_at(out, y);
+            if (*there == NOTHING || light_of(own) > light_of(*there)) {
+                *there = own;
+            }
+        }
+    }
+}
+
 static void lay_over(const SceneryPiece *piece)
 {
     u16 plain = colour_of(piece_dot(piece, 0, 0));
@@ -254,6 +295,12 @@ void scenery_compose_more(const SceneryPiece *pieces, u32 count, int down)
         case PIECE_OVER:
             lay_over(&piece);
             break;
+        case PIECE_PLAIN:
+            lay_plain(&piece);
+            break;
+        case PIECE_LIGHTER:
+            lay_lighter(&piece);
+            break;
         }
     }
 }
@@ -277,6 +324,28 @@ static u8 dot_in(u8 dot, unsigned palette)
     return (u8)best;
 }
 
+/* A tile whose own palette cannot be had gets the one in which it changes least. */
+static unsigned nearest_palette(int row, int past)
+{
+    unsigned nearest = 0;
+    int least = INT32_MAX;
+
+    for (unsigned palette = 0; palette < 16; palette++) {
+        int apart = 0;
+
+        for (int n = 0; n < TILE * TILE && canvas_art.palettes >> palette & 1; n++) {
+            u8 dot = *canvas_at(past * TILE + n % TILE, row * TILE + n / TILE);
+
+            apart += dots_apart(dot, (u8)(palette * 16 + dot_in(dot, palette)));
+        }
+        if ((canvas_art.palettes >> palette & 1) && apart < least) {
+            least = apart;
+            nearest = palette;
+        }
+    }
+    return nearest;
+}
+
 u8 scenery_tile(int row, int past, Tile *tile)
 {
     unsigned many[16] = { 0 }, palette = 0;
@@ -288,6 +357,9 @@ u8 scenery_tile(int row, int past, Tile *tile)
     }
     for (unsigned n = 1; n < COUNT(many); n++) {
         palette = many[n] > many[palette] ? n : palette;
+    }
+    if (!(canvas_art.palettes >> palette & 1)) {
+        palette = nearest_palette(row, past);
     }
     for (int n = 0; n < TILE * TILE; n++) {
         int across = n % TILE, on_screen = canvas_side == SCENERY_LEFT ? TILE - 1 - across : across;

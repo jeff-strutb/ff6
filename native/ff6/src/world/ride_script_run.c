@@ -14,7 +14,8 @@ enum {
     MOVE_AIRSHIP = 0xC7, FLAG_SET = 0xC8, FLAG_CLEAR = 0xC9, BATTLE_LAST = 0xCF, SHOW_VEHICLE = 0xD0,
     HIDE_VEHICLE = 0xD1, LOAD_MAP = 0xD2, LOAD_MAP_DARK = 0xD3, FADE_IN_LAST = 0xD8, FADE_OUT = 0xD9,
     ARROWS_SHOW = 0xDA, ARROWS_FIX = 0xDB, ARROWS_HIDE = 0xDC, HIDE_SMALL_MAP = 0xDD, SET_PAIR = 0xDE,
-    SHOW_SMALL_MAP = 0xDF, WAIT = 0xE0, FAR_FLIGHT_LAST = 0xF2, BEAM_OTHER = 0xF3, LOAD_SPRITES = 0xF4, BEAM = 0xF5,
+    SHOW_SMALL_MAP = 0xDF, WAIT = 0xE0, FAR_LIGHT = 0xE1, FAR_FLIGHT_LAST = 0xF1, JUDGMENT = 0xF2, BEAM_OTHER = 0xF3,
+    LOAD_SPRITES = 0xF4, BEAM = 0xF5,
     SPLIT_PALETTE = 0xF6, LONE_FLYER = 0xF7, TWO_BLASTS = 0xF8, RAY_AND_BLASTS = 0xF9, FLIGHT_CROSSES = 0xFA,
     BREAKUP = 0xFB, SHAKEN_FLIGHT = 0xFC, OTHER_VEHICLE = 0xFD, SWINGING_BEAMS = 0xFE, END = 0xFF
 };
@@ -144,6 +145,8 @@ static Flow ride_scene(u8 command)
     case BEAM_OTHER:
     case BEAM:
         return WorldRideScriptBeam(command == BEAM_OTHER);
+    case JUDGMENT:
+        return WorldSceneJudgment();
     case LOAD_SPRITES:
         return WorldRideScriptLoadSprites();
     case TWO_BLASTS:
@@ -154,6 +157,8 @@ static Flow ride_scene(u8 command)
         return WorldSceneFlightCrosses();
     case SHAKEN_FLIGHT:
         return WorldRideScriptShakenFlight();
+    case FAR_LIGHT:
+        return WorldSceneFarLight();
     case SWINGING_BEAMS:
         return WorldSceneSwingingBeams();
     default:            /* up to FAR_FLIGHT_LAST */
@@ -175,8 +180,8 @@ static Flow ride_scene(u8 command)
  * WHAT IT DOES: One frame of the world map's script.
  * HOW: A command that takes more frames is done again; otherwise the next one is read. Commands are done until one of
  * them lets the script rest for the frame. After loading sprites and after the scene of the beam it rests too; after
- * the other scenes the next command follows at once. Commands E1 to F2 play the flight seen from afar; no script of the
- * game has one, and in the original they stop the machine.
+ * the other scenes the next command follows at once. Commands E2 to F1 play the flight seen from afar; no script of the
+ * game has one, and in the original they stop the machine, as E1 and F2 did, which here are scenes of Kefka's chapters.
  */
 Flow WorldRideScriptStep(Buttons *pressed)
 {

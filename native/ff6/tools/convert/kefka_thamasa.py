@@ -5,9 +5,9 @@ side (kefka_battles.py). So are the Emperor's words at the Gate and on the conti
 Shadow, whom the heroes find there later on.
 """
 from . import kefka_battles as fights, story_choice
-from .event_writer import CAMERA, DOWN, LEADER, LEFT, RIGHT, SHOW, UP, face, pose, put, rest, speed, walk
-from .kefka_common import KNEELS, SHOCKED, SOUND, fade_in, fade_out
-from .kefka_gate import (AT_ONCE, KEFKAS_LEVEL, LEVEL, LOCKE, PICTURES, RELM, SHADOW, STRAGO, TERRA, THE_GATE, fight, flags,
+from .event_writer import CAMERA, DOWN, LEADER, LEFT, RIGHT, UP, face, pose, put, rest, speed, walk
+from .kefka_common import SHOCKED, SOUND, fade_in, fade_out
+from .kefka_gate import (KEFKAS_LEVEL, LEVEL, LOCKE, PICTURES, RELM, SHADOW, STRAGO, TERRA, THE_GATE, fight, flags,
                          heroes, kefka_leads)
 
 LEOS_RECORD = 0x0E

@@ -154,6 +154,9 @@ void BattleNextFormation(u16 formation)
     enum { WHOLE = 0x80 };              /* they begin with all their points */
 
     monsters_fallen = 0;                /* the places of the fallen are free for others */
+    monsters_left = monsters_of(ALL_MONSTERS);      /* and of those who went away */
+    battlers_in_play |= ALL_MONSTERS;
+    enemy_names_stale = true;
     act_operands[0] = (u8)formation;
     act_operands[1] = (u8)(formation >> 8 | WHOLE);
     BattleActNow(COMMAND_NEW_FORMATION, 0);

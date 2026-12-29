@@ -170,7 +170,7 @@ static Flow show_order(void)
     case SHOW_POSE_ENDS:
         BattleGfxScriptClearActorPose();
         return FLOW_DONE;
-    case SHOW_SCENE: return BattleGfxPlayScene(shown_order->what);
+    case SHOW_SCENE: return BattleGfxPlayScene(shown_order->what, shown_order->number);
     case SHOW_TEXT: return BattleGfxCommandEnemyText();
     case SHOW_MONSTERS_ATTACK: return BattleGfxCommandEnemyAttackName();
     case SHOW_NEW_FORMATION: return BattleGfxCommandNewFormation(shown_order);

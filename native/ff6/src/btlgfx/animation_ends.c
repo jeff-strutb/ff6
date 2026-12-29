@@ -34,14 +34,14 @@ static FigurePlace beside_member(const MemberFigure *member, s16 aside, s16 rise
 
 /*
  * @routine C1:C47D BattleGfxPickRise
- * WHAT IT DOES: How much higher than usual animations are placed at a member: 12 dots while the party rides in armour.
+ * WHAT IT DOES: How much higher than usual animations are placed at a member: 12 dots if he rides in armour.
  */
-static s16 pick_rise(void) { return party_in_armour ? -12 : 0; }
+static s16 pick_rise(u8 member) { return member_in_armour(member) ? -12 : 0; }
 
 static FigurePlace place_at_member(const MemberFigure *member, bool struck, u8 striker, u8 where, u8 height)
 {
     enum { ASIDE = 24, FIXED_HEIGHT = 16 };
-    s16 rise = pick_rise();
+    s16 rise = pick_rise((u8)(member - member_figures));
 
     switch (where) {
     case AT_FEET:

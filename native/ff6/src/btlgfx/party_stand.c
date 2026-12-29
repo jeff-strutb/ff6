@@ -6,6 +6,7 @@
 #include "system/game.h"
 
 u8 spare_sprite_palette;
+static u8 colours_shared_by, colours_shared_with;       /* NOBODY: every member has his own */
 
 /*
  * @routine C1:3A84 BattleGfxGroundToScreen
@@ -85,6 +86,27 @@ static void set_out_member(u8 member)
     figure->float_held = false;
 }
 
+u8 member_colours_of(u8 member)
+{
+    return member == colours_shared_by ? colours_shared_with : member;
+}
+
+/* Two who look the same get one palette. The one that is free for it, or the first member's if no two do. */
+static u8 share_colours(void)
+{
+    for (u8 one = 0; one < MEMBERS; one++) {
+        for (u8 other = one + 1; other < MEMBERS; other++) {
+            if (member_looks[one].picture == member_looks[other].picture) {
+                colours_shared_by = other;
+                colours_shared_with = one;
+                member_figures[other].palette = member_figures[one].palette;
+                return other;
+            }
+        }
+    }
+    return 0;
+}
+
 /*
  * @routine C1:3B08 BattleGfxSetOutParty
  * @routine C1:3ABB BattleGfxSetOutPartyLines
@@ -102,8 +124,9 @@ static void set_out_member(u8 member)
 void BattleGfxRedoPartySetOut(void)
 {
     enum { PALETTE_FIRST = 4, SPARE_COLOURS = 12 };
-    u8 spare = 0;
+    u8 spare = NOBODY;
 
+    colours_shared_by = NOBODY;
     for (u8 member = 0; member < MEMBERS; member++) {
         set_out_member(member);
     }
@@ -115,6 +138,9 @@ void BattleGfxRedoPartySetOut(void)
             spare = member;
             break;
         }
+    }
+    if (spare == NOBODY) {
+        spare = party_in_armour ? share_colours() : 0;
     }
     spare_sprite_palette = PALETTE_FIRST + spare;
     if (party_in_armour) {

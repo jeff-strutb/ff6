@@ -5,6 +5,10 @@
  * (video/scenery.h): another stretch of the same wall, wood or floor, without the things that are there only once.
  *
  * It is done once, while a background is the one that is seen, and once for the next one that comes in beside it.
+ *
+ * The four of the last battle are one tower. Where a picture of it ends, the one of the stage before begins, and that
+ * is what is seen beside the windows and below them: its first rows, with what is beside them, in its own colours.
+ * Under the lowest there is the dark.
  */
 #include <string.h>
 
@@ -13,10 +17,11 @@
 #include "video/scenery.h"
 
 enum { SIDES = 2, SIDE_ROWS = COMPOSED_ROWS, SIDE_COLUMNS = GROUND_SIDE_CELLS, TILE = 8, OWN_ROWS = GROUND_ROWS / TILE };
-enum { SIDE_TILES = SIDE_ROWS * SIDE_COLUMNS };
+enum { SIDE_TILES = SIDE_ROWS * SIDE_COLUMNS, FOOT_ROWS = GROUND_FOOT_ROWS };
 _Static_assert(SIDES * SIDE_TILES == COMPOSED_TILES, "ground_pieces: a background's sides");
+_Static_assert(FOOT_ROWS * BACKGROUND_SIDE <= GROUND_EDGE_TILES, "ground_pieces: what is below a background");
 
-enum { J = PIECE_JOINED, S = PIECE_SET, P = PIECE_PLACED };
+enum { J = PIECE_JOINED, S = PIECE_SET, P = PIECE_PLACED, F = PIECE_PLAIN, L = PIECE_LIGHTER };
 
 /* { kind, turned, upside_down, out, top, wide, high, from_x, from_y } */
 static const SceneryPiece pieces[] = {
@@ -730,85 +735,65 @@ static const SceneryPiece pieces[] = {
     { J, 0, 0, 94, 140, 60, 36, 158, 116 }, { J, 1, 0, 94, 164, 60, 36, 63, 113 },
     { J, 0, 0, 94, 188, 60, 36, 116, 99 },
     /* background 51, at the left */
-    { J, 0, 0, -2, 0, 44, 44, 221, 1 }, { J, 0, 0, -2, 32, 44, 44, 205, 41 }, { J, 1, 1, -2, 64, 44, 44, 162, 30 },
-    { J, 0, 0, -2, 96, 44, 44, 215, 65 }, { J, 0, 0, -2, 128, 44, 24, 225, 91 }, { J, 1, 1, 30, 0, 60, 60, 166, 40 },
-    { J, 1, 1, 30, 48, 60, 60, 168, 12 }, { J, 0, 0, 30, 96, 60, 56, 221, 70 }, { J, 0, 0, 78, 0, 60, 60, 225, 11 },
-    { J, 0, 0, 78, 48, 60, 60, 225, 34 }, { J, 0, 0, 78, 96, 60, 56, 221, 77 }, { J, 1, 1, 126, 0, 60, 60, 162, 40 },
-    { J, 1, 1, 126, 48, 60, 60, 170, 8 }, { J, 0, 0, 126, 96, 60, 56, 219, 89 },
-    { J, 0, 0, -2, 140, 60, 36, 237, 110 }, { J, 1, 1, -2, 164, 60, 36, 160, 83 },
-    { J, 1, 0, -2, 188, 60, 36, 196, 98 }, { J, 0, 0, 46, 140, 60, 36, 219, 116 },
-    { J, 1, 1, 46, 164, 60, 36, 164, 80 }, { J, 0, 0, 46, 188, 60, 36, 255, 103 },
-    { J, 1, 1, 94, 140, 60, 36, 186, 96 }, { J, 1, 0, 94, 164, 60, 36, 164, 74 },
-    { J, 1, 0, 94, 188, 60, 36, 184, 99 },
+    { F, 0, 0, 0, 0, 128, 224, 200, 4 }, { L, 1, 0, 0, -3, 52, 28, 135, 22 }, { L, 0, 0, 24, 26, 37, 38, 255, 168 },
+    { L, 1, 1, -13, 24, 37, 38, 219, 168 }, { L, 0, 0, 126, 62, 78, 48, 255, 252 },
+    { L, 1, 1, 48, 62, 78, 48, 178, 252 }, { L, 0, 1, 0, 70, 39, 34, 44, 230 }, { L, 0, 0, 24, 170, 114, 54, 255, 98 },
+    { L, 0, 0, 6, 169, 18, 24, 150, 62 }, { L, 0, 0, 48, 126, 56, 14, 255, 205 }, { L, 0, 0, 72, 14, 56, 14, 255, 205 },
+    { L, 0, 0, 4, 132, 42, 6, 43, 199 }, { L, 1, 0, 0, 132, 18, 24, 133, 62 },
     /* background 51, at the right */
-    { J, 1, 0, -2, 0, 70, 152, 253, 0 }, { J, 0, 0, 48, 0, 60, 152, 188, 0 }, { J, 1, 1, -2, 140, 60, 36, 221, 75 },
-    { J, 0, 0, -2, 164, 60, 36, 196, 93 }, { J, 0, 0, -2, 188, 60, 36, 184, 111 },
-    { J, 0, 1, 46, 140, 60, 36, 162, 76 }, { J, 1, 0, 46, 164, 60, 36, 219, 74 },
-    { J, 1, 1, 46, 188, 60, 36, 255, 115 }, { J, 1, 0, 94, 140, 60, 36, 221, 70 },
-    { J, 1, 1, 94, 164, 60, 36, 235, 74 }, { J, 0, 0, 94, 188, 60, 36, 196, 99 },
+    { F, 0, 0, 0, 0, 128, 224, 200, 4 }, { L, 1, 1, 0, 15, 80, 83, 255, 14 }, { L, 1, 1, 12, 37, 78, 48, 255, 252 },
+    { L, 1, 0, 82, 106, 37, 38, 255, 168 }, { L, 0, 1, 45, 104, 37, 38, 219, 168 },
+    { L, 0, 0, 44, 4, 56, 14, 200, 205 }, { L, 0, 0, 50, 164, 78, 48, 178, 252 }, { L, 0, 0, 28, 142, 26, 24, 0, 262 },
+    { L, 1, 1, 2, 132, 26, 24, 25, 262 }, { L, 0, 0, 12, 128, 40, 5, 186, 83 }, { L, 1, 0, 18, 206, 56, 14, 255, 205 },
+    { L, 0, 0, 0, 98, 18, 24, 133, 62 },
     /* background 52, at the left */
-    { J, 0, 0, -2, 0, 40, 152, 39, 0 }, { J, 1, 1, 26, 0, 56, 60, 190, 59 }, { J, 1, 0, 26, 48, 56, 60, 194, 47 },
-    { J, 1, 0, 26, 96, 56, 56, 186, 39 }, { J, 0, 0, 70, 0, 56, 60, 255, 46 }, { J, 1, 1, 70, 48, 56, 60, 186, 40 },
-    { J, 1, 1, 70, 96, 56, 56, 200, 48 }, { J, 1, 1, 114, 0, 56, 60, 194, 45 },
-    { J, 1, 1, 114, 48, 56, 60, 196, 91 }, { J, 1, 1, 114, 96, 56, 56, 194, 56 },
-    { J, 1, 0, -2, 140, 50, 36, 206, 76 }, { J, 0, 1, -2, 164, 50, 36, 237, 111 },
-    { J, 0, 0, -2, 188, 50, 36, 249, 105 }, { J, 1, 1, 36, 140, 50, 36, 194, 76 },
-    { J, 1, 1, 36, 164, 50, 36, 194, 74 }, { J, 1, 1, 36, 188, 50, 36, 186, 114 },
-    { J, 1, 1, 74, 140, 50, 36, 202, 78 }, { J, 1, 1, 74, 164, 50, 36, 190, 76 },
-    { J, 0, 0, 74, 188, 50, 36, 237, 105 }, { J, 1, 0, 112, 140, 50, 36, 186, 87 },
-    { J, 0, 0, 112, 164, 50, 36, 235, 74 }, { J, 1, 1, 112, 188, 50, 36, 186, 114 },
+    { F, 0, 0, 0, 0, 128, 152, 240, 4 }, { L, 1, 0, 64, 1, 50, 32, 176, 14 }, { L, 0, 1, 14, 8, 50, 32, 225, 14 },
+    { L, 1, 0, 10, 50, 78, 48, 178, 100 }, { L, 0, 1, 88, 50, 78, 48, 255, 100 }, { L, 1, 1, 0, 100, 26, 24, 0, 110 },
+    { L, 0, 0, 48, 112, 52, 28, 186, 174 }, { L, 1, 1, 100, 111, 52, 28, 135, 174 },
+    { L, 1, 0, 10, 38, 40, 5, 186, 235 }, { L, 1, 0, 72, 30, 56, 14, 200, 53 }, { L, 0, 0, 4, 136, 56, 14, 255, 53 },
+    { L, 1, 0, 10, 98, 42, 6, 2, 47 },
     /* background 52, at the right */
-    { J, 1, 0, -2, 90, 60, 62, 253, 90 }, { J, 0, 0, -2, 0, 60, 100, 196, 2 }, { J, 0, 1, 46, 0, 56, 60, 192, 2 },
-    { J, 0, 1, 46, 48, 56, 60, 198, 42 }, { J, 0, 1, 46, 96, 56, 56, 194, 43 }, { J, 1, 0, 90, 0, 56, 60, 245, 32 },
-    { J, 0, 1, 90, 48, 56, 60, 190, 50 }, { J, 0, 0, 90, 96, 56, 56, 200, 44 },
-    { J, 1, 1, -2, 140, 50, 36, 239, 78 }, { J, 0, 0, -2, 164, 50, 36, 188, 75 },
-    { J, 1, 1, -2, 188, 50, 36, 239, 116 }, { J, 0, 0, 36, 140, 50, 36, 194, 70 },
-    { J, 1, 1, 36, 164, 50, 36, 235, 76 }, { J, 0, 0, 36, 188, 50, 36, 186, 103 },
-    { J, 0, 0, 74, 140, 50, 36, 194, 70 }, { J, 1, 1, 74, 164, 50, 36, 235, 80 },
-    { J, 1, 1, 74, 188, 50, 36, 237, 113 }, { J, 0, 0, 112, 140, 50, 36, 194, 70 },
-    { J, 1, 1, 112, 164, 50, 36, 235, 76 }, { J, 0, 0, 112, 188, 50, 36, 186, 106 },
+    { F, 0, 0, 0, 0, 128, 152, 240, 4 }, { L, 1, 1, 0, 14, 37, 38, 255, 16 }, { L, 1, 1, 0, 100, 78, 48, 255, 100 },
+    { L, 0, 0, 34, 106, 52, 28, 135, 174 }, { L, 0, 0, 70, 4, 52, 28, 135, 174 }, { L, 1, 1, 18, 3, 52, 28, 186, 174 },
+    { L, 1, 0, 64, 58, 26, 24, 25, 110 }, { L, 0, 1, 90, 48, 26, 24, 0, 110 }, { L, 0, 0, 6, 62, 40, 5, 186, 235 },
+    { L, 0, 0, 28, 82, 42, 6, 2, 47 }, { L, 0, 0, 70, 136, 56, 14, 200, 53 },
     /* background 53, at the left */
-    { J, 0, 0, -2, 0, 48, 28, 225, 0 }, { J, 0, 0, 34, 0, 48, 28, 245, 0 }, { J, 0, 0, 70, 0, 48, 28, 209, 0 },
-    { J, 0, 0, 106, 0, 48, 28, 241, 0 }, { J, 0, 0, -2, 16, 60, 136, 245, 16 },
-    { J, 0, 0, 46, 16, 50, 136, 243, 16 }, { J, 0, 0, 84, 16, 50, 136, 213, 16 },
-    { J, 0, 0, 122, 16, 50, 136, 243, 16 }, { J, 1, 0, -2, 140, 84, 50, 162, 30 },
-    { J, 1, 0, -2, 178, 84, 46, 170, 70 }, { J, 1, 0, 70, 140, 84, 50, 164, 30 },
-    { J, 0, 0, 70, 178, 84, 46, 247, 58 },
+    { F, 0, 0, 6, 0, 122, 152, 140, 70 }, { F, 0, 0, 0, 34, 10, 29, 140, 70 }, { J, 1, 0, -2, -12, 18, 50, 0, -12 },
+    { J, 1, 0, 13, -12, 32, 36, 54, -12 }, { J, 1, 0, 40, -12, 58, 50, 181, -12 },
+    { J, 0, 0, 94, -12, 34, 36, 89, -12 }, { L, 1, 1, 0, 40, 28, 24, 220, 126 }, { J, 0, 0, -2, 60, 60, 76, 222, 74 },
+    { L, 1, 1, 68, 54, 60, 73, 160, 76 }, { L, 0, 0, 50, 36, 34, 18, 231, 58 }, { L, 0, 0, 88, 40, 22, 15, 126, 31 },
     /* background 53, at the right */
-    { J, 0, 0, -2, 0, 48, 28, 206, 0 }, { J, 0, 0, 34, 0, 48, 28, 194, 0 }, { J, 0, 0, 70, 0, 48, 28, 182, 0 },
-    { J, 0, 0, 106, 0, 48, 28, 198, 0 }, { J, 0, 0, -2, 16, 60, 136, 192, 16 },
-    { J, 0, 0, 46, 16, 50, 136, 204, 16 }, { J, 0, 0, 84, 16, 50, 136, 196, 16 },
-    { J, 0, 0, 122, 16, 50, 136, 190, 16 }, { J, 0, 0, -2, 140, 84, 50, 162, 30 },
-    { J, 0, 0, -2, 178, 84, 46, 168, 70 }, { J, 0, 0, 70, 140, 84, 50, 166, 30 },
-    { J, 1, 0, 70, 178, 84, 46, 245, 58 },
+    { F, 0, 0, 6, 0, 122, 152, 140, 70 }, { F, 0, 0, 0, 34, 10, 6, 140, 70 }, { F, 0, 0, 0, 62, 10, 12, 140, 70 },
+    { J, 1, 0, -2, -12, 18, 48, 255, -12 }, { J, 0, 0, 13, -12, 30, 38, 16, -12 },
+    { J, 0, 0, 36, -12, 35, 40, 54, -12 }, { J, 0, 0, 65, -12, 61, 50, 177, -12 }, { J, 1, 1, -2, 74, 93, 73, 252, 76 },
+    { S, 1, 0, -6, 102, 32, 26, 235, 96 }, { J, 0, 0, -2, 40, 28, 22, 222, 129 }, { L, 1, 0, 92, 70, 22, 15, 126, 31 },
+    { L, 0, 0, 6, 58, 24, 10, 40, 47 }, { L, 1, 0, 44, 44, 34, 18, 231, 58 },
     /* background 54, at the left */
-    { J, 0, 0, -2, 0, 60, 44, 73, 20 }, { J, 0, 0, -2, 32, 60, 44, 175, 4 }, { J, 0, 0, -2, 64, 60, 44, 223, 59 },
-    { J, 0, 0, -2, 96, 60, 14, 213, 96 }, { J, 0, 0, 46, 0, 28, 60, 253, 0 }, { J, 0, 1, 46, 48, 28, 60, 27, 25 },
-    { J, 0, 0, 46, 96, 28, 14, 83, 112 }, { J, 0, 0, 62, 0, 28, 60, 29, 1 }, { J, 0, 0, 62, 48, 28, 60, 27, 51 },
-    { J, 0, 0, 62, 96, 28, 14, 67, 112 }, { J, 0, 0, 78, 0, 28, 60, 255, 1 }, { J, 0, 0, 78, 48, 28, 60, 255, 49 },
-    { J, 0, 0, 78, 96, 28, 14, 255, 97 }, { J, 0, 0, 94, 0, 28, 60, 29, 0 }, { J, 0, 0, 94, 48, 28, 60, 253, 52 },
-    { J, 0, 1, 94, 96, 28, 14, 241, 138 }, { J, 0, 0, 110, 0, 28, 60, 255, 0 }, { J, 0, 0, 110, 48, 28, 60, 29, 55 },
-    { J, 0, 0, 110, 96, 28, 14, 233, 113 }, { J, 1, 1, 126, 0, 28, 60, 226, 28 },
-    { J, 0, 0, 126, 48, 28, 60, 29, 82 }, { J, 0, 0, 126, 96, 28, 14, 235, 123 },
-    { J, 0, 0, -2, 100, 60, 52, 213, 100 }, { J, 0, 0, -2, 140, 60, 52, 241, 100 },
-    { J, 0, 0, -2, 180, 60, 44, 61, 108 }, { J, 0, 0, 46, 100, 60, 52, 87, 100 },
-    { J, 0, 0, 46, 140, 60, 52, 63, 100 }, { J, 0, 0, 46, 180, 60, 44, 253, 103 },
-    { J, 0, 0, 94, 100, 60, 52, 217, 100 }, { J, 0, 0, 94, 140, 60, 52, 59, 100 },
-    { J, 0, 0, 94, 180, 60, 44, 65, 104 },
+    { F, 0, 0, 6, 96, 122, 56, 250, 125 }, { J, 1, 0, -2, 14, 38, 26, 20, 62 }, { J, 0, 1, 24, 14, 38, 24, 61, 64 },
+    { J, 0, 0, 50, 14, 38, 26, 57, 62 }, { J, 1, 0, 82, 14, 38, 24, 24, 64 }, { J, 1, 1, 108, 14, 38, 26, 20, 62 },
+    { J, 0, 0, -2, 32, 38, 24, 61, 64 }, { J, 0, 0, 26, 32, 38, 26, 57, 62 }, { J, 1, 1, 52, 32, 38, 24, 24, 64 },
+    { J, 1, 0, 78, 32, 38, 26, 20, 62 }, { J, 0, 0, 110, 32, 38, 24, 61, 64 }, { J, 0, 1, -2, 50, 38, 26, 57, 62 },
+    { J, 1, 0, 22, 50, 38, 24, 24, 64 }, { J, 1, 0, 54, 50, 38, 26, 20, 62 }, { J, 0, 1, 80, 50, 38, 24, 61, 64 },
+    { J, 0, 0, 106, 50, 38, 26, 57, 62 }, { J, 1, 0, -2, 66, 38, 24, 24, 64 }, { J, 1, 1, 24, 66, 38, 26, 20, 62 },
+    { J, 0, 0, 50, 66, 38, 24, 61, 64 }, { J, 0, 0, 82, 66, 38, 26, 57, 62 }, { J, 1, 1, 108, 66, 38, 24, 24, 64 },
+    { J, 0, 1, -2, -12, 38, 32, 38, 0 }, { J, 1, 0, 26, -12, 42, 26, 64, -12 }, { J, 0, 0, 50, -12, 58, 38, 59, -12 },
+    { J, 1, 0, 96, -12, 32, 38, 28, -12 }, { J, 0, 0, -2, 81, 50, 20, 49, 80 }, { J, 0, 0, 36, 85, 40, 20, 55, 80 },
+    { J, 1, 0, 72, 82, 56, 20, 0, 80 }, { L, 1, 0, 48, 127, 80, 25, 10, 127 }, { S, 0, 0, -2, 41, 60, 34, 79, 13 },
+    { S, 0, 0, 46, 62, 34, 26, 58, 23 }, { S, 0, 0, 68, 70, 34, 26, 58, 23 }, { S, 0, 0, 90, 77, 44, 30, 77, 15 },
     /* background 54, at the right */
-    { J, 0, 0, -2, 0, 60, 44, 182, 20 }, { J, 0, 0, -2, 32, 60, 44, 80, 4 }, { J, 0, 0, -2, 64, 60, 44, 32, 59 },
-    { J, 0, 0, -2, 96, 60, 14, 42, 96 }, { J, 0, 0, 46, 0, 28, 60, 2, 0 }, { J, 1, 1, 46, 48, 28, 60, 27, 25 },
-    { J, 0, 0, 46, 96, 28, 14, 172, 112 }, { J, 0, 0, 62, 0, 28, 60, 226, 1 }, { J, 0, 0, 62, 48, 28, 60, 228, 50 },
-    { J, 0, 0, 62, 96, 28, 14, 188, 112 }, { J, 0, 0, 78, 0, 28, 60, 0, 1 }, { J, 0, 0, 78, 48, 28, 60, 0, 49 },
-    { J, 0, 0, 78, 96, 28, 14, 0, 97 }, { J, 0, 0, 94, 0, 28, 60, 226, 0 }, { J, 0, 0, 94, 48, 28, 60, 228, 49 },
-    { J, 0, 0, 94, 96, 28, 14, 228, 97 }, { J, 0, 0, 110, 0, 28, 60, 0, 0 }, { J, 0, 0, 110, 48, 28, 60, 0, 48 },
-    { J, 1, 1, 110, 96, 28, 14, 43, 128 }, { J, 0, 0, 126, 0, 28, 60, 226, 22 },
-    { J, 0, 1, 126, 48, 28, 60, 228, 92 }, { J, 0, 0, 126, 96, 28, 14, 0, 138 },
-    { J, 0, 0, -2, 100, 60, 52, 42, 100 }, { J, 0, 0, -2, 140, 60, 52, 14, 100 },
-    { J, 0, 0, -2, 180, 60, 44, 194, 108 }, { J, 0, 0, 46, 100, 60, 52, 168, 100 },
-    { J, 0, 0, 46, 140, 60, 52, 192, 100 }, { J, 0, 0, 46, 180, 60, 44, 2, 103 },
-    { J, 0, 0, 94, 100, 60, 52, 34, 100 }, { J, 0, 0, 94, 140, 60, 52, 0, 100 },
-    { J, 0, 0, 94, 180, 60, 44, 194, 103 },
+    { F, 0, 0, 6, 96, 122, 56, 250, 125 }, { J, 0, 0, -2, 14, 38, 24, 194, 64 }, { J, 0, 1, 24, 14, 38, 26, 198, 62 },
+    { J, 1, 0, 50, 14, 38, 24, 231, 64 }, { J, 1, 0, 82, 14, 38, 26, 235, 62 }, { J, 0, 1, 108, 14, 38, 24, 194, 64 },
+    { J, 0, 0, -2, 32, 38, 26, 198, 62 }, { J, 1, 0, 26, 32, 38, 24, 231, 64 }, { J, 1, 1, 52, 32, 38, 26, 235, 62 },
+    { J, 0, 0, 78, 32, 38, 24, 194, 64 }, { J, 0, 0, 110, 32, 38, 26, 198, 62 }, { J, 1, 1, -2, 50, 38, 24, 231, 64 },
+    { J, 1, 0, 22, 50, 38, 26, 235, 62 }, { J, 0, 0, 54, 50, 38, 24, 194, 64 }, { J, 0, 1, 80, 50, 38, 26, 198, 62 },
+    { J, 1, 0, 106, 50, 38, 24, 231, 64 }, { J, 1, 0, -2, 66, 38, 26, 235, 62 }, { J, 0, 1, 24, 66, 38, 24, 194, 64 },
+    { J, 0, 0, 50, 66, 38, 26, 198, 62 }, { J, 1, 0, 82, 66, 38, 24, 231, 64 }, { J, 1, 1, 108, 66, 38, 26, 235, 62 },
+    { J, 0, 1, -2, -12, 30, 38, 225, 0 }, { J, 1, 0, 20, -12, 32, 38, 227, -12 },
+    { J, 0, 0, 44, -12, 40, 26, 150, -12 }, { J, 0, 0, 74, -12, 58, 38, 196, -12 },
+    { J, 1, 0, 120, -12, 20, 26, 169, -12 }, { J, 0, 0, -2, 83, 40, 19, 212, 82 }, { J, 1, 0, 30, 80, 54, 20, 253, 80 },
+    { J, 0, 0, 74, 86, 56, 20, 200, 80 }, { L, 1, 0, 10, 128, 84, 24, 255, 128 },
+    { L, 0, 0, 94, 130, 34, 22, 172, 130 }, { S, 0, 0, -2, 41, 60, 34, 176, 13 }, { S, 0, 0, 46, 62, 34, 26, 197, 23 },
+    { S, 0, 0, 68, 70, 34, 26, 197, 23 }, { S, 0, 0, 90, 77, 44, 30, 178, 15 },
     /* background 55, at the left */
     { J, 0, 0, -2, 7, 26, 59, 22, 0 }, { J, 0, 0, 12, 12, 26, 54, 22, 0 }, { J, 0, 0, 26, 17, 26, 49, 22, 0 },
     { J, 0, 0, 40, 21, 26, 45, 22, 0 }, { J, 0, 0, 54, 26, 26, 40, 22, 0 }, { J, 0, 0, 68, 31, 26, 35, 22, 0 },
@@ -863,15 +848,33 @@ static const GroundSide sides[] = {
     { 40, SCENERY_RIGHT, 0, 1239, 15 }, { 42, SCENERY_LEFT, 0, 1254, 17 }, { 42, SCENERY_RIGHT, 0, 1271, 17 },
     { 43, SCENERY_LEFT, 0, 1288, 15 }, { 43, SCENERY_RIGHT, 8, 1303, 17 }, { 44, SCENERY_LEFT, 11, 1320, 12 },
     { 44, SCENERY_RIGHT, 11, 1332, 22 }, { 47, SCENERY_LEFT, 0, 1354, 15 }, { 47, SCENERY_RIGHT, 0, 1369, 15 },
-    { 51, SCENERY_LEFT, 0, 1384, 23 }, { 51, SCENERY_RIGHT, 0, 1407, 11 }, { 52, SCENERY_LEFT, 0, 1418, 22 },
-    { 52, SCENERY_RIGHT, 0, 1440, 20 }, { 53, SCENERY_LEFT, 0, 1460, 12 }, { 53, SCENERY_RIGHT, 0, 1472, 12 },
-    { 54, SCENERY_LEFT, 0, 1484, 31 }, { 54, SCENERY_RIGHT, 0, 1515, 31 }, { 55, SCENERY_LEFT, 7, 1546, 26 },
-    { 55, SCENERY_RIGHT, 0, 1572, 22 },
+    { 51, SCENERY_LEFT, 0, 1384, 13 }, { 51, SCENERY_RIGHT, 0, 1397, 12 }, { 52, SCENERY_LEFT, 0, 1409, 12 },
+    { 52, SCENERY_RIGHT, 0, 1421, 11 }, { 53, SCENERY_LEFT, 0, 1432, 11 }, { 53, SCENERY_RIGHT, 0, 1443, 13 },
+    { 54, SCENERY_LEFT, 0, 1456, 33 }, { 54, SCENERY_RIGHT, 0, 1489, 35 }, { 55, SCENERY_LEFT, 7, 1524, 26 },
+    { 55, SCENERY_RIGHT, 0, 1550, 22 },
 };
 
-/* What has been composed: 0 for nothing, else one more than the background's number; and each cell's palette. */
+/* The stages of the last battle. `clouds` is the one whose picture lies below the own one in the art, for its
+   clouds, and `palettes` has a bit for each palette of a side's tiles. The palettes `carried` of the stage before
+   are loaded where this one has none of its own; the others' colours are matched. 0 is for nothing. */
+typedef struct Stage { u8 background, clouds, palettes, before; u8 carried[2]; } Stage;
+enum { STAGES = 4, STAGE_1 = 51, PLAIN_COLUMN = 25 };      /* STAGE_1's first row has nothing but the dark there */
+static const Stage stages[STAGES] = {
+    { STAGE_1, 52, 1 << 5, 0, { 0, 0 } }, { 52, STAGE_1, 1 << 6, STAGE_1, { 7, 0 } },
+    { 53, 0, 1 << 5 | 1 << 6, 52, { 0, 7 } }, { 54, 0, 1 << 5, 53, { 6, 7 } }
+};
+enum { FIRST_PALETTE = COLOURS_GROUND / 16, OWN_PALETTES = BACKGROUND_COLOURS / 16 };
+
+static const Stage *stage_of(u8 number)
+{
+    return number >= STAGE_1 && number < STAGE_1 + STAGES ? &stages[number - STAGE_1] : NULL;
+}
+
+/* What has been composed: 0 for nothing, else one more than the background's number; each cell's palette; and the cells
+   below a stage of the last battle. */
 static u16 composed[2];
 static u8 palettes[2][SIDES][SIDE_ROWS][SIDE_COLUMNS];
+static Cell foot[2][FOOT_ROWS][BACKGROUND_SIDE];
 
 static const GroundSide *find_side(u8 number, ScenerySide side)
 {
@@ -904,23 +907,102 @@ static const Tile *tile_of(const BattleBackground *background, u16 number, bool 
     return tile;
 }
 
-/* The background's picture, with its colours where its palettes have them. */
-static const SceneryArt *art_of(const BattleBackground *background, bool next)
+/* The art that a side is composed of: pictures one below the other, each with its three palettes at numbers of its
+   own. */
+typedef struct ArtPart { u8 background; u8 at[OWN_PALETTES]; } ArtPart;
+
+static SceneryArt *art_of(const ArtPart *parts, unsigned count, bool next)
 {
-    const Cell *cells = background_maps[background->maps[0]];
     u16 colours[256] = { 0 };
     SceneryArt *art;
 
-    memcpy(&colours[COLOURS_GROUND], background_colours[background->colours], BACKGROUND_COLOURS * sizeof *colours);
-    art = scenery_art(BACKGROUND_SIDE, OWN_ROWS, colours);
-    for (int row = 0; row < OWN_ROWS; row++) {
-        for (int column = 0; column < BACKGROUND_SIDE; column++) {
-            Cell cell = cells[row * BACKGROUND_SIDE + column];
+    for (unsigned n = 0; n < count; n++) {
+        for (unsigned palette = 0; palette < OWN_PALETTES; palette++) {
+            const u16 *own = background_colours[battle_backgrounds[parts[n].background].colours];
 
-            scenery_art_cell(row, column, cell, tile_of(background, cell.tile, next));
+            memcpy(&colours[parts[n].at[palette] * 16], &own[palette * 16], 16 * sizeof *colours);
+        }
+    }
+    art = scenery_art(BACKGROUND_SIDE, OWN_ROWS * (int)count, colours);
+    art->rows_seen = OWN_ROWS * TILE;
+    for (int row = 0; row < OWN_ROWS * (int)count; row++) {
+        const ArtPart *part = &parts[row / OWN_ROWS];
+        const BattleBackground *background = &battle_backgrounds[part->background];
+
+        for (int column = 0; column < BACKGROUND_SIDE; column++) {
+            Cell cell = background_maps[background->maps[0]][row % OWN_ROWS * BACKGROUND_SIDE + column];
+            const Tile *tile = tile_of(background, cell.tile, next);
+
+            if (cell.palette >= FIRST_PALETTE && cell.palette < FIRST_PALETTE + OWN_PALETTES) {
+                cell.palette = part->at[cell.palette - FIRST_PALETTE];
+            }
+            scenery_art_cell(row, column, cell, tile);
         }
     }
     return art;
+}
+
+/* The background's picture, with its colours where its palettes have them; for a stage of the last battle also the one
+   whose clouds it has. */
+static const SceneryArt *art_beside(u8 number, bool next)
+{
+    const Stage *stage = stage_of(number);
+    const ArtPart parts[] = { { number, { 5, 6, 7 } }, { stage != NULL ? stage->clouds : 0, { 8, 9, 10 } } };
+    SceneryArt *art = art_of(parts, stage != NULL && stage->clouds != 0 ? 2 : 1, next);
+
+    if (stage != NULL) {
+        art->palettes = stage->palettes;
+    }
+    return art;
+}
+
+/* The picture of the stage before, as it is seen below this one. While this one still comes in, the stage before has
+   its own palettes; after that they are where this one's colours leave room. `beside`: for the palettes that its sides
+   had, so that they stay as they are. */
+static const SceneryArt *art_below(const Stage *stage, bool next, bool beside)
+{
+    enum { ELSEWHERE = 8, CLOUDS = 10, LEFT_OUT = 14 };
+    const Stage *before = stage_of(stage->before);
+    ArtPart parts[] = {
+        { stage->before, { 5, 6, 7 } }, { before->clouds, { CLOUDS, CLOUDS + 1, CLOUDS + 2 } },
+        { stage->background, { 5, 6, LEFT_OUT } }           /* no piece is taken from it: for its colours */
+    };
+    unsigned count = 1;
+    u16 palettes = 0;
+    SceneryArt *art;
+
+    if (!next) {
+        for (unsigned n = 0; n < COUNT(stage->carried); n++) {
+            parts[0].at[n] = (u8)(stage->carried[n] != 0 ? stage->carried[n] : ELSEWHERE + n);
+        }
+        parts[0].at[OWN_PALETTES - 1] = LEFT_OUT + 1;
+    }
+    if (before->clouds != 0) {
+        count++;
+    } else {
+        parts[1] = parts[2];
+    }
+    art = art_of(parts, next ? count : count + 1, false);
+    for (unsigned n = 0; n < OWN_PALETTES; n++) {
+        if (before->palettes >> (FIRST_PALETTE + n) & 1) {
+            palettes |= (u16)(1 << parts[0].at[n]);
+        }
+    }
+    art->palettes = beside ? palettes : 1 << 5 | 1 << 6 | (next ? 0 : 1 << 7);
+    return art;
+}
+
+/* The colours of the stage before for what is seen of it below this one, among a background's three palettes. */
+void ground_carry_colours(u8 number, u16 colours[])
+{
+    const Stage *stage = stage_of(number);
+
+    for (unsigned n = 0; stage != NULL && n < COUNT(stage->carried); n++) {
+        if (stage->carried[n] != 0) {
+            memcpy(&colours[(stage->carried[n] - FIRST_PALETTE) * 16],
+                   &background_colours[battle_backgrounds[stage->before].colours][n * 16], 16 * sizeof *colours);
+        }
+    }
 }
 
 static u32 first_tile(bool next, bool right)
@@ -933,16 +1015,84 @@ void ground_pieces_start(void)
     memset(composed, 0, sizeof composed);
 }
 
-void ground_pieces_put(u8 number, bool next)
+/* Rows `from` to `end` of a side, as the first ones of what was composed last. */
+static void put_side(bool next, bool right, int from, int end)
 {
+    enum { NEXT_PALETTES_BEFORE = 2 };  /* as ground_cell has it */
     static Tile tiles[SIDE_TILES];
+    int count = (end - from) * SIDE_COLUMNS;
+
+    for (int n = 0; n < count; n++) {
+        u8 palette = scenery_tile(n / SIDE_COLUMNS, n % SIDE_COLUMNS, &tiles[n]);
+
+        palettes[next][right][from + n / SIDE_COLUMNS][n % SIDE_COLUMNS] =
+            (u8)(palette - (next && from == 0 ? NEXT_PALETTES_BEFORE : 0));
+    }
+    battle_tiles_write((u16)(first_tile(next, right) + (unsigned)(from * SIDE_COLUMNS)), tiles, (u16)count);
+}
+
+/* What is below a stage of the last battle: the rows between its sides, half by half, and the sides. */
+static void put_foot(const Stage *stage, bool next)
+{
+    enum { HALF = BACKGROUND_SIDE / 2, HALF_DOTS = HALF * TILE, HALF_TILES = FOOT_ROWS * HALF,
+           HAZE_ROWS = 2, HAZE_END = OWN_ROWS - 2 };
+    static Tile tiles[HALF_TILES];
+    u16 place = next ? TILES_NEXT_GROUND_EDGES : TILES_GROUND_EDGES;
     const SceneryArt *art;
 
-    if (number >= BATTLE_BACKGROUNDS || composed[next] == number + 1u || !ground_is_composed(number)) {
+    if (stage->before == 0) {
+        const BattleBackground *background = &battle_backgrounds[stage->background];
+
+        for (int n = 0; n < FOOT_ROWS * BACKGROUND_SIDE; n++) {
+            foot[next][n / BACKGROUND_SIDE][n % BACKGROUND_SIDE] =
+                ground_cell(background, background_maps[background->maps[0]][PLAIN_COLUMN], next);
+        }
+        for (int row = 0; row < HAZE_ROWS; row++) {     /* the haze in the corner at the left fades as it came */
+            Cell cell = background_maps[background->maps[0]][(HAZE_END - row) * BACKGROUND_SIDE];
+
+            cell.vflip = !cell.vflip;
+            foot[next][row][0] = ground_cell(background, cell, next);
+        }
+        return;
+    }
+    art = art_below(stage, next, false);
+    for (int half = 0; half < 2; half++) {
+        const SceneryPiece picture = {
+            PIECE_PLACED, false, false, 0, 0, HALF_DOTS, FOOT_ROWS * TILE, (s16)(half * HALF_DOTS), 0
+        };
+
+        scenery_compose(art, SCENERY_RIGHT, &picture, 1, HALF, FOOT_ROWS);
+        for (int n = 0; n < HALF_TILES; n++) {
+            foot[next][n / HALF][half * HALF + n % HALF] = (Cell){
+                .tile = (u16)(place + n), .palette = scenery_tile(n / HALF, n % HALF, &tiles[n])
+            };
+        }
+        battle_tiles_write(place, tiles, HALF_TILES);
+        place += HALF_TILES;
+    }
+    art = art_below(stage, next, true);
+    for (int right = 0; right < SIDES; right++) {
+        const GroundSide *side = find_side(stage->before, right ? SCENERY_RIGHT : SCENERY_LEFT);
+
+        scenery_compose(art, (ScenerySide)side->side, &pieces[side->first], side->count, SIDE_COLUMNS, SIDE_ROWS);
+        put_side(next, right, OWN_ROWS, SIDE_ROWS);
+    }
+}
+
+void ground_pieces_put(u8 number, bool next)
+{
+    const Stage *stage = stage_of(number);
+    const SceneryArt *art;
+
+    if (number >= BATTLE_BACKGROUNDS || !ground_is_composed(number)) {
+        composed[next] = 0;             /* a tall window has other tiles in the same place */
+        return;
+    }
+    if (composed[next] == number + 1u) {
         return;
     }
     composed[next] = (u16)(number + 1);
-    art = art_of(&battle_backgrounds[number], next);
+    art = art_beside(number, next);
     for (int right = 0; right < SIDES; right++) {
         const GroundSide *side = find_side(number, right ? SCENERY_RIGHT : SCENERY_LEFT);
 
@@ -950,18 +1100,15 @@ void ground_pieces_put(u8 number, bool next)
             continue;
         }
         scenery_compose(art, (ScenerySide)side->side, &pieces[side->first], side->count, SIDE_COLUMNS, SIDE_ROWS);
-        for (int row = 0; row < SIDE_ROWS; row++) {
-            for (int past = 0; past < SIDE_COLUMNS; past++) {
-                palettes[next][right][row][past] = scenery_tile(row, past, &tiles[row * SIDE_COLUMNS + past]);
-            }
-        }
-        battle_tiles_write((u16)first_tile(next, right), tiles, SIDE_TILES);
+        put_side(next, right, 0, SIDE_ROWS);
+    }
+    if (stage != NULL) {
+        put_foot(stage, next);
     }
 }
 
 bool ground_composed_cell(u8 number, bool next, bool right, int row, unsigned past, Cell *cell)
 {
-    enum { NEXT_PALETTES_BEFORE = 2 };  /* as ground_cell has it */
     const GroundSide *side = find_side(number, right ? SCENERY_RIGHT : SCENERY_LEFT);
 
     if (composed[next] != number + 1u || side == NULL || past >= SIDE_COLUMNS || row < side->from_row
@@ -970,7 +1117,17 @@ bool ground_composed_cell(u8 number, bool next, bool right, int row, unsigned pa
     }
     *cell = (Cell){
         .tile = (u16)(first_tile(next, right) + (unsigned)row * SIDE_COLUMNS + past),
-        .palette = (u8)(palettes[next][right][row][past] - (next ? NEXT_PALETTES_BEFORE : 0))
+        .palette = palettes[next][right][row][past]
     };
     return true;
+}
+
+bool ground_has_foot(u8 number)
+{
+    return stage_of(number) != NULL && ground_is_composed(number);
+}
+
+const Cell *ground_foot(bool next, int row)
+{
+    return foot[next][row];
 }

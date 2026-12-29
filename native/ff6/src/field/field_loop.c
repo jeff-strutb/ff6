@@ -6,6 +6,7 @@
 #include "field/field_map.h"
 #include "field/field_objects.h"
 #include "field/field_watch.h"
+#include "field/kefka_factory.h"
 #include "field/story_choice.h"
 #include "menu/menu.h"
 #include "system/quick_save.h"
@@ -43,6 +44,7 @@ static void begin_turn(void)
     FieldTimerStartEvent();
     FieldTileTriggerStartEvent();
     field_watchers_look();
+    factory_belt_turn();
     FieldTimersCount();
 }
 
@@ -229,6 +231,7 @@ void FieldVblank(void)
     send_strips();
     ObjectSendPictures();
     infusion_frame();
+    factory_place_hook();
     for (unsigned layer = 0; layer < MAP_LAYERS; layer++) {
         picture.layer[layer].map = &map_layer_maps[layer][map_layers[layer].page];
     }

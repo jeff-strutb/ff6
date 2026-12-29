@@ -7,6 +7,8 @@
 void field_watch_reset(void);           /* nobody watches, and the menu button opens the menu: a game begins */
 void field_watchers_forget(void);       /* nobody watches: a new map */
 void field_watchers_look(void);         /* once a turn, after leader_tile is worked out */
+/* Starts a script now if the player leads and no other script runs; false if not. */
+bool field_watch_start(u32 script);
 /* The menu button is pressed: true if a script has begun in the menu's place. */
 bool field_menu_script_start(void);
 

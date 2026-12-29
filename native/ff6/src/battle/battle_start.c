@@ -2,6 +2,7 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefka_judgment.h"
 
 /* What battle.h declares: some of it only the display writes. */
 Battler battlers[BATTLERS];
@@ -125,7 +126,7 @@ static void set_up(void)
     BattleScriptClear(first_battle == NO_BATTLE);
     BattleRulesClear(first_battle == NO_BATTLE);
     BattleCommandsClear(first_battle == NO_BATTLE);
-    if (battle_request.formation == LAST_BATTLE) {
+    if (BattleJudgmentBegins() || battle_request.formation == LAST_BATTLE) {
         last_battle = true;
     }
     for (unsigned n = 0; n < sizeof(game.battle_flags); n++) {

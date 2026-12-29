@@ -1,4 +1,6 @@
 /* list_rows.c: the rows of the battle's lists: items, hands, tools, magic, lores, rages, dances, Magitek. */
+#include "battle/kefka_judgment.h"
+#include "battle/kefka_figaro.h"
 #include "btlgfx/btlgfx_menus.h"
 #include "data/btlgfx_party_tables.h"
 #include "btlgfx/btlgfx_windows.h"
@@ -215,7 +217,9 @@ const u8 *magitek_attacks_of(u8 member)
 {
     enum { TERRA = 0 };
 
-    return member_looks[member].picture == TERRA ? magitek_attacks_full : magitek_attacks_short;
+    bool all = member_looks[member].picture == TERRA && !BattleOfTheArmors();   /* there it is one of Kefka's soldiers */
+
+    return all ? magitek_attacks_full : magitek_attacks_short;
 }
 
 /*
@@ -271,7 +275,7 @@ static void put_spell(RowText *row, u8 look_at, u8 name_at, const SpellListEntry
  */
 void BattleGfxDrawLoreRow(u8 line)
 {
-    const SpellListEntry *lores = &member_spell_lists[open_menu_member][SPELL_LIST_LORES];
+    const SpellListEntry *lores = &BattleSpellsShown(open_menu_member)[SPELL_LIST_LORES];
     RowText row = row_from(lore_row_text);
 
     if (JP) {
@@ -292,14 +296,15 @@ void BattleGfxDrawLoreRow(u8 line)
 void BattleGfxDrawSpellRow(u8 line)
 {
     const int IN_LINE = VER(2, 3);
-    const SpellListEntry *spells = &member_spell_lists[open_menu_member][SPELL_LIST_SPELLS + IN_LINE * line];
+    const SpellListEntry *spells = &BattleSpellsShown(open_menu_member)[SPELL_LIST_SPELLS + IN_LINE * line];
     RowText row = row_from(spell_row_text);
 
     for (u8 i = 0; i < IN_LINE; i++) {
         u8 further = (u8)(i * (SECOND_NAME - FIRST_NAME));
 
         put_spell(&row, (u8)(FIRST_LOOK + further), (u8)(FIRST_NAME + further), &spells[i]);
-        row.codes[FIRST_NAME + further] = spells[i].spell == NOTHING ? NOTHING : attack_of_spell(spells[i].spell);
+        /* Kefka's own list has an attack among them (src/battle/kefka_judgment.c). */
+        row.codes[FIRST_NAME + further] = spells[i].spell > SPELL_VALOR ? spells[i].spell : attack_of_spell(spells[i].spell);
     }
     draw_row(&row);
 }

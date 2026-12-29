@@ -1,5 +1,6 @@
 /* damage_apply.c: from an attack's strength to what one target takes: defence, elements, draining, and the sums. */
 #include "battle/battle_rules.h"
+#include "battle/kefka_judgment.h"
 
 u8 elements_switched_off;
 bool damage_varies;
@@ -180,7 +181,7 @@ static void BattleDamageAdd(Damage damage, u8 battler)
 {
     enum { MOST = 9999 };
     u16 *waiting = damage.heals ? &healing_waiting[battler] : &damage_waiting[battler];
-    u32 sum = damage.points;
+    u32 sum = damage.heals ? damage.points : BattleResolve(battler, damage.points);
 
     if (*waiting != NO_NUMBER) {
         sum += *waiting;

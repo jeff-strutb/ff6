@@ -2,6 +2,7 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefka_narshe.h"
 #include "data/menu_items_tables.h"
 
 static u16 at_most(u16 value, u16 most)
@@ -12,7 +13,7 @@ static u16 at_most(u16 value, u16 most)
 /*
  * @routine C2:27A8 BattleLoadMemberRecord
  * WHAT IT DOES: Brings a member's points, states and level from his record into the battle.
- * HOW: Whom the battle itself brings has full points and none of the states that would keep him out of it. The states
+ * HOW: Whom the battle itself brings has full points, but for the columns at Narshe, and none of the states that would keep him out of it. The states
  * he came with and those that things worn keep on him are to be laid on him. Who rides in armour already has Mimic
  * repeat one of its weapons.
  */
@@ -27,7 +28,7 @@ void BattleLoadMemberRecord(u8 member)
     fighter->mp = character->mp;
     fighter->hp_most = at_most(BattleAddGearBonus(character->hp_most, character->hp_bonus), MOST_HP);
     battler->mp_most = at_most(BattleAddGearBonus(character->mp_most, character->mp_bonus), MOST_MP);
-    if (members_of_battle & battler_bit(member)) {
+    if ((members_of_battle & battler_bit(member)) && !BattleNarsheKeepsPoints(member)) {
         fighter->hp = fighter->hp_most;
         fighter->mp = battler->mp_most;
         character->states &= (u8)~(STATE_WOUND | STATE_PETRIFY | STATE_VANISH | STATE_ZOMBIE);

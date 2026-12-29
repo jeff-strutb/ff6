@@ -51,6 +51,21 @@ EventTurn EventChangeTilesNow(const u8 *operand)
     return EventChangeTiles(operand);
 }
 
+/* At the top of Kefka's tower a script puts a burning spire in the place of all that the original's screen shows. A wide
+   picture shows more of the rocks at both sides of it, and they would be cut off: they go too. */
+static void clear_beside_spire(MapPlace at, u8 width, u8 height)
+{
+    enum { LAYOUT_OF_TOP = 0x12B, SPIRE_WIDTH = 15, SPIRE_HEIGHT = 24, ROWS_BELOW = 2, MOST = LAYOUT_ROWS * 32 };
+    static const u8 nothing[MOST];
+    u8 last = map_last_column(LAYER_1), rows = (u8)(height + ROWS_BELOW);
+
+    if (map_properties.layers[LAYER_1].layout != LAYOUT_OF_TOP || width != SPIRE_WIDTH || height != SPIRE_HEIGHT) {
+        return;
+    }
+    MapPutTileBlock(LAYER_1, (MapPlace){ 0, at.y }, at.x, rows, nothing);
+    MapPutTileBlock(LAYER_1, (MapPlace){ (u8)(at.x + width), at.y }, (u8)(last + 1 - at.x - width), rows, nothing);
+}
+
 /*
  * @routine C0:AC62 EventChangeTiles
  * WHAT IT DOES: Event command $74: changes a block of the map's tiles; it is drawn when command $75 says so, or at once
@@ -69,6 +84,7 @@ EventTurn EventChangeTiles(const u8 *operand)
     }
     MapPutTileBlock(layer, at, width, height, operand + 4);
     if (layer == LAYER_1) {
+        clear_beside_spire(at, width, height);
         FieldForgetShutDoors();
     }
     return EventPassCommand(5u + (u32)width * height);

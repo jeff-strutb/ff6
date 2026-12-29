@@ -1,6 +1,7 @@
 /* display_setup.c: setting up the battle's display: everything between the black screen and the first turn. */
 #include <string.h>
 
+#include "battle/kefka_judgment.h"
 #include "battle/battle_script.h"
 #include "btlgfx/btlgfx_acts.h"
 #include "btlgfx/btlgfx_anim_screen.h"
@@ -101,7 +102,7 @@ static void set_special_formation(void)
 {
     enum { FORMATION_WITHOUT_ENEMIES = 0x1D7, FORMATION_IN_ONE_TINT = 0x1E5 };
 
-    if (battle_request.formation == FORMATION_WITHOUT_ENEMIES) {
+    if (battle_request.formation == FORMATION_WITHOUT_ENEMIES || BattleIsLastStage(1)) {
         battle_begins_empty = true;
         enemies_not_vanished = 0;
         enemies_in_battle = 0;

@@ -1,9 +1,8 @@
 """Infusions in the old human test rig. src/field/infusion.c shows the chair, its cables, the current and the flask."""
 from . import kefka_trials as trials
-from .event_writer import DOWN, LEADER, LEFT, RIGHT, UP, face, pose, rest
-from .kefka_common import (BACKWARD, CHAIR_GONE, CHAIR_OUT, DARK, EMPTIES, FILLS, FROM_LEFT, FROM_RIGHT, GENTLE,
-                           IN_TOW, KNEELS, LEFT_CABLE, MEMORY, OVERLOAD, RIG_FLAGS as FLAGS, RIGHT_CABLE, RUNIC, SHOCKED,
-                           SOUND)
+from .event_writer import DOWN, LEADER, LEFT, RIGHT, face, pose, rest
+from .kefka_common import (BACKWARD, CHAIR_GONE, DARK, EMPTIES, FILLS, FROM_LEFT, FROM_RIGHT, GENTLE,
+                           KNEELS, OVERLOAD, RIG_FLAGS as FLAGS, SHOCKED, SOUND)
 from .kefka_room import teach
 
 NAMES = {0: 'Fire', 1: 'Ice', 2: 'Bolt', 4: 'Drain', 5: 'Fire 2', 6: 'Ice 2', 7: 'Bolt 2', 9: 'Fire 3', 10: 'Ice 3',
@@ -29,34 +28,29 @@ KINDS = {                               # the tubes it comes from, and its light
 SECOND, THIRD = (FIRE2, ICE2, BOLT2), (FIRE3, ICE3, BOLT3)
 
 
-def runs_into_him(s, sources, light, hard=0, backward=False):
+def runs_into_him(s, sources, light, hard=0):
     """What the tubes have runs down the cables into the flask in his hand, and out of that into him. hard: how often it
-    surges. backward: it runs out of him, and there is nothing to inject."""
+    surges."""
     s.move(LEADER, face(RIGHT if sources == (FROM_RIGHT,) else LEFT), rest(5))
     s.do(SOUND, 0x50)
-    if not backward:
-        s.flag(FILLS)
+    s.flag(FILLS)
     for source in sources:
         s.flag(source)
     s.quarters(5)
-    if backward:
-        shocks(s, light)
     for _ in range(hard):
         s.do(0x58, 0xF3, SOUND, 0x51, 0x55, light)
         s.flag(OVERLOAD)
         s.quarters(3)
         s.do(0x58, 0)
         s.flag(OVERLOAD, False)
-    if not backward:
-        s.flag(FILLS, False)
+    s.flag(FILLS, False)
     for source in sources:
         s.flag(source, False)
-    if not backward:
-        s.move(LEADER, rest(4), face(DOWN), rest(6))
-        s.flag(EMPTIES)
-        s.quarters(2)
-        shocks(s, light)
-        s.flag(EMPTIES, False)
+    s.move(LEADER, rest(4), face(DOWN), rest(6))
+    s.flag(EMPTIES)
+    s.quarters(2)
+    shocks(s, light)
+    s.flag(EMPTIES, False)
     s.do(0x55, WHITE, SOUND, 0x8D)
     s.move(LEADER, rest(8), face(DOWN), rest(6))
 

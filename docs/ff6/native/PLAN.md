@@ -404,11 +404,12 @@ to what is not there. The numbers of all that is new are in `src/data/bonus_tabl
 - **Gilgamesh's song** has eleven tracks there, of up to nine notes at a time, and here the eight that every song has, with one note
   each. The notes are dealt out to them; a voice that only doubles the bass is left out where all eight are busy
   (`tools/convert/bonus_music.py`).
-- **Kefka's side of the story** is the port's own: four chapters, chosen after a won game is loaded (`tools/convert/story_choice.py`,
+- **Kefka's side of the story** is the port's own: nine chapters, chosen after a won game is loaded (`tools/convert/story_choice.py`,
   `kefka_*.py`). Where they meet the original's story its own scripts are copied command for command, and what is new stands
-  between them. Its monsters are 423 to 438, its battles 563 to 570 and 649 to 659, its maps end at 445. The infusions are in
+  between them. Its monsters are 423 to 509, its battles 563 to 570 and 649 to 750, its maps end at 509; which chapter has
+  which is in `kefka_slots.py`, and what each is about in [KEFKA_CHAPTERS.md](KEFKA_CHAPTERS.md). The infusions are in
   `field/infusion.c`: the chair, the brass wires and the glass tube are drawn there, the flask and the engine are the original's;
-  battles fought from his side are in `battle/kefkas_side.c`.
+  battles fought from his side are in `battle/kefkas_side.c`, and what one chapter alone needs is in `kefka_*.c`.
 - **Rules of the port's own.** That version gives no magic points for the new battles and does not bring them to the Veldt. Here they
   give 10, or 5 where only monsters of the original's are met (`battle/victory_rewards.c`). Those with one of the first 256 monsters
   in them are met again on the Veldt. The four new espers are among those that Slot and a Magicite call by chance.

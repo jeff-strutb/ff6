@@ -1,10 +1,14 @@
 /* window_text.c: the texts of the battle's windows: names, labels, points, the scale of the SwdTech gauge. */
+#include "battle/kefka_judgment.h"
 #include "btlgfx/btlgfx_targets.h"
 
 #include <string.h>
 
 #include "battle/battle_flow.h"
+#include "battle/kefka_statues.h"
+#include "battle/kefka_worldfall.h"
 #include "data/battle_commands_tables.h"
+#include "data/btlgfx_menus_tables.h"
 
 Cell drawn_enemy_names[WINDOW_TEXT_ROWS][12];
 Cell drawn_party_names[WINDOW_TEXT_ROWS][7];
@@ -38,6 +42,38 @@ static TextPen pen_at_line(Cell *cells, u8 width, u8 line)
 }
 #define LINE_OF(cells, line) pen_at_line(&(cells)[0][0], sizeof (cells)[0] / sizeof (cells)[0][0], (line))
 
+/* A monster that the player has, with its points: on two lines, or its name cut short on one. */
+static void draw_own_points(TextPen *pen, const PointsLine *own)
+{
+    enum { CELLS = COUNT(drawn_enemy_names[0]), DIGITS = 5, SHORT_NAME = 5 };
+    const int DIGIT_ZERO = VER(0xB4, 0x53);
+    const u8 *name = monster_names[own->monster];
+    u8 digits = own->name ? DIGITS - 1 : DIGITS;
+    u8 letters = 0;
+
+    if (own->name) {
+        u8 most = own->numbers ? SHORT_NAME : MONSTER_NAME_LETTERS;
+
+        while (letters < most && (!own->numbers || (name[letters] != NOTHING && name[letters] != NOTHING - 1))) {
+            letters++;
+        }
+        BattleGfxTextLetters(pen, name, letters);
+    }
+    if (!own->numbers) {
+        BattleGfxTextBlanks(pen, CELLS - letters);
+        return;
+    }
+    BattleGfxTextBlanks(pen, (u8)(SHORT_NAME + DIGITS - digits - letters));
+    for (u16 place = own->name ? 1000 : 10000; place != 0; place /= 10) {
+        if (own->points < place && place != 1) {
+            BattleGfxTextBlanks(pen, 1);
+        } else {
+            BattleGfxPutTile(pen, (u8)(DIGIT_ZERO + own->points / place % 10));
+        }
+    }
+    BattleGfxTextBlanks(pen, CELLS - SHORT_NAME - DIGITS);
+}
+
 /*
  * @routine C1:4A5E BattleGfxDrawEnemyNames
  * WHAT IT DOES: Draws the names of the enemies, in Japanese with how many there are.
@@ -46,7 +82,12 @@ void BattleGfxDrawEnemyNames(void)
 {
     for (u8 line = 0; line < WINDOW_TEXT_LINES; line++) {
         TextPen pen = LINE_OF(drawn_enemy_names, line);
+        PointsLine own;
 
+        if (BattlePointsOfLine(line, &own)) {
+            draw_own_points(&pen, &own);
+            continue;
+        }
         BattleGfxTextMonsterName(&pen, line);
         if (JP) {
             BattleGfxTextBlanks(&pen, 1);
@@ -214,14 +255,26 @@ static void draw_command_name(TextPen *pen, const MemberCommand *command)
         && member_looks[open_menu_member].character == CHARACTER_KEFKA;
 
     pen->palette = command->barred ? TEXT_GREY : TEXT_WHITE;
-    BattleGfxTextCommandName(pen, is_kefkas_fight ? NAME_KEFKAS_FIGHT : command->command);
+    if (command->command == COMMAND_HEALTH && BattleHisWord() != NOTHING) {
+        BattleGfxTextLetters(pen, attack_names[BattleHisWord() - FIRST_OTHER_ATTACK], COMMAND_NAME_LETTERS);
+    } else if (command->command == COMMAND_SHOCK && BattleWithGoddess()) {
+        BattleGfxTextCommandName(pen, NAME_DRAW);
+    } else {
+        BattleGfxTextCommandName(pen, is_kefkas_fight ? NAME_KEFKAS_FIGHT : BattleCommandNameOf(command->command));
+    }
     pen->palette = TEXT_WHITE;
 }
 
 static void draw_attack_name(TextPen *pen, const MemberCommand *attack)
 {
+    const u8 *own = BattleNameOfAttack(attack->command);
+
     pen->palette = attack->barred ? TEXT_GREY : TEXT_WHITE;
-    BattleGfxTextAttackName(pen, attack->command);
+    if (own != NULL) {
+        BattleGfxTextLetters(pen, own, ATTACK_NAME_LETTERS);
+    } else {
+        BattleGfxTextAttackName(pen, attack->command);
+    }
     pen->palette = TEXT_WHITE;
 }
 

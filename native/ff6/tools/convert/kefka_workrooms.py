@@ -45,6 +45,7 @@ TURBINE, OPEN_TURBINE = (19, 49, 3, 5, 1), (11, 22, 3, 4, 1)   # the second has 
 
 
 PLATFORM = 0xC3, 0xD3
+FREE = 0x02, 0x8F                       # of a kind of tile: the floor, from every side
 
 
 class Plan:
@@ -117,13 +118,14 @@ class Plan:
             for column in range(columns):
                 self.put(0, x + column, y + row, factory.cells(0, PLATFORM[row % 2] + column % 2))
 
-    def room(self, *first):
-        """What comes first has the first numbers among the first layer's kinds, for the scripts."""
+    def room(self, *first, open_floor=()):
+        """What comes first has the first numbers among the first layer's kinds, for the scripts. Only on the open floor
+        can the player walk."""
         room = Room()
         for x, cells in enumerate(first):
             room.put(0, x, 0, cells)
         for (layer, x, y), cells in self.seen.items():
-            room.put(layer, x, y, cells)
+            room.put(layer, x, y, cells, FREE if (x, y) in open_floor else study.BLOCKED)
         for (x, y), kind in self.glass.items():
             room.layouts[2][y * SIDE + x] = kind
         return room
@@ -168,7 +170,7 @@ def workroom(pack):
     return plan.room()
 
 
-def infusion_room(pack):
+def infusion_room(pack, open_floor=()):
     factory, palace, _ = places(pack)
     train = Place(pack, TRAIN, dict.fromkeys(range(8), SWITCH_COLOURS))
     plan = Plan(factory, 4, 20, PALE_PLATES)
@@ -183,18 +185,28 @@ def infusion_room(pack):
         plan.piece(train, x, y, SWITCH)
         plan.piece(train, x, y + 1, UNDER_SWITCH)
     x, y = SWITCHES[1]
-    return plan.room(plan.seen[0, x, y], [(*one[:2], 0) for one in train.cells(1, int(SWITCH_THROWN[0][1:], 16))])
+    return plan.room(plan.seen[0, x, y], [(*one[:2], 0) for one in train.cells(1, int(SWITCH_THROWN[0][1:], 16))],
+                     open_floor=open_floor)
 
 
-def throws(s, on):
-    """The switch in the middle."""
-    s.do(0x73, *SWITCHES[1], 1, 1, THROWN_KIND if on else SWITCH_KIND)
+def infusion_room_to_walk_in(pack):
+    """The same, where the player finds his way about: between the machines, the chair with its tube, the desk, and the flasks
+    on the floor (src/field/infusion.c)."""
+    stands = {(x, y) for x in range(5, 11) for y in range(FLOOR, 15)} | {(x, FLOOR) for x in range(11, 14)} \
+        | {(x, 13) for x in range(9, 17)} | {(18, 13), (19, 13)} | {(x, 17) for x in range(6, 9)}
+    return infusion_room(pack, {(x, y) for x in range(5, 20) for y in range(FLOOR, FRONT)} - stands)
+
+
+def throws(s, on, switches=SWITCHES[1:2]):
+    """The switch in the middle, or others."""
+    for one in switches:
+        s.do(0x73, *one, 1, 1, THROWN_KIND if on else SWITCH_KIND)
 
 
 def build(pack, record, put_together):
     """Adds what one of the two is made of. Returns its properties."""
     factory, palace, inn = places(pack)
-    fourth = (SWITCH_COLOURS, Place(pack, TRAIN, {}), 5) if put_together is infusion_room else (STOVE_COLOURS, inn, 6)
+    fourth = (SWITCH_COLOURS, Place(pack, TRAIN, {}), 5) if put_together is not workroom else (STOVE_COLOURS, inn, 6)
     palette = bytearray(factory.palette)
     for ours, place, theirs in ((FURNITURE_COLOURS, palace, 1), fourth):
         palette[ours * study.COLOURS:(ours + 1) * study.COLOURS] = \

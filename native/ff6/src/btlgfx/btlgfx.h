@@ -142,9 +142,12 @@ extern u8 members_not_turned;           /* $6193: the others of members_turned_r
 extern u8 members_reflected;            /* $619C: drawn a second time upside down below themselves (effects sets it) */
 extern bool party_figures_off;          /* $62BF: the party is not drawn at all */
 extern bool party_in_armour;            /* $64BA: rides in Magitek armour */
+extern u8 members_in_armour;            /* the members who do: not all of them in the battles of Narshe (battle/kefka_narshe.h) */
 extern u8 party_window_order[MEMBERS + 1];      /* $64D6: the members the party window lists; NOBODY after the last */
 
 /* Whom a target may be chosen from: there, and in all three of the sets above. */
+static inline bool member_in_armour(u8 member) { return member < MEMBERS && (members_in_armour >> member & 1) != 0; }
+
 static inline u8 members_targetable(void)
 {
     return (u8)(members_in_battle & members_shown & members_not_hidden & members_not_turned);
@@ -220,9 +223,13 @@ enum {
                                            (enemies): they have room of their own here */
     TILE_EMPTY = 1536,                  /* see-through, for empty cells of layers 1 and 2: 32 tiles that nobody writes,
                                            for a cell of big tiles shows the next one and the two a row below too */
-    TILES_GROUND_EDGES = 1568,          /* 240: where the background goes over into the dark in a tall picture, */
-    TILES_NEXT_GROUND_EDGES = 1808,     /* 240: and that of the next one (laid_ground.c) */
-    TILES_COMPOSED = 2048,              /* 896: the scenery beside the background in a wide picture, */
+    TILES_GROUND_EDGES = 1568,          /* 288: where the background goes over into the dark in a tall picture, and what is
+                                           below a stage of the last battle in a wide one, */
+    GROUND_EDGE_TILES = 288,
+    TILES_NEXT_GROUND_EDGES = TILES_GROUND_EDGES + GROUND_EDGE_TILES,   /* 288: and that of the next one (laid_ground.c,
+                                                                           ground_pieces.c) */
+    TILES_COMPOSED = TILES_NEXT_GROUND_EDGES + GROUND_EDGE_TILES,       /* 896: the scenery beside the background in a
+                                                                           wide picture, */
     COMPOSED_TILES = 896,
     TILES_NEXT_COMPOSED = TILES_COMPOSED + COMPOSED_TILES,      /* 896: and beside the next one (ground_pieces.c) */
     BATTLE_TILES = TILES_NEXT_COMPOSED + COMPOSED_TILES

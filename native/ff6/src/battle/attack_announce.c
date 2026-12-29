@@ -1,6 +1,8 @@
 /* attack_announce.c: the attack's order for the display, and the line that names it on the screen. */
 #include "battle/battle_rules.h"
+#include "battle/kefka_worldfall.h"
 #include "battle/kefkas_pupil.h"
+#include "data/btlgfx_targets_tables.h"
 
 /* The order last made by BattleShowAttack, which may be written over. */
 static u8 order_of_attack;              /* $3A71 */
@@ -107,7 +109,7 @@ void BattleShowAttackName(u8 attacker)
         }
         break;
     case ANNOUNCE_COMMAND:
-        order.number = act_shown_kind;
+        order.number = act_shown_kind == COMMAND_SHOCK && BattleWithGoddess() ? NAME_DRAW : act_shown_kind;
         break;
     case ANNOUNCE_SPECIAL_ATTACK:
         order = (DisplayOrder){ .kind = SHOW_MONSTERS_ATTACK, .text = rage_monster[attacker] };

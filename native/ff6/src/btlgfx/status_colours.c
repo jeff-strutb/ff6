@@ -53,8 +53,12 @@ void BattleGfxShowStatusColours(void)
     MemberFigure *figure = &member_figures[member];
     u16 *palette = &battle_colours[COLOURS_MEMBERS + 16 * member];
     States states = figure->states_shown;
+    u16 not_seen[16] = { 0 };
 
     memcpy(palette, member_colours_plain[member], sizeof member_colours_plain[member]);
+    if (member_colours_of(member) != member) {
+        palette = not_seen;             /* these are the armour's; his states show in no colour */
+    }
     if (figure->change_count != 0) {
         figure->change_count -= 2;
         if (figure->change_count == 0) {

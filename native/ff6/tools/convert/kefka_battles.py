@@ -7,7 +7,7 @@ original's, step for step; only the number by which Kefka is known differs.
 """
 import struct
 
-from . import bonus_words as words, kefka_monsters as monsters, kefka_trials as trials
+from . import bonus_words as words, kefka_monsters as monsters, kefka_slots, kefka_trials as trials
 from .kefka_trials import BATTLE, END, PART_END, PAUSE, one_of
 
 FIRST = 649
@@ -19,6 +19,7 @@ COUNT = 661 - FIRST
 GATE_BATTLE, LEOS_BATTLE, COLOSSEUM_SHADOW = 384, 388, 574
 EMPTY_ONE, HIS_SHADOW = 379, 371        # monsters: the one nobody sees, and Kefka's shadow in Thamasa
 TAUNTS, FLATTENS = 0x13, 0x14           # battle scenes
+BREAKS_OFF, FIERCE_BATTLE = kefka_slots.GATE.scenes[:2]      # what they do to the song (kefka_gate.py)
 FLATTENS_MIDDLE = 57                    # its first step after which he sees what is coming
 OLD_KEFKA, KEFKA = 0x2A, 0x28           # by these numbers he is known in the original's battle, and here
 SCENE_STEP, SCENE_END, SCENE_CLOSE, SCENE_OPEN = 8, 0, 4, 3
@@ -30,6 +31,7 @@ OWN_TAUNTS, OWN_OPENS, OWN_FLATTENED = range(SCENES, SCENES + 3)
 GUEST = struct.Struct('<5B?2H')
 NOBODY = (0xFF, 0, 0, 0xFF, 0xFF, False, 0, 0)
 HIS_OWN, NO_SCRIPT, KEFKAS_PICTURE = 0xFF, 0xFF, 0x15
+FACE_TO_FACE = 1                        # BattleRecord.ways
 
 
 def guest(character, script=None, later=False, enemy=False, picture=HIS_OWN, at=None):
@@ -41,8 +43,8 @@ HEROES = 1, 4, 5
 FIGHTERS = tuple(guest(who, script) for who, script in zip(HEROES, (monsters.LOCKE, monsters.EDGAR, monsters.SABIN)))
 LEO, SHADOW = 0x0F, 0x03
 GROUPS = (                              # by the numbers from PEOPLE on
-    (*FIGHTERS, guest(KEFKA, enemy=True, picture=KEFKAS_PICTURE, at=(0x148, 0x58))),
-    (*(guest(who) for who in HEROES), guest(KEFKA, enemy=True, picture=KEFKAS_PICTURE, at=(0x148, 0x60))),
+    (*FIGHTERS, guest(KEFKA, enemy=True, picture=KEFKAS_PICTURE, at=(0xB8, 0x58))),
+    (*(guest(who) for who in HEROES), guest(KEFKA, enemy=True, picture=KEFKAS_PICTURE, at=(0xB8, 0x60))),
     (guest(LEO, monsters.LEO), guest(KEFKA, enemy=True, picture=KEFKAS_PICTURE, at=(0xB0, 0x70)),
      guest(0x00, later=True, picture=KEFKAS_PICTURE, at=(0xF8, 0xC8)), NOBODY),
     (guest(SHADOW, monsters.SHADOW, picture=3), guest(KEFKA, enemy=True, picture=KEFKAS_PICTURE, at=(0xD0, 0x60)),
@@ -88,8 +90,8 @@ def once_says(bit, order, *conditions):
     return asked, *conditions, noted, order, PART_END
 
 
-def flees(*last_words):
-    return (0xFC, 0x12, 0, 0), (0xF5, FLIES_PAST, HIDE, 0), line(*last_words), PART_END
+def flees(*last_words, before=()):
+    return (0xFC, 0x12, 0, 0), *before, (0xF5, FLIES_PAST, HIDE, 0), line(*last_words), PART_END
 
 
 def struck_by_any(attacks):
@@ -105,8 +107,8 @@ def remarks(bit, order, attacks):
     return tuple(step for hit in struck_by_any(attacks) for step in (asked, hit, noted, order, PART_END))
 
 
-def beaten_by(first_words, turns, last_words, answers=()):
-    return ((*once_says(0, line(*first_words)), *turns, END), (*flees(*last_words), *answers, END))
+def beaten_by(first_words, turns, last_words, answers=(), before=()):
+    return ((*once_says(0, line(*first_words)), *turns, END), (*flees(*last_words, before=before), *answers, END))
 
 
 SCRIPTS = {
@@ -153,9 +155,10 @@ SCRIPTS = {
         ('KEFKA: A castle? Hah!', 'I took care of Doma, too!'),
         ((0xFC, 0x15, 0, 2), (0xF9, 1, 0, 2), AIM_AT_ITSELF, (SAFE,), (SHELL,), PART_END,
          (PEARL,), PAUSE, one_of(BATTLE, DISPEL, PEARL), PAUSE, (BATTLE,)),
-        ('KEFKA: …What was that?',)),
+        ('KEFKA: …What was that?',), before=(scene(BREAKS_OFF),)),
+    # He comes into the silence.
     monsters.BAHAMUT: (
-        (*once_says(0, line('KEFKA: …Back!')),
+        (*trials.once(0), scene(FIERCE_BATTLE), line('KEFKA: …Back!'), PART_END,
          (0xFC, 0x16, 60, 0), *trials.once(2), line('KEFKA: I said BACK!!'),
          (FLARE,), PART_END,
          (0xFC, 0x16, 75, 0), (FLARE,), (FLARE,), PART_END,
@@ -308,6 +311,7 @@ def like_the_original(pack, number, original, people=None, monster=None, place=0
     record = bytearray(element(pack, 'battle_records', number))
     record[2] = 1                       # no tune and no scene after it
     record[8] = 1                       # and it is not noted
+    record[0] = FACE_TO_FACE            # he on the left; at the Gate the original has him come up behind them
     if people is not None:
         record[5:7] = 1, people
     pack.put('battle_records', number, record)

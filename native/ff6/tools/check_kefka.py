@@ -5,6 +5,7 @@ Run after tools/convert.py. Like the native build, this uses the engine headers 
 """
 import os
 from pathlib import Path
+import re
 import struct
 import subprocess
 import sys
@@ -43,6 +44,9 @@ def check_events(tables):
         assert mask == (1 << number | sum(1 << one for one in before) if before else story_choice.ALWAYS_OPEN)
     rows = menu[len(header) + 2 * len(chapters):].split(b'\0', 1)[0].split(b'\x01')
     assert len(rows) == len(chapters) + 1 and all(row.startswith(b'\x15') for row in rows)
+    # The game reads as many masks as its window has lines, less the way out.
+    lines = re.search(r'\bCHAPTER_LINES = (\d+)', (ROOT / 'src/field/field_events.h').read_text())
+    assert int(lines[1]) == len(rows)
     labels = *(label for _, label, _, _ in chapters), 'stays'
     jumps = b''.join(writer.labels[name].to_bytes(3, 'little') for name in labels)
     assert events[writer.labels['stays'] - len(jumps):writer.labels['stays']] == jumps
@@ -96,7 +100,8 @@ def check_battles(tables):
     with tempfile.TemporaryDirectory() as folder:
         exe = Path(folder) / 'check'
         strip = '-Wl,-dead_strip' if sys.platform == 'darwin' else '-Wl,--gc-sections'
-        units = ['party_lineup', 'member_figures', 'kefkas_pupil', 'kefkas_side']
+        units = ['party_lineup', 'member_figures', 'kefkas_pupil', 'kefkas_side', 'kefka_figaro',
+                 'kefka_narshe', 'kefka_statues', 'kefka_worldfall']
         subprocess.run([os.environ.get('CC', 'cc'), '-O2', '-ffunction-sections', strip,
                         '-Isrc', '-I' + str(ENGINE / 'include'), 'tools/check_kefka.c',
                         *(f'src/battle/{unit}.c' for unit in units), '-o', exe], cwd=ROOT, check=True)

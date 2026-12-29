@@ -6,6 +6,7 @@
 #include "battle/battle.h"
 
 bool BattleFromKefkasSide(void);        /* he stands among the enemies and is the one who gets the menu */
+bool BattleIsPlayed(u8 character);      /* who that is: Kefka himself, or his soldier in the Armor (kefka_figaro.h) */
 bool BattleOneAgainstKefka(void);       /* and there is only one on the other side: Shadow, or Sabin */
 bool BattleKefkaUnseen(void);           /* and only the player can see him: his shadow stands in front of him */
 bool BattleShadowIsDown(void);          /* the shadow is */

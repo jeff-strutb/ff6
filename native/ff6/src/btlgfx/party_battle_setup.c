@@ -18,7 +18,7 @@ static void set_guest(u8 member, const PartyGuest *guest)
 
     if (guest->character != NOTHING) {
         if (guest->as_enemy) {
-            members_turned_round = bit;
+            members_turned_round |= bit;
         }
         if (guest->comes_later) {
             members_seen &= (u8)~bit;

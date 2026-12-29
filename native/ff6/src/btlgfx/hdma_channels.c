@@ -150,6 +150,14 @@ static s32 scroll_to_row(int line, int row)
     return row - line - 1;
 }
 
+/* The next background has been loaded in the present one's place, and its colours, which come a frame later, are there
+   too. */
+static bool next_is_present(void)
+{
+    return ground_loaded == next_ground_loaded
+        && memcmp(background_colours_now, &battle_colours[COLOURS_GROUND], sizeof background_colours_now) == 0;
+}
+
 /* The background: above the screen, and where shaking bares what lies over its first row, it goes on
    (wide_ground_map_row); while the next one comes in from above, that one lies there. Below its last row it goes on
    too. */
@@ -165,6 +173,9 @@ static s32 ground_scroll(unsigned layer, int line, const LineScroll *own, const 
 
     *x = scroll.x;
     /* Once the next one is there, nothing is left of the present one. */
+    if (next_above && row >= 0 && scroll.y <= -GROUND_ROWS && next_is_present()) {
+        return scroll_to_row(line, wide_ground_map_row(false, row + GROUND_ROWS));
+    }
     if (next_above && (row < 0 || scroll.y <= -GROUND_ROWS)) {
         return scroll_to_row(line, wide_ground_map_row(true, row + GROUND_ROWS));
     }

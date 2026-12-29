@@ -2,6 +2,7 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefka_judgment.h"
 #include "data/btlgfx_party_tables.h"
 #include "menu/menu.h"
 
@@ -175,6 +176,10 @@ void BattleLineUpParty(void)
         seats[0].character = colosseum.fighter;
         members_of_battle = (u8)battler_bit(0);
         colosseum_match = true;
+    } else if (BattleIsJudgment()) {
+        for (int place = 0; place < MEMBERS; place++) {
+            seats[place].character = BattleJudgmentFighter(place);
+        }
     } else {
         gather_party(seats);
     }

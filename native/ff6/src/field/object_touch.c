@@ -66,6 +66,10 @@ static void pan_to(MapPlace target)
     int size_y = down < 0 ? -down : down;
     int speed_x = FULL_SPEED, speed_y = FULL_SPEED;
 
+    /* The leader is held in the middle of his march: the screen must not go on without him. */
+    for (unsigned layer = LAYER_1; layer <= LAYER_3; layer++) {
+        scroll_speed[layer] = (LayerSpeed){ 0, 0 };
+    }
     pan_target_x = target.x;
     pan_target_y = target.y;
     if (size_x < 2 && size_y < 2) {
@@ -79,7 +83,6 @@ static void pan_to(MapPlace target)
     for (unsigned layer = LAYER_1; layer <= LAYER_3; layer++) {
         pan_speed[layer].x = (s16)(across < 0 ? -speed_x : speed_x);
         pan_speed[layer].y = (s16)(down < 0 ? -speed_y : speed_y);
-        scroll_speed[layer] = (LayerSpeed){ 0, 0 };
     }
 }
 

@@ -2,6 +2,8 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefka_worldfall.h"
+#include "battle/kefka_judgment.h"
 #include "battle/kefkas_pupil.h"
 
 BattleCourse battle_course;
@@ -160,6 +162,7 @@ static LoopStep next_job(u8 *battler)
     fall_answers_given = ALL_BATTLERS;
     battle_marks.out_of_turn = false;
     BattlePupilRepeats();
+    BattleCharmedKefkaActs();
     if (next_waiting(&ready_line, battler)) {
         return GETS_READY;
     }
@@ -198,6 +201,7 @@ Flow BattleLoop(void)
             }
             BattleApplyNewEquipment();
             refresh_member_menus();
+            BattleJudgmentRound();
             step->at = urgent_job(&k->battler);
             break;
         case FORCED_ACT:

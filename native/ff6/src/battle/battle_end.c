@@ -2,6 +2,9 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefka_judgment.h"
+#include "battle/kefka_figaro.h"
+#include "battle/kefka_narshe.h"
 #include "battle/kefkas_pupil.h"
 #include "battle/kefkas_side.h"
 
@@ -182,6 +185,18 @@ static bool next_stage_follows(void)
     return false;
 }
 
+/* The battles of Kefka's last chapter, which the party cannot lose. */
+static Ending judgment_ending(void)
+{
+    if (BattleJudgmentGoesUp()) {
+        return BattleJudgmentNextStage() ? ENDS_WITH_STAGE : ENDS_NOT;
+    }
+    if (foes_able_count == 0) {
+        return BattleJudgmentNextStage() ? ENDS_WITH_STAGE : ENDS_PLAIN;
+    }
+    return members_of(battlers_able) == 0 && BattleHeroesRise() ? ENDS_AFTER_SCENE : ENDS_NOT;
+}
+
 /* Whether the battle ends now, and how; line: what is said when it is lost. */
 static Ending find_ending(u8 *line)
 {
@@ -198,9 +213,12 @@ static Ending find_ending(u8 *line)
     if (end_held_off) {
         return ENDS_NOT;
     }
-    if (BattleOneAgainstKefka()) {
+    if (BattleIsJudgment()) {
+        return judgment_ending();
+    }
+    if (BattleOneAgainstKefka() || BattleOfTheArmors() || BattleAtNarshe()) {
         if (party_enemies_standing == 0) {
-            return nobody_stands(line);
+            return BattleWithCeles() ? ENDS_PLAIN : nobody_stands(line);
         }
         return members_of(battlers_able) == 0 ? ENDS_PLAIN : ENDS_NOT;
     }

@@ -3,6 +3,8 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefka_worldfall.h"
+#include "battle/kefka_judgment.h"
 #include "battle/kefkas_pupil.h"
 
 u16 fighter_marks[BATTLERS];
@@ -25,8 +27,8 @@ static void shut_menu(u8 battler)
         BattleQueueGetReady(battler);
     }
     fighter_marks[battler] &= (u16)~(MARK_CHOOSES | MARK_MENU_ASKED);
-    if (battler < MEMBERS) {
-        BattleGfxRequestCloseCommandWindow(battler);
+    if (BattleMenuOf(battler) != NOBODY) {
+        BattleGfxRequestCloseCommandWindow(BattleMenuOf(battler));
     }
 }
 
@@ -53,7 +55,8 @@ static void set_condemned_count(u8 battler)
     enum { COUNT_FROM = 81, COUNT_LEAST = 20 };
     int count = COUNT_FROM - attack.level - BattleRandomBelow(attack.level);
 
-    fighters[battler].timers.doom = count > COUNT_LEAST ? (u8)count : COUNT_LEAST;
+    fighters[battler].timers.doom = BattleDoomsCount() ? BattleDoomsCount()
+        : count > COUNT_LEAST ? (u8)count : COUNT_LEAST;
 }
 
 /*
@@ -144,11 +147,14 @@ static void do_requests(u8 battler)
     }
 }
 
-/* Whether a member takes commands from the player at all. */
+/* Whether a battler takes commands from the player at all. */
 static bool chooses_himself(u8 member)
 {
     enum { CHARACTER_UMARO = 13 };
 
+    if (member >= MEMBERS || BattleIsJudgment()) {
+        return BattleMenuOf(member) != NOBODY && (fighter_marks[member] & MARK_HERE);
+    }
     return battlers[member].character != CHARACTER_UMARO && !goes_by_script(member) && !colosseum_match
         && !BattleIsPupil(member);
 }
@@ -165,7 +171,7 @@ static void settle_menu(u8 battler)
         | STATE_SLEEP | STATE_DANCE | STATE_RAGE | STATE_HIDDEN;
     const Ties *ties = &fighters[battler].ties;
 
-    if (battler >= MEMBERS || !chooses_himself(battler)) {
+    if (!chooses_himself(battler)) {
         return;
     }
     fighter_marks[battler] |= MARK_CHOOSES;

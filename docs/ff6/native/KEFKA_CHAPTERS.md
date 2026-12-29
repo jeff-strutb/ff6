@@ -1,24 +1,20 @@
-# Kefka's chapters: the plan for what is left
+# Kefka's chapters
 
-Building was stopped on 2026-12-26. The game has the four chapters it had: The Slave Crown, The Poisoning of Doma, The
-Magitek Factory and The Sealed Gate, the last two still without the rework described here. The five new ones are not in it.
-
-Nine chapters in the order of the story. Two are finished, two need work, five are new.
+Nine chapters in the order of the story, all of them built (2026-12-28). What follows is the plan they were built from; where
+the game has turned out otherwise it is said at the end, under [What became different](#what-became-different). They have been
+looked at in pictures, but Jeff has not played the seven that are new or changed since the Slave Crown and Doma.
 
 | # | Chapter | State | What it plays like |
 |---|---|---|---|
 | 1 | The Slave Crown | finished | giving orders in the arena |
-| 2 | Figaro Castle | new | catching people in their lies |
-| 3 | The Poisoning of Doma | built | overhearing, the trials, the river |
-| 4 | The Battle of Narshe | new | the original's defence battle from below |
-| 5 | The Magitek Factory | **to be reworked** | stealing two Espers by night |
-| 6 | The Sealed Gate | **to be repaired** | the Gate, the four-minute clock, Leo, Shadow |
-| 7 | The Three Statues | new | guarding the way up, then the Emperor |
-| 8 | The Day the World Fell | new | taking power from three goddesses |
-| 9 | Life… Dreams… Hope… | new | the Light of Judgment, and the player's own party |
-
-Order of building: 5, 6, 7, 8, 9, then 2, then 4. What is broken comes first; then the story runs on to its end; the two
-that go in between come last, and nothing after them depends on them.
+| 2 | Figaro Castle | built, not played | catching people in their lies |
+| 3 | The Poisoning of Doma | finished | overhearing, the trials, the river |
+| 4 | The Battle of Narshe | built, not played | the original's defence battle from below |
+| 5 | The Magitek Factory | reworked, not played | stealing two Espers by night |
+| 6 | The Sealed Gate | repaired, not played | the Gate, the four-minute clock, Leo, Shadow |
+| 7 | The Three Statues | built, not played | guarding the way up, then the Emperor |
+| 8 | The Day the World Fell | built, not played | taking power from three goddesses |
+| 9 | Life… Dreams… Hope… | built, not played | the Light of Judgment, and the player's own party |
 
 ## The arc: his power and his mind
 
@@ -491,10 +487,26 @@ Hint when all are lost: "KEFKA: Not all the same way, you fools! Keep them BUSY!
 
 ---
 
-## Still to be found out while building
+## What became different
 
-- Chapter 5: whether the crane of the original's floor can carry somebody else than the party.
-- Chapter 7: the original's walking enemies on another map, with one hero instead of three parties.
-- Music: how long *Dancing Mad* may run before the battle must reach its last part, and how the two songs of the Gate follow on one another.
-- Chapter 9: which picture the original has for the light; the player's party as a computer's.
-- Room for more monsters, battles and maps: all numbers given out so far are used, and the tables have to be lengthened again.
+- **Figaro.** The first of the three battles by night has the desert of the original's battles, drawn darker until both fires
+  burn. Whoever loses one gets back the Potions he has drunk. The second suit of Armor has the magic points its Tek Laser
+  costs, and the battle is meant to be won with Heal Force; the hint says so.
+- **The Three Statues.** The monsters on the way up strike less hard than where the original has them: he is alone against each.
+- **Life… Dreams… Hope…** In all its battles the heroes get up again when all of them have fallen, whole from the second time on, and
+  each time they strike harder and stand more. So every battle ends as the story has it, however well he fights.
+- **Choosing whom a command is for.** Whoever is played from the enemies' side begins with himself when he means to help, and with the
+  other side when he means harm. This holds for every battle fought from Kefka's side (`btlgfx/target_first.c`).
+
+## Still open
+
+- **The song when Celes comes up to the Statues.** The table of chapter 7 says that the original adds no cue there. It does: its
+  script begins *Catastrophe* at 0xDD20. The chapter goes by the table, and *New Continent* goes on.
+
+## Where it is
+
+- **Scripts:** `native/ff6/tools/convert/kefka_*.py`, one module or more to a chapter, begun from `story_choice.py`. Every chapter
+  from the Factory on has a run of numbers of its own for its maps, monsters, battles, flags and texts (`kefka_slots.py`), so that one can
+  grow without moving another's.
+- **Rules that no script can say:** `kefka_*.c` in `src/battle` and `src/field`, and `src/world/kefka_light.c`.
+- **Check:** `native/ff6/tools/check_kefka.py`, after a conversion.

@@ -450,11 +450,11 @@ void BattleGfxAnimJump(void)
 
 /*
  * @routine C1:DB2E BattleGfxAnimJumpBySide
- * WHAT IT DOES: Script command: jumps to one of two places: the second is for a party in armour.
+ * WHAT IT DOES: Script command: jumps to one of two places: the second is for a member in armour.
  */
 void BattleGfxAnimJumpBySide(void)
 {
-    jump_by_list(anim_script, party_in_armour);
+    jump_by_list(anim_script, member_in_armour(anim_slot->owner < MEMBERS ? anim_slot->owner : anim_slot->target));
 }
 
 /*

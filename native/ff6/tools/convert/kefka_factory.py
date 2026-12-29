@@ -1,44 +1,149 @@
-"""The Magitek Factory, from the other end of the extraction tubes."""
+"""kefka_factory.py: the Magitek Factory, on the night before the heroes come: how Kefka takes Ifrit and Shiva out of it.
+
+His captive has nothing left (kefka_room.py), and Cid lets nobody near the six Espers in the hall. So Kefka finds out in
+Cid's workroom what would bring him out of there, and tells him a lie. By night his own men put two Espers that are used
+up into the tubes of the two he wants, and those ride down to his chamber on the factory's belts: he has to be at each
+switch before they are, and the last of them is the crane (src/field/kefka_factory.c). In his chamber he does it himself.
+In the morning the two have to go; from there on it is the original's, down to the laboratory.
+"""
 import struct
 
-from . import kefka_crown, kefka_gate, kefka_infusion as rig, kefka_room, kefka_trials as trials, story_choice
-from .event_writer import CAMERA, DOWN, HIDE, JUMP, LEADER, LEFT, RIGHT, SHOW, UP, face, pose, put, rest, speed, walk
-from .kefka_common import (AFTER_A_BATTLE, BOWS, FAMOUS_LAUGH, FLOOR, IS_CID, IS_KEFKA, IS_SOLDIER, KEFKA,
-                           KNEELS, LAUGHS, NO_DASH, OFFICE, NOTHING, RESEARCH, SHOCKED, SONG_HELD, SOUND, STARTS,
-                           arrive, fade_in, fade_out, play_on)
+from . import (kefka_crown, kefka_gate, kefka_infusion as rig, kefka_room, kefka_slots, kefka_study as study,
+               kefka_trials as trials, kefka_workrooms as rooms, story_choice)
+from .event_writer import (CAMERA, DOWN, DOWN_LEFT, HIDE, JUMP, JUMP_HIGH, LEADER, LEFT, RIGHT, SHOW, UP, face, pose, put,
+                           rest, speed, walk)
+from .kefka_common import (AFTER_A_BATTLE, BUTTON_A, FACES, FAMOUS_LAUGH, FLOOR, FROM_LEFT, IS_CID, IS_KEFKA,
+                           IS_SOLDIER, KEFKA, KEFKAS_THEME, KNEELS, LAUGHS, LIES, NO_DASH, NO_SONG, NOTHING, PRESENT,
+                           SHOCKED, SONG, SONG_DIES_AWAY, SONG_HELD, SOUND, STARTS, STUDY, WORKROOM, arrive, fade_in,
+                           fade_out, play_on)
 
-# WEST_DONE, EAST_DONE: that end of the line has slowed down. TROUBLE: the Armor has started up again with it; BELT_ON:
-# and the belt. LOADED: the Espers have gone ahead to the chute. HEARD: the gossip about Narshe; BOOTS: what it cost.
-(EXTRACTING, KEY, ESCORT, ALARM, READ, LOADED, WEST_DONE, EAST_DONE, HEARD, BOOTS, RODE, TROUBLE, BELT_ON, WRECK_SEEN
- ) = FLAGS = range(0x52, 0x60)
-BELT_RIDE_BARRED = 0x22F                # the original's own: its belt carries nobody while this is set
-MAN, IFRIT, SHIVA = range(0x10, 0x13)
-CID, CELES, LOCKE, WEST, EAST = range(0x1C, 0x21)
-(ENGINEER, FOREMAN, SCOUT, THIEF, GENERAL, GOSSIP_1, GOSSIP_2, OPERATOR, WEST_ARMOR, EAST_ARMOR, WRECK, CLEANER, LIFT
- ) = range(0x13, 0x20)
-IN_ARMOR, EMPTY_ARMOR = 0xC0, 0x40
-LIES = 0x28
-# The two belt Espers are inserted immediately after MAN by the map converter, and the lift is added at the end.
-FLOOR_PEOPLE = ((11, 9, IS_SOLDIER, UP, 'floor directions'),
-                (7, 30, IS_SOLDIER, RIGHT, 'west station'), (44, 13, IS_SOLDIER, LEFT, 'east station'),
-                (46, 37, IS_SOLDIER, LEFT, 'scout'), (36, 33, (1, 1), RIGHT, NOTHING),
-                (37, 33, (6, 0), RIGHT, NOTHING), (22, 20, IS_SOLDIER, DOWN, NOTHING),
-                (22, 21, IS_SOLDIER, UP, NOTHING), (42, 36, IS_SOLDIER, LEFT, 'operator'),
-                (10, 30, IS_SOLDIER, LEFT, NOTHING), (44, 15, IS_SOLDIER, LEFT, NOTHING),
-                (13, 27, IS_SOLDIER, DOWN, NOTHING), (28, 52, IS_SOLDIER, UP, 'cleaner'))
-OFFICE_PEOPLE = (115, 15, IS_SOLDIER, RIGHT, 'clerk'),
-OFFICE_SQUARES = ((120, 13, 'cabinet'), (115, 13, 'files'), (115, 22, 'office exit'),
-                  (120, 22, 'office exit'))
-LAB_SQUARES = (*((x, 18, 'take lift') for x in range(9, 12)), (7, 12, 'old seat'))
-# Each row of squares goes right across the only way through: past the gossips, by the wreck, and to the power room.
-FLOOR_SQUARES = (
-    *((x, 38, 'platform') for x in range(39, 42)), *((x, 35, 'junction') for x in range(36, 44)),
-    *((20, y, 'talk of narshe') for y in (20, 21, 22)), *((14, y, 'wreck') for y in (22, *range(24, 32))),
-    *((x, 35, 'scrap room') for x in (15, 19)), (24, 17, 'belt 17'), (24, 18, 'belt 18'), (42, 41, 'lift'),
-    (11, 7, 'way out'), (12, 7, 'way out'))
-RESEARCH_PEOPLE = ((12, 13, IS_CID, LEFT, NOTHING), (10, 14, (6, 0), DOWN, NOTHING),
-                   (9, 13, (1, 1), RIGHT, NOTHING), (9, 22, IS_SOLDIER, UP, 'attendant'),
-                   (11, 22, IS_SOLDIER, UP, NOTHING))
+# ---- the maps ----
+
+NIGHT, HALL, SHOP, CHAMBER = 446, 447, 448, 449         # src/field/kefka_factory.c and infusion.c have the first and the last
+FACTORY_ITSELF, HALL_ITSELF = 263, 274  # as the heroes know them
+
+(MAN, IFRIT, SHIVA, OPERATOR, SCOUT, THIEF, GENERAL, LIFT) = range(0x10, 0x18)      # in the morning
+(ESPERS, HIS_CAPTIVES_PLACE, OUT_OF_THE_CELLS) = 0x10, 0x11, 0x14       # in the hall: six, and the tubes of Ifrit and Shiva
+CID, CELES, LOCKE, WEST, EAST, THIRD_MAN, FOURTH_MAN, SPENT_1, SPENT_2 = range(0x1C, 0x25)
+# On the night. The first are the pieces that ride the belts of the original.
+(IFRIT_RIDES, SHIVA_RIDES, MISSED, CREWMAN, GOSSIP_1, GOSSIP_2, FOREMAN, MECHANIC, ARMOR) = range(0x17, 0x20)
+PIECES = 7
+(CAPTIVE, IFRIT_LIES, SHIVA_WAITS, GUARD_1, GUARD_2, MESSENGER) = range(0x10, 0x16)       # in the chamber
+IS_LOCKE, IS_CELES = (1, 1), (6, 0)
+IFRITS_LOOK, SHIVAS_LOOK = (0x48, 3), (0x4A, 0)
+EMPTY_ARMOR = 0x40
+OF_IFRIT, OF_SHIVA = 8, 9               # among the original factory's objects
+
+FLOOR_PEOPLE = ((42, 31, IS_SOLDIER, LEFT, 'searchers'), (38, 35, IS_SOLDIER, DOWN, 'operator'),
+                (46, 37, IS_SOLDIER, LEFT, NOTHING), (36, 33, IS_LOCKE, RIGHT, NOTHING), (37, 33, IS_CELES, RIGHT, NOTHING))
+FLOOR_SQUARES = tuple((x, 38, 'at the chute') for x in range(39, 42))
+OFFICE_PEOPLE = OFFICE_SQUARES = RESEARCH_PEOPLE = LAB_SQUARES = ()  # nobody goes there any more
+HALL_PEOPLE = ((10, 12, IS_CID, UP, 'cid'), (10, 14, IS_CELES, DOWN, NOTHING), (9, 13, IS_LOCKE, RIGHT, NOTHING),
+               (9, 21, IS_SOLDIER, RIGHT, 'attendant'), (18, 11, IS_SOLDIER, LEFT, 'belt guard'),
+               (9, 18, IS_SOLDIER, UP, NOTHING), (11, 18, IS_SOLDIER, UP, NOTHING))
+HALL_SQUARES = ((10, 26, 'leaves the hall'), (8, 18, 'looks at ifrit'),
+                (12, 18, 'looks at shiva'), (13, 18, 'looks at shiva'), (10, 9, 'main switch'))
+DOOR = rooms.WORKROOM_DOOR, rooms.FLOOR - 1
+SHOP_SQUARES = ((*DOOR, 'leaves the workroom'),
+                *((x, y, ('her papers' if x < 14 else 'orders to sign') + where)
+                  for x in range(12, 16) for y, where in ((12, ' from above'), (15, ''))),
+                *((x, 12, 'reports') for x in (10, 11)), (6, 14, 'his notes'), (6, 15, 'his notes'))
+NIGHT_PEOPLE = ((1, 1, IS_SOLDIER, DOWN, 'past the switch'), (11, 9, IS_SOLDIER, RIGHT, 'crewman'),
+                (22, 20, IS_SOLDIER, DOWN, NOTHING), (22, 21, IS_SOLDIER, UP, NOTHING),
+                (31, 21, IS_SOLDIER, LEFT, 'foreman'), (39, 42, IS_SOLDIER, UP, 'mechanic'),
+                (37, 41, IS_SOLDIER, DOWN, NOTHING))
+NIGHT_SQUARES = (*((20, 20 + n, 'gossips from %d' % n) for n in range(3)),
+                 *((29, y, 'foreman') for y in (20, 21, 22)), *((x, 38, 'mechanic') for x in range(39, 42)))
+CHAMBER_PEOPLE = ((12, 16, IFRITS_LOOK, DOWN, NOTHING), (11, 16, SHIVAS_LOOK, DOWN, NOTHING),
+                  (10, 17, IS_SOLDIER, RIGHT, NOTHING), (11, 17, IS_SOLDIER, UP, NOTHING),
+                  (*study.DOOR, IS_SOLDIER, UP, NOTHING))
+
+# ---- event flags ----
+
+# TALKED: Cid will not go. PAPERS: what he keeps of Celes's. SIGNED: an order with his name to it. SWAPPED: the two are
+# out of the hall. IN_THE_LAB: the heroes are there.
+(FIRST_SWITCH, SECOND_SWITCH, THIRD_SWITCH, ONE_FELL, FROM_IFRIT, FROM_SHIVA) = range(0x3A1, 0x3A7)
+TALKED, PAPERS, SIGNED, BOOTS = range(0xEC, 0xF0)
+(SWAPPED, IN_THE_LAB, BY_THE_CRANE) = 0x3A7, 0x3A8, 0x3A9
+SWITCHES = FIRST_SWITCH, SECOND_SWITCH, THIRD_SWITCH
+FLAGS = *range(0x3A1, 0x3AA), *range(0xEC, 0xF0)
+
+# ---- orders to src/field/kefka_factory.c ----
+
+BELT_STARTS, BELT_STOPS, BELT_WAITS, CRANE, CRANE_STANDS = range(5)
+FROM_THE_GATE, FROM_THE_FIRST_SWITCH, IN_THE_LOWER_ROOM = 0 | 2 << 8, 0 | 17 << 8, 1
+AT_THE_CRANE = 28, 52
+
+# ---- music and sounds ----
+
+DEVILS_LAB, GESTAHLS, CELESS = 0x47, 0x1B, 0x12
+AT_A_VOLUME, SOUND_REQUEST, SONG_VOLUME = 0xEF, 0xF6, 0x81
+SOFT = 0x60
+LEVER, CLANG, CRASH, CURRENT, MOTOR = 0x15, 0xBA, 0xBB, 0x50, 0xDF
+RED, BLUE, PURPLE = 0x20, 0x80, 0xA0        # of a flash
+KEFKAS_LEVEL = 21
+STANDS_STILL, WALKS = b'\xC7', b'\xC6'     # while he moves
+DEFEAT_LEADS_TO = kefka_gate.DEFEAT_LEADS_TO
+COMMANDS, ARMS_OUT = 0x17, 0x16         # poses
+
+
+def order(s, number, value=0):
+    s.do(*kefka_slots.order(kefka_slots.FACTORY, number, value))
+
+
+def silence(s):
+    s.do(SONG, NO_SONG)
+
+
+def shakes(s, quarters=2, sound=CRASH):
+    s.do(SOUND, sound, 0x58, 0xF2)      # one jolt, which dies away
+    s.quarters(quarters)
+
+
+# ---- into the game's data ----
+
+def persons(rows):
+    return [(event, PRESENT, x, y, *picture, 2, 0, facing, *[0] * 14) for x, y, picture, facing, event in rows]
+
+
+def of_the_original(pack, row, number, which):
+    first = struct.unpack_from('<H', pack.data('map_object_starts'), 2 * number)[0]
+    return [(NOTHING, PRESENT, *row.unpack_from(pack.data('map_objects'), (first + n) * row.size)[2:]) for n in which]
+
+
+def hall_people(pack, row):
+    # Those that go back into the tubes lie in the aisle for a moment.
+    lying = of_the_original(pack, row, HALL_ITSELF, (HIS_CAPTIVES_PLACE - ESPERS, OUT_OF_THE_CELLS - ESPERS))
+    return (of_the_original(pack, row, HALL_ITSELF, range(2 * kefka_crown.ESPERS)) + persons(HALL_PEOPLE)
+            + [(event, PRESENT, x, 17, *rest_of_it) for x, (event, _, _, _, *rest_of_it) in zip((9, 11), lying)])
+
+
+def night_people(pack, row):
+    return (of_the_original(pack, row, FACTORY_ITSELF, (*range(PIECES), OF_IFRIT, OF_SHIVA)) + persons(NIGHT_PEOPLE))
+
+
+def chamber_people(pack, row):
+    return study.people(pack, row) + persons(CHAMBER_PEOPLE)
+
+
+def workroom(pack, record):
+    """Cid's workroom, as it was put together, but that somebody can walk about in it: its floor was a wall to everybody."""
+    FLOOR_BYTES, BY_THE_WALLS = (0x02, 0x8F), (0x03, 0x8F)
+    size, _ = pack.shape('map_tile_properties')
+    at = record[study.TILE_PROPERTIES] * size
+    properties = bytearray(pack.data('map_tile_properties'))
+    layout = pack.blocks_of('map_layouts')[struct.unpack_from('<H', record)[0]]
+    for x, y, values in (*((x, y, FLOOR_BYTES) for x in (8, 9) for y in (17, 18)), (*DOOR, BY_THE_WALLS)):
+        kind = layout[y * study.SIDE + x]
+        properties[at + kind], properties[at + 256 + kind] = values
+    pack.change('map_tile_properties', bytes(properties))
+    return record
+
+
+MAPS = (kefka_slots.Map(NIGHT, FACTORY_ITSELF, 'night opens', night_people, NIGHT_SQUARES, None, 62),
+        kefka_slots.Map(HALL, HALL_ITSELF, 'hall opens', hall_people, HALL_SQUARES, None, 51),
+        kefka_slots.Map(SHOP, WORKROOM, 'shop opens', (), SHOP_SQUARES, workroom),
+        kefka_slots.Map(CHAMBER, STUDY, 'chamber opens', chamber_people))
 
 
 def battles(pack):
@@ -51,59 +156,847 @@ def battles(pack):
         pack.add(name, bytes(4 * size))
     # Separate from the pair's switching script in the pit. Match in_tube in monster_setup.c.
     for n, monster in enumerate((265, 264)):
-        trials.put_battle(pack, 645 + n, (monster,), (0, 1, 0, 0x40, 0x30), 1)
+        trials.put_battle(pack, WITH_IFRIT + n, (monster,), (0, 1, 0, 0x40, 0x30), 1)
         index = pack.shape('monster_scripts')[1]
         pack.add('monster_scripts', bytes(4))
         asked, noted = trials.once(0)
         speech = (asked, noted, (0xF3, 180 + n, 0), trials.PART_END)
         trials.put_script(pack, index, (((n,), trials.PAUSE, *speech, (trials.BATTLE,), trials.END), (trials.END,)))
-    # Two patrols, using the machines' own scripts and graphics.
-    trials.put_battle(pack, 647, (66, 66), (0, 3, 0, 0x40, 0x30, 0x18, 0x50), 0)
-    trials.put_battle(pack, 648, (159,), (0, 1, 0, 0x40, 0x30), 0)
+    # The machine's own script and picture, and the music of the night goes on.
+    trials.put_battle(pack, WITH_ARMOR, (159,), (0, 1, 0, 0x40, 0x30), trials.SONG_GOES_ON)
     texts = pack.blocks_of('enemy_texts')
     texts[180:182] = [trials.said(lines) for lines in (
         ("IFRIT: Enough, human!", "I'll burn you to ashes!"),
-        ("SHIVA: That fire…", "That's IFRIT'S fire!"))]
+        ("SHIVA: You lied to me!", "I'll freeze your heart!"))]
     pack.change_blocks('enemy_texts', texts)
 
 
-def fight(s, formation):
-    s.do(0x69, 0, 27 if formation < 647 else 29, struct.pack('<H', formation))
-    s.call(AFTER_A_BATTLE)
-    s.do(0x8B, LEADER, 0x7F, 0x8C, LEADER, 0x7F, 0x88, LEADER, 0, 0)
-    fade_in(s)
+WITH_IFRIT, WITH_SHIVA, _, WITH_ARMOR = range(645, 649)
+IN_THE_FACTORY, IN_THE_CASTLE = 29, 20  # what is behind a battle
 
+
+def fight(s, formation, ground, lost):
+    """lost: the script that begins if he is beaten."""
+    s.do(DEFEAT_LEADS_TO)
+    s.to(lost)
+    s.do(0x69, 0, ground, struct.pack('<H', formation))
+    s.call(AFTER_A_BATTLE)
+    s.do(DEFEAT_LEADS_TO)
+    s.to('back to the choice')
+    recovers(s)
+
+
+def recovers(s):
+    s.do(0x88, LEADER, 0, 0, 0x8B, LEADER, 0x7F, 0x8C, LEADER, 0x7F)
+
+
+def beaten(s, label):
+    """After a lost battle; the picture is dark, and there is no music."""
+    s.label(label)
+    recovers(s)
+    s.flag(SONG_HELD)
+    silence(s)
+
+
+# ---- the chapter ----
 
 def beginning(s, original):
     s.label('factory chapter')
-    story_choice.introduce(s, "The frozen Esper is still in Narshe.\nEmpty-handed, Kefka returns to the Magitek Factory…")
+    story_choice.introduce(s, "Narshe has held out, and the frozen Esper with it.\n"
+                              "Kefka comes home to Vector empty-handed…")
     story_choice.nobody(s)
     story_choice.leads(s, KEFKA, 0x29, trials.KEFKA_FIGURES, IS_KEFKA)
-    s.do(0xA4, KEFKA, 18, 0x7F, 1, 1, 0x7F, 6, 6)
+    s.do(0xA4, KEFKA, KEFKAS_LEVEL, 0x7F, 1, 1, 0x7F, 6, 6)
     for spell in rig.NARSHE:
         kefka_room.teach(s, spell)
-    for flag in (SONG_HELD, NO_DASH, BELT_RIDE_BARRED, *FLAGS, *rig.FLAGS):
+    for flag in (SONG_HELD, NO_DASH, *FLAGS, *rig.FLAGS):
         s.flag(flag, False)
-    s.do(0xA5)
+    s.flag(rig.CHAIR_GONE)              # it has not stood in the hall since he took his own away
+    order(s, BELT_STOPS)
+    s.do(DEFEAT_LEADS_TO)
     s.to('back to the choice')
-    s.flag(EXTRACTING)
-    arrive(s, RESEARCH, 10, 15, LEFT)
-    fade_in(s)
-    orders(s)
-    office(s)
-    machinery(s)
-    infusions(s)
-    escort(s)
-    disposal(s, original)
-    pursuit(s)
+    chamber(s)
+    hall_by_day(s)
+    the_lie(s)
+    the_workroom(s)
+    night_shift(s)
+    with_ifrit_and_shiva(s)
+    morning(s, original)
+    on_the_ledge(s)
     laboratory(s, original)
     entrances(s, original)
 
 
-def disposal(s, original):
+def chamber(s):
+    """Back from Narshe. There is nothing left in his captive."""
+    s.label('from chamber')
+    s.do(AT_A_VOLUME, GESTAHLS, SOFT)
+    arrive(s, CHAMBER, *study.ENTERS_AT, UP)
+    s.do(0x42, IFRIT_LIES, 0x42, SHIVA_WAITS, 0x42, GUARD_1, 0x42, GUARD_2)
+    s.below = True                      # the window, for the Esper is high on the screen
+    fade_in(s)
+    s.move(LEADER, speed(2), walk(UP, study.ENTERS_AT[1] - study.STANDS_AT[1]), rest(4), face(DOWN), rest(4))
+    s.say("KEFKA: Three days on the road, and I STILL can't feel my toes!")
+    s.move(LEADER, face(LEFT), rest(5), face(RIGHT), rest(4))
+    s.say("KEFKA: One little Esper in a block of ice, and those Returners wouldn't let me have it!")
+    s.move(LEADER, face(UP), rest(4))
+    study.look_up(s, 1)
+    s.say("KEFKA: But YOU'LL help me, won't you? You always do!")
+    s.do(SONG_DIES_AWAY, 0x60)
+    s.quarters(6)
+    s.say("The Esper hangs still in the glass.")
+    s.move(LEADER, walk(UP, 1), pose(kefka_room.REACHES), rest(8), face(UP), rest(4))
+    s.say("KEFKA: Not a spark! Not even enough to light a candle!")
+    s.move(LEADER, face(DOWN), rest(8))
+    s.say("KEFKA: Cid has six of them… Ifrit! With all that fire, I'd have melted that whole mountain! And Shiva…")
+    s.move(LEADER, face(LEFT), rest(5), face(RIGHT), rest(5), face(DOWN))
+    s.say("KEFKA: And he won't let a soul go near them! We'll see about THAT!")
+    study.look_down(s, 1)
+    s.do(0x39)
+    s.below = False
+    s.move(LEADER, speed(2), walk(DOWN, 5))     # through the door
+    fade_out(s)
+    silence(s)
+
+
+# ---- Cid's hall ----
+
+def hall_by_day(s):
+    s.label('from hall')
+    arrive(s, HALL, 10, 25, UP, name=True)
+    fade_in(s)
+    s.move(LEADER, speed(2), walk(UP, 3))
+    s.label('the hall is his')
+    play_on(s)
+
+    s.label('attendant')
+    s.when(PAPERS, 'attendant wonders')
+    s.when(TALKED, 'attendant knows')
+    s.say("SOLDIER: The Professor hasn't left this hall for nine days, Sir. He sleeps on the floor.")
+    s.back()
+    s.label('attendant knows')
+    s.say("SOLDIER: His workroom, Sir? It's the first door outside. He never locks it.")
+    s.back()
+    s.label('attendant wonders')
+    s.say("SOLDIER: Poor Professor. He talks to those Espers as if they could hear him…")
+    s.back()
+
+    s.label('belt guard')
+    s.say("SOLDIER: The belts are down that way, Sir. When an Esper's used up, that's where it goes.")
+    s.say("SOLDIER: There was one the Professor couldn't bring himself to throw out. It's down in the cells, what's left of it.")
+    s.back()
+
+    for name, ways, first, answer in (
+            ('ifrit', (LEFT, UP), "IFRIT\nToo weak. No more drawing.\n                         Cid",
+             "KEFKA: Too weak? I can feel the heat from HERE!"),
+            ('shiva', (RIGHT, UP), "SHIVA\nToo weak. No more drawing.\n                         Cid",
+             "She isn't looking at him. She's watching the tube across the hall.")):
+        s.label('looks at ' + name)
+        s.when(BUTTON_A, NOTHING, False)
+        s.when(FACES + ways[0], 'reads of ' + name)
+        s.when(FACES + ways[1], NOTHING, False)
+        s.label('reads of ' + name)
+        s.say(first)
+        s.say(answer)
+        s.back()
+
+    s.label('main switch')
+    s.when(BUTTON_A, NOTHING, False)
+    s.when(FACES + UP, NOTHING, False)
+    s.say("The main switch. Somebody has shut it off.")
+    s.say("KEFKA: So THAT'S why it's so quiet in here!")
+    s.back()
+
+    s.label('leaves the hall')
+    s.when(TALKED, 'to the workroom')
+    s.say("KEFKA: Not so fast! I came here to have a word with the Professor!")
+    s.move(LEADER, speed(2), walk(UP, 1))
+    s.back()
+    s.label('to the workroom')
+    fade_out(s)
+    s.label('from shop')
+    arrive(s, SHOP, rooms.WORKROOM_DOOR, rooms.FLOOR, DOWN)
+    fade_in(s)
+    s.move(LEADER, speed(2), walk(DOWN, 1))
+    play_on(s)
+    s.label('from talked')
+    s.go('from hall')
+
+
+def the_lie(s):
+    s.label('from lie')
+    s.go('from hall')
+    s.label('cid')
+    s.when(TALKED, 'cid again')
+    s.flag(TALKED)
+    s.say("CID: I've stopped the drawing. Those two are dying. Nobody lays a hand on them.")
+    s.say("KEFKA: And a good day to YOU, Professor!")
+    s.move(CID, STARTS, face(UP), rest(6))
+    s.say("CID: …Kefka.")
+    s.move(LEADER, rest(6))
+    s.say("KEFKA: What's the matter? You can't even look at me! And I'm your finest work!")
+    s.quarters(4)
+    s.say("CID: What do you want?")
+    s.say("KEFKA: Why, nothing! You look tired, that's all! Go on home. I'll look after them for you!")
+    s.say("CID: I'm not leaving this hall. Not while they're still breathing.")
+    s.move(LEADER, face(DOWN), rest(8))
+    s.say("KEFKA: Hmph! There must be SOMETHING he'd come running for…")
+    s.say("KEFKA: Now, what does he keep in that workroom of his?")
+    s.back()
+
+    s.label('cid again')
+    s.say("CID: Leave me alone, Kefka. I have work to do.")
+    s.when(PAPERS, 'three baits')
+    s.ask(None, ("The Emperor wants you!", 'bait emperor'), ("Your workroom's on fire!", 'bait fire'),
+          ("(Leave him)", NOTHING))
+    s.label('three baits')
+    s.ask(None, ("The Emperor wants you!", 'bait emperor'), ("Your workroom's on fire!", 'bait fire'),
+          ("Celes is back!", 'bait celes'), ("(Leave him)", NOTHING))
+    s.label('bait emperor')
+    s.say("CID: Then let him send a guard for me. He'd never send YOU.")
+    s.go('no bait')
+    s.label('bait fire')
+    s.say("CID: The stove's been out for nine days, Kefka.")
+    s.label('no bait')
+    s.move(LEADER, face(DOWN), rest(6))
+    s.when(PAPERS, 'he has read them')
+    s.say("KEFKA: Stubborn old goat! There must be something he cares about. I'd better go through his workroom!")
+    s.back()
+    s.label('he has read them')
+    s.say("KEFKA: No, no… Think! What did he keep in that folder?")
+    s.back()
+
+    s.label('bait celes')
+    s.say("KEFKA: Celes is back, Professor!")
+    silence(s)
+    s.say("KEFKA: She's asking for you!")
+    s.quarters(3)
+    s.move(CID, STARTS, face(DOWN), rest(6))
+    s.say("CID: Celes…?\nIs she hurt!?")
+    s.quarters(2)
+    s.say("KEFKA: She's down at the gate. They say she's a spy now. But YOU don't believe that, do you?")
+    s.quarters(3)
+    s.say("CID: Celes, a spy…? No! Let me through!")
+    s.do(0x78, CID, 0x78, LEADER)
+    s.when(FACES + UP, 'round him')
+    s.move(CID, speed(3), walk(DOWN, 14), HIDE, wait=False)
+    s.go('he runs')
+    s.label('round him')
+    s.move(CID, speed(3), walk(RIGHT, 1), walk(DOWN, 9), walk(LEFT, 1), walk(DOWN, 5), HIDE, wait=False)
+    s.label('he runs')
+    s.quarters(3)
+    s.move(LEADER, face(DOWN))
+    s.until_done(CID)
+    s.quarters(3)
+    s.do(SONG, DEVILS_LAB)
+    s.flag(SONG_HELD)
+    s.move(LEADER, LAUGHS * 4, face(DOWN), rest(4))
+    s.say("KEFKA: Look at him go! And he never even asked who told me!")
+    s.move(LEADER, face(LEFT), rest(4))
+    s.say("KEFKA: You there! Fetch my men! And get that wreck out of the cells!")
+    s.say("SOLDIER: But, Sir… The Professor's orders…")
+    s.say("KEFKA: The Professor has gone for the night! Would YOU like to go with him?")
+    the_swap(s)
+
+
+def the_workroom(s):
+    s.label('leaves the workroom')
+    s.when(PAPERS, 'back to the hall')
+    s.say("KEFKA: There must be something in here that would get him out of that hall…")
+    s.ask(None, ("Look around", 'looks around'), ("Go back", 'back to the hall'))
+    s.label('looks around')
+    s.move(LEADER, speed(2), walk(DOWN, 1))
+    s.back()
+    s.label('back to the hall')
+    fade_out(s)
+    arrive(s, HALL, 10, 25, UP)
+    fade_in(s)
+    s.move(LEADER, speed(2), walk(UP, 3))
+    play_on(s)
+
+    def at_the_bench(name):
+        """With the A button, from either side."""
+        for where, way in ((' from above', DOWN), ('', UP)):
+            s.label(name + where)
+            s.when(BUTTON_A, NOTHING, False)
+            s.when(FACES + way, name + ', read')
+            s.back()
+        s.label(name + ', read')
+
+    at_the_bench('her papers')
+    s.when(PAPERS, 'papers again')
+    s.do(SONG_DIES_AWAY, 0x40)
+    s.say("A thick folder, tied with a ribbon. There's only one word on the cover…\n            CELES")
+    s.quarters(3)
+    silence(s)
+    s.do(AT_A_VOLUME, CELESS, SOFT)
+    s.quarters(2)
+    s.say("“She took her first steps today. Straight up to the biggest machine in the hall. She patted it.”")
+    s.say("“Six years old. She froze her soup at the table and laughed so hard she fell off her chair.”")
+    s.say("“She leaves for Maranda in the morning. A general! She asked me if I was proud. I said that I was.”")
+    s.say("“They tell me she's turned traitor. If I could only talk to her…”")
+    s.move(LEADER, rest(10), face(LEFT), rest(8), face(RIGHT), rest(6))
+    s.say("KEFKA: He wrote down her first steps… And what did he write about ME? “No more subjects”!")
+    s.quarters(3)
+    s.move(LEADER, rest(8), face(DOWN), rest(6))
+    silence(s)
+    s.say("KEFKA: ……Wait! So THAT'S who he'd come running for!")
+    s.flag(PAPERS)
+    s.back()
+    s.label('papers again')
+    s.say("KEFKA: Celes, Celes, Celes! What did she ever do to deserve a RIBBON!?")
+    s.back()
+
+    at_the_bench('orders to sign')
+    s.when(SIGNED, NOTHING)
+    s.say("Transfer orders. The Professor has signed the whole pile, and left the rest for his men to fill in.")
+    s.say("KEFKA: Tsk, tsk! How careless, Professor!")
+    s.say("Took a signed order!")
+    s.flag(SIGNED)
+    s.back()
+
+    s.label('reports')
+    s.when(BUTTON_A, NOTHING, False)
+    s.when(FACES + UP, NOTHING, False)
+    s.say("Reports on the Magitek Knights, in order. The first one is missing.")
+    s.say("KEFKA: Of course it's missing! I burned it!")
+    s.back()
+
+    s.label('his notes')
+    s.when(BUTTON_A, NOTHING, False)
+    s.when(FACES + LEFT, NOTHING, False)
+    s.say("“Ifrit and Shiva grow weaker every day. If one is moved, the other will not eat or sleep.\fI never asked them why.”")
+    s.back()
+
+
+def the_swap(s):
+    """By night: the captive and the one out of the cells are put where Ifrit and Shiva were."""
+    fade_out(s)
+    s.label('from swap')
+    s.do(SONG, DEVILS_LAB)
+    s.flag(SONG_HELD)
+    arrive(s, HALL, 10, 15, DOWN)
+    s.do(0x42, CID, 0x41, THIRD_MAN, 0x41, FOURTH_MAN, 0x41, SPENT_1, 0x41, SPENT_2)
+    s.quarters(4)
+    fade_in(s)
+    s.quarters(2)
+    s.say("SOLDIER: Here they are, Sir. The one from your chamber, and the one from the cells. They weigh next to nothing…")
+    s.move(LEADER, speed(2), walk(DOWN, 2), face(LEFT), rest(6))
+    s.say("KEFKA: You wanted me to take you back, didn't you? Well, here we ARE!")
+    s.move(LEADER, rest(10), face(RIGHT), rest(3), face(DOWN), rest(3))
+    s.say("KEFKA: Well? What are you two waiting for? Out with the fresh ones, and in with these!")
+    s.say("SOLDIER: But, Sir, in the morning the Professor's going to see that…")
+    s.say("KEFKA: Shhhh! Put out the lights, and get to work!")
+    fade_out(s)
+    s.quarters(3)
+    s.do(SOUND, LEVER)
+    s.quarters(3)
+    s.do(SOUND, CLANG)
+    s.quarters(4)
+    s.flag(SWAPPED)
+    arrive(s, HALL, 10, 15, UP)
+    s.do(0x42, CID, 0x41, THIRD_MAN, 0x41, FOURTH_MAN)
+    fade_in(s)
+    s.move(LEADER, face(LEFT), rest(8), face(RIGHT), rest(8), face(UP))
+    s.say("KEFKA: Six tubes and six Espers! He'll never know the difference!")
+    s.move(LEADER, face(DOWN), rest(4))
+    s.say("SOLDIER: The other two are on the belt, Sir. But if nobody throws the switches, they'll end up in the scrap!")
+    s.say("KEFKA: Then I'll throw them MYSELF! Start it up!")
+    fade_out(s)
+    s.go('from night')
+
+
+# ---- the night shift ----
+
+def night_shift(s):
+    s.label('from night')
+    s.flag(SONG_HELD)
+    s.do(SONG, DEVILS_LAB)
+    arrive(s, NIGHT, 12, 7, DOWN)
+    order(s, BELT_STARTS, FROM_THE_GATE)
+    fade_in(s)
+    s.move(LEADER, speed(2), walk(DOWN, 2), face(RIGHT))
+    s.say("IFRIT: Shiva…\nAre you there…?")
+    s.say("SHIVA: I'm right behind you.")
+    s.move(CREWMAN, face(RIGHT), rest(2))
+    s.say("SOLDIER: There they go, Sir! The first switch is by the scrap pit, on the lower floor. Two of our men are on duty there.")
+    s.move(LEADER, face(LEFT), rest(2))
+    s.say("KEFKA: They'd better be awake!")
+    play_on(s)
+
+    s.label('crewman')
+    s.when(FIRST_SWITCH, 'crewman points on')
+    s.say("SOLDIER: Down the stairs and across the floor, Sir! You've got to be at the switch before they are!")
+    s.back()
+    s.label('crewman points on')
+    s.say("SOLDIER: The foreman has the next switch, Sir. All the way down, at the end of the corridor.")
+    s.back()
+
+    the_gossips(s)
+    the_foreman(s)
+    the_armor(s)
+    the_crane(s)
+    too_late(s)
+
+
+def the_gossips(s):
+    """Two soldiers by the belt talk about Narshe. Whatever he does to them, nobody guards it from then on."""
+    for n in (2, 1, 0):                 # so many tiles below the lever's row
+        s.label('gossips from %d' % n)
+        s.when(FIRST_SWITCH, NOTHING)
+        if n:
+            s.move(LEADER, speed(2), walk(UP, n))
+            s.go('gossips')
+    s.label('gossips')
+    s.move(LEADER, face(RIGHT), rest(3))
+    s.say("SOLDIER: Fifty men he took to Narshe! And you know what he came back with?")
+    s.say("SOLDIER: The Esper?")
+    s.say("SOLDIER: A head cold!")
+    s.quarters(2)
+    s.say("SOLDIER: I heard he ran the whole way down the mountain!")
+    s.move(LEADER, pose(SHOCKED), rest(5), face(RIGHT))
+    s.say("KEFKA: I did NOT run!\nI was in a hurry!")
+    s.move(GOSSIP_1, STARTS, rest(4), face(LEFT), wait=False)
+    s.move(GOSSIP_2, STARTS, rest(4), face(LEFT))
+    s.say("SOLDIER: S…Sir Kefka! We were just watching the belt!")
+    s.ask(None, ("Go and guard Narshe!", 'to narshe on foot'), ("Give me your boots!", 'boots'))
+    s.label('to narshe on foot')
+    s.say("SOLDIER: Narshe? But, Sir, the transport doesn't leave until…")
+    s.say("KEFKA: Who said anything about a transport? You like running so much!")
+    s.go('gossips leave')
+    s.label('boots')
+    s.flag(BOOTS)
+    s.say("SOLDIER: Our boots, Sir? But the floor's all grating…")
+    s.say("KEFKA: Then you'd better not run!")
+    s.do(SOUND, CLANG)
+    s.quarters(2)
+    s.say("Kefka drops two pairs of boots into the machinery.")
+    s.label('gossips leave')
+    s.move(GOSSIP_1, face(DOWN), rest(6), wait=False)
+    s.move(GOSSIP_2, face(DOWN), rest(6))
+    s.say("SOLDIER: ……Yes, Sir.")
+    s.do(0x78, GOSSIP_1, 0x78, GOSSIP_2)
+    out = walk(LEFT, 7), walk(DOWN, 8), HIDE        # along the corridor and down the ladder
+    s.move(GOSSIP_2, speed(2), walk(DOWN, 1), *out, wait=False)
+    s.move(GOSSIP_1, rest(2), speed(2), walk(DOWN, 2), *out, wait=False)
+    s.quarters(3)
+    s.move(LEADER, speed(2), walk(RIGHT, 1), face(UP), rest(2))
+    s.do(SOUND, LEVER)
+    s.flag(FIRST_SWITCH)
+    s.quarters(1)
+    s.say("KEFKA: There! And now for the next one, down the corridor!")
+    s.until_done(GOSSIP_1)
+    s.until_done(GOSSIP_2)
+    play_on(s)
+
+
+def the_foreman(s):
+    s.label('foreman')
+    s.when(SECOND_SWITCH, 'foreman agrees')
+    s.when(FIRST_SWITCH, 'no order no switch', False)
+    s.move(LEADER, face(RIGHT), rest(2))
+    s.say("FOREMAN: Halt! Nothing goes through here at night. Not without an order!")
+    s.label('what he says to him')
+    s.when(SIGNED, 'with an order')
+    s.ask(None, ("Remember the last two!", 'last two'), ("Do you know who I am!?", 'who he is'))
+    s.label('with an order')
+    s.ask(None, ("Here's your order!", 'shows it'), ("Remember the last two!", 'last two'),
+          ("Do you know who I am!?", 'who he is'))
+    s.label('who he is')
+    s.say("FOREMAN: Yes, Sir. And I know the rules, too. No order, no switch.")
+    order(s, BELT_WAITS, 0)
+    s.move(LEADER, pose(SHOCKED), rest(5), face(RIGHT))
+    s.quarters(6)
+    order(s, BELT_WAITS, 1)
+    s.say("KEFKA: Grrr… And that belt's still moving!")
+    s.go('what he says to him')
+    s.label('shows it')
+    s.say("FOREMAN: “Move two…” It's the Professor's signature, all right.")
+    s.say("KEFKA: Can you read it, or shall I sing it to you?")
+    s.go('foreman gives in')
+    s.label('last two')
+    s.move(FOREMAN, rest(6), face(DOWN), rest(6), face(LEFT))
+    s.when(BOOTS, 'without their boots')
+    s.say("FOREMAN: The two from the pit, Sir? I heard they're walking to Narshe…")
+    s.go('and what else')
+    s.label('without their boots')
+    s.say("FOREMAN: The two from the pit, Sir? They came past here. …They weren't wearing any boots.")
+    s.label('and what else')
+    s.say("KEFKA: Well? Shall I ask you for something, too?")
+    s.label('foreman gives in')
+    s.move(FOREMAN, face(DOWN), rest(8), face(UP), rest(3))
+    s.do(SOUND, LEVER)
+    s.flag(SECOND_SWITCH)
+    s.quarters(1)
+    s.move(FOREMAN, face(LEFT))
+    s.say("FOREMAN: Go right ahead, Sir. They'll come out on the floor below. But watch out! There's an Armor loose down there!")
+    s.say("KEFKA: Then hold that belt till I'm down there! I'm going first!")
+    fade_out(s)
+    s.go('from lower')
+    s.label('foreman agrees')
+    s.say("FOREMAN: I never saw a thing, Sir!")
+    s.back()
+    s.label('no order no switch')
+    s.when(BUTTON_A, NOTHING, False)
+    s.say("KEFKA: One thing at a time! The first switch is back there, by the pit!")
+    s.back()
+
+
+def the_armor(s):
+    s.label('from lower')
+    s.flag(SONG_HELD)
+    s.do(SONG, DEVILS_LAB)
+    arrive(s, NIGHT, 40, 29, DOWN)
+    order(s, BELT_STARTS, IN_THE_LOWER_ROOM)
+    fade_in(s)
+    s.move(LEADER, speed(2), walk(DOWN, 1), rest(2))
+    s.say("SOLDIER: Over here, Sir! It's gone berserk! It won't let me near the switch!")
+    play_on(s)
+
+    s.label('mechanic')
+    s.when(THIRD_SWITCH, 'mechanic is glad')
+    s.move(LEADER, face(DOWN), rest(2))
+    s.say("SOLDIER: Stay back, Sir! If that belt isn't slowed down, they'll go straight into the pit!")
+    s.say("KEFKA: I'll slow it down for you! Out of my way, you tin can!")
+    s.do(0x78, ARMOR)
+    s.do(SOUND, CRASH, 0x58, 0xF2)
+    s.move(ARMOR, speed(2), walk(RIGHT, 1))
+    fight(s, WITH_ARMOR, IN_THE_FACTORY, 'the armor has won')
+    s.flag(THIRD_SWITCH)
+    s.do(0x42, ARMOR)
+    order(s, BELT_WAITS, 1)
+    fade_in(s)
+    s.quarters(2)
+    s.do(SOUND, LEVER)
+    s.quarters(1)
+    s.say("SOLDIER: You did it, Sir! The belt's down to a crawl. Now somebody's got to catch them with the crane!")
+    s.when(BOOTS, 'the crane man has no boots')
+    s.say("KEFKA: So who works the crane?\fSOLDIER: …You just sent him to Narshe, Sir.")
+    s.go('he does it himself')
+    s.label('the crane man has no boots')
+    s.say("KEFKA: So who works the crane?\fSOLDIER: …He went to look for his boots, Sir.")
+    s.label('he does it himself')
+    s.move(LEADER, face(DOWN), rest(6))
+    s.say("KEFKA: Do I have to do EVERYTHING myself!?")
+    fade_out(s)
+    s.go('from crane')
+    s.label('mechanic is glad')
+    s.back()
+
+    beaten(s, 'the armor has won')
+    s.do(SONG, DEVILS_LAB)
+    arrive(s, NIGHT, 40, 36, DOWN)
+    order(s, BELT_STARTS, IN_THE_LOWER_ROOM)
+    s.move(LEADER, pose(KNEELS))
+    fade_in(s)
+    s.quarters(3)
+    s.say("SOLDIER: Sir! Are you all right? We've put those two back up at the top!")
+    s.move(LEADER, rest(4), face(DOWN), rest(3))
+    s.say("KEFKA: Ow, ow, OW! …It's a machine! And what's bad for machines? BOLT!")
+    play_on(s)
+
+
+def the_crane(s):
+    s.label('from crane')
+    s.flag(SONG_HELD)
+    s.do(SONG, DEVILS_LAB)
+    order(s, BELT_STOPS)
+    s.flag(BY_THE_CRANE)
+    arrive(s, NIGHT, *AT_THE_CRANE, UP)
+    s.do(0x38)
+    s.move(CAMERA, b'\xC5', walk(UP, 4))
+    order(s, CRANE_STANDS, 1)
+    fade_in(s)
+    s.quarters(2)
+    s.say("KEFKA: Over the pit, and down on the other side. That's where my chamber is!")
+    s.say("Left and right move the crane.\nThe A button lowers the hook.")
+    s.flag(ONE_FELL, False)
+    order(s, CRANE)
+    s.label('crane has stopped')
+    s.when(ONE_FELL, 'one fell')
+    s.do(SONG_DIES_AWAY, 0x30)
+    shakes(s, 2, MOTOR)
+    s.do(SOUND_REQUEST, 0xF2, 0, 0)
+    s.quarters(4)
+    silence(s)
+    s.do(SONG, KEFKAS_THEME)
+    s.quarters(3)
+    s.move(LEADER, LAUGHS * 4, face(UP), rest(4))
+    s.say("KEFKA: Mine! They're MINE! And not a soul in the whole Empire knows it!")
+    fade_out(s)
+    order(s, BELT_STOPS)
+    s.do(0x39)
+    s.flag(BY_THE_CRANE, False)
+    s.go('from ifrit')
+
+    s.label('one fell')
+    shakes(s, 2)
+    s.move(LEADER, pose(SHOCKED), rest(6), face(UP))
+    s.say("KEFKA: Butterfingers! …Well? Don't just stand there! Get down there and put it back on the belt!")
+    fade_out(s)
+    order(s, CRANE_STANDS)
+    s.flag(ONE_FELL, False)
+    s.quarters(4)
+    fade_in(s)
+    s.say("KEFKA: The hook has to be down there BEFORE they get to the edge!")
+    order(s, CRANE)
+    s.go('crane has stopped')
+
+
+def too_late(s):
+    """They have come to a switch before him. His men bring them back, and it begins again there."""
+    s.label('past the switch')
+    s.do(0x78, IFRIT_RIDES, 0x78, SHIVA_RIDES)
+    shakes(s, 2, CLANG)
+    s.when(SECOND_SWITCH, 'into the pit')
+    s.when(FIRST_SWITCH, 'against the wall')
+    s.say("VOICE: Sir! They went into the scrap!")
+    fade_out(s)
+    s.quarters(3)
+    arrive(s, NIGHT, 12, 9, DOWN)
+    order(s, BELT_STARTS, FROM_THE_GATE)
+    fade_in(s)
+    s.move(CREWMAN, face(RIGHT))
+    s.say("SOLDIER: We've fished them out, Sir. They're on the belt again.")
+    s.move(LEADER, face(LEFT), rest(3))
+    s.say("KEFKA: The switch, you fools! BEFORE they get there!")
+    s.say("SOLDIER: It's down on the floor, Sir, right by the pit where the belt turns off. Take the stairs!")
+    play_on(s)
+
+    s.label('against the wall')
+    s.say("VOICE: Sir! They're stuck! It's still set for the scrap!")
+    fade_out(s)
+    s.quarters(3)
+    arrive(s, NIGHT, 23, 22, RIGHT)
+    order(s, BELT_STARTS, FROM_THE_FIRST_SWITCH)
+    fade_in(s)
+    s.say("KEFKA: That foreman, half asleep at the end of the corridor! I'll have to be there BEFORE they are!")
+    play_on(s)
+
+    s.label('into the pit')
+    s.say("SOLDIER: They went over the edge, Sir!")
+    fade_out(s)
+    s.quarters(3)
+    arrive(s, NIGHT, 40, 30, DOWN)
+    order(s, BELT_STARTS, IN_THE_LOWER_ROOM)
+    fade_in(s)
+    s.say("SOLDIER: We've got them back up to the top, Sir!")
+    s.say("KEFKA: Then that Armor has to go! I'll get to that switch BEFORE they do, if I have to melt it!")
+    play_on(s)
+
+
+# ---- his chamber ----
+
+def in_the_tube(s, look):
+    """Its colours in a set of its own: Ifrit's are Kefka's too, and the light goes through them one after the other."""
+    s.do(0x37, CAPTIVE, look[0], 0x60, 0x08 + CAPTIVE_PALETTE, look[1], 0x43, CAPTIVE, CAPTIVE_PALETTE)
+
+
+def draws(s, source, light, flash, name, spell):
+    """As at Doma: his own switch, his own chair. source: the flag of what runs in the tube."""
+    (x, y), (at_x, at_y), (chair_x, chair_y) = study.STANDS_AT, study.AT_THE_SWITCH, study.CHAIR
+    s.move(LEADER, speed(2), walk(RIGHT, at_x - x), walk(UP, y - at_y), rest(4))
+    study.throws(s, True)
+    s.do(SOUND, LEVER)
+    s.move(LEADER, rest(3), speed(3), walk(DOWN, chair_y - at_y), walk(LEFT, at_x - chair_x), face(LEFT), rest(4))
+    s.flag(source)
+    s.flag(FROM_LEFT)
+    s.do(SOUND, CURRENT)
+    kefka_room.light_through(s, CAPTIVE_PALETTE, light, 2)
+    kefka_room.light_through(s, IS_KEFKA[1], light, 2)
+    s.move(LEADER, pose(SHOCKED), rest(4))
+    s.do(SOUND, kefka_room.LEARNS, 0x55, flash)
+    s.move(LEADER, face(LEFT), rest(6))
+    kefka_room.teach(s, spell)
+    s.say('KEFKA learned %s!' % name)
+
+
+def shuts_off(s, source):
+    (x, y), (at_x, at_y), (chair_x, chair_y) = study.STANDS_AT, study.AT_THE_SWITCH, study.CHAIR
+    s.move(LEADER, speed(2), walk(RIGHT, at_x - chair_x), walk(UP, chair_y - at_y), rest(3))
+    study.throws(s, False)
+    s.do(SOUND, LEVER)
+    s.flag(FROM_LEFT, False)
+    s.move(LEADER, rest(4), walk(DOWN, y - at_y), walk(LEFT, at_x - x), face(UP), rest(3))
+    s.flag(source, False)
+
+
+RED_LIGHT, BLUE_LIGHT, PURPLE_LIGHT = 0x0F, 0x1B, 0x0B         # what is taken away, as in kefka_room.LIGHTS
+
+
+def with_ifrit_and_shiva(s):
+    s.label('from ifrit')
+    s.flag(SONG_HELD)
+    s.do(SONG, KEFKAS_THEME)
+    arrive(s, CHAMBER, *study.STANDS_AT, UP)
+    in_the_tube(s, IFRITS_LOOK)
+    s.do(0x42, IFRIT_LIES, 0x42, MESSENGER)
+    s.below = True
+    fade_in(s)
+    study.look_up(s, 1)
+    s.quarters(3)
+    s.say("KEFKA: Welcome, welcome! No Professor! No gauges! And nobody to hear you!")
+    s.say("IFRIT: You… The laugh behind the wall…")
+    s.say("KEFKA: Why, you've HEARD of me! I'm flattered!")
+    s.move(LEADER, face(LEFT), rest(6), face(UP))
+    s.say("KEFKA: Now, then. Where are you hiding all that fire?")
+    study.look_down(s, 1)
+    s.do(0x39)
+    draws(s, FROM_IFRIT, RED_LIGHT, RED, 'Fire 2', rig.FIRE2)
+    s.move(LEADER, face(LEFT), rest(6))
+    s.say("KEFKA: Ooh, that BURNS! …Don't stop! More! MORE!!")
+    s.flag(rig.OVERLOAD)
+    s.do(SOUND, CURRENT)
+    kefka_room.light_through(s, CAPTIVE_PALETTE, RED_LIGHT, 2)
+    silence(s)
+    s.do(SOUND, 0x51, 0x55, RED)
+    shakes(s, 3)
+    s.say("IFRIT: ENOUGH!!")
+    s.label('ifrit fights')
+    fight(s, WITH_IFRIT, IN_THE_CASTLE, 'ifrit has won')
+    s.flag(rig.OVERLOAD, False)
+    s.flag(FROM_LEFT, False)
+    s.flag(FROM_IFRIT, False)
+
+    s.label('from deal')
+    s.flag(SONG_HELD)
+    silence(s)
+    arrive(s, CHAMBER, 14, 17, LEFT)
+    study.throws(s, False)
+    s.do(0x42, CAPTIVE, 0x42, MESSENGER)
+    s.below = True
+    fade_in(s)
+    s.quarters(4)
+    s.say("KEFKA: Is that ALL? Come on, get up! I'm not through with you!")
+    s.do(0x78, SHIVA_WAITS)
+    s.say("SHIVA: Leave him alone!")
+    s.quarters(3)
+    s.say("SHIVA: Take my power. All of it. I won't fight you. …Only let him go.")
+    s.move(LEADER, face(DOWN), rest(10), face(LEFT), rest(4))
+    s.say("KEFKA: It's a deal! If only they were ALL so helpful!")
+    s.move(GUARD_2, face(RIGHT), rest(4))
+    s.say("SOLDIER: On your feet. You're going.")
+    s.do(0x78, IFRIT_LIES, 0x78, GUARD_1, 0x78, GUARD_2)
+    s.say("IFRIT: Shiva… Don't…")
+    s.move(LEADER, speed(2), walk(RIGHT, 3), face(LEFT))
+    # Out by the door.
+    s.move(IFRIT_LIES, speed(1), walk(DOWN, 1), walk(RIGHT, 2), walk(DOWN, 3), HIDE, wait=False)
+    s.move(GUARD_2, rest(8), speed(1), walk(RIGHT, 3), walk(DOWN, 3), HIDE, wait=False)
+    s.until_done(IFRIT_LIES)
+    s.until_done(GUARD_2)
+    s.quarters(3)
+    fade_out(s)
+    arrive(s, CHAMBER, *study.STANDS_AT, UP)
+    in_the_tube(s, SHIVAS_LOOK)
+    s.do(0x42, IFRIT_LIES, 0x42, SHIVA_WAITS, 0x42, GUARD_1, 0x42, GUARD_2)
+    fade_in(s)
+    s.quarters(3)
+    s.say("SHIVA: ……Go on.")
+    draws(s, FROM_SHIVA, BLUE_LIGHT, BLUE, 'Slow', rig.SLOW)
+    s.do(0x78, MESSENGER, 0x41, MESSENGER)
+    s.move(MESSENGER, speed(2), walk(UP, 3))
+    s.say("SOLDIER: Where shall we let him go, Sir? At the gate?")
+    s.move(LEADER, face(DOWN), rest(4))
+    s.say("KEFKA: Let him GO!? Whatever for? He's going on the scrap heap in the morning, and so is she!")
+    s.quarters(4)
+    s.say("SHIVA: You promised…")
+    s.quarters(2)
+    s.move(LEADER, face(LEFT), rest(5))
+    s.say("KEFKA: Did I? How careless of me!")
+    s.do(0x55, BLUE)
+    shakes(s, 2, 0x51)
+    s.label('shiva fights')
+    fight(s, WITH_SHIVA, IN_THE_CASTLE, 'shiva has won')
+    s.flag(FROM_LEFT, False)
+
+    s.label('from broken')
+    s.flag(SONG_HELD)
+    silence(s)
+    s.flag(FROM_SHIVA)
+    arrive(s, CHAMBER, *study.STANDS_AT, UP)
+    in_the_tube(s, SHIVAS_LOOK)
+    study.throws(s, False)
+    s.do(0x42, IFRIT_LIES, 0x42, SHIVA_WAITS, 0x42, GUARD_1, 0x42, GUARD_2, 0x42, MESSENGER)
+    s.below = True
+    fade_in(s)
+    s.quarters(3)
+    s.say("KEFKA: Temper, temper! And now I'll have the rest of it!")
+    s.flag(rig.DARK)                    # the current is purple
+    draws(s, FROM_SHIVA, PURPLE_LIGHT, PURPLE, 'Rasp', rig.RASP)
+    s.quarters(2)
+    shuts_off(s, FROM_SHIVA)
+    s.flag(rig.DARK, False)
+    s.move(LEADER, face(DOWN), rest(6))
+    s.say("KEFKA: Fire and ice! I could bring down this whole castle, if I felt like it!")
+    s.do(0x78, MESSENGER, 0x41, MESSENGER)
+    s.move(MESSENGER, speed(3), walk(UP, 3))
+    s.say("SOLDIER: Sir! It's morning! The Professor's back! He stood at that gate all night!")
+    s.say("SOLDIER: He says somebody lied to him. And he's got men searching every room in the place!")
+    s.move(LEADER, face(LEFT), rest(5), face(RIGHT), rest(5), face(DOWN))
+    s.say("KEFKA: Then we'd better tidy up! Get those two down to the scrap chute. I'll see them off myself!")
+    s.below = False
+    fade_out(s)
+    s.go('from morning')
+
+    stands_up_again(s, 'ifrit', IFRITS_LOOK, FROM_IFRIT, RED,
+                    "KEFKA: Ugh… Fire only makes him stronger! Ice, then! Lots and LOTS of ice!",
+                    "IFRIT: You can still stand, human!?")
+    stands_up_again(s, 'shiva', SHIVAS_LOOK, FROM_SHIVA, BLUE,
+                    "KEFKA: Brrr! Ice, ice, nothing but ice! …But I've got Ifrit's FIRE now! Let's see how she likes THAT!",
+                    "SHIVA: You won't touch him again!")
+
+
+def stands_up_again(s, who, look, source, flash, hint, answer):
+    """The battle begins again from where he fell."""
+    beaten(s, who + ' has won')
+    for flag in (rig.OVERLOAD, FROM_LEFT):
+        s.flag(flag, False)
+    s.flag(source)
+    arrive(s, CHAMBER, *study.STANDS_AT, UP)
+    in_the_tube(s, look)
+    s.do(0x42, IFRIT_LIES)
+    if source == FROM_SHIVA:
+        s.do(0x42, SHIVA_WAITS, 0x42, GUARD_1, 0x42, GUARD_2)
+    s.move(LEADER, pose(KNEELS))
+    s.below = True
+    fade_in(s)
+    s.quarters(4)
+    s.say(hint)
+    s.move(LEADER, rest(4), face(UP), rest(4))
+    s.say(answer)
+    s.do(0x55, flash)
+    shakes(s, 2, 0x51)
+    s.below = False
+    s.go(who + ' fights')
+
+
+CAPTIVE_PALETTE = study.CAPTIVE_PALETTE
+
+
+# ---- the morning ----
+
+def morning(s, original):
+    s.label('from morning')
+    s.flag(SONG_HELD, False)
+    s.flag(rig.CHAIR_GONE)
+    s.do(SONG, NO_SONG)
+    arrive(s, FLOOR, 40, 30, DOWN, name=True)
+    fade_in(s)
+    s.quarters(9)                       # the place's name has the window for as long
+    s.say("SOLDIER: They're on the stairs already, Sir! Hurry! The two are down at the other end, by the chute!")
+    play_on(s)
+
+    s.label('searchers')
+    s.say("SOLDIER: The chute's at the far end of the room, Sir. I'll keep them talking as long as I can!")
+    s.back()
+    s.label('operator')
+    s.say("SOLDIER: She hasn't let go of his hand, Sir…\fKEFKA: Who cares!?")
+    s.back()
+
+    s.label('at the chute')
     fade_out(s)
     arrive(s, FLOOR, 38, 40, LEFT)
-    s.do(0x42, OPERATOR, 0x41, IFRIT, 0x41, SHIVA, 0x78, LEADER)
+    s.do(0x42, OPERATOR, 0x78, LEADER)
     fade_in(s)
     s.do(SOUND, FAMOUS_LAUGH)
     s.move(LEADER, LAUGHS * 6, face(LEFT))
@@ -125,715 +1018,36 @@ def disposal(s, original):
             s.do(original[at:end])
         at = end
     s.do(0x58, 0)
-    s.move(LEADER, LAUGHS * 5, face(UP))
-    s.do(0x55, 0x80)
-    s.quarters(2)
-    s.say("KEFKA: Who turned out the lights!?")
-
-
-def laboratory(s, original):
+    s.move(LEADER, face(UP), rest(6), face(DOWN), rest(4))
+    s.say("KEFKA: There! What the Professor doesn't find won't hurt him!")
     fade_out(s)
-    arrive(s, RESEARCH, 10, 21, UP)
-    fade_in(s)
-    s.move(LEADER, speed(2), walk(UP, 3))
-    s.quarters(2)
-    s.do(0x55, 0x80, SOUND, 0x50)
-    for who in range(0x10, 0x16):
-        s.do(0x42, who, 0x41, who + 6)
-    s.quarters(5)
-    s.move(CID, STARTS, face(LEFT), rest(2))
-    s.below = True
-    s.say(1384)
-    s.say(1385)
-    # Break the glass and carry the six stones to the party. Leave out Cid's
-    # two walks (he is already beside Celes) and the party's inventory changes.
-    s.do(0x38)
-    s.move(CAMERA, speed(2), walk(UP, 4))
-    s.do(original[0x27B36:0x27BDC], original[0x27BE3:0x27C45], original[0x27C4B:0x27C6A])
-    s.move(CAMERA, speed(2), walk(DOWN, 4))
-    s.do(0x39)
-    s.move(CELES, face(RIGHT))
-    s.say(1387)
-    s.say(1388)
-    s.move(LOCKE, pose(SHOCKED), rest(6), face(RIGHT))
-    s.say(1390)
-    s.move(CELES, face(DOWN))
-    s.move(LEADER, face(LEFT), rest(7), face(RIGHT), rest(7), face(UP))
-    s.say(1391)
-    s.move(LEADER, walk(UP, 1))
-    s.say(1392)
-    s.move(CELES, face(LEFT))
-    s.say(1393)
-    s.do(SOUND, FAMOUS_LAUGH)
-    s.move(LEADER, LAUGHS * 5, face(UP))
-    s.say(1395)
-    s.move(LOCKE, face(LEFT))
-    s.say(1396)
-    s.say(1397)
-    s.do(0x41, WEST, 0x41, EAST)
-    for who in (WEST, EAST):
-        s.move(who, speed(3), walk(UP, 6), wait=who == EAST)
-    s.say(1398)
-    s.move(CELES, face(UP), rest(12), face(DOWN), rest(6), pose(0x16))
-    # Celes's private words stay with Locke. Same two palette sweeps as her spell.
-    s.do(original[0x27E14:0x27E25])
-    s.say(1389)
-    s.below = False
-    s.do(0x55, 0x80, SOUND, 0x51, 0x62, 1)
-    s.quarters(3)
-    for who, distance in ((CELES, 6), (WEST, 5), (EAST, 5), (LEADER, 11)):
-        s.do(0x78, who)
-        s.move(who, b'\xc7', speed(4), pose(SHOCKED) if who == LEADER else b'',
-               walk(UP, distance), wait=who == LEADER)
-    fade_out(s)
-    s.do(0x76, 2)
-    s.go('back to the choice')
 
 
-def entrances(s, original):
-    s.label('office opens')
-    s.back()
-    # Also after each battle: what has gone by then stays away.
-    s.label('floor opens')
-    for who in (IFRIT, SHIVA, SCOUT, THIEF, GENERAL, WRECK):
-        s.do(0x42, who)
-    s.do(0x44, WEST_ARMOR, IN_ARMOR, 0x44, EAST_ARMOR, IN_ARMOR, 0x44, WRECK, EMPTY_ARMOR)
-    for flag, gone in ((HEARD, (GOSSIP_1, GOSSIP_2)), (WEST_DONE, (WEST_ARMOR,)), (EAST_DONE, (EAST_ARMOR,))):
-        still_there = s.own_label()
-        s.when(flag, still_there, False)
-        for who in gone:
-            s.do(0x42, who)
-        s.label(still_there)
-    s.when(ALARM, 'fallen')
-    s.when(ESCORT, 'loaded belt')
-    s.back()
-    s.label('fallen')
-    s.do(0x42, OPERATOR, 0x41, SCOUT, 0x41, WRECK)
-    for who in (MAN, ENGINEER, FOREMAN):
-        s.move(who, pose(LIES))
-    s.back()
-    s.label('loaded belt')
-    s.move(MAN, put(22, 20), face(RIGHT))
-    for who, x in ((SHIVA, 25), (IFRIT, 26)):
-        s.do(0x78, who)
-        s.move(who, put(x, 18), face(DOWN))
-        s.do(0x41, who)
-    s.when(TROUBLE, NOTHING)
-    s.do(0x41, WEST_ARMOR)
-    s.back()
-
-    s.label('research opens')
-    s.do(0x60, 0x0E, 0x0C, 0x42, WEST, 0x42, EAST)
-    for who in range(0x10, 0x16):
-        s.do(0x78, who, 0x42, who + 6)
-    s.when(EXTRACTING, 'two tubes', True)
-    s.when(kefka_gate.EMPTY_TUBES, 'empty tubes')
-    s.do(original[kefka_crown.ESPERS_MOVE:kefka_crown.ESPERS_MOVE_ENDS])
-    s.back()
-
-    s.label('two tubes')
-    s.do(0x60, 0x0E, 6)                 # the light of the sparks
-    s.when(rig.MEMORY, 'subject one')
-    for who in (CID, CELES, LOCKE, 0x10, 0x12, 0x13, 0x15):
-        s.do(0x42, who)
-    for who, sprite, palette in ((0x11, 0x48, 3), (0x14, 0x4A, 0)):
-        s.do(0x37, who, sprite, 0x43, who, palette)
-    s.move(WEST, put(9, 13), face(DOWN))
-    s.do(0x41, WEST)
-    s.do(original[kefka_crown.ESPERS_MOVE:kefka_crown.ESPERS_MOVE_ENDS])
-    s.back()
-
-    s.label('empty tubes')
-    s.do(0x60, 0x0E, 6)
-    for who in (CID, CELES, LOCKE, *range(0x10, 0x16)):
-        s.do(0x42, who)
-    s.move(WEST, put(9, 13), face(DOWN))
-    s.do(0x41, WEST)
-    s.back()
-
-    s.label('subject one')
-    s.do(0x41, CID)
-    for who in (CELES, LOCKE, 0x10, 0x12, 0x13, 0x15):
-        s.do(0x42, who)
-    s.move(WEST, put(9, 13), face(DOWN))
-    s.do(0x41, WEST)
-    s.back()
-
-
-def orders(s):
-    s.below = True
-    s.do(0x41, CID)
-    s.move(CID, face(LEFT))
-    s.say("CID: Shut it off! Both of them!\fAnother pull on that switch and you'll kill them!")
-    s.move(LEADER, face(UP), rest(6))
-    s.say("KEFKA: Having trouble, Professor?")
-    s.move(CID, STARTS, face(LEFT), rest(2))
-    s.say("CID: Back already? What happened in Narshe?")
-    s.say("KEFKA: Don't ask! I nearly froze to death!")
-    s.quarters(2)
-    s.say("CID: You had four more infusions before you left! Who authorized them!?")
-    s.move(LEADER, face(UP), rest(5))
-    s.say("KEFKA: Why, YOU did, Professor!")
-    s.move(CID, face(DOWN), rest(8))
-    s.say("KEFKA: Don't you know your own handwriting?")
-    s.say("CID: I never…! …And where's the Esper?")
-    s.move(LEADER, face(DOWN), rest(9))
-    s.say("KEFKA: Those Returners got in my way! They'll pay for this…")
-    s.move(LEADER, face(LEFT), rest(7), face(RIGHT), rest(7), face(UP))
-    s.say("KEFKA: Ifrit AND Shiva! And there's plenty of magic left in them!")
-    s.say("CID: They've had enough!")
-    s.say("KEFKA: Well, I haven't!")
-    s.move(CID, face(DOWN))
-    s.say("CID: That power is for the Magitek Armor! Don't even THINK about getting back into that chair!")
-    s.say("KEFKA: Why, Professor! What a suspicious mind you have!")
-    s.say("CID: It won't do you any good! I've had the current cut off!")
-    s.do(0x41, EAST, 0x78, EAST)
-    s.move(EAST, speed(3), walk(UP, 6), pose(0x20), rest(3), face(UP))
-    s.say("SOLDIER: Professor Cid! You're wanted at the palace!")
-    s.move(CID, face(LEFT))
-    s.say("CID: Keep him away from the controls. The key's locked in my desk.")
-    s.move(LEADER, face(RIGHT), rest(6))
-    s.move(EAST, walk(DOWN, 6), HIDE, wait=False)
-    s.do(0x78, CID)
-    s.move(CID, speed(2), walk(LEFT, 1), walk(DOWN, 9), HIDE)
-    s.move(LEADER, face(UP))
-    s.say("KEFKA: Well? You heard the Professor!")
-    s.say("SOLDIER: Yes, Sir. I'm to keep you away from the controls.")
-    s.say("KEFKA: Not THAT, you oaf! Which way is his DESK!?")
-    s.move(WEST, pose(SHOCKED), rest(5), face(DOWN))
-    s.say("SOLDIER: Take the lift south of here. His office is one floor down.")
-    s.below = False
-    play_on(s)
-
-    s.label('old seat')
-    s.when(EXTRACTING, 'teeth marks')
-    s.back()
-    s.label('teeth marks')
-    s.say("The old chair… Its straps are scorched black.")
-    s.say("KEFKA: Ah, this takes me back!")
-    s.back()
-    s.label('attendant')
-    s.say("SOLDIER: The lift's just south of the tubes. Please don't tell him I told you!")
-    s.back()
-    s.label('take lift')
-    s.when(EXTRACTING, 'office trip')
-    s.back()
-    s.label('office trip')
-    s.say("One floor down…")
-    fade_out(s)
-    arrive(s, OFFICE, 120, 18, UP)
-    fade_in(s)
-    s.say("CLERK: Professor Cid's out. If you have a message, leave it on his desk.")
-    play_on(s)
-
-
-def office(s):
-    s.label('clerk')
-    s.when(KEY, 'shift change')
-    s.say("CLERK: His desk? Straight up from the door. Old reports are over here, behind me.")
-    s.back()
-    s.label('shift change')
-    s.say("CLERK: Take the south door to the assembly line. Watch your step!")
-    s.back()
-    s.label('files')
-    s.say("War of the Magi… The Statues…\fA whole shelf of books. One little slip of paper marks the same page in each.")
-    s.say("…and the three turned themselves to stone…")
-    s.move(LEADER, face(DOWN), rest(8))
-    s.say("KEFKA: Now, what would it take to wake THEM up?")
-    s.back()
-
-    s.label('cabinet')
-    s.when(KEY, 'desk drawer')
-    s.say("The top drawer's locked.")
-    s.ask(None, ("Use Fire", 'burn'), ("Look underneath", 'under'))
-    s.label('burn')
-    s.do(0x55, 0x20, SOUND, 0x51)
-    s.quarters(2)
-    s.say("CLERK: FIRE!!\fKEFKA: Well, don't just stand there! Go get some water!")
-    s.move(0x10, speed(3), walk(DOWN, 7), HIDE)
-    s.say("The drawer falls open.")
-    s.go('found key')
-    s.label('under')
-    s.say("The bottom of the drawer is loose.")
-    s.move(LEADER, pose(KNEELS), rest(7), face(UP))
-    s.say("KEFKA: What a piece of junk!")
-    s.label('found key')
-    s.flag(KEY)
-    s.say("Found the master key!\fA faded tag reads…\nHUMAN INFUSION UNIT\nPower room below assembly line.")
-    s.label('desk drawer')
-    s.ask("On the desk…", ("Infusion orders", 'orders on desk'), ("Adult subject No. 1", 'report'),
-          ("Leave", 'out of office'))
-    s.label('orders on desk')
-    s.say("NARSHE EXPEDITION\nIce, Ice 2, Drain, Muddle\nApproved by Cid")
-    s.say("Cid's signature covers the back of the page. Somebody's been practicing…")
-    s.go('desk drawer')
-    s.label('report')
-    s.say("Adult subject No. 1\nMagical capacity greatly exceeds our expectations.\f"
-          "However, a marked change in the subject's disposition…\f"
-          "There will be no other subjects.")
-    s.when(READ, 'old joke')
-    s.flag(READ)
-    s.quarters(4)
-    fade_out(s)
-    s.flag(rig.MEMORY)
-    kefka_crown.sits_there(s)
-    kefka_crown.rooms.throws(s, True)
-    s.move(kefka_crown.CID_THERE, face(LEFT), rest(1))
-    s.below = True
-    # He was asleep, Cid thought.
-    s.move(LEADER, pose(0x20), rest(1))
-    fade_in(s)
-    s.say("CID: He's asleep. He won't feel a thing.")
-    s.flag(rig.FROM_LEFT)
-    s.quarters(7)
-    s.flag(rig.OVERLOAD)
-    s.do(0x58, 0xF3, SOUND, 0x50)
-    s.move(LEADER, pose(SHOCKED), rest(10))
-    s.say("CID: It's going in too fast! It's too much for him!\fShut it off! SHUT IT OFF!!")
-    s.flag(rig.OVERLOAD, False)
-    s.flag(rig.FROM_LEFT, False)
-    s.do(0x55, 0xE0, 0x58, 0)
-    s.move(LEADER, pose(0x20), rest(1))
-    s.quarters(6)
-    s.say("CID: ……Kefka?")
-    s.below = False
-    fade_out(s)
-    s.flag(rig.MEMORY, False)
-    s.do(0x39)
-    arrive(s, OFFICE, 120, 14, UP)
-    fade_in(s)
-    s.quarters(4)
-    s.label('old joke')
-    s.say("KEFKA: “Disposition”!? What's wrong with my DISPOSITION!?")
-    s.label('out of office')
-    s.say("KEFKA: Now, down to the assembly line!")
-    play_on(s)
-    s.label('office exit')
-    s.when(KEY, 'at assembly')
-    s.say("KEFKA: Not without that key! He said it was in his desk!")
-    s.move(LEADER, speed(2), walk(UP, 1))
-    s.back()
-
-
-def goes_back(s, way):
-    s.move(LEADER, speed(2), walk(way, 1))
-    s.back()
-
-
-def machinery(s):
-    s.label('at assembly')
-    fade_out(s)
-    arrive(s, FLOOR, 12, 8, DOWN, name=True)
-    fade_in(s)
-    s.quarters(9)                       # the place's name has the window for as long
-    s.move(MAN, face(RIGHT), rest(2))
-    s.say("SOLDIER: This floor's closed, Sir! The Armor's running wild!")
-    s.move(LEADER, face(LEFT), rest(3))
-    s.say("KEFKA: Then catch it! I have business in the power room.")
-    s.say("SOLDIER: That's down the parts belt, Sir. And it's going so fast it'd take your legs off!")
-    s.say("SOLDIER: Both crews have to slow the line. The west crew's by the machines at the foot of the stairs.")
-    s.say("SOLDIER: The east crew's up in the storeroom, clear across the floor.")
-    s.say("KEFKA: Do I have to do EVERYTHING myself!?")
-    play_on(s)
-
-    s.label('floor directions')
-    s.when(ALARM, 'fallen guard')
-    s.when(ESCORT, 'delivery')
-    s.say("SOLDIER: West crew's at the foot of these stairs, east crew's in the storeroom. "
-          "The parts belt is between them.")
-    s.back()
-
-    gossips(s)
-    stations(s)
-    parts_belt(s)
-
-    s.label('scrap room')
-    s.when(ALARM, NOTHING)
-    s.say("KEFKA: Phew! What a stench!")
-    goes_back(s, UP)
-    s.label('lift')
-    s.when(ALARM, 'going up')
-    s.say("The lift won't budge while the belts are running.")
-    s.back()
-    s.label('operator')
-    s.when(ESCORT, 'chute ready')
-    s.say("SOLDIER: The power room? Go around that big machine, Sir. And mind the chute!")
-    s.back()
-    s.label('chute ready')
-    s.say("SOLDIER: The chute's ready, Sir. It's at the bottom of the room.")
-    s.back()
-
-    s.label('junction')
-    s.when(ALARM, NOTHING)
-    s.when(ESCORT, 'next load')
-    s.back()
-    s.label('platform')
-    s.when(ALARM, NOTHING)
-    s.when(ESCORT, 'at chute')
-    s.label('generator')
-    s.say("The master key fits!\fTwo brass plates read…\nTO ARMOR       TO CHAIR")
-    s.label('feed')
-    s.ask("Divert the current…", ("To the chair", 'chair'), ("To the Armor", 'armor test'))
-    s.label('armor test')
-    s.do(SOUND, 0xBB, 0x58, 0xF2)
-    s.quarters(2)
-    s.do(0x58, 0)
-    s.say("VOICE: HEY!!\fKEFKA: Ha, ha! It works!")
-    s.go('feed')
-    s.label('chair')
-    s.do(SOUND, 0x50, 0x55, 0x80)
-    s.quarters(3)
-    s.say("Somewhere overhead a motor starts to turn…")
-    s.say("KEFKA: Now THAT'S more like it!")
-    fade_out(s)
-    s.flag(rig.CHAIR_OUT)
-    arrive(s, RESEARCH, 10, 15, LEFT)
-    fade_in(s)
-
-
-def gossips(s):
-    """Two soldiers by the belt talk about Narshe. Whatever he does to them, nobody guards it from then on."""
-    s.label('talk of narshe')
-    s.when(HEARD, NOTHING)
-    s.flag(HEARD)
-    s.move(LEADER, face(RIGHT), rest(4))
-    s.say("SOLDIER: Fifty men he took to Narshe! And you know what he came back with?")
-    s.say("SOLDIER: The Esper?")
-    s.say("SOLDIER: A head cold!")
-    s.quarters(2)
-    s.say("SOLDIER: I heard he ran the whole way down the mountain!")
-    s.move(LEADER, pose(SHOCKED), rest(5), face(RIGHT))
-    s.say("KEFKA: I did NOT run!\nI was in a hurry!")
-    s.move(GOSSIP_1, pose(SHOCKED), rest(6), face(LEFT), wait=False)
-    s.move(GOSSIP_2, pose(SHOCKED), rest(6), face(LEFT))
-    s.say("SOLDIER: S…Sir Kefka! We were just guarding the belt!")
-    s.ask(None, ("Go and guard Narshe!", 'to narshe on foot'), ("Give me your boots!", 'boots'))
-    s.label('to narshe on foot')
-    s.say("SOLDIER: Narshe? But, Sir, the transport doesn't leave until…")
-    s.say("KEFKA: Who said anything about a transport? You like running so much!")
-    s.go('gossips leave')
-    s.label('boots')
-    s.flag(BOOTS)
-    s.say("SOLDIER: Our boots, Sir? But the floor's all grating…")
-    s.say("KEFKA: Then you'd better not run!")
-    s.move(LEADER, face(DOWN), rest(5))
-    s.do(SOUND, 0xBA)
-    s.quarters(2)
-    s.say("Kefka drops two pairs of boots into the machinery.")
-    s.move(LEADER, face(RIGHT))
-    s.label('gossips leave')
-    s.move(GOSSIP_1, pose(BOWS), rest(6), wait=False)
-    s.move(GOSSIP_2, pose(BOWS), rest(6))
-    s.say("SOLDIER: ……Yes, Sir.")
-    s.do(0x78, GOSSIP_1, 0x78, GOSSIP_2, 0x78, LEADER)
-    s.move(GOSSIP_1, speed(2), walk(DOWN, 2), walk(LEFT, 11), HIDE, wait=False)
-    s.move(GOSSIP_2, rest(4), speed(2), walk(DOWN, 1), walk(LEFT, 11), HIDE, wait=False)
-    s.quarters(5)
-    s.move(LEADER, face(LEFT), rest(8), LAUGHS * 3, face(RIGHT))
-    s.until_done(GOSSIP_2)
-    play_on(s)
-
-
-def stations(s):
-    """The two crews. Each has a suit of Armor out of hand; the west one has it twice."""
-    s.label('west station')
-    s.when(ALARM, 'engineer down')
-    s.when(ESCORT, 'restart')
-    s.when(WEST_DONE, 'line slowed')
-    s.say("ENGINEER: The Armor's gone berserk, Sir! It won't shut down!")
-    s.say("KEFKA: Then MAKE it shut down!")
-    s.say("ENGINEER: Look out, Sir!\nHere it comes!")
-    runs_wild(s, WEST_ARMOR, 647)
-    s.flag(WEST_DONE)
-    s.do(SOUND, 0x15)
-    s.say("The west line slows to a crawl.")
-    s.when(EAST_DONE, 'both slowed')
-    s.say("ENGINEER: The east line's still going full speed! That's the foreman's, up in the storeroom.")
-    play_on(s)
-
-    s.label('east station')
-    s.when(ALARM, 'foreman down')
-    s.when(EAST_DONE, 'line slowed')
-    s.say("FOREMAN: Stay back! The Armor's guarding the switch!")
-    s.say("KEFKA: Stand aside. I'll give it a little jolt!")
-    runs_wild(s, EAST_ARMOR, 648)
-    s.flag(EAST_DONE)
-    s.do(SOUND, 0x15)
-    s.say("The east line slows to a crawl.")
-    s.when(WEST_DONE, 'both slowed')
-    s.say("FOREMAN: The west line's still going full speed! Try the engineer, down by the machines.")
-    play_on(s)
-
-    s.label('both slowed')
-    s.say("SOLDIER: That's got it! You can climb onto the parts belt now, Sir!")
-    play_on(s)
-    s.label('line slowed')
-    s.say("SOLDIER: This end's behaving itself now, Sir.")
-    s.back()
-
-    # With the Espers on the belt it has to run again, and what it runs with it.
-    s.label('restart')
-    s.when(BELT_ON, 'belt rolling')
-    s.say("KEFKA: Start the belt!")
-    s.say("ENGINEER: Again? You just had us slow it down! The Armor's on the same line, Sir!")
-    s.say("KEFKA: I don't care! Just START it!")
-    s.do(SOUND, 0x15)
-    s.flag(TROUBLE)
-    runs_wild(s, WEST_ARMOR, 647)
-    s.flag(BELT_ON)
-    s.do(SOUND, 0x15)
-    s.do(0x38)
-    s.move(CAMERA, speed(4), walk(UP, 11), walk(RIGHT, 17))
-    s.quarters(2)
-    s.say("IFRIT: Shiva…\nAre you there…?")
-    s.say("SHIVA: I'm here.")
-    for who, wait in ((IFRIT, False), (SHIVA, True)):
-        s.move(who, b'\xC7', speed(2), walk(RIGHT, 9), HIDE, wait=wait)
-    s.quarters(3)
-    s.move(CAMERA, speed(4), walk(LEFT, 17), walk(DOWN, 11))
-    s.do(0x39)
-    s.say("KEFKA: Hey! Nobody leaves without ME!")
-    play_on(s)
-    s.label('belt rolling')
-    s.say("ENGINEER: They're on their way down, Sir. You can catch the belt behind them.")
-    s.back()
-
-
-def runs_wild(s, armor, formation):
-    s.do(SOUND, 0xBB, 0x58, 0xF2)
-    s.quarters(2)
-    s.do(0x58, 0, 0x42, armor)
-    fight(s, formation)
-
-
-def parts_belt(s):
-    """The way down, by the original's own ride. It begins on two squares, with a script for each."""
-    for y, ride in ((17, 0x275BB), (18, 0x275C9)):
-        def here(name):
-            return '%s at %d' % (name, y)
-
-        s.label('belt %d' % y)
-        s.when(ALARM, 'belt dead')
-        s.when(ESCORT, here('espers ahead'))
-        s.when(WEST_DONE, here('west slow'))
-        s.go('belt too fast')
-        s.label(here('west slow'))
-        s.when(EAST_DONE, here('ride'))
-        s.go('belt too fast')
-        s.label(here('ride'))
-        s.when(RODE, ride)
-        s.flag(RODE)
-        s.say("A sign over the belt reads…\nSCRAP METAL ONLY")
-        s.say("KEFKA: Do I LOOK like scrap metal!?")
-        s.go(ride)
-        s.label(here('espers ahead'))
-        s.when(BELT_ON, here('after them'))
-        s.go('belt stuck')
-        s.label(here('after them'))
-        for who, x in ((IFRIT, 39), (SHIVA, 41)):
-            s.move(who, b'\xC6', put(x, 32), face(DOWN), SHOW)
-            s.do(0x41, who)
-        s.go(ride)
-    s.label('belt too fast')
-    s.say("Pieces of Armor go shooting by. It's much too fast to climb on!")
-    goes_back(s, LEFT)
-    s.label('belt stuck')
-    s.say("KEFKA: What do I have to do, PUSH them?")
-    s.say("The belt isn't moving. The west crew has the switch.")
-    goes_back(s, LEFT)
-    s.label('belt dead')
-    s.say("The belt's stopped dead.")
-    goes_back(s, LEFT)
-
-
-def infusions(s):
-    s.below = True
-    s.say("SOLDIER: Sir! The old unit's drawing power again!")
-    s.say("KEFKA: Be a good boy and fasten these straps. Leave my hands free.")
-    s.move(WEST, face(LEFT))
-    s.say("SOLDIER: Ifrit's on the left. Shiva's on the right.\fThe last man who pulled that switch is still in "
-          "the infirmary…")
-    s.say("KEFKA: Then it's a good thing YOU'RE here!")
-    s.move(WEST, pose(SHOCKED), rest(6), face(LEFT))
-    s.say("IFRIT: You again…")
-    s.move(LEADER, face(LEFT))
-    s.say("KEFKA: Why, you remember me!")
-    s.say("IFRIT: I remember that horrible laugh…")
-    s.quarters(4)
-    s.say("KEFKA: I'm flattered!")
-    s.label('ifrit switch')
-    s.ask(None, ("Drain Ifrit's magic!", 'start fire'), ("Examine the gauge", 'gauge'))
-    s.label('gauge')
-    s.say("A red line is painted across the gauge.\nSTOP HERE")
-    s.say("KEFKA: Cid worries too much!")
-    s.go('ifrit switch')
-    s.label('start fire')
-    s.move(WEST, pose(0x10), rest(5), face(LEFT))
-    rig.transfer(s, rig.FIRE2)
-    s.move(LEADER, face(LEFT), rest(10))
-    s.say("KEFKA: MORE!")
-    s.say("IFRIT: NO!")
-    s.do(0x55, 0x20, SOUND, 0x51)
-    s.say("SOLDIER: Sir! He's breaking loose!\fKEFKA: Let him! I'll teach him some manners!")
-    fight(s, 645)
-    s.move(0x11, put(4, 14), face(DOWN))
-    s.quarters(4)
-    s.say("SOLDIER: The gauge is at zero… But he's still breathing!")
-    s.move(LEADER, face(RIGHT))
-    s.say("SHIVA: Let him go!")
-    s.say("KEFKA: Don't worry, my dear. I haven't forgotten YOU!")
-    s.say("SHIVA: Take my power… Just let him go.")
-    s.move(LEADER, face(LEFT), rest(10), face(RIGHT))
-    s.say("KEFKA: It's a deal! If only they were ALL so helpful!")
-    s.move(WEST, face(RIGHT), pose(0x10), rest(6), face(RIGHT))
-    rig.transfer(s, rig.SLOW)
-    s.say("SOLDIER: That's the limit, Sir!")
-    s.move(LEADER, face(RIGHT), rest(6))
-    s.say("SHIVA: You promised…")
-    s.say("KEFKA: Did I? How careless of me!")
-    s.say("KEFKA: Again! Take it ALL this time!")
-    s.move(WEST, face(DOWN), rest(6))
-    s.say("SOLDIER: But, Sir! You gave her your word!")
-    s.say("KEFKA: Oh, all RIGHT! I'll do it myself!")
-    s.move(LEADER, pose(0x10), rest(5))
-    rig.transfer(s, rig.RASP)
-    s.do(0x58, 0xF3, SOUND, 0xBB, 0x55, 0x80)
-    s.quarters(3)
-    s.do(0x58, 0)
-    s.say("SOLDIER: The glass! It's cracking!")
-    s.say("SHIVA: IFRIT!!")
-    fight(s, 646)
-    s.move(0x14, put(15, 14), face(DOWN))
-    s.quarters(5)
-    s.say("SOLDIER: I don't believe it… In one sitting you've taken in more magic than…")
-    s.move(LEADER, face(UP))
-    s.say("KEFKA: Well? Go on! SAY it!")
-    s.quarters(3)
-    s.say("SOLDIER: …Than General Celes, Sir.")
-    s.move(LEADER, face(DOWN), rest(12))
-    s.say("KEFKA: Celes!? Hah! She's nothing compared to me!")
-    s.say("SOLDIER: Shall I have the men put these two back in their cells?")
-    s.say("KEFKA: What for? So we can feed 'em? Send 'em down to the belt!")
-    s.say("KEFKA: And put my chair away. Somewhere SAFE!")
-    s.below = False
-    s.flag(rig.CHAIR_OUT, False)
-    s.flag(rig.CHAIR_GONE)
-    s.flag(EXTRACTING, False)
-
-
-def escort(s):
-    fade_out(s)
-    s.flag(ESCORT)
-    arrive(s, FLOOR, 23, 20, UP)
-    fade_in(s)
-    s.move(MAN, rest(3))
-    s.say("SOLDIER: Two for the cells, Sir?")
-    s.move(LEADER, face(LEFT), rest(2))
-    s.say("KEFKA: No! For the CHUTE! Get this thing moving!")
-    s.say("SOLDIER: But, Sir, you had us slow it down! It can't carry THEM at that speed.")
-    s.quarters(3)
-    s.say("KEFKA: Then speed it UP again, you dolt!")
-    s.say("SOLDIER: The engineer has the switch, Sir. Back at the west end, by the machines.")
-    play_on(s)
-
-    s.label('delivery')
-    s.when(BELT_ON, 'on their way')
-    s.say("SOLDIER: The switch is at the west end, Sir, by the machines.")
-    s.back()
-    s.label('on their way')
-    s.say("SOLDIER: They went by just now, Sir. She was holding his hand.")
-    s.say("KEFKA: Who cares!?")
-    s.back()
-
-    s.label('next load')
-    s.when(LOADED, NOTHING)
-    s.flag(LOADED)
-    s.do(SOUND, 0x15)
-    s.move(IFRIT, speed(1), walk(DOWN, 2), wait=False)
-    s.move(SHIVA, speed(1), walk(DOWN, 2))
-    s.say("SHIVA: Ifrit…")
-    s.say("IFRIT: Save your strength.")
-    s.say("SHIVA: …Ramuh…")
-    s.move(LEADER, face(UP), rest(5))
-    s.say("KEFKA: Ramuh!? That old goat ran off and LEFT you here!")
-    s.quarters(4)
-    s.move(LEADER, face(DOWN))
-    s.back()
-
-    s.label('at chute')
-    s.move(IFRIT, speed(1), walk(DOWN, 3), wait=False)
-    s.move(SHIVA, speed(1), walk(DOWN, 3))
-    s.move(LEADER, face(UP))
-    s.say("SOLDIER: The left chute goes to the holding cells, Sir. The right one's for scrap.")
-    s.move(LEADER, face(LEFT), rest(7), face(RIGHT), rest(7), face(LEFT), rest(4), face(RIGHT), rest(4), face(UP))
-    s.say("KEFKA: The scrap heap, of course! Here, let ME do it!")
-    s.flag(ESCORT, False)
-
-
-def pursuit(s):
-    s.do(SOUND, 0xBB, 0x55, 0x20)
-    s.quarters(2)
-    s.say("VOICE: Intruders! Seal off the research facility!")
-    fade_out(s)
-    s.flag(ALARM)
-    arrive(s, FLOOR, 40, 37, UP)
-    fade_in(s)
-    s.move(LEADER, face(LEFT), rest(5), face(RIGHT), rest(5))
-    s.say("The belts have stopped. The only way up is the lift.")
-    play_on(s)
-
-    on_the_ledge(s)
-
-    # What the Returners left behind them on the assembly line, all the way back to the door.
-    s.label('cleaner')
-    s.when(ALARM, 'nobody tells him')
-    s.back()
-    s.label('nobody tells him')
-    s.say("SOLDIER: Intruders, Sir? Nobody ever tells us anything down here.")
-    s.back()
-    s.label('wreck')
-    s.when(ALARM, 'broken armor')
-    s.back()
-    s.label('broken armor')
-    s.when(WRECK_SEEN, NOTHING)
-    s.flag(WRECK_SEEN)
-    s.say("A suit of Magitek Armor, frozen solid.\nThere's frost on the controls.")
-    s.quarters(2)
-    s.say("KEFKA: That's CELES's work! The traitor!")
-    s.back()
-    s.label('engineer down')
-    s.say("ENGINEER: General Celes… She could have killed me! But she only froze the controls…")
-    s.back()
-    s.label('foreman down')
-    s.say("FOREMAN: …He went through every crate in the place… Said he was a treasure hunter…")
-    s.back()
-    s.label('fallen guard')
-    s.say("SOLDIER: They wanted to know where we keep the Espers.")
-    s.say("KEFKA: And you TOLD them!?")
-    s.say("SOLDIER: I…I'm sorry, Sir…")
-    s.back()
-
-    s.label('way out')
-    s.when(ALARM, 'up to the lab')
-    s.back()
-    s.label('up to the lab')
-    s.say("KEFKA: I don't need an army! One little lie will do the trick!")
-    s.flag(ALARM, False)
+# As the heroes slide in the original, and out of the picture.
+DOWN_THE_CHUTE = STANDS_STILL, pose(KNEELS), speed(2), walk(DOWN, 3), walk(LEFT, 3), DOWN_LEFT * 3, HIDE
 
 
 def on_the_ledge(s):
-    """The lift is the original's. From the ledge he sees the two come out from where they watched him."""
-    s.label('going up')
-    s.do(SOUND, 0xDF, 0x78, LEADER)
-    s.move(LEADER, b'\xC7', speed(1), walk(UP, 2), wait=False)
+    """The lift is the original's. From the ledge he sees the two come out from where they hid from him."""
+    s.label('from ledge')
+    arrive(s, FLOOR, 42, 41, UP)
+    s.do(0x42, IFRIT, 0x42, SHIVA, 0x42, OPERATOR, 0x42, MAN,
+         0x78, THIEF, 0x78, GENERAL, 0x41, SCOUT, 0x41, THIEF, 0x41, GENERAL)
+    for who in (THIEF, GENERAL):        # behind the crates, as the heroes hide there
+        s.move(who, pose(KNEELS))
+    s.do(SOUND_REQUEST, SONG_VOLUME, 0x40, 0x60)
+    fade_in(s)
+    s.quarters(2)
+    s.do(SOUND, MOTOR, 0x78, LEADER)
+    s.move(LEADER, STANDS_STILL, speed(1), walk(UP, 2), wait=False)
     s.move(LIFT, speed(1), walk(UP, 2))
     s.until_done(LEADER)
-    s.do(0xF6, 0xF2, 0, 0)
-    s.move(LEADER, speed(2), b'\xC6', JUMP, walk(UP, 1), face(RIGHT))
-    s.move(SCOUT, speed(3), walk(LEFT, 3), rest(2))
-    s.say("SOLDIER: Sir Kefka! Returners! They jumped on the belt right behind you!")
+    s.do(SOUND_REQUEST, 0xF2, 0, 0)
+    s.move(LEADER, speed(2), WALKS, JUMP, walk(UP, 1), face(RIGHT))
+    s.move(SCOUT, face(LEFT), rest(2))  # nearer to the lift the railing would hide him
+    s.say("SOLDIER: Sir Kefka! There are intruders in the factory! They came in right over the parts belt!")
     s.move(LEADER, pose(SHOCKED), rest(6), face(RIGHT))
-    s.say("KEFKA: Behind ME!? Who was guarding that belt!?")
+    s.say("KEFKA: Over the belt!? And who was guarding it!?")
     s.quarters(3)
     s.when(BOOTS, 'no boots')
     s.say("SOLDIER: …You sent them to Narshe, Sir.")
@@ -843,18 +1057,16 @@ def on_the_ledge(s):
     s.label('nobody guarded it')
     s.move(LEADER, face(DOWN), rest(12))
     s.say("KEFKA: ……")
-    s.do(0x78, THIEF, 0x78, GENERAL, 0x41, THIEF, 0x41, GENERAL)
     s.move(SCOUT, face(DOWN), rest(3))
     s.say("SOLDIER: Look, Sir! Down there, behind the crates!")
     s.do(0x38)
-    s.move(CAMERA, speed(2), walk(LEFT, 4), walk(UP, 2))
+    s.move(CAMERA, speed(2), walk(LEFT, 4), walk(UP, 1))
+    s.move(THIEF, rest(5), face(RIGHT), wait=False)
     s.move(GENERAL, face(LEFT), rest(6), face(RIGHT), rest(4))
     s.below = True
-    s.say("SOLDIER: General Celes! How did they get past the guards?")
-    s.move(LEADER, face(LEFT), rest(6))
-    s.say("KEFKA: She knows her way around! She used to be one of US!")
-    s.say("SOLDIER: Shall I call for reinforcements?")
-    s.say("KEFKA: Shhhh! They're going right where I want them!")
+    s.say("SOLDIER: But that's… That's General Celes!")
+    s.move(LEADER, face(LEFT), rest(8))
+    s.say("KEFKA: Celes is BACK!? But I made that UP!")
     s.below = False
     s.move(CAMERA, speed(2), walk(DOWN, 4), wait=False)
     s.move(GENERAL, speed(2), walk(DOWN, 3), walk(RIGHT, 2), walk(DOWN, 5), walk(LEFT, 2), walk(DOWN, 1), wait=False)
@@ -862,19 +1074,161 @@ def on_the_ledge(s):
     s.until_done(GENERAL)
     s.move(GENERAL, face(UP), rest(10))
     s.quarters(3)
-    s.move(GENERAL, face(DOWN), rest(4), speed(3), JUMP, walk(DOWN, 2), HIDE)
-    s.move(THIEF, rest(10), speed(3), walk(DOWN, 1), walk(LEFT, 2), JUMP, walk(DOWN, 3), HIDE)
-    s.move(CAMERA, speed(2), walk(UP, 2), walk(RIGHT, 4))
+    s.move(GENERAL, face(DOWN), rest(4), speed(3), JUMP, walk(DOWN, 2), *DOWN_THE_CHUTE, wait=False)
+    s.move(THIEF, rest(10), speed(3), walk(DOWN, 1), walk(LEFT, 2), JUMP, walk(DOWN, 3), *DOWN_THE_CHUTE)
+    s.until_done(GENERAL)
+    s.move(CAMERA, speed(2), walk(UP, 3), walk(RIGHT, 4))
     s.do(0x39)
     s.say("KEFKA: Did you see that? He made her go first…")
     s.quarters(3)
     s.say("KEFKA: Hee, hee, hee!\nHe doesn't trust her!")
     s.move(LEADER, face(RIGHT), rest(3))
-    s.say("SOLDIER: That chute comes out under the research facility, Sir. You can still head them off!")
-    s.move(SCOUT, speed(2), walk(RIGHT, 3), face(LEFT))       # the ledge has room for one
-    s.say("SOLDIER: Take this walkway around to the assembly line, and go up the stairs!")
-    play_on(s)
-    s.label('scout')
-    s.say("SOLDIER: Follow the walkway around, Sir. The research facility's through the door at the top of the "
-          "stairs.")
+    s.say("SOLDIER: That chute comes out right under the laboratory, Sir. Shall I sound the alarm?")
+    s.say("KEFKA: Shhhh! I don't need an army! One little lie will do. It did for Cid!")
+    fade_out(s)
+
+
+# ---- the laboratory ----
+
+def laboratory(s, original):
+    """He listens at the door, and comes in where he does in the original."""
+    s.label('from lab')
+    s.flag(IN_THE_LAB)
+    s.flag(SONG_HELD, False)
+    arrive(s, HALL, 10, 25, UP)
+    fade_in(s)
+    s.move(LEADER, speed(2), walk(UP, 2))
+    s.quarters(2)
+    s.do(0x38)
+    s.move(CAMERA, speed(2), walk(UP, 10))
+    s.do(0x55, 0x80, SOUND, 0x50)
+    for who in range(ESPERS, ESPERS + kefka_crown.ESPERS):
+        s.do(0x42, who, 0x41, who + kefka_crown.ESPERS)
+    s.quarters(5)
+    s.move(CID, STARTS, face(DOWN), rest(2))
+    s.say(1384)
+    s.say(1385)
+    s.move(CELES, face(UP))
+    # Break the glass and carry the six stones to the party. Leave out Cid's
+    # two walks (he is already beside Celes) and the party's inventory changes.
+    s.do(original[0x27B36:0x27BDC], original[0x27BE3:0x27C45], original[0x27C4B:0x27C6A])
+    s.move(CID, face(DOWN), rest(2))
+    s.say(1387)
+    s.say(1388)
+    s.move(LOCKE, pose(SHOCKED), rest(6), face(RIGHT))
+    s.move(CELES, face(LEFT))
+    s.say(1390)
+    s.quarters(2)
+    s.do(SOUND, FAMOUS_LAUGH, 0x94, SOUND, FAMOUS_LAUGH)
+    s.move(CELES, face(DOWN), wait=False)
+    s.move(LOCKE, face(DOWN), wait=False)
+    s.do(0x78, CID)
+    s.move(CID, speed(2), walk(RIGHT, 1), face(DOWN))
+    s.move(LEADER, speed(2), walk(UP, 6), rest(2))
+    s.say(1391)
+    s.move(LEADER, rest(3), STANDS_STILL, JUMP, walk(UP, 1), WALKS, rest(3))
+    s.say(1392)
+    s.move(LOCKE, pose(SHOCKED), rest(6), face(RIGHT))
+    s.move(CELES, face(LEFT))
+    s.say(1393)
+    s.do(SOUND, FAMOUS_LAUGH)
+    s.move(LEADER, LAUGHS * 5, face(UP))
+    s.say(1395)
+    s.say(1396)
+    s.move(LEADER, face(DOWN), rest(4), face(UP), rest(2))
+    s.say(1397)
+    s.do(0x78, WEST, 0x78, EAST)        # in by the door
+    s.move(WEST, put(10, 26), SHOW, speed(3), walk(UP, 3), walk(LEFT, 1), walk(UP, 6), wait=False)
+    s.move(EAST, put(10, 27), SHOW, speed(3), walk(UP, 4), walk(RIGHT, 1), walk(UP, 6))
+    s.move(LOCKE, face(DOWN), wait=False)
+    s.move(CELES, face(DOWN))
+    s.say(1398)
+    they_strike(s, original)
+    # Her words to Locke, in silence. Then her spell.
+    s.do(original[0x27DE7:0x27DEF], SONG_DIES_AWAY, 0x80)
+    s.quarters(3)
+    s.move(CELES, JUMP, walk(LEFT, 1), speed(1), walk(UP, 3), face(LEFT))
+    s.say(1399)
+    s.move(CELES, rest(4), face(RIGHT), rest(1), face(DOWN), rest(6), pose(ARMS_OUT))
+    s.do(original[0x27E14:0x27E25])
+    s.say(1389)
+    s.do(0x55, 0x80, SOUND, 0x51, 0x62, 1)
+    s.quarters(3)
+    for who, distance in ((CELES, 6), (WEST, 8), (EAST, 10), (LEADER, 12)):       # out of the picture
+        s.do(0x78, who)
+        s.move(who, STANDS_STILL, speed(4), pose(SHOCKED) if who == LEADER else b'',
+               walk(UP, distance), wait=who == LEADER)
+    fade_out(s)
+    s.do(0x39)
+    s.do(0x76, story_choice.FACTORY)
+    s.go('back to the choice')
+
+
+def they_strike(s, original):
+    """The soldiers go for Locke. Cid is thrown aside, and Celes jumps out of their way."""
+    s.move(LEADER, pose(COMMANDS))
+    s.do(SOUND, 0x2B, 0x55, RED)
+    s.quarters(6)
+    s.move(CID, face(UP), STANDS_STILL, speed(3), JUMP_HIGH, walk(RIGHT, 6), WALKS, wait=False)
+    s.move(CELES, pose(COMMANDS), STANDS_STILL, speed(2), JUMP, walk(RIGHT, 1), WALKS, wait=False)
+    s.move(WEST, speed(4), walk(UP, 3), wait=False)
+    s.move(EAST, speed(4), walk(UP, 2))
+    s.do(SOUND, 0x72, 0x55, RED, 0x58, 0xF3)
+    s.move(LOCKE, speed(4), STANDS_STILL, pose(ARMS_OUT), walk(UP, 2), pose(LIES), wait=False)
+    s.until_done(CELES)
+    s.move(CELES, face(UP))
+    s.move(WEST, walk(UP, 1))
+    s.do(original[0x27DDD:0x27DE7])     # two more blows
+    s.until_done(CID)
+
+
+# ---- who is there, whenever a map is opened ----
+
+def entrances(s, original):
+    s.label('office opens')             # two of the original's maps that nobody goes to any more
+    s.label('research opens')
+    s.back()
+
+    s.label('floor opens')
+    for who in (SCOUT, THIEF, GENERAL):
+        s.do(0x42, who)
+    s.back()
+
+    s.label('shop opens')
+    s.back()
+
+    s.label('chamber opens')
+    s.do(0x60, 0x08 + CAPTIVE_PALETTE, study.CAPTIVE_COLOURS, 0x43, CAPTIVE, CAPTIVE_PALETTE)
+    s.do(0x42, MESSENGER)
+    s.back()
+
+    s.label('hall opens')
+    s.do(0x60, 0x0E, 0x0C, 0x42, THIRD_MAN, 0x42, FOURTH_MAN, 0x42, SPENT_1, 0x42, SPENT_2)
+    for who in range(ESPERS, ESPERS + kefka_crown.ESPERS):
+        s.do(0x78, who, 0x42, who + kefka_crown.ESPERS)
+    s.when(IN_THE_LAB, 'hall with the heroes')
+    s.do(0x42, CELES, 0x42, LOCKE)
+    s.when(SWAPPED, 'hall floats')
+    for who, look in ((HIS_CAPTIVES_PLACE, IFRITS_LOOK), (OUT_OF_THE_CELLS, SHIVAS_LOOK)):
+        s.do(0x37, who, look[0], 0x43, who, look[1])
+    s.label('hall floats')
+    s.do(original[kefka_crown.ESPERS_MOVE:kefka_crown.ESPERS_MOVE_ENDS])
+    s.back()
+    s.label('hall with the heroes')
+    s.do(0x42, WEST, 0x42, EAST)
+    s.go('hall floats')
+
+    s.label('night opens')
+    s.do(0x60, 0x0E, 0x0C, 0x60, 0x0F, 0x0A, original[0x2736C:0x273D9])
+    s.do(0x42, MISSED, 0x44, ARMOR, EMPTY_ARMOR)
+    for flag, gone in ((FIRST_SWITCH, (GOSSIP_1, GOSSIP_2)), (THIRD_SWITCH, (ARMOR,)), (BY_THE_CRANE, (MECHANIC,))):
+        still_there = s.own_label()
+        s.when(flag, still_there, False)
+        for who in gone:
+            s.do(0x42, who)
+        s.label(still_there)
+    s.when(BY_THE_CRANE, 'hook taken down', True)
+    s.back()
+    s.label('hook taken down')          # the painted one, for the one he works (src/field/kefka_factory.c)
+    s.do(0x73, 25, 47, 1, 2, 1, 1, 0x73, 25, 49 | 0x40, 1, 1, 1)
     s.back()

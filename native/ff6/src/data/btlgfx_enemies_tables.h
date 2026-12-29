@@ -102,7 +102,8 @@ typedef enum {
     SCENE_ENEMY_ANIMATION,              /* who: the enemy */
     SCENE_PARTY_ANIMATION,              /* number: a row of scene_party_scripts */
     SCENE_ATTACK,                       /* who: the character who acts; aim; number: the attack, as EnemyMotion's */
-    SCENE_SHOW_CHARACTER, SCENE_LIST_CHARACTER      /* who, goes */
+    SCENE_SHOW_CHARACTER, SCENE_LIST_CHARACTER,     /* who, goes */
+    SCENE_SONG                          /* number: the song, or 0 to break off the one that plays */
 } SceneStepKind;
 /* SceneStep.aim: with SCENE_AIM_SELF set he himself, SCENE_AIM_BY_ENEMY the first enemy at him; else a set of
    enemies. */

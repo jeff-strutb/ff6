@@ -20,7 +20,7 @@ s16 BattleGfxFloatOffset(u8 member)
     enum { UP_IN_ARMOUR = 12 };
     const MemberFigure *figure = &member_figures[member];
 
-    if (party_in_armour) {
+    if (member_in_armour(member)) {
         return -UP_IN_ARMOUR;
     }
     if ((figure->states_shown & STATE_FLOAT) == 0 || figure->float_held || figure->forced_pose != POSE_NOT_FORCED) {
@@ -105,7 +105,7 @@ static u8 pick_pose(u8 member)
         }
     }
     step >>= 2;
-    if (party_in_armour && battle_held) {
+    if (member_in_armour(member) && battle_held) {
         step >>= 1;
     }
     return member_pose_rows[row][step % POSE_STEPS];

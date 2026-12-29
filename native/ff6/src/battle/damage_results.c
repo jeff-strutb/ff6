@@ -1,6 +1,7 @@
 /* damage_results.c: what a blow does to hit points and magic points, who steps in front of whom, and whose back is
    open. */
 #include "battle/battle_rules.h"
+#include "battle/kefka_worldfall.h"
 #include "battle/kefkas_side.h"
 
 BattlerSet struck_in_back;
@@ -214,8 +215,10 @@ static bool BattleChangeMagicPoints(u8 target)
  */
 void BattleApplyDamage(u8 attacker, u8 target)
 {
-    bool lost = attack.flags_2 & ATTACK_ON_MP ? BattleChangeMagicPoints(target) : BattleChangeHitPoints(target);
+    bool lost;
 
+    BattleGoddessBlow(attacker, target);
+    lost = attack.flags_2 & ATTACK_ON_MP ? BattleChangeMagicPoints(target) : BattleChangeHitPoints(target);
     if (!lost) {
         return;
     }

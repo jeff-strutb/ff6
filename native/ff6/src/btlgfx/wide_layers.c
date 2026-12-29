@@ -221,6 +221,30 @@ static bool is_laid(u8 background)
                                    || background == BOARDS));
 }
 
+/* Below a stage of the last battle is the stage before (ground_pieces.c), as far as the picture goes. What shaking bares
+   further down is the same upside down. */
+static void lay_foot(bool next, unsigned rows)
+{
+    TileMap *map = &wide_maps[LAYER_2];
+    u32 first = next ? NEXT_BELOW : GROUND_BELOW;
+
+    for (u32 row = 0; row < rows; row++) {
+        Cell cells[MAP_COLUMNS];
+        u32 past = row % (2 * GROUND_FOOT_ROWS);
+
+        if (row < GROUND_FOOT_ROWS) {
+            put_ground_row(first + row, ground_foot(next, (int)row), next, GROUND_ROWS / 8 + (int)row);
+            continue;
+        }
+        memcpy(cells, map_at(map, 0, first + (past < GROUND_FOOT_ROWS ? past : 2 * GROUND_FOOT_ROWS - 1 - past)),
+               sizeof cells);
+        for (unsigned column = 0; column < MAP_COLUMNS && past >= GROUND_FOOT_ROWS; column++) {
+            cells[column].vflip = !cells[column].vflip;
+        }
+        put_row(map, first + row, cells);
+    }
+}
+
 /* What is laid for the background and for the next one. It is laid anew only for another background or a taller
    window. */
 typedef struct Laid {
@@ -243,6 +267,13 @@ static void lay_ground(bool next)
     rows = rows < LAID_ROWS ? rows : LAID_ROWS;
     if (background >= BATTLE_BACKGROUNDS || !is_laid(background)
         || (it->background == background && it->rows == rows && it->composed == ground_is_composed(background))) {
+        return;
+    }
+    if (ground_has_foot(background)) {
+        lay_foot(next, rows);
+        it->background = background;
+        it->rows = (u16)rows;
+        it->composed = true;
         return;
     }
     ground_lay(background, next, rows, &ground);

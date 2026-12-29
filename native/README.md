@@ -15,7 +15,7 @@ emulator in it.
 
 - **Rebuilt from a bit-exact decompilation.** The game follows the original's
   own code, routine by routine.
-- **433 old bugs fixed.** Evasion works, Vanish and Doom no longer beats
+- **439 old bugs fixed.** Evasion works, Vanish and Doom no longer beats
   everything, and Sketch no longer wrecks the game.
   [Every fix is listed](../docs/ff6/native/ORIGINAL_BUGS.md).
 - **The original art, uncensored.** What was covered up or changed for America

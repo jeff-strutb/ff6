@@ -4,6 +4,7 @@
 #include <string.h>
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
+#include "battle/kefka_judgment.h"
 #include "battle/kefkas_side.h"
 #include "data/btlgfx_party_tables.h"
 #include "menu/menu.h"
@@ -16,17 +17,29 @@ Battler battlers[BATTLERS];
 MemberLook member_looks[MEMBERS];
 Fighter fighters[BATTLERS];
 u8 battler_requests[BATTLERS], script_variables[SCRIPT_VARIABLES];
-u8 last_battle_order[LAST_BATTLE_FIGHTERS], act_operands[2], monsters_fallen;
+u8 last_battle_order[LAST_BATTLE_FIGHTERS], act_operands[2], monsters_fallen, monsters_left;
 BattleRecord battle_record;
 FormationMonsters formation_record;
 const PartyBattle *party_battles;
-bool colosseum_match, last_battle;
+bool colosseum_match, last_battle, enemy_names_stale;
 u16 battle_time, first_battle, fighter_marks[BATTLERS];
-BattlerSet party_as_enemies, safe_from_damage;
+BattlerSet party_as_enemies, safe_from_damage, battlers_in_play;
 MimicMemory mimic;
 u8 blow_spell, golem_shields = NOBODY, dog_shields = NOBODY;
 u16 damage_waiting[BATTLERS], healing_waiting[BATTLERS];
 static int requested;
+
+/* Of his last chapter nothing is fought here. */
+bool BattleIsJudgment(void)
+{
+    return false;
+}
+
+u8 BattleJudgmentFighter(int place)
+{
+    (void)place;
+    return NOBODY;
+}
 
 void BattleStatusGive(States states, u8 target)
 {

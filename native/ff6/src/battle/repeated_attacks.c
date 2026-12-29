@@ -3,6 +3,7 @@
 #include "battle/battle_commands.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefka_narshe.h"
 
 s8 strokes_left;
 bool targets_as_aimed;
@@ -121,7 +122,7 @@ static void BattleClearCasterStrength(void)
  * WHAT IT DOES: A spell that can be caught goes to those who stand ready for it, in place of its targets, and does
  * nothing but give them the magic points that it costs, dealt out among them.
  */
-void BattleRunicCatchesSpell(void)
+void BattleRunicCatchesSpell(u8 attacker)
 {
     BattlerSet catchers;
 
@@ -132,6 +133,7 @@ void BattleRunicCatchesSpell(void)
     if (catchers == 0) {
         return;
     }
+    BattleNarsheSpellCaught(attacker);
     BattleKeepOrTakeTargets();
     targets_as_aimed = false;
     act_targets = catchers;

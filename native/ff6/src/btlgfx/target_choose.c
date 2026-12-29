@@ -2,6 +2,7 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "btlgfx/btlgfx_menus.h"
+#include "btlgfx/btlgfx_party.h"
 #include "btlgfx/btlgfx_targets.h"
 
 #include <string.h>
@@ -92,19 +93,17 @@ static void give_up(void)
     first_target_taken = false;
 }
 
-/* Whom the choice names, among the battlers. While a member stands on the enemies' side, the last enemy's place is
-   his. */
+/* Whom the choice names, among the battlers. A member who stands on the enemies' side has the place of one of them. */
 static BattlerSet chosen_targets(void)
 {
-    enum { MEMBERS_PLACE = 1u << (MONSTERS - 1) };
     u8 members = target_members;
     u8 enemies = target_enemies;
 
-    if (members_turned_round != 0) {
-        if ((enemies & MEMBERS_PLACE) != 0) {
-            members |= members_turned_round;
+    for (u8 enemy = 0; enemy < MONSTERS; enemy++) {
+        if (member_as_enemy[enemy] != NOBODY && (enemies >> enemy & 1) != 0) {
+            members |= (u8)(1u << member_as_enemy[enemy]);
+            enemies &= (u8)~(1u << enemy);
         }
-        enemies &= (u8)~MEMBERS_PLACE;
     }
     return battlers_from(members, enemies);
 }

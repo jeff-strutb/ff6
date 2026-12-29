@@ -44,7 +44,7 @@ static const MapSides map_sides[] = {
     /* a mountain and a dining room that only the widest pictures are wider than */
     { 95, 2, 2 }, { 147, 1, 1 },
     /* the places of Kefka's chapters that are some of these once more */
-    { 434, 1, 1 }, { 435, OWN, OWN }, { 439, OWN, OWN }, { 442, OWN, OWN },
+    { 434, 1, 1 }, { 435, OWN, OWN }, { 439, OWN, OWN }, { 447, OWN, OWN }, { 442, OWN, OWN },
     /* caves, and the tower with what is round its foot */
     { 278, 1, 1 }, { 358, 1, 1 }, { 385, 1, 1 }, { 391, 2, 2 }, { 427, 1, 1 }, { 428, 1, 1 }, { 429, 1, 1 },
     { 359, 1, 1 }, { 360, 1, 1 }, { 361, 1, 1 }, { 362, 1, 3 }, { 363, 1, 1 }, { 364, 1, 1 },
@@ -188,10 +188,12 @@ bool map_layer_goes_along(unsigned layer)
 
 /* The pictures of the far distance, behind the maps. A layer goes round after all its columns, but these fit together
    there as little as they do past `first` and `last`, where some are empty: on some maps the original's own screen came
-   upon the break. So they go on without an end instead: the mountains go on after so many columns as they began, and the
-   others to and fro, as in a mirror. */
+   upon the break. So they go on without an end instead: the mountains and the sky over Kefka's tower (321), whose last
+   column fits before its second better than before its first, go on after so many columns as they began, and the others
+   to and fro, as in a mirror. */
 typedef struct Distance { u16 layout; u8 first, last, again; } Distance;
-static const Distance distances[] = { { 43, 1, 30, 20 }, { 173, 5, 22, 0 }, { 330, 5, 22, 0 }, { 349, 0, 15, 0 } };
+static const Distance distances[] = { { 43, 1, 30, 20 }, { 173, 5, 22, 0 }, { 330, 5, 22, 0 }, { 349, 0, 15, 0 },
+                                       { 321, 0, 15, 15 } };
 
 static const Distance *distance_of(unsigned layer)
 {

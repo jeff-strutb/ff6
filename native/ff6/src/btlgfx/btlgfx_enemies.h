@@ -141,7 +141,8 @@ Flow BattleGfxDissolveEnemies(void);    /* those hit by the act that is shown */
 Flow BattleGfxCommandNewFormation(const DisplayOrder *order);           /* SHOW_NEW_FORMATION */
 Flow BattleGfxCommandEnemiesComeAndGo(const DisplayOrder *order);       /* SHOW_COMING_GOING */
 Flow BattleGfxRunEnemyEffect(const DisplayOrder *order);        /* SHOW_MONSTER_EFFECT */
-Flow BattleGfxPlayScene(u8 scene);      /* SHOW_SCENE: a number of battle_scenes */
+Flow BattleGfxPlayScene(u8 scene, u16 part);    /* SHOW_SCENE: a number of battle_scenes, and which of the parts that
+                                           follow one another there: 0 but for Kefka before the Statues */
 
 /* The frame's work while an enemy crumbles: an eighth of the two pictures. */
 void BattleGfxSendCrumblePart(void);

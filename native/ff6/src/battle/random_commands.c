@@ -4,6 +4,7 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefka_judgment.h"
 
 u16 rage_count;
 
@@ -227,7 +228,8 @@ CommandChoice BattleCommandAtRandom(u8 member)
     u8 count = 1;
     States states = fighters[member].states;
     bool all = !(states & STATE_BERSERK)
-        && ((states & STATE_MUDDLE) || fighters[member].ties.charmed_by != NOBODY || colosseum_match);
+        && ((states & STATE_MUDDLE) || fighters[member].ties.charmed_by != NOBODY || colosseum_match
+            || BattleIsJudgment());
 
     for (int place = MENU_COMMANDS - 1; place >= 0; place--) {
         CommandChoice act = { member_commands[member][place].command, 0 };

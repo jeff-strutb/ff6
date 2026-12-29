@@ -4,6 +4,7 @@
 #include "battle/battle_flow.h"
 #include "battle/battle_rules.h"
 #include "battle/battle_script.h"
+#include "battle/kefka_worldfall.h"
 
 u8 dance_chosen[BATTLERS];
 u16 attack_used;
@@ -54,6 +55,10 @@ void BattleCommandShock(u8 battler)
 {
     enum { ATTACK_SHOCK = 0x82 };
 
+    if (BattleWithGoddess()) {
+        BattleCommandDraw(battler);
+        return;
+    }
     BattleCommandFixedSpell(ATTACK_SHOCK, battler);
 }
 
@@ -65,6 +70,10 @@ void BattleCommandHealth(u8 battler)
 {
     enum { ATTACK_HEALTH = 0x2E };
 
+    if (BattleHisWord() != NOTHING) {
+        BattleCommandHisWord(battler);
+        return;
+    }
     BattleCommandFixedSpell(ATTACK_HEALTH, battler);
 }
 

@@ -22,7 +22,7 @@ static void member_colours_to_layer(u8 member)
     enum { PALETTE_COLOURS = 16 };
 
     for (unsigned i = 0; i < PALETTE_COLOURS; i++) {
-        battle_colours[COLOURS_LAYER + i] = battle_colours[COLOURS_MEMBERS + member * PALETTE_COLOURS + i];
+        battle_colours[COLOURS_LAYER + i] = battle_colours[COLOURS_MEMBERS + member_colours_of(member) * PALETTE_COLOURS + i];
     }
 }
 

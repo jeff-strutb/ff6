@@ -20,14 +20,16 @@ void BattleCommandScene(u8 battler)
  * @routine C2:4F5F BattleCommandAimedSpell
  * WHAT IT DOES: Casts a spell on one battler for the battle itself, such as the doom that falls when a count runs out.
  * It costs nothing, always hits and is not thrown back. Doom is dropped when no monster stands.
- * HOW: The act has the battler for its number, and the spell for its first operand.
+ * HOW: The act has the battler for its number, and the spell for its first operand. AIMED_AT_PARTY is for all the
+ * members at once, who cast it on themselves.
  */
 void BattleCommandAimedSpell(u8 battler)
 {
     enum { ATTACK_DOOM = 0x0D };
     u8 spell = act_operands[0];
+    bool party = act_shown_number == AIMED_AT_PARTY;
 
-    battler = act_shown_number;
+    battler = party ? 0 : act_shown_number;
     act_shown_number = spell;
     if (spell == ATTACK_DOOM) {
         battler_requests[battler] |= REQUEST_CONDEMNED_ENDS;
@@ -42,7 +44,11 @@ void BattleCommandAimedSpell(u8 battler)
     attack.flags_2 = ATTACK_NOT_REFLECTED;
     attack.flags_3 |= ATTACK_NEVER_MISSES;
     attack.mp_cost = 0;
-    BattleStrikeSelf(battler);
+    if (party) {
+        BattleStrikeParty(battler);
+    } else {
+        BattleStrikeSelf(battler);
+    }
 }
 
 /* Monsters who come and go in one act, as sets of monsters. */
