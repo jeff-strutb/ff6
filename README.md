@@ -178,11 +178,10 @@ last is 21:9:
   all. The game with them builds, its data loads in both languages, and every
   new event script was followed through by a program for commands and messages that
   are not there; how it looks, sounds and plays has not been seen.
-- **The movies** have been run without a window only: the opening's first seconds,
-  skipped to the title, and the start of the ending's. Every frame of both was
-  unpacked, and a sample of them and of the sound compared with another decoder's.
-  They have not been watched through in a window, and the ending's not been
-  reached by playing. The builder does not put them in.
+- **The movies:** every frame of both was unpacked, and a sample of them and of the
+  sound compared with another decoder's. Parts of the opening have been seen on
+  Windows, Linux, an Android emulator and an iPad simulator. Neither has been watched
+  through, and the ending's has not been reached by playing.
 - **Testing.** Before both languages were in one game each version had been
   played from power on through the opening and the first battle, won, and the
   airship and the main menu have been seen running. The rest of the game has
@@ -206,10 +205,11 @@ last is 21:9:
   phone's own keyboard and a real controller have not been tried.
 - **Turning a phone or a tablet** has been compiled but not yet run, on a device or a
   simulator.
-- **The builder** has been run on macOS, where it made the Mac, iPhone and
-  Android builds of each version, before it asked for both ROMs. It has not
-  been run since. Its Windows and Linux apps have been built but not run, and
-  none of its phone builds has been installed.
+- **The builder** has made each of its builds on macOS, on Windows 11 and on
+  Ubuntu for x86-64. Of those builds, the Android one for ARM has been started in
+  an emulator, and the Linux one for x86-64 and the Windows one on such a PC. The
+  Linux builder for ARM, and the builds for Linux on ARM and Android on x86-64,
+  have not been run, and the iPhone build has not been installed.
 - **Run-ahead on Windows:** there is none, so the game there answers buttons as
   late as the original.
 - **The quick save** has been tried on macOS in the US version: made on the
@@ -229,15 +229,16 @@ own copies of its two cartridges, the American one for English and the Japanese
 one for Japanese, with nothing else to install. It checks your ROMs by their
 MD5s, converts the data in them and puts that into the game it carries, which
 has none of it. With the two ROMs of Final Fantasy VI Advance in the folder of
-the American ROM the bonus content goes in as well.
+the American ROM the bonus content goes in as well, and with the disc of the
+PlayStation version there its two movies.
 
 | The builder on | builds for |
 |---|---|
-| macOS | the Mac, iPhone and iPad, Android |
-| Windows | Windows, Android |
-| Linux | Linux (the Steam Deck too), Android |
+| macOS | the Mac, iPhone and iPad, Android on ARM or x86-64 |
+| Windows | Windows, Android on ARM or x86-64 |
+| Linux, x86-64 or ARM | Linux on either processor (the Steam Deck too), Android on ARM or x86-64 |
 
-`builder/build.sh` makes the three downloads on a Mac.
+`builder/build.sh` makes the four downloads on a Mac.
 
 ### Building it from source
 

@@ -1,12 +1,11 @@
 /* apk.c: the Android app, from the one the builder ships without its data. An .apk is a zip, and
  * the system maps the game's library and its data from it as they lie there. So nothing that is in
- * it moves: the data is put behind the last file, stored as it is, a new directory after that, and
+ * it moves: the data's files are put behind the last one, stored as they are, a new directory after that, and
  * between the two the signature (APK Signature Scheme v2, all that Android 8 and later ask for). */
 #include <stdlib.h>
 #include <string.h>
 #include "rb_int.h"
 
-#define DATA_NAME "assets/game.dat"
 #define ALIGN 4096u                 /* where the data starts in the file: a page, to be mapped */
 #define CHUNK 0x100000u             /* the scheme hashes the file in pieces of 1 MB */
 #define ALG_ECDSA_SHA256 0x0201u
@@ -172,16 +171,17 @@ static int signing_block(const buf part[3], const rb_key *key, buf *out)
     return ok;
 }
 
-int rb_apk_make(const char *base, const uint8_t *data, size_t dn, const char *out, char *err, size_t errlen)
+int rb_apk_make(const char *base, const rb_asset *assets, int assets_n, const char *out, char *err, size_t errlen)
 {
     static const char mark[] = RB_VERSION "\n";
     buf zip = { 0 }, dir = { 0 }, end = { 0 }, block = { 0 }, part[3];
     rb_key key;
     uint8_t *b;
     size_t bn = 0, e, cd, cdn, files;
+    uint64_t dn = 0;
     uint32_t count;
     FILE *f;
-    int ok = 0;
+    int ok = 0, i;
     if (!rb_key_get(&key, err, errlen))
         return 0;
     b = rb_read_file(base, &bn);
@@ -197,7 +197,7 @@ int rb_apk_make(const char *base, const uint8_t *data, size_t dn, const char *ou
     count = get16(b + e + 10);
     cdn = get32(b + e + 12);
     cd = files = get32(b + e + 16);
-    if (cd + cdn != e || count > 0xFFFD)
+    if (cd + cdn != e || count > 0xFF00)
         goto damaged;
     if (cd >= 32 && !memcmp(b + cd - 16, MAGIC, 16)) {
         uint64_t size = get32(b + cd - 24) | (uint64_t)get32(b + cd - 20) << 32;
@@ -205,16 +205,22 @@ int rb_apk_make(const char *base, const uint8_t *data, size_t dn, const char *ou
             goto damaged;
         files = cd - (size_t)size - 8;
     }
+    for (i = 0; i < assets_n; i++)
+        dn += assets[i].n;
     if ((uint64_t)files + dn + cdn > 0x7FFFFFFFu)
         goto damaged;
     put(&zip, b, files);
     put(&dir, b + cd, cdn);
     add(&zip, &dir, RB_APK_MARKER, (const uint8_t *)mark, sizeof mark - 1, 4);
-    add(&zip, &dir, DATA_NAME, data, dn, ALIGN);
+    for (i = 0; i < assets_n; i++) {
+        char name[128];
+        snprintf(name, sizeof name, "assets/%s", assets[i].name);
+        add(&zip, &dir, name, assets[i].data, assets[i].n, ALIGN);
+    }
     put32(&end, 0x06054B50);
     put32(&end, 0);
-    put16(&end, count + 2);
-    put16(&end, count + 2);
+    put16(&end, count + 1 + (uint32_t)assets_n);
+    put16(&end, count + 1 + (uint32_t)assets_n);
     put32(&end, (uint32_t)dir.n);
     put32(&end, (uint32_t)zip.n);           /* (hashed as if the directory came right behind the files) */
     put16(&end, 0);

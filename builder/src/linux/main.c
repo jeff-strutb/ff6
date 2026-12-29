@@ -1,7 +1,7 @@
 /* main.c: the release builder's Linux front end (GTK 3), on a desktop or a Steam Deck in its
  * desktop mode.
  *
- *   1 what to build for: Linux, or Android
+ *   1 what to build for: Linux or Android, each on ARM or x86-64
  *   2 the player's own two ROMs, one for each language, checked by MD5, and the folder to build into
  *   3 the build (core/build.c), with progress
  *   4 the result: the game's folder (which the player can add to the desktop's applications, where
@@ -11,8 +11,10 @@
  * usr/share/final-fantasy-vi-builder beside usr/bin; else payload/ beside the builder.
  *
  * Arguments fill in the choices for a scripted run, and --build starts it:
- *   --target linux|android  --dest DIR  --rom-us FILE  --rom-jp FILE  --build
- * --cli builds without a window (the same arguments), its progress on the terminal: over SSH, say. */
+ *   --target linux|linux-x86_64|linux-arm64|android|android-x86_64  --dest DIR  --rom-us FILE  --rom-jp FILE  --build
+ * With --cli it builds without a window (core/cli.c), its progress on the terminal: over SSH, say.
+ * RB_SNAPSHOT=DIR writes each page to DIR as a PNG, off the screen; without --build it goes through the first two by
+ * itself. Either way it quits at the end. */
 #include <gtk/gtk.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,17 +25,19 @@
 
 #define PRG "final-fantasy-vi-builder"
 
-static GtkWidget *s_win, *s_page_box, *s_bar, *s_status, *s_build, *s_cancel_btn, *s_romtext[RB_ROMS];
-static int s_page, s_target = RB_LINUX;
+static GtkWidget *s_win, *s_page_box, *s_scroll, *s_content, *s_bar, *s_status, *s_build, *s_cancel_btn, *s_romtext[RB_ROMS], *s_extras;
+static int s_page, s_target = -1;
 static char s_dest[2048], s_rom[RB_ROMS][2048];
 static int s_checking[RB_ROMS], s_checked[RB_ROMS];     /* checks running; s_check is s_rom's */
 static rb_check s_check[RB_ROMS];
 static volatile int s_cancel;
 static char s_err[1024], s_out[2048];
 static int s_result;
+static const char *s_snapshots;             /* RB_SNAPSHOT */
+static int s_scripted;
 
 /* ---- the payload ---------------------------------------------------------------------- */
-static void payload_dir(char *out, size_t n)
+void rb_host_payload(char *out, size_t n)
 {
     char here[2048], d[2300], *s;
     ssize_t k = readlink("/proc/self/exe", here, sizeof here - 1);
@@ -49,56 +53,6 @@ static void payload_dir(char *out, size_t n)
         snprintf(out, n, "%s/payload", here);
 }
 
-int rb_host_payload(const char *name, char *path, size_t n, char *err, size_t errlen)
-{
-    char dir[2048];
-    payload_dir(dir, sizeof dir);
-    snprintf(path, n, "%s/%s", dir, !strcmp(name, "game") ? "linux" : !strcmp(name, "android") ? "android.apk" : name);
-    if (access(path, R_OK) != 0) {
-        snprintf(err, errlen, "the builder is missing its copy of the game (%s); download it again", name);
-        return 0;
-    }
-    return 1;
-}
-
-/* ---- a build without a window (--cli) ------------------------------------------------------- */
-static void cli_progress(void *ctx, double f, const char *s)
-{
-    (void)ctx;
-    if (s)
-        printf("%3d%%  %s\n", (int)(f * 100), s);
-    fflush(stdout);
-}
-
-static int cli(void)
-{
-    rb_job job = { 0 };
-    rb_check c;
-    int ok, v;
-    if (!s_rom[RB_US][0] || !s_rom[RB_JP][0]) {
-        fprintf(stderr, PRG ": it needs your ROMs of the game, the American and the Japanese one (--rom-us FILE --rom-jp FILE)\n");
-        return 2;
-    }
-    for (v = 0; v < RB_ROMS; v++) {
-        rb_check_rom(s_rom[v], v, &c);
-        printf("%s: %s\nexpected MD5   %s\n", rb_roms[v].language, rb_roms[v].dump, rb_roms[v].md5);
-        printf("your file's    %s  %s\n%s\n%s\n", c.md5, c.ok ? "matches" : "does not match", s_rom[v], c.note);
-        if (!c.ok)
-            return 1;
-        job.rom[v] = s_rom[v];
-    }
-    job.target = s_target;
-    job.dest_dir = s_dest;
-    printf("Building " RB_PRODUCT " for %s into %s\n", rb_target_name(s_target), s_dest);
-    ok = rb_build(&job, cli_progress, NULL, &s_cancel, s_err, sizeof s_err);
-    rb_output_path(&job, s_out, sizeof s_out);
-    if (ok)
-        printf("Built %s\n", s_out);
-    else
-        fprintf(stderr, PRG ": %s\n", s_err);
-    return ok ? 0 : 1;
-}
-
 /* ---- layout ------------------------------------------------------------------------------- */
 static void clear_page(void)
 {
@@ -107,7 +61,38 @@ static void clear_page(void)
     s_page_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
     gtk_container_set_border_width(GTK_CONTAINER(s_page_box), 24);
     gtk_container_add(GTK_CONTAINER(s_win), s_page_box);
-    s_bar = s_status = s_build = s_cancel_btn = s_romtext[RB_US] = s_romtext[RB_JP] = NULL;
+    s_content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+    s_scroll = gtk_scrolled_window_new(NULL, NULL);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(s_scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    gtk_container_add(GTK_CONTAINER(s_scroll), s_content);
+    gtk_box_pack_start(GTK_BOX(s_page_box), s_scroll, TRUE, TRUE, 0);
+    s_bar = s_status = s_build = s_cancel_btn = s_romtext[RB_US] = s_romtext[RB_JP] = s_extras = NULL;
+}
+
+/* The window grows with the page, up to what the screen has room for: a Steam Deck's is 800 high. Past that the page
+ * scrolls, and the buttons stay in sight. */
+static void fit_page(void)
+{
+    enum { WIDTH = 660 - 2 * 24, AROUND = 140 };    /* AROUND: our borders and buttons, and the window's title */
+    GdkDisplay *d = gdk_display_get_default();
+    GdkMonitor *m = gdk_display_get_primary_monitor(d);
+    GdkRectangle room = { 0, 0, 0, 720 };
+    int height;
+    if (m || (m = gdk_display_get_monitor(d, 0)) != NULL)
+        gdk_monitor_get_workarea(m, &room);
+    gtk_widget_get_preferred_height_for_width(s_content, WIDTH, NULL, &height);
+    gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(s_scroll), MAX(200, MIN(height, room.height - AROUND)));
+}
+
+static gboolean snapshot(gpointer);
+
+static void show_page(void)
+{
+    gtk_widget_show_all(s_page_box);
+    fit_page();
+    gtk_widget_show_all(s_win);
+    if (s_snapshots)
+        g_timeout_add(400, snapshot, GINT_TO_POINTER(s_page));
 }
 
 static GtkWidget *label(const char *markup, int wrap)
@@ -120,7 +105,7 @@ static GtkWidget *label(const char *markup, int wrap)
     return l;
 }
 
-static void put(GtkWidget *w) { gtk_box_pack_start(GTK_BOX(s_page_box), w, FALSE, FALSE, 0); }
+static void put(GtkWidget *w) { gtk_box_pack_start(GTK_BOX(s_content), w, FALSE, FALSE, 0); }
 
 static GtkWidget *text(const char *s)
 {
@@ -152,7 +137,6 @@ static GtkWidget *path_label(const char *p)
 static GtkWidget *buttons(void)
 {
     GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    gtk_box_pack_start(GTK_BOX(s_page_box), gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), TRUE, TRUE, 0);
     gtk_box_pack_end(GTK_BOX(s_page_box), row, FALSE, FALSE, 0);
     return row;
 }
@@ -184,33 +168,27 @@ static void on_next(void) { page_rom(); }
 
 static void page_target(void)
 {
-    static const struct { int target; const char *name, *what; } k[] = {
-        { RB_LINUX, "Linux", "A program for this machine (64-bit x86, glibc 2.31 or later, with Vulkan; the Steam Deck too), "
-                             "played with the keyboard or game controllers." },
-        { RB_ANDROID, "Android (an .apk)", "An app for Android phones and tablets (Android 8 or later, 64-bit ARM, with Vulkan), played "
-                                           "by touch or with a game controller." },
-    };
     GtkWidget *group = NULL;
-    int i;
+    int k[RB_TARGETS], n = rb_targets(k), i;
     s_page = 1;
     clear_page();
     title(RB_BUILDER);
     text(RB_BUILDER " makes a native build of Final Fantasy VI (Super Nintendo, 1994) from your own copies of it: the "
          "game as C, in English and in Japanese, compiled for your device, with nothing emulated. Choose what to build it for.");
-    for (i = 0; i < 2; i++) {
-        char *m = g_markup_printf_escaped("<b>%s</b>", k[i].name);
+    for (i = 0; i < n; i++) {
+        char *m = g_markup_printf_escaped("<b>%s</b>", rb_target_title(k[i]));
         GtkWidget *r = gtk_radio_button_new_from_widget(group ? GTK_RADIO_BUTTON(group) : NULL);
         gtk_container_add(GTK_CONTAINER(r), label(m, 0));
         g_free(m);
         group = r;
-        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(r), k[i].target == s_target);
-        g_signal_connect(r, "toggled", G_CALLBACK(on_target), GINT_TO_POINTER(k[i].target));
-        gtk_widget_set_margin_top(r, 12);
+        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(r), k[i] == s_target);
+        g_signal_connect(r, "toggled", G_CALLBACK(on_target), GINT_TO_POINTER(k[i]));
+        gtk_widget_set_margin_top(r, 8);
         put(r);
-        gtk_widget_set_margin_start(text(k[i].what), 26);
+        gtk_widget_set_margin_start(text(rb_target_what(k[i])), 26);
     }
     button(buttons(), "_Continue", G_CALLBACK(on_next), 1);
-    gtk_widget_show_all(s_win);
+    show_page();
 }
 
 /* ---- 2: the player's ROMs ------------------------------------------------------------------- */
@@ -256,15 +234,18 @@ static void show_rom(int which)
     if (s_build)
         gtk_widget_set_sensitive(s_build, s_checked[RB_US] && s_check[RB_US].ok && !s_checking[RB_US] &&
                                               s_checked[RB_JP] && s_check[RB_JP].ok && !s_checking[RB_JP]);
+    if (s_extras && which == RB_US)
+        gtk_label_set_text(GTK_LABEL(s_extras), s_checked[which] && c->ok ? c->extras : "Looked for once the American ROM is chosen");
     if (!s_romtext[which] || !rom[0])
         return;
     if (!s_checked[which])
         m = g_markup_printf_escaped("<tt>%s: checking...</tt>", name);
     else
         m = g_markup_printf_escaped("<tt>%s\nYour file's MD5  %s  </tt><span foreground='%s'>%s</span>\n%s", name, c->md5,
-                                    c->ok ? "#008000" : "#c00000", c->ok ? "✓ matches" : "✗ does not match", c->note);
+                                    c->ok ? "#2e9e4f" : "#e0443e", c->ok ? "✓ matches" : "✗ does not match", c->note);
     gtk_label_set_markup(GTK_LABEL(s_romtext[which]), m);
     g_free(m);
+    fit_page();
 }
 
 typedef struct check_job { int which; char path[2048]; rb_check c; } check_job;
@@ -360,11 +341,15 @@ static void page_rom(void)
         s_romtext[v] = label("<tt>No file chosen</tt>", 1);
         put(s_romtext[v]);
     }
+    r = label("<b>From the folder of the American ROM, if you have them:</b>", 0);
+    gtk_widget_set_margin_top(r, 12);
+    put(r);
+    s_extras = text("");
     choose_row(label("<b>Build into:</b>", 0), path_label(s_dest), G_CALLBACK(on_dest));
     r = buttons();
     s_build = button(r, "_Build", G_CALLBACK(build), 1);
     button(r, "Bac_k", G_CALLBACK(on_back), 0);
-    gtk_widget_show_all(s_win);
+    show_page();
     for (v = 0; v < RB_ROMS; v++) {
         if (s_rom[v][0] && !s_checked[v] && !s_checking[v])
             start_check(v);
@@ -463,7 +448,7 @@ static void build(void)
             return;
         }
         snprintf(t, sizeof t, "It is at %s. Your saves and settings are kept: they are %s, not in the build.", out,
-                 s_target == RB_ANDROID ? "with the app on your device" : "in your home folder (~/.local/share)");
+                 rb_is_android(s_target) ? "with the app on your device" : "in your home folder (~/.local/share)");
         if (!message(GTK_MESSAGE_QUESTION, 1, "Replace the earlier build?", t))
             return;
     }
@@ -477,14 +462,14 @@ static void build(void)
     put(s_bar);
     s_status = text("Starting");
     s_cancel_btn = button(buttons(), "_Cancel", G_CALLBACK(on_cancel), 0);
-    gtk_widget_show_all(s_win);
+    show_page();
     g_thread_unref(g_thread_new("build", build_thread, NULL));
 }
 
 /* ---- 4: the result --------------------------------------------------------------------------- */
 static void on_show(void)
 {
-    char *dir = s_target == RB_ANDROID ? g_path_get_dirname(s_out) : g_strdup(s_out), *uri = g_filename_to_uri(dir, NULL, NULL);
+    char *dir = rb_is_android(s_target) ? g_path_get_dirname(s_out) : g_strdup(s_out), *uri = g_filename_to_uri(dir, NULL, NULL);
     if (uri)
         gtk_show_uri_on_window(GTK_WINDOW(s_win), uri, GDK_CURRENT_TIME, NULL);
     g_free(uri);
@@ -526,12 +511,15 @@ static void page_result(void)
         r = path_label(s_out);
         gtk_label_set_selectable(GTK_LABEL(r), TRUE);
         put(r);
-        if (s_target == RB_ANDROID) {
+        if (rb_is_android(s_target)) {
             text("Copy the .apk to your phone or tablet and open it there; Android asks once whether to allow installing from where "
                  "you opened it. There it is called " RB_LABEL ".");
             text("It is signed with a key of your own, made the first time and kept in ~/.local/share/" RB_BUILDER ": builds from this "
                  "machine install over each other and keep your saves. To go on from another computer, copy that folder there. Removing "
                  "the app deletes its saves.");
+        } else if (!rb_runs_here(s_target)) {
+            text("It is for another processor than this computer's. Copy the whole folder to the computer it is for and start ff6 in "
+                 "it; install.sh puts the game in the desktop's menu there.");
         } else {
             text("It opens in full screen; Alt+Enter or F11 switches to a window and back. Game controllers work as they are "
                  "connected, one for each of two players. On the keyboard, the arrows move, X confirms, Z cancels, S opens the menu "
@@ -541,16 +529,16 @@ static void page_result(void)
                  "then plays in Game Mode).");
         }
         r = buttons();
-        if (s_target == RB_LINUX) {
+        if (rb_runs_here(s_target)) {
             button(r, "_Play", G_CALLBACK(on_play), 1);
             button(r, "_Add to Applications", G_CALLBACK(on_add_apps), 0);
         }
-        button(r, "_Open Folder", G_CALLBACK(on_show), s_target == RB_ANDROID);
+        button(r, "_Open Folder", G_CALLBACK(on_show), !rb_runs_here(s_target));
         button(r, "_Done", G_CALLBACK(on_done), 0);
     } else {
         title(s_cancel ? "The build was cancelled" : "The build did not finish");
         if (!s_cancel) {
-            char *m = g_markup_printf_escaped("<span foreground='#c00000'>%s</span>", s_err[0] ? s_err : "The build failed.");
+            char *m = g_markup_printf_escaped("<span foreground='#e0443e'>%s</span>", s_err[0] ? s_err : "The build failed.");
             put(label(m, 1));
             g_free(m);
         }
@@ -559,7 +547,29 @@ static void page_result(void)
         button(r, "Bac_k", G_CALLBACK(on_back), 1);
         button(r, "_Quit", G_CALLBACK(on_done), 0);
     }
-    gtk_widget_show_all(s_win);
+    show_page();
+}
+
+/* RB_SNAPSHOT: the page to a file, then on to the next, or the end */
+static gboolean snapshot(gpointer page)
+{
+    static int n;
+    char path[4096];
+    GdkPixbuf *pb;
+    if (s_page != GPOINTER_TO_INT(page))
+        return G_SOURCE_REMOVE;             /* (another has taken its place) */
+    if (s_checking[RB_US] || s_checking[RB_JP])
+        return G_SOURCE_CONTINUE;           /* (a ROM's lines are to come) */
+    if ((pb = gtk_offscreen_window_get_pixbuf(GTK_OFFSCREEN_WINDOW(s_win))) != NULL) {
+        snprintf(path, sizeof path, "%s/page%02d.png", s_snapshots, ++n);
+        gdk_pixbuf_save(pb, path, "png", NULL, NULL);
+        g_object_unref(pb);
+    }
+    if (s_page == 1)
+        page_rom();
+    else if (s_page == 4 || (s_page == 2 && !s_scripted))
+        on_done();
+    return G_SOURCE_REMOVE;
 }
 
 /* ---- the window ------------------------------------------------------------------------------ */
@@ -582,34 +592,42 @@ static void take_path(char *out, size_t n, const char *v)
 
 int main(int argc, char **argv)
 {
-    int i, go = 0, nogui = 0;
+    int i, go = 0;
+    const char *named = "linux";
+    for (i = 1; i < argc; i++)
+        if (!strcmp(argv[i], "--cli"))
+            return rb_cli(argc, argv);
     snprintf(s_dest, sizeof s_dest, "%s/Games", g_get_home_dir());
     for (i = 1; i < argc; i++) {
         const char *k = argv[i], *v = i + 1 < argc ? argv[i + 1] : "";
         if (!strcmp(k, "--build")) { go = 1; continue; }
-        if (!strcmp(k, "--cli")) { nogui = 1; continue; }
         if (!strcmp(k, "--version")) { printf(RB_BUILDER " %s\n", RB_VERSION); return 0; }
-        if (!strcmp(k, "--target")) s_target = !strcmp(v, "android") ? RB_ANDROID : RB_LINUX;
+        if (!strcmp(k, "--target")) named = v;
         else if (!strcmp(k, "--dest")) take_path(s_dest, sizeof s_dest, v);
         else if (!strcmp(k, "--rom-us")) take_path(s_rom[RB_US], sizeof s_rom[RB_US], v);
         else if (!strcmp(k, "--rom-jp")) take_path(s_rom[RB_JP], sizeof s_rom[RB_JP], v);
         else continue;
         i++;
     }
-    if (nogui)
-        return cli();
+    if ((s_target = rb_target_arg(named)) < 0) {
+        fprintf(stderr, PRG ": this builder does not build for \"%s\"\n", named);
+        return 2;
+    }
     if (!gtk_init_check(&argc, &argv)) {
         fprintf(stderr, PRG ": no display; --cli --rom-us FILE --rom-jp FILE --dest DIR builds without one\n");
         return 1;
     }
     g_set_prgname(PRG);
-    s_win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    s_snapshots = getenv("RB_SNAPSHOT");
+    s_scripted = go;
+    s_win = s_snapshots ? gtk_offscreen_window_new() : gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    gtk_widget_set_size_request(s_win, 660, s_snapshots ? 560 : -1);
     gtk_window_set_title(GTK_WINDOW(s_win), RB_BUILDER);
     gtk_window_set_default_size(GTK_WINDOW(s_win), 660, 560);
     {
         char icon[2200], dir[2048];
-        payload_dir(dir, sizeof dir);
-        snprintf(icon, sizeof icon, "%s/linux/icon.png", dir);
+        rb_host_payload(dir, sizeof dir);
+        snprintf(icon, sizeof icon, "%s/linux-x86_64/icon.png", dir);
         gtk_window_set_icon_from_file(GTK_WINDOW(s_win), icon, NULL);
     }
     g_signal_connect(s_win, "delete-event", G_CALLBACK(on_close), NULL);

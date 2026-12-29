@@ -10,6 +10,7 @@
 #include <shlobj.h>
 #else
 #include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -187,7 +188,7 @@ int rb_copy_tree(const char *from, const char *to)
     return ok;
 }
 
-int rb_each_file(const char *dir, int (*one)(void *ctx, const char *path), void *ctx)
+int rb_each_file(const char *dir, int within, int (*one)(void *ctx, const char *path), void *ctx)
 {
     char path[2048], name[1024];
     WIN32_FIND_DATAW fd;
@@ -202,18 +203,33 @@ int rb_each_file(const char *dir, int (*one)(void *ctx, const char *path), void 
     if (h == INVALID_HANDLE_VALUE)
         return 0;
     do {
-        if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ||
+        int folder = (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+        if ((folder && (!within || fd.cFileName[0] == L'.')) ||
             !WideCharToMultiByte(CP_UTF8, 0, fd.cFileName, -1, name, sizeof name, NULL, NULL))
             continue;
         rb_join(path, sizeof path, dir, name);
-        r = one(ctx, path);
+        r = folder ? rb_each_file(path, 0, one, ctx) : one(ctx, path);
     } while (!r && FindNextFileW(h, &fd));
     FindClose(h);
     return r;
 }
 
 /* (the player's own AppData, which other users of the machine cannot read) */
-int rb_write_private(const char *path, const void *p, size_t n) { return rb_write_file(path, p, n); }
+int rb_write_private(const char *path, const void *p, size_t n)
+{
+    char part[2100];
+    wchar_t *from, *to;
+    int ok;
+    snprintf(part, sizeof part, "%s.%lu", path, (unsigned long)GetCurrentProcessId());
+    from = wide(part);
+    to = wide(path);
+    ok = from && to && rb_write_file(part, p, n) && MoveFileExW(from, to, MOVEFILE_WRITE_THROUGH);     /* (it replaces none) */
+    if (!ok && from)
+        DeleteFileW(from);
+    free(from);
+    free(to);
+    return ok;
+}
 
 int rb_random(uint8_t *p, size_t n)
 {
@@ -306,7 +322,7 @@ int rb_copy_tree(const char *from, const char *to)
     return ok;
 }
 
-int rb_each_file(const char *dir, int (*one)(void *ctx, const char *path), void *ctx)
+int rb_each_file(const char *dir, int within, int (*one)(void *ctx, const char *path), void *ctx)
 {
     DIR *d = opendir(dir[0] ? dir : ".");
     struct dirent *e;
@@ -315,8 +331,12 @@ int rb_each_file(const char *dir, int (*one)(void *ctx, const char *path), void 
         char path[2048];
         struct stat st;
         rb_join(path, sizeof path, dir, e->d_name);
-        if (stat(path, &st) == 0 && S_ISREG(st.st_mode))
+        if (stat(path, &st) != 0)
+            continue;
+        if (S_ISREG(st.st_mode))
             r = one(ctx, path);
+        else if (S_ISDIR(st.st_mode) && within && e->d_name[0] != '.')
+            r = rb_each_file(path, 0, one, ctx);
     }
     if (d)
         closedir(d);
@@ -325,15 +345,20 @@ int rb_each_file(const char *dir, int (*one)(void *ctx, const char *path), void 
 
 int rb_write_private(const char *path, const void *p, size_t n)
 {
-    int fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0600);
-    FILE *f = fd >= 0 ? fdopen(fd, "wb") : NULL;
-    int ok;
+    char part[2100];
+    FILE *f;
+    int fd, ok;
+    snprintf(part, sizeof part, "%s.%ld", path, (long)getpid());
+    unlink(part);
+    fd = open(part, O_WRONLY | O_CREAT | O_EXCL, 0600);
+    f = fd >= 0 ? fdopen(fd, "wb") : NULL;
     if (!f)
         return 0;
     ok = fwrite(p, 1, n, f) == n;
     ok = fclose(f) == 0 && ok;
-    if (!ok)
-        unlink(path);
+    if (ok && link(part, path) != 0)                    /* (a link replaces none; some file systems have no links) */
+        ok = errno != EEXIST && !rb_exists(path) && rename(part, path) == 0;
+    unlink(part);
     return ok;
 }
 

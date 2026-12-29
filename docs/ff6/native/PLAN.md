@@ -148,7 +148,7 @@ wanted (section 10), and nativeshvc beside this repository:
 On a Mac the game is `native/ff6/build/ff6.app`.
 
 `-DFF6_DATA=OFF` builds the game without its data. The builder ([builder/](../../../builder/README.md)) carries it so, for all five
-systems, and adds the data on the player's own computer from their two ROMs, with `convert.py` written again in C
+systems, Linux and Android on both x86-64 and ARM, and adds the data on the player's own computer from their two ROMs, with `convert.py` written again in C
 (`builder/src/core/convert/`). A change to what `convert.py` makes is made there too, and the new MD5 goes into
 `builder/src/core/build.c`: `builder/build.sh` stops when the two differ. There are two MD5s, without the bonus content and with it.
 
@@ -195,12 +195,22 @@ control. The game's own table of letters stays, and both ways can be mixed.
 
 The pause screen (`src/pause/`) stops the game anywhere: its updates do not run, the sound holds, and the picture stays as it is
 under it, neither dimmed nor blurred; only a window that takes another shape has it drawn anew in
-that shape. It is one of the game's own menus to look at: laid out as Config is, on the screen of 256 by 224 dots, of the game's
+that shape. It is one of the game's own menus to look at, on the screen of 256 by 224 dots, of the game's
 own tiles (`pause_art.c`): windows in the design and colours the player has set, shaded as the menus are, the menus' letters in
-the player's colour, blue for what a line is, grey for what is not chosen, and the hand. It is in the language that is chosen on
-it. It has a page of controls for each player, and Resume, Default Controls (of the player shown), Quick Save, Quick Load, Full
-Screen or Windowed, the language (English or にほんご, section 9), Quit to Title (not on the title) and Quit Game. The two that quit
-ask to be chosen twice. On it the arrows, Return and Escape, and a controller's d-pad, stick, bottom and right buttons always
+the player's colour, blue for the name of a thing whose value is beside it, grey for what cannot be chosen, and the hand. It is in the language that is chosen on
+it. It has three windows, laid out as Chrono Trigger's pause screen is (`pause_panel.c`):
+
+| Window | What is in it |
+| --- | --- |
+| Left | in three groups: Resume, Quick Save, Quick Load; Screen, Language; To Title (not on the title), Quit Game |
+| Right | Player, whose controls are shown, 1 or 2; the twelve actions, each with its key, or with its button on the controller that was used last; Defaults, the usual controls of that player |
+| Foot | what the item under the hand does. Of a setting how it stands: Full Screen or Windowed, English or にほんご (section 9). Of a key that its row has no room for, the whole name |
+
+An item is one line and at most ten letters. Choosing a setting goes on to its next value. Up and down go round a window, left and
+right go over to the other. The two that quit ask to be chosen twice. Without controls to change, on a phone or a tablet, the left
+window's list is there alone, in the middle, each item as high as a finger needs.
+
+On the pause screen the arrows, Return and Escape, and a controller's d-pad, stick, bottom and right buttons always
 work, whatever the controls are; so does the mouse. A key belongs to one action of one player: given to another, the two change
 places. The battle's own pause on Start is gone.
 
@@ -401,7 +411,8 @@ other. It is there with the bonus content and without (`menu/the_end_screen.c`,
 The PlayStation version of 1999 added two movies, and they are shown here where it shows them. They are taken from the player's own
 disc, *Final Fantasy Anthology - Final Fantasy VI (USA) (Rev 1)*, when its `.bin` is in `references/` or in a folder there
 (`tools/convert/movies.py`): `assets/opening.str` and `assets/ending.str`, 69 and 75 MB, sector for sector as on the disc.
-Without them nothing is shown and nothing else changes. They are not in `game.dat`, and the builder does not know of them.
+Without them nothing is shown and nothing else changes. They are not in `game.dat`. The builder takes them
+from the disc as well (`builder/src/core/movies.c`), when it lies in the folder of the American ROM or in a folder there.
 
 | Movie | When | What ends it |
 | --- | --- | --- |

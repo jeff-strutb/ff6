@@ -1,14 +1,16 @@
 /* main.m: the release builder's macOS front end (AppKit).
  *
  *   1 what to build for: the Mac, the iPhone and iPad (signed with the player's own
- *     Xcode signing when this Mac has it, else an unsigned .ipa), or Android
+ *     Xcode signing when this Mac has it, else an unsigned .ipa), or Android on ARM or x86-64
  *   2 the player's own two ROMs, one for each language, checked by MD5, and the folder to build into
  *   3 the build (core/build.c), with progress
  *   4 the result: the app, the .ipa or the .apk, or what went wrong
  *
  * Arguments fill in the choices for a scripted run, and --build starts it:
- *   --target mac|ios|android  --dest DIR  --rom-us FILE  --rom-jp FILE  --build
- * RB_SNAPSHOT=DIR writes each page the window shows to DIR as a PNG.
+ *   --target mac|ios|android|android-x86_64  --dest DIR  --rom-us FILE  --rom-jp FILE  --build
+ * With --cli first it builds without a window (core/cli.c).
+ * RB_SNAPSHOT=DIR writes each page the window shows to DIR as a PNG; without --build it goes through the first two
+ * by itself and quits.
  */
 #import <Cocoa/Cocoa.h>
 #include <stdatomic.h>
@@ -16,22 +18,10 @@
 #include <string.h>
 #include "rb.h"
 
-/* the pieces in Resources/payload */
-int rb_host_payload(const char *name, char *path, size_t n, char *err, size_t errlen)
+void rb_host_payload(char *path, size_t n)
 {
     @autoreleasepool {
-        static NSDictionary<NSString *, NSString *> *map;
-        if (!map)
-            map = @{ @"game": @"mac.app", @"ios-app": @"ios.app", @"android": @"android.apk", @"ios-sign": @"ios_sign.sh" };
-        NSString *rel = map[@(name)];
-        NSString *src = rel ? [[[NSBundle mainBundle] resourcePath] stringByAppendingPathComponent:
-                                  [@"payload" stringByAppendingPathComponent:rel]] : nil;
-        if (!src || ![NSFileManager.defaultManager fileExistsAtPath:src]) {
-            snprintf(err, errlen, "the builder is missing its copy of the game (%s); download it again", name);
-            return 0;
-        }
-        snprintf(path, n, "%s", src.fileSystemRepresentation);
-        return 1;
+        snprintf(path, n, "%s", [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"payload"].fileSystemRepresentation);
     }
 }
 
@@ -39,7 +29,7 @@ int rb_host_payload(const char *name, char *path, size_t n, char *err, size_t er
 {
     NSString *_rom[RB_ROMS];                  /* the files chosen, by the ROM each is to be */
     BOOL _romOK[RB_ROMS];
-    NSTextField *_romRow[RB_ROMS];
+    NSTextField *_romRow[RB_ROMS], *_extras;
 }
 @property (strong) NSWindow *window;
 @property int target;
@@ -126,7 +116,13 @@ static void progress_cb(void *ctx, double f, const char *s)
         for (i = 1; i < a.count; i++) {
             NSString *k = a[i], *v = i + 1 < a.count ? a[i + 1] : @"";
             if ([k isEqualToString:@"--build"]) { self.buildNow = YES; continue; }
-            if ([k isEqualToString:@"--target"]) self.target = [v isEqualToString:@"ios"] ? RB_IOS : [v isEqualToString:@"android"] ? RB_ANDROID : RB_MACOS;
+            if ([k isEqualToString:@"--target"]) {
+                self.target = rb_target_arg(v.UTF8String);
+                if (self.target < 0) {
+                    printf("failed: this builder does not build for \"%s\"\n", v.UTF8String);
+                    exit(2);
+                }
+            }
             else if ([k isEqualToString:@"--dest"]) { self.dest = v; self.destChosen = YES; }
             else if ([k isEqualToString:@"--rom-us"]) _rom[RB_US] = v;
             else if ([k isEqualToString:@"--rom-jp"]) _rom[RB_JP] = v;
@@ -137,7 +133,7 @@ static void progress_cb(void *ctx, double f, const char *s)
     if (!self.destChosen)
         self.dest = usual_dest(self.target);
     [self findSigning];
-    self.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 620, 560)
+    self.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 620, 600)
                                               styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable
                                                 backing:NSBackingStoreBuffered defer:NO];
     self.window.title = @RB_BUILDER;
@@ -156,6 +152,10 @@ static void progress_cb(void *ctx, double f, const char *s)
         [self startBuild];
     } else {
         [self showTarget];
+        if (NSProcessInfo.processInfo.environment[@"RB_SNAPSHOT"]) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self toRom:nil]; });
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [NSApp terminate:nil]; });
+        }
     }
     [self.window makeKeyAndOrderFront:nil];
     [NSApp activateIgnoringOtherApps:YES];
@@ -222,42 +222,37 @@ static void progress_cb(void *ctx, double f, const char *s)
 /* ---- 1: what to build for ------------------------------------------------------------------------ */
 - (void)showTarget
 {
-    NSButton *mac = [NSButton radioButtonWithTitle:@"Mac" target:self action:@selector(pickTarget:)];
-    NSButton *ios = [NSButton radioButtonWithTitle:@"iPhone and iPad (an .ipa)" target:self action:@selector(pickTarget:)];
-    NSButton *android = [NSButton radioButtonWithTitle:@"Android (an .apk)" target:self action:@selector(pickTarget:)];
-    NSTextField *macWhat = label(@"An app for this Mac (macOS 12 or later, Apple silicon and Intel), played with "
-                                 @"the keyboard or game controllers.", 12, NO);
-    NSTextField *iosWhat = label(@"An app for the iPhone and iPad (iOS 15 or later), played by touch or with a game controller.", 12, NO);
-    NSTextField *androidWhat = label(@"An app for Android phones and tablets (Android 8 or later, 64-bit ARM, with Vulkan), played by "
-                                     @"touch or with a game controller.", 12, NO);
-    NSTextField *sign;
-    mac.tag = RB_MACOS;
-    ios.tag = RB_IOS;
-    android.tag = RB_ANDROID;
-    (self.target == RB_IOS ? ios : self.target == RB_ANDROID ? android : mac).state = NSControlStateValueOn;
-    macWhat.textColor = iosWhat.textColor = androidWhat.textColor = NSColor.secondaryLabelColor;
-    if (self.signing) {
-        sign = label([NSString stringWithFormat:@"It is signed with your Xcode signing (%@), ready to install on your iPhone or iPad.",
-                                                self.signing], 12, NO);
-        sign.textColor = NSColor.secondaryLabelColor;
-    } else {
-        sign = label(@"No Xcode signing certificate with a provisioning profile was found on this Mac, so it will be an unsigned "
-                     @".ipa: you sign and install it yourself (for example with AltStore or Sideloadly).", 12, NO);
-        sign.textColor = NSColor.systemRedColor;
-    }
-    for (NSTextField *t in @[ macWhat, iosWhat, sign, androidWhat ])
-        [t.widthAnchor constraintEqualToConstant:520].active = YES;
-    NSButton *next = [self button:@"Continue" action:@selector(toRom:)];
-    next.keyEquivalent = @"\r";
-    [self setPage:vstack(@[
+    int targets[RB_TARGETS], n = rb_targets(targets);
+    NSMutableArray<NSView *> *page = [NSMutableArray arrayWithArray:@[
         label(@RB_BUILDER, 20, YES),
         label(@RB_BUILDER " makes a native build of Final Fantasy VI (Super Nintendo, 1994) from your own copies of it: "
               @"the game as C, in English and in Japanese, compiled for your device, with nothing emulated. "
               @"Choose what to build it for.", 13, NO),
-        vstack(@[ mac, macWhat ], 2),
-        vstack(@[ ios, iosWhat, sign ], 2),
-        vstack(@[ android, androidWhat ], 2),
-    ], 16) buttons:@[ next ]];
+    ]];
+    for (int i = 0; i < n; i++) {
+        NSButton *b = [NSButton radioButtonWithTitle:@(rb_target_title(targets[i])) target:self action:@selector(pickTarget:)];
+        NSMutableArray<NSView *> *choice = [NSMutableArray arrayWithObject:b];
+        NSTextField *what = label(@(rb_target_what(targets[i])), 12, NO);
+        b.tag = targets[i];
+        b.state = targets[i] == self.target ? NSControlStateValueOn : NSControlStateValueOff;
+        what.textColor = NSColor.secondaryLabelColor;
+        [choice addObject:what];
+        if (targets[i] == RB_IOS) {
+            NSTextField *sign = self.signing
+                ? label([NSString stringWithFormat:@"It is signed with your Xcode signing (%@), ready to install on your iPhone or iPad.",
+                                                   self.signing], 12, NO)
+                : label(@"No Xcode signing certificate with a provisioning profile was found on this Mac, so it will be an unsigned "
+                        @".ipa: you sign and install it yourself (for example with AltStore or Sideloadly).", 12, NO);
+            sign.textColor = self.signing ? NSColor.secondaryLabelColor : NSColor.systemRedColor;
+            [choice addObject:sign];
+        }
+        for (NSUInteger k = 1; k < choice.count; k++)
+            [choice[k].widthAnchor constraintEqualToConstant:520].active = YES;
+        [page addObject:vstack(choice, 2)];
+    }
+    NSButton *next = [self button:@"Continue" action:@selector(toRom:)];
+    next.keyEquivalent = @"\r";
+    [self setPage:vstack(page, 16) buttons:@[ next ]];
 }
 
 - (void)pickTargetValue:(int)t
@@ -295,12 +290,15 @@ static void progress_cb(void *ctx, double f, const char *s)
     NSButton *back = [self button:@"Back" action:@selector(backToTarget:)];
     self.buildButton = [self button:@"Build" action:@selector(build:)];
     self.buildButton.keyEquivalent = @"\r";
+    _extras = mono(@"Looked for once the American ROM is chosen");
+    _extras.maximumNumberOfLines = 0;
     [self setPage:vstack(@[
         label(@"Your copies of the game", 20, YES),
         label(@"The game's data is copyrighted, so the builder cannot include it. Provide a ROM of both cartridges (.sfc, or .smc "
               @"with a copier's header), the American one for English and the Japanese one for Japanese: the game has both languages, "
               @"and its pause screen changes between them. The build takes the game's data from the ROMs; their code is not used.", 13, NO),
         [self rowOf:RB_US], [self rowOf:RB_JP],
+        vstack(@[ label(@"From the folder of the American ROM, if you have them:", 13, YES), _extras ], 4),
         vstack(@[ label(@"Build into:", 13, YES),
                   hstack(@[ self.destLabel, [self button:@"Choose..." action:@selector(chooseDest:)] ]) ], 4),
     ], 14) buttons:@[ back, self.buildButton ]];
@@ -362,6 +360,8 @@ static void progress_cb(void *ctx, double f, const char *s)
                 row.stringValue = [NSString stringWithFormat:@"%@\nYour file's MD5  %s  %@%@", name, cc.md5, verdict, note];
                 row.textColor = cc.ok ? NSColor.systemGreenColor : NSColor.systemRedColor;
                 self->_romOK[which] = cc.ok;
+                if (which == RB_US)
+                    self->_extras.stringValue = cc.ok ? @(cc.extras) : @"Looked for once the American ROM is chosen";
             }
             [self updateBuildButton];
             [self snapshot];
@@ -457,7 +457,7 @@ static void progress_cb(void *ctx, double f, const char *s)
         NSArray<NSButton *> *buttons;
         show.identifier = out;
         if (self.target != RB_MACOS) {
-            if (self.target == RB_ANDROID)
+            if (rb_is_android(self.target))
                 how = [NSString stringWithFormat:@"Copy the .apk to your phone or tablet and open it there; Android asks once whether to "
                       @"allow installing from where you opened it. %@ It is signed with a key of your own, made the first time and kept in "
                       @"your Library (Application Support, " RB_BUILDER "): builds from this Mac install over each other and keep your "
@@ -508,10 +508,10 @@ static void progress_cb(void *ctx, double f, const char *s)
 
 @end
 
-int main(int argc, const char **argv)
+int main(int argc, char **argv)
 {
-    (void)argc;
-    (void)argv;
+    if (argc > 1 && !strcmp(argv[1], "--cli"))
+        return rb_cli(argc, argv);
     @autoreleasepool {
         NSApplication *app = [NSApplication sharedApplication];
         Builder *b = [Builder new];

@@ -8,20 +8,22 @@
 #include "input/controls.h"
 #include "system/types.h"
 
-/* The first ACTIONS items are the rows of what a player can do, by Action. */
+/* The first ACTIONS items are the rows of what a player can do, by Action. The usual ones stand below them, and whose
+   they are above. The others are in the list's order. */
 typedef enum PauseItem {
-    ITEM_RESUME = ACTIONS, ITEM_DEFAULTS,
+    ITEM_DEFAULTS = ACTIONS,            /* the usual controls */
+    ITEM_PLAYER,                        /* whose controls are shown */
+    ITEM_RESUME,
     ITEM_SAVE, ITEM_LOAD,               /* the quick save (system/quick_save.h) */
     ITEM_WINDOW,                        /* full screen, or a window */
     ITEM_LANGUAGE,                      /* English or Japanese */
     ITEM_TITLE, ITEM_QUIT,
-    ITEM_PLAYER_1, ITEM_PLAYER_2,       /* whose controls are shown */
     ITEM_YES, ITEM_NO,                  /* the answers on the quick save's page */
     ITEMS, ITEM_NONE = ITEMS
 } PauseItem;
 
-/* The pages. The first has the controls where there are any to change (controls_can_change), and is short without them.
-   The others show the quick save as the game's menu shows a saved game that it asks about. */
+/* The pages. The first has the controls where there are any to change (controls_can_change), and is one short list
+   without them. The others show the quick save as the game's menu shows a saved game that it asks about. */
 typedef enum PausePage {
     PAGE_CONTROLS,
     PAGE_SAVE,                          /* asks whether it may be written over */
@@ -29,7 +31,7 @@ typedef enum PausePage {
     PAGE_SAVED                          /* it was just made */
 } PausePage;
 
-/* What the first page says in place of the players or its heading, until something else is done. */
+/* What the line at the foot says in place of what the chosen item is, until something else is done. */
 typedef enum PauseWord {
     SAYS_NOTHING, SAYS_NO_QUICK_SAVE,
     SAYS_OTHER_VERSION,                 /* another build made the quick save, where only that one can go on */
@@ -47,10 +49,9 @@ typedef struct PauseShows {
 } PauseShows;
 
 bool panel_offers(PausePage page, PauseItem item);
-/* The items stand in lines, some of them empty. Gives back how many a line has, from left to right. */
-enum { PANEL_LINES = 1 + ACTIONS + 5, PANEL_LINE_ITEMS = 2 };
-unsigned panel_line(PausePage page, unsigned line, PauseItem items[PANEL_LINE_ITEMS]);
-int panel_left(PauseItem item);                         /* how far right an item begins, in dots */
+/* Where the hand goes from an item in one of the PAUSE_ directions: up and down go round their list, left and right go
+   over to the other list, to what is nearest there. */
+PauseItem panel_next(PausePage page, PauseItem from, u8 way);
 PauseItem panel_item_at(PausePage page, float x, float y);      /* at a place in the window; ITEM_NONE */
 
 void panel_show(const PauseShows *shows);

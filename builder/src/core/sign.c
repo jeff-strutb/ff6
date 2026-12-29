@@ -479,18 +479,26 @@ static int make_cert(rb_key *k)
     return 1;
 }
 
+int rb_key_path(char *out, size_t n)
+{
+    char dir[2048];
+    if (!rb_config_dir(dir, sizeof dir))
+        return 0;
+    rb_join(out, n, dir, KEY_FILE);
+    return 1;
+}
+
 int rb_key_get(rb_key *k, char *err, size_t errlen)
 {
-    char dir[2048], path[2048];
+    char path[2048];
     uint8_t *f, file[8 + 32 + sizeof k->cert];
     size_t n = 0;
     num d;
     memset(k, 0, sizeof *k);
-    if (!rb_config_dir(dir, sizeof dir)) {
+    if (!rb_key_path(path, sizeof path)) {
         rb_err(err, errlen, "cannot make the folder the Android signing key is kept in");
         return 0;
     }
-    rb_join(path, sizeof path, dir, KEY_FILE);
     if (rb_exists(path)) {
         size_t i;
         f = rb_read_file(path, &n);
@@ -528,6 +536,8 @@ int rb_key_get(rb_key *k, char *err, size_t errlen)
     memcpy(file + 8, k->d, 32);
     memcpy(file + 40, k->cert, k->cert_n);
     if (!rb_write_private(path, file, 40 + k->cert_n)) {
+        if (rb_exists(path))                            /* (another build made one just now: that one is the key) */
+            return rb_key_get(k, err, errlen);
         rb_err(err, errlen, "cannot keep the Android signing key at %s", path);
         return 0;
     }

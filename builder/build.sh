@@ -8,7 +8,10 @@
 #                                                          game for the Mac, for iPhone and iPad, or for Android
 #     FinalFantasyVIBuilder-VERSION-Windows.zip            a folder with FinalFantasyVIBuilder.exe and payload\,
 #                                                          x64: Windows or Android
-#     FinalFantasyVIBuilder-VERSION-Linux-x86_64.AppImage  the GTK builder with the payload in it: Linux or Android
+#     FinalFantasyVIBuilder-VERSION-Linux-x86_64.AppImage  the GTK builder with the payload in it, for a PC and for a
+#     FinalFantasyVIBuilder-VERSION-Linux-arm64.AppImage   computer with an ARM processor: each for Linux on either, or
+#                                                          Android
+#     Every one of them builds for Android on ARM and on x86-64.
 #
 # The payload is the game (native/ff6), built without its data (FF6_DATA=OFF). The builder makes the data from the
 # player's two ROMs, one for each language, with the converter compiled into it (src/core/convert). Before anything is
@@ -22,11 +25,13 @@
 #        VERSION    default: the commit's builder/VERSION
 #        CLEAN=1    compile everything again, not only what changed since the last run
 #        JOBS       compilers at once (default 4; they run at low priority)
-#        NSHVC      the engine's checkout (default ../nativeshvc), 6.30 or later
+#        NSHVC      the engine's checkout (default nativeshvc, beside this repository), 6.30 or later
 #        ROMS       the folder of both ROMs, and of the Game Boy Advance version's two, which have the bonus content
 #                   (default references)
-#        TOOLCHAINS the folder with linux/sysroot and linux/appimage/runtime-x86_64 (default Boss Rally's, beside
+#        TOOLCHAINS the folder with linux/sysroot (the Steam Runtime 3's) and linux/sysroot-arm64 (Ubuntu 22.04's C
+#                   library), and with linux/appimage/runtime-x86_64 and runtime-aarch64 (default Boss Rally's, beside
 #                   this repository, whose linux/setup.sh makes them)
+#        (in a worktree of this repository the defaults are those of its main checkout)
 #        ANDROID_HOME, ANDROID_NDK_HOME    the Android SDK, and the NDK (default: the newest in the SDK)
 #
 # Needs Xcode with the iOS SDK, cmake, ninja, python3 and librsvg; the Android SDK and NDK; mingw-w64 for Windows; and
@@ -49,9 +54,10 @@ P=$B/payload
 NAME=FinalFantasyVIBuilder
 TITLE='Final Fantasy VI Builder'
 JOBS=${JOBS:-4}
-NSHVC=$(cd "${NSHVC:-../nativeshvc}" && pwd)
-ROMS=$(cd "${ROMS:-references}" && pwd)
-TOOLCHAINS=${TOOLCHAINS:-$ROOT/../brally/tools/toolchains}
+MAIN=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)
+NSHVC=$(cd "${NSHVC:-$MAIN/../nativeshvc}" && pwd)
+ROMS=$(cd "${ROMS:-$MAIN/references}" && pwd)
+TOOLCHAINS=${TOOLCHAINS:-$MAIN/../brally/tools/toolchains}
 ROM_us="$ROMS/Final Fantasy III (USA) (Rev 1).sfc"
 ROM_jp="$ROMS/Final Fantasy VI (Japan).sfc"
 GBA_us="$ROMS/Final Fantasy VI Advance (USA).gba"
@@ -80,7 +86,7 @@ fi
 rsync -rlp --checksum --delete "$B/new/" "$TREE/"      # (only what differs: the rest is not compiled again)
 rm -rf "${B:?}/new"
 cd "$TREE"
-[ -z "$(find native/ff6 -name '*.dat' 2>/dev/null)" ] || fail "native/ff6 has data files at $REV: the payload carries no data"
+[ -z "$(find native/ff6 \( -name '*.dat' -o -name '*.str' \) 2>/dev/null)" ] || fail "native/ff6 has data files at $REV: the payload carries no data"
 VERSION=${VERSION:-$(cat builder/VERSION)}
 [[ $VERSION =~ ^[0-9]+\.[0-9]+$ ]] || fail "VERSION is like 1.2 (got $VERSION)"
 MAJOR=${VERSION%%.*} FRACTION=${VERSION#*.}
@@ -126,16 +132,34 @@ game() {    # SYSTEM CMAKE-ARGUMENTS...
     fi
     echo "built the game for $what"
 }
+shaders() {    # FROM TO EXTENSIONS...: the game's shaders in the forms this system reads; without them the movies are not drawn right
+    local from=$1 to=$2 s e
+    shift 2
+    mkdir -p "$to"
+    for s in native/ff6/shaders/*.shade; do
+        s=$(basename "$s" .shade)
+        for e in "$@"; do
+            [ -s "$from/$s.$e" ] || fail "the shader $s is not built as .$e in $from"
+            cp "$from/$s.$e" "$to/"
+        done
+    done
+}
 rm -rf "${P:?}"
 mkdir -p "$P"
 
-# ---- the payload: Android, in all three -------------------------------------------------------------
+# ---- the payload: Android on either processor, in all three ----------------------------------------------
 STRIP=$(ls "$NDK"/toolchains/llvm/prebuilt/*/bin/llvm-strip | head -1)
 export STRIP
-game android -DNSHVC_HOST=android -DNSHVC_RENDER=vulkan -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
-    -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON
-ANDROID_HOME=$SDK builder/package/android.sh "$B/game-android/apk/lib/arm64-v8a/libff6.so" "$B/android.apk" \
-    "$ID" "$LABEL" "$VERSION" "$CODE"
+mkdir -p "$B/android"
+for ABI in arm64-v8a x86_64; do
+    [ $ABI = x86_64 ] && CPU=x86_64 || CPU=arm64
+    game android-$CPU -DNSHVC_HOST=android -DNSHVC_RENDER=vulkan -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+        -DANDROID_ABI=$ABI -DANDROID_PLATFORM=android-26 -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON
+    rm -rf "$B/android/assets"
+    shaders "$B/game-android-$CPU/apk/assets/shaders" "$B/android/assets/shaders" spv
+    ANDROID_HOME=$SDK builder/package/android.sh "$B/game-android-$CPU/apk/lib/$ABI/libff6.so" $ABI "$B/android/assets" \
+        "$B/android/android-$CPU.apk" "$ID" "$LABEL" "$VERSION" "$CODE"
+done
 
 # ---- the payload: the Mac, universal, and the iPhone --------------------------------------------------
 if [ -n "$DO_MAC" ]; then
@@ -148,6 +172,7 @@ if [ -n "$DO_MAC" ]; then
         -output "$APP/MacOS/ff6"
     strip -S "$APP/MacOS/ff6"
     cp "$B/game-macos-arm64/ff6.app/Contents/Resources/AppIcon.icns" "$APP/Resources/"
+    shaders "$B/game-macos-arm64/ff6.app/Contents/Resources/shaders" "$APP/Resources/shaders" metallib metal
     fill builder/package/mac-Info.plist > "$APP/Info.plist"
     printf 'APPL????' > "$APP/PkgInfo"
     codesign --force --sign - "$P/macos/mac.app" 2>/dev/null
@@ -159,9 +184,10 @@ if [ -n "$DO_MAC" ]; then
     xcrun vtool -show-build "$B/game-ios/ff6.app/ff6" | grep -q 'platform IOS$' || fail "the iPhone game is not built for a device"
     strip -S -o "$APP/ff6" "$B/game-ios/ff6.app/ff6"
     cp "$B/game-ios/ff6.app/Assets.car" "$APP/"
+    shaders "$B/game-ios/ff6.app/shaders" "$APP/shaders" metallib metal
     fill builder/package/ios-Info.plist > "$APP/Info.plist"
     printf 'APPL????' > "$APP/PkgInfo"
-    cp "$B/android.apk" "$P/macos/"
+    cp "$B/android/"*.apk "$P/macos/"
     cp builder/src/mac/ios_sign.sh "$P/macos/ios_sign.sh"
 fi
 
@@ -172,28 +198,41 @@ if [ -n "$DO_WIN" ]; then
     D=$P/windows/windows
     mkdir -p "$D"
     x86_64-w64-mingw32-strip -o "$D/ff6.exe" "$B/game-windows/ff6.exe"
+    shaders "$B/game-windows/shaders" "$D/shaders" dxil hlsl50
     builder/package/readme.sh "$PRODUCT" "%APPDATA%\\$SAVES" 'Run ff6.exe. It needs Windows 10 or later, 64-bit, with Direct3D 12 or 11.' |
         sed 's/$/\r/' > "$D/README.txt"
-    cp "$B/android.apk" "$P/windows/"
+    cp "$B/android/"*.apk "$P/windows/"
 fi
 
 # ---- the payload: Linux ---------------------------------------------------------------------------------
+linux_for() {    # x86_64 or arm64: what linux.cmake and the builder's own compiler are to aim at
+    case $1 in
+        x86_64) LINUX_CPU=x86_64 LINUX_SYSROOT=$TOOLCHAINS/linux/sysroot LINUX_NEEDS='x86 system with glibc 2.31' ;;
+        arm64) LINUX_CPU=aarch64 LINUX_SYSROOT=$TOOLCHAINS/linux/sysroot-arm64 LINUX_NEEDS='ARM system with glibc 2.35' ;;
+    esac
+    LINUX_SYSROOT=$(cd "$LINUX_SYSROOT" && pwd -P)
+    export LINUX_CPU LINUX_SYSROOT
+}
 if [ -n "$DO_LINUX" ]; then
-    LINUX_SYSROOT=$(cd "$TOOLCHAINS/linux/sysroot" && pwd)
     LLVM_BIN=$(brew --prefix llvm)/bin
-    export LINUX_SYSROOT LLVM_BIN
-    game linux -DNSHVC_HOST=linux -DNSHVC_RENDER=vulkan -DNSHVC_VULKAN_INCLUDE="$(brew --prefix)/include" \
-        -DCMAKE_TOOLCHAIN_FILE="$TREE/builder/package/linux.cmake"
-    D=$P/linux/linux
-    mkdir -p "$D"
-    "$LLVM_BIN/llvm-strip" -o "$D/ff6" "$B/game-linux/ff6"
-    cp "$B/game-linux/icon.png" "$B/game-linux/icon.argb" "$D/"
-    builder/package/linux.sh "$D" $SAVES "$PRODUCT"
-    builder/package/readme.sh "$PRODUCT" "~/.local/share/$SAVES" \
-        'Run ff6. It needs a 64-bit x86 system with glibc 2.31 or later and a graphics driver with Vulkan.
-install.sh puts it in the menu of your desktop, where Add a Non-Steam Game finds it.' > "$D/README.txt"
-    chmod 755 "$D/ff6"
-    cp "$B/android.apk" "$P/linux/"
+    export LLVM_BIN
+    mkdir -p "$P/linux"
+    for CPU in x86_64 arm64; do
+        linux_for $CPU
+        game linux-$CPU -DNSHVC_HOST=linux -DNSHVC_RENDER=vulkan -DNSHVC_VULKAN_INCLUDE="$(brew --prefix)/include" \
+            -DCMAKE_TOOLCHAIN_FILE="$TREE/builder/package/linux.cmake"
+        D=$P/linux/linux-$CPU
+        mkdir -p "$D"
+        "$LLVM_BIN/llvm-strip" -o "$D/ff6" "$B/game-linux-$CPU/ff6"
+        cp "$B/game-linux-$CPU/icon.png" "$B/game-linux-$CPU/icon.argb" "$D/"
+        shaders "$B/game-linux-$CPU/shaders" "$D/shaders" spv
+        builder/package/linux.sh "$D" $SAVES "$PRODUCT"
+        builder/package/readme.sh "$PRODUCT" "~/.local/share/$SAVES" \
+            "Run ff6. It needs a 64-bit $LINUX_NEEDS or later and a graphics driver with Vulkan.
+install.sh puts it in the menu of your desktop, where Add a Non-Steam Game finds it." > "$D/README.txt"
+        chmod 755 "$D/ff6"
+    done
+    cp "$B/android/"*.apk "$P/linux/"
 fi
 
 # ---- macOS: Final Fantasy VI Builder.app ------------------------------------------------------------------
@@ -228,22 +267,36 @@ EOF
     CHECK+=("$F/$NAME.exe")
 fi
 
-# ---- Linux: the builder ----------------------------------------------------------------------------------------
+# ---- Linux: the builder, for either processor --------------------------------------------------------------------
+# GTK is the Steam Runtime's for both: its headers are the same for either processor, and for ARM its libraries are
+# turned into stubs, the names in them and no code, which is all that is linked against.
 if [ -n "$DO_LINUX" ]; then
     PRG=final-fantasy-vi-builder
-    AD=$B/linux/$NAME.AppDir
+    SR=$(cd "$TOOLCHAINS/linux/sysroot" && pwd)
+    GTK_FLAGS=$(PKG_CONFIG_SYSROOT_DIR=$SR PKG_CONFIG_LIBDIR=$SR/usr/lib/x86_64-linux-gnu/pkgconfig:$SR/usr/share/pkgconfig \
+                pkg-config --cflags gtk+-3.0 | sed "s|-I$SR/usr/include ||")     # (the C library's are the sysroot's own)
+    GTK_LIBS="gtk-3 gdk-3 pango-1.0 gdk_pixbuf-2.0 gio-2.0 gobject-2.0 glib-2.0"
     rm -rf "${B:?}/linux"
-    mkdir -p "$AD/usr/bin" "$AD/usr/share"
-    GTK=$(PKG_CONFIG_SYSROOT_DIR=$LINUX_SYSROOT \
-          PKG_CONFIG_LIBDIR=$LINUX_SYSROOT/usr/lib/x86_64-linux-gnu/pkgconfig:$LINUX_SYSROOT/usr/share/pkgconfig \
-          pkg-config --cflags --libs gtk+-3.0)
-    # shellcheck disable=SC2086
-    clang --target=x86_64-linux-gnu --sysroot="$LINUX_SYSROOT" --ld-path="$(command -v ld.lld)" -march=x86-64-v2 -std=gnu11 -O2 \
-        -Wall -Wextra -Qunused-arguments "${DEFS[@]}" "${CORE[@]}" builder/src/linux/main.c -Wl,--as-needed $GTK -ldl -lpthread \
-        -o "$B/linux/$NAME"
-    "$LLVM_BIN/llvm-strip" -o "$AD/usr/bin/$NAME" "$B/linux/$NAME"
-    chmod 755 "$AD/usr/bin/$NAME"
-    CHECK+=("$AD/usr/bin/$NAME")
+    mkdir -p "$B/linux/stubs"
+    for l in $GTK_LIBS; do
+        "$LLVM_BIN/llvm-ifs" --input-format=ELF --strip-ifs-target --output-ifs="$B/linux/stubs/lib$l.ifs" \
+            "$SR/usr/lib/x86_64-linux-gnu/lib$l.so"
+        "$LLVM_BIN/llvm-ifs" --input-format=IFS --arch=AArch64 --bitwidth=64 --endianness=little \
+            --output-elf="$B/linux/stubs/lib$l.so" "$B/linux/stubs/lib$l.ifs"
+    done
+    for CPU in x86_64 arm64; do
+        linux_for $CPU
+        AD=$B/linux/$CPU/$NAME.AppDir
+        mkdir -p "$AD/usr/bin" "$AD/usr/share"
+        [ $CPU = x86_64 ] && LIBS=$SR/usr/lib/x86_64-linux-gnu MARCH=-march=x86-64-v2 || LIBS=$B/linux/stubs MARCH=
+        # shellcheck disable=SC2086,SC2046
+        clang --target=$LINUX_CPU-linux-gnu --sysroot="$LINUX_SYSROOT" --ld-path="$(command -v ld.lld)" $MARCH -std=gnu11 -O2 \
+            -Wall -Wextra -Qunused-arguments "${DEFS[@]}" $GTK_FLAGS "${CORE[@]}" builder/src/linux/main.c -L"$LIBS" \
+            -Wl,--as-needed $(printf ' -l%s' $GTK_LIBS) -ldl -lpthread -o "$B/linux/$CPU/$NAME"
+        "$LLVM_BIN/llvm-strip" -o "$AD/usr/bin/$NAME" "$B/linux/$CPU/$NAME"
+        chmod 755 "$AD/usr/bin/$NAME"
+        CHECK+=("$AD/usr/bin/$NAME")
+    done
 fi
 python3 builder/check_payload.py --rom "$ROM_us" --rom "$ROM_jp" --rom "$GBA_us" --rom "$GBA_jp" \
     --data "$B/game-bonus.dat" "${CHECK[@]}"
@@ -265,11 +318,15 @@ fi
 if [ -n "$DO_LINUX" ]; then
     # the AppImage runtime with a squashfs of the AppDir after it: the builder (GTK 3, the system's), the payload in
     # usr/share, its launcher and icon at the top
-    cp -R "$P/linux" "$AD/usr/share/$PRG"
-    ln -s usr/bin/$NAME "$AD/AppRun"
-    cp "$P/linux/linux/icon.png" "$AD/$PRG.png"
-    ln -s $PRG.png "$AD/.DirIcon"
-    cat > "$AD/$PRG.desktop" <<EOF
+    rm -f "${DIST:?}/$NAME"-*-Linux-*.AppImage
+    for CPU in x86_64 arm64; do
+        linux_for $CPU
+        AD=$B/linux/$CPU/$NAME.AppDir
+        cp -R "$P/linux" "$AD/usr/share/$PRG"
+        ln -s usr/bin/$NAME "$AD/AppRun"
+        cp "$P/linux/linux-$CPU/icon.png" "$AD/$PRG.png"
+        ln -s $PRG.png "$AD/.DirIcon"
+        cat > "$AD/$PRG.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=$TITLE
@@ -280,10 +337,11 @@ Terminal=false
 Categories=Game;
 X-AppImage-Version=$VERSION
 EOF
-    mksquashfs "$AD" "$B/linux/image.squashfs" -root-owned -noappend -no-xattrs -comp zstd -processors "$JOBS" -quiet -no-progress
-    rm -f "${DIST:?}/$NAME"-*-Linux-x86_64.AppImage
-    cat "$TOOLCHAINS/linux/appimage/runtime-x86_64" "$B/linux/image.squashfs" > "$DIST/$NAME-$VERSION-Linux-x86_64.AppImage"
-    chmod 755 "$DIST/$NAME-$VERSION-Linux-x86_64.AppImage"
+        mksquashfs "$AD" "$B/linux/$CPU.squashfs" -root-owned -noappend -no-xattrs -comp zstd -processors "$JOBS" -quiet -no-progress
+        IMAGE=$DIST/$NAME-$VERSION-Linux-$CPU.AppImage
+        cat "$TOOLCHAINS/linux/appimage/runtime-$LINUX_CPU" "$B/linux/$CPU.squashfs" > "$IMAGE"
+        chmod 755 "$IMAGE"
+    done
 fi
 # the source the files are from (release.sh --no-build): said only when all three were made from it at once
 if [ $# = 0 ]; then echo "$REV" > "$DIST/REV"; else : > "$DIST/REV"; fi

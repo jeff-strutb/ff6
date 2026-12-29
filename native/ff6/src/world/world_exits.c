@@ -116,7 +116,7 @@ static bool land_at_bonus_place(void)
 {
     enum { MAP_SHRINE = 229, MAP_DEN = 227, BONUS_FLAG_KAISER_BEATEN = 0x08, ESPER_CRUSADER = 15 };
     enum { SQUARE_DOTS = 16, SHRINE_LEFT = 229 * SQUARE_DOTS, SHRINE_TOP = 132 * SQUARE_DOTS, SHRINE_WIDTH = 88,
-           SHRINE_HEIGHT = 96, DEN_LEFT = 50, DEN_TOP = 6, DEN_WIDTH = 3, DEN_HEIGHT = 4 };
+           SHRINE_HEIGHT = 96, DEN_LEFT = 49, DEN_TOP = 5, DEN_WIDTH = 5, DEN_HEIGHT = 6 };
     int x = world_place_dot_x(), y = world_place_dot_y();
 
     if (!bonus_there()) {

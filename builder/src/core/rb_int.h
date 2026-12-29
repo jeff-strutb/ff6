@@ -24,15 +24,17 @@ int      rb_mkdirs(const char *path);                 /* mkdir -p; 1 on success 
 int      rb_rmtree(const char *path);                 /* rm -rf; 1 on success */
 int      rb_rename(const char *from, const char *to);
 int      rb_write_file(const char *path, const void *p, size_t n);
-int      rb_write_private(const char *path, const void *p, size_t n);   /* a new file only this user can read */
+/* a new file only this user can read, there whole or not at all, and never in the place of another */
+int      rb_write_private(const char *path, const void *p, size_t n);
 void    *rb_read_file(const char *path, size_t *n);   /* malloc'd; NULL when unreadable */
 void     rb_join(char *out, size_t n, const char *a, const char *b);
 void     rb_dirname(char *out, size_t n, const char *path);
 int      rb_set_exec(const char *path);               /* chmod 755 (POSIX) */
 int      rb_copy_file(const char *from, const char *to);
 int      rb_copy_tree(const char *from, const char *to);   /* cp -R of a folder, or a file */
-/* each file (no folder) in a folder, by its whole path, until `one` gives something else than 0; what it gave */
-int      rb_each_file(const char *dir, int (*one)(void *ctx, const char *path), void *ctx);
+/* each file in a folder, and in the folders that are in it when `within` is 1, by its whole path, until `one` gives
+ * something else than 0; what it gave */
+int      rb_each_file(const char *dir, int within, int (*one)(void *ctx, const char *path), void *ctx);
 /* where the builder keeps what is its own (the Android signing key), made when it is not there */
 int      rb_config_dir(char *out, size_t n);
 int      rb_random(uint8_t *p, size_t n);             /* the system's random bytes; 1 on success */
@@ -41,12 +43,22 @@ int      rb_random(uint8_t *p, size_t n);             /* the system's random byt
  * the last n-1 bytes) in out; its exit status, -1 when it could not run or did not exit */
 int      rb_run(const char *exe, const char *const argv[], const char *cwd, const char *const env[], char *out, size_t n);
 
+/* ---- the PlayStation version's movies (movies.c) ----------------------------------- */
+enum { RB_OPENING, RB_ENDING, RB_MOVIES };
+typedef struct rb_movies { uint8_t *data[RB_MOVIES]; size_t n[RB_MOVIES]; } rb_movies;
+const char *rb_movie_file(int movie);                 /* what the game calls it: "opening.str", "ending.str" */
+/* both movies from a disc of the PlayStation version in the folder, or in a folder there: 1, 0 when there is no such
+ * disc, -1 when the only one has other movies than those the game knows. The caller frees them */
+int      rb_movies_find(const char *dir, rb_movies *out);
+void     rb_movies_free(rb_movies *m);
+
 /* ---- the Android app (apk.c) ------------------------------------------------------- */
+typedef struct rb_asset { const char *name; const uint8_t *data; size_t n; } rb_asset;
 /* the marker's name in the .apk */
 #define RB_APK_MARKER "assets/ff6-builder.txt"
-/* base (the app without its data) with the n bytes of data as assets/game.dat and the marker, signed with
- * this player's own key (sign.c), written to out; 1, or 0 with the reason in err */
-int rb_apk_make(const char *base, const uint8_t *data, size_t n, const char *out, char *err, size_t errlen);
+/* base (the app without its data) with the marker and these files as its assets, signed with this player's
+ * own key (sign.c), written to out; 1, or 0 with the reason in err */
+int rb_apk_make(const char *base, const rb_asset *assets, int count, const char *out, char *err, size_t errlen);
 
 /* ---- signing (sign.c): SHA-256, and ECDSA on the curve P-256 ------------------------- */
 typedef struct rb_sha256 { uint32_t h[8]; uint64_t len; uint8_t buf[64]; } rb_sha256;

@@ -9,7 +9,8 @@
  *
  * Only the data is made here, by the converter in convert/. It is the same on every system, so its
  * MD5 is known: a result that is another is refused. It is one of two, for the bonus content goes in when the Game Boy
- * Advance version's two ROMs lie beside the American one.
+ * Advance version's two ROMs lie beside the American one. The PlayStation version's movies go beside game.dat as they
+ * are on its disc (movies.c), when that lies there too.
  *
  * The build is made in a hidden folder beside its destination and renamed into place when
  * complete; an earlier build is replaced only when it carries this builder's marker. */
@@ -17,6 +18,16 @@
 #include <string.h>
 #include "convert/convert.h"
 #include "rb_int.h"
+
+#ifdef __APPLE__
+enum { HERE = RB_MACOS };
+#elif defined(_WIN32)
+enum { HERE = RB_WINDOWS };
+#elif defined(__aarch64__)
+enum { HERE = RB_LINUX_ARM };
+#else
+enum { HERE = RB_LINUX };
+#endif
 
 #define MARKER ".ff6-builder"
 #define DATA_FILE "game.dat"
@@ -32,16 +43,66 @@ const rb_rom rb_roms[RB_ROMS] = {
     { "Japanese", "Final Fantasy VI (Japan)", "97bf78e916b80f47cf35edf502be34dc" },
 };
 
-const char *rb_target_name(int t)
+/* payload: the game for it in the builder's payload folder */
+static const struct { const char *name, *title, *arg, *payload, *ext, *what; } k_target[RB_TARGETS] = {
+    [RB_MACOS] = { "the Mac", "Mac", "mac", "mac.app", ".app",
+        "An app for this Mac (macOS 12 or later, Apple silicon and Intel), played with the keyboard or game controllers." },
+    [RB_IOS] = { "iPhone and iPad", "iPhone and iPad (an .ipa)", "ios", "ios.app", ".ipa",
+        "An app for the iPhone and iPad (iOS 15 or later), played by touch or with a game controller." },
+    [RB_WINDOWS] = { "Windows", "Windows", "windows", "windows", "",
+        "A program for this PC (Windows 10 or later, 64-bit, with Direct3D 12 or 11), played with the keyboard or game controllers." },
+    [RB_LINUX] = { "Linux on x86-64", "Linux on x86-64", "linux-x86_64", "linux-x86_64", " (x86-64)",
+        "A program for PCs and the Steam Deck (64-bit x86, glibc 2.31 or later, with Vulkan), played with the keyboard or game "
+        "controllers." },
+    [RB_LINUX_ARM] = { "Linux on ARM", "Linux on ARM", "linux-arm64", "linux-arm64", " (ARM)",
+        "A program for computers and handhelds with a 64-bit ARM processor (glibc 2.35 or later, with Vulkan), played with the "
+        "keyboard or game controllers." },
+    [RB_ANDROID] = { "Android on ARM", "Android on ARM (an .apk)", "android-arm64", "android-arm64.apk", ".apk",
+        "An app for almost every Android phone and tablet (Android 8 or later, 64-bit ARM, with Vulkan), played by touch or with "
+        "a game controller." },
+    [RB_ANDROID_X86] = { "Android on x86-64", "Android on x86-64 (an .apk)", "android-x86_64", "android-x86_64.apk", " (x86-64).apk",
+        "An app for Android 8 or later on an Intel or AMD processor, as in some tablets and Chromebooks and Android on a PC, "
+        "with Vulkan." },
+};
+
+static int is_linux(int t) { return t == RB_LINUX || t == RB_LINUX_ARM; }
+int rb_is_android(int t) { return t == RB_ANDROID || t == RB_ANDROID_X86; }
+int rb_runs_here(int t) { return t == (int)HERE; }
+const char *rb_target_name(int t) { return k_target[t].name; }
+const char *rb_target_title(int t) { return k_target[t].title; }
+const char *rb_target_what(int t) { return k_target[t].what; }
+const char *rb_target_arg_of(int t) { return k_target[t].arg; }
+
+int rb_targets(int out[RB_TARGETS])
 {
-    return t == RB_MACOS ? "the Mac" : t == RB_IOS ? "iPhone and iPad" : t == RB_LINUX ? "Linux" : t == RB_ANDROID ? "Android" : "Windows";
+    int n = 0;
+    out[n++] = HERE;
+    if ((int)HERE == RB_MACOS)
+        out[n++] = RB_IOS;
+    if (is_linux(HERE))
+        out[n++] = (int)HERE == RB_LINUX ? RB_LINUX_ARM : RB_LINUX;
+    out[n++] = RB_ANDROID;
+    out[n++] = RB_ANDROID_X86;
+    return n;
+}
+
+int rb_target_arg(const char *s)
+{
+    int t[RB_TARGETS], n = rb_targets(t), i;
+    if (is_linux(HERE) && !strcmp(s, "linux"))
+        return HERE;
+    if (!strcmp(s, "android"))
+        return RB_ANDROID;
+    for (i = 0; i < n; i++)
+        if (!strcmp(s, k_target[t[i]].arg))
+            return t[i];
+    return -1;
 }
 
 const char *rb_output_name(int t)
 {
-    static const char *const ext[] = { [RB_MACOS] = ".app", [RB_IOS] = ".ipa", [RB_WINDOWS] = "", [RB_LINUX] = "", [RB_ANDROID] = ".apk" };
     static _Thread_local char name[64];
-    snprintf(name, sizeof name, RB_PRODUCT "%s", ext[t]);
+    snprintf(name, sizeof name, RB_PRODUCT "%s", is_linux(t) && rb_runs_here(t) ? "" : k_target[t].ext);
     return name;
 }
 
@@ -146,7 +207,7 @@ static advance find_advance(const char *rom_path)
     advance a = { { NULL } };
     char dir[2048];
     rb_dirname(dir, sizeof dir, rom_path);
-    rb_each_file(dir, try_advance, &a);
+    rb_each_file(dir, 0, try_advance, &a);
     return a;
 }
 
@@ -156,30 +217,56 @@ static void free_advance(advance *a)
     free(a->rom[RB_JP]);
 }
 
+/* whether the two things that are optional go in, and what is missing for one that does not */
+static void say_extras(const char *path, char *out, size_t n)
+{
+    advance a = find_advance(path);
+    int us = a.rom[RB_US] != NULL, jp = a.rom[RB_JP] != NULL, found;
+    char dir[2048];
+    rb_movies m;
+    free_advance(&a);
+    rb_dirname(dir, sizeof dir, path);
+    found = rb_movies_find(dir, &m);
+    rb_movies_free(&m);
+    snprintf(out, n, "%s\n%s",
+             us && jp ? "Bonus content: yes, from both ROMs of " RB_ADVANCE "."
+             : us ? "Bonus content: no. " RB_ADVANCE " (Japan) (.gba) is missing."
+             : jp ? "Bonus content: no. " RB_ADVANCE " (USA) (.gba) is missing."
+             : "Bonus content: no. It is from " RB_ADVANCE ", (USA) and (Japan) (.gba).",
+             found > 0 ? "Movies: yes, from the disc of the PlayStation version."
+             : found < 0 ? "Movies: no. The disc there is another than " RB_PLAYSTATION "."
+             : "Movies: no. They are from the disc " RB_PLAYSTATION " (.bin).");
+}
+
 int rb_check_rom(const char *path, int which, rb_check *out)
 {
     uint8_t *rom = load_rom(path, which, out);
-    if (rom && which == RB_US) {
-        advance a = find_advance(path);
-        size_t n = strlen(out->note);
-        const char *bonus = a.rom[RB_US] && a.rom[RB_JP]
-            ? "\nWith the bonus content: both ROMs of " RB_ADVANCE " are in its folder."
-            : a.rom[RB_US] ? "\nFor the bonus content, " RB_ADVANCE " (Japan) (.gba) is missing in its folder."
-            : a.rom[RB_JP] ? "\nFor the bonus content, " RB_ADVANCE " (USA) (.gba) is missing in its folder."
-            : "\nFor the bonus content, put " RB_ADVANCE ", (USA) and (Japan) (.gba), in its folder.";
-        snprintf(out->note + n, sizeof out->note - n, "%s", bonus);
-        free_advance(&a);
-    }
     free(rom);
+    if (out->ok && which == RB_US)
+        say_extras(path, out->extras, sizeof out->extras);
     return out->ok;
 }
 
+/* where a piece the builder ships is; 0 when it is missing, with that in err */
+static int shipped(const char *name, char *path, size_t n, char *err, size_t errlen)
+{
+    char dir[2048];
+    rb_host_payload(dir, sizeof dir);
+    rb_join(path, n, dir, name);
+    if (rb_exists(path))
+        return 1;
+    rb_err(err, errlen, "the builder is missing a part of itself (%s); download it again, and unzip all of it", path);
+    return 0;
+}
+
 #ifdef __APPLE__
+#define IOS_SIGN "ios_sign.sh"
+
 int rb_ios_signing(char *desc, size_t n)
 {
-    char sh[2048], err[256], line[2048] = "";
+    char sh[2048], line[2048] = "";
     const char *argv[] = { "sh", sh, "check", NULL };
-    if (!rb_host_payload("ios-sign", sh, sizeof sh, err, sizeof err) ||
+    if (!shipped(IOS_SIGN, sh, sizeof sh, NULL, 0) ||
         rb_run("/bin/sh", argv, NULL, NULL, line, sizeof line) != 0 || !line[0])
         return 0;
     line[strcspn(line, "\t")] = 0;                    /* the certificate's name */
@@ -217,7 +304,7 @@ int rb_output_exists(const rb_job *job, int *ours)
         if (job->target == RB_IOS) {
             snprintf(mk, sizeof mk, "Payload/%s/" MARKER, rb_output_name(RB_MACOS));
             *ours = zip_has(out, mk);
-        } else if (job->target == RB_ANDROID) {
+        } else if (rb_is_android(job->target)) {
             *ours = zip_has(out, RB_APK_MARKER);
         } else {
             snprintf(dir, sizeof dir, "%s", out);
@@ -242,6 +329,7 @@ typedef struct ctx {
     char res[2048];            /* where the data goes in it (not Android's) */
     uint8_t *data;             /* the converted data */
     size_t data_n;
+    rb_movies movies;          /* the PlayStation version's, empty without its disc */
 } ctx;
 
 static void say(ctx *c, double f, const char *s)
@@ -259,11 +347,11 @@ static int cancelled(ctx *c)
     return 0;
 }
 
-/* a piece of the payload copied to `to` */
-static int payload(ctx *c, const char *name, const char *to)
+/* the game as the builder ships it, copied to `to` */
+static int copy_game(ctx *c, const char *to)
 {
     char src[2048];
-    if (!rb_host_payload(name, src, sizeof src, c->err, c->errlen))
+    if (!shipped(k_target[c->job->target].payload, src, sizeof src, c->err, c->errlen))
         return 0;
     if (!rb_copy_tree(src, to)) {
         rb_err(c->err, c->errlen, "cannot copy the game to %s (is the disk full?)", to);
@@ -288,7 +376,7 @@ static int stage(ctx *c)
         return 0;
     }
     rb_join(c->made, sizeof c->made, c->root, rb_output_name(t));
-    if (t == RB_ANDROID)
+    if (rb_is_android(t))
         return 1;
     if (t == RB_IOS) {
         rb_join(dir, sizeof dir, c->root, "Payload");
@@ -297,12 +385,12 @@ static int stage(ctx *c)
             return 0;
         }
         rb_join(c->res, sizeof c->res, dir, rb_output_name(RB_MACOS));
-        return payload(c, "ios-app", c->res);
+        return copy_game(c, c->res);
     }
     snprintf(c->res, sizeof c->res, "%s", c->made);
     if (t == RB_MACOS)
         rb_join(c->res, sizeof c->res, c->made, "Contents/Resources");
-    return payload(c, "game", c->made);
+    return copy_game(c, c->made);
 }
 
 static void converting(void *p, double done)
@@ -350,22 +438,38 @@ static int convert(ctx *c)
     return !cancelled(c);
 }
 
+/* the movies, when their disc is there: without it, or with another, the game is made without */
+static int movies(ctx *c)
+{
+    char dir[2048];
+    say(c, 0.62, "Looking for the movies");
+    rb_dirname(dir, sizeof dir, c->job->rom[RB_US]);
+    rb_movies_find(dir, &c->movies);
+    return !cancelled(c);
+}
+
 /* the data put into the build, and the build sealed */
 static int seal(ctx *c)
 {
     char path[2048];
-    int t = c->job->target;
-    if (t == RB_ANDROID) {
+    rb_asset file[1 + RB_MOVIES] = { { DATA_FILE, c->data, c->data_n } };
+    int t = c->job->target, n = 1, i;
+    for (i = 0; i < RB_MOVIES; i++)
+        if (c->movies.data[i])
+            file[n++] = (rb_asset){ rb_movie_file(i), c->movies.data[i], c->movies.n[i] };
+    if (rb_is_android(t)) {
         char base[2048];
-        say(c, 0.6, "Packing and signing the .apk");
-        return rb_host_payload("android", base, sizeof base, c->err, c->errlen) &&
-               rb_apk_make(base, c->data, c->data_n, c->made, c->err, c->errlen);
+        say(c, 0.7, "Packing and signing the .apk");
+        return shipped(k_target[t].payload, base, sizeof base, c->err, c->errlen) &&
+               rb_apk_make(base, file, n, c->made, c->err, c->errlen);
     }
-    say(c, 0.6, "Putting the data into the game");
-    rb_join(path, sizeof path, c->res, DATA_FILE);
-    if (!rb_write_file(path, c->data, c->data_n)) {
-        rb_err(c->err, c->errlen, "cannot write %s (is the disk full?)", path);
-        return 0;
+    say(c, 0.7, "Putting the data into the game");
+    for (i = 0; i < n; i++) {
+        rb_join(path, sizeof path, c->res, file[i].name);
+        if (!rb_write_file(path, file[i].data, file[i].n)) {
+            rb_err(c->err, c->errlen, "cannot write %s (is the disk full?)", path);
+            return 0;
+        }
     }
     rb_join(path, sizeof path, c->res, MARKER);
     if (!rb_write_file(path, RB_VERSION "\n", strlen(RB_VERSION "\n"))) {
@@ -387,7 +491,7 @@ static int seal(ctx *c)
         const char *zip[] = { "ditto", "-c", "-k", "--norsrc", "--noextattr", "--keepParent", dir, c->made, NULL };
         if (rb_ios_signing(who, sizeof who)) {
             say(c, 0.75, "Signing the app with your Xcode signing");
-            if (!rb_host_payload("ios-sign", sh, sizeof sh, c->err, c->errlen))
+            if (!shipped(IOS_SIGN, sh, sizeof sh, c->err, c->errlen))
                 return 0;
             if (rb_run("/bin/sh", sign, NULL, NULL, out, sizeof out) != 0) {
                 rb_err(c->err, c->errlen, "signing the iPhone app failed; check your certificate in Xcode. %s", out);
@@ -452,8 +556,9 @@ int rb_build(const rb_job *job, rb_progress cb, void *cctx, volatile int *cancel
         rb_err(err, errlen, "cannot make the folder %s", job->dest_dir);
         return 0;
     }
-    ok = stage(&c) && !cancelled(&c) && convert(&c) && seal(&c) && place(&c);
+    ok = stage(&c) && !cancelled(&c) && convert(&c) && movies(&c) && seal(&c) && place(&c);
     free(c.data);
+    rb_movies_free(&c.movies);
     if (c.root[0])
         rb_rmtree(c.root);                             /* nothing half-made is left behind */
     if (!ok && err && errlen && !err[0])

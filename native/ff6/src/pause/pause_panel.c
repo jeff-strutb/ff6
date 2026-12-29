@@ -1,8 +1,8 @@
 /*
- * pause_panel.c: the pause screen's windows over the picture (pause_panel.h). They are laid out as the game's Config
- * is, on the game's own screen of 256 by 224 dots, and drawn there anew each time (pause_art.h). When that has changed,
- * or the window has, it is made as large as the picture is shown, a dot as large as the picture's, and laid over it.
- * The picture itself stays as it is.
+ * pause_panel.c: the pause screen's windows over the picture (pause_panel.h): a list, the controls beside it, and a
+ * line at the foot about what is chosen. They are laid out on the game's own screen of 256 by 224 dots, and drawn there
+ * anew each time (pause_art.h). When that has changed, or the window has, it is made as large as the picture is shown,
+ * a dot as large as the picture's, and laid over it. The picture itself stays as it is.
  */
 #include <math.h>
 #include <stdio.h>
@@ -27,73 +27,78 @@ static const char *in_words(const Words *of)
     return VER(of->english, of->japanese);
 }
 
-/* What each action does in the game, by the pad's usual layout. */
-static const Words action_names[ACTIONS] = {
-    [ACTION_UP] = { "Move Up", "うえへ" },
-    [ACTION_DOWN] = { "Move Down", "したへ" },
-    [ACTION_LEFT] = { "Move Left", "ひだりへ" },
-    [ACTION_RIGHT] = { "Move Right", "みぎへ" },
-    [ACTION_CONFIRM] = { "Confirm/Talk", "けってい/はなす" },
-    [ACTION_CANCEL] = { "Cancel/Dash", "とりけし/ダッシュ" },
-    [ACTION_MENU] = { "Main Menu", "メインメニュー" },
-    [ACTION_PARTY] = { "Switch Party", "パーティきりかえ" },
-    [ACTION_PREVIOUS] = { "Prev. Page/Flee", "まえのページ/にげる" },
-    [ACTION_NEXT] = { "Next Page/Flee", "つぎのページ/にげる" },
-    [ACTION_MAP] = { "Mini-map/Finish", "ちず/かんりょう" },
-    [ACTION_PAUSE] = { "Pause", "ポーズ" }
+/* What stands in a list, and what the line at the foot says about it: what it does, or for a setting its name. */
+typedef struct ItemWords { Words label, says; } ItemWords;
+
+/* What each action does is by the pad's usual layout. */
+static const ItemWords item_words[ITEMS] = {
+    [ACTION_UP] = { { "Up", "うえ" }, { "Move up", "うえへ" } },
+    [ACTION_DOWN] = { { "Down", "した" }, { "Move down", "したへ" } },
+    [ACTION_LEFT] = { { "Left", "ひだり" }, { "Move left", "ひだりへ" } },
+    [ACTION_RIGHT] = { { "Right", "みぎ" }, { "Move right", "みぎへ" } },
+    [ACTION_CONFIRM] = { { "Confirm", "けってい" }, { "Choose, talk", "けってい/はなす" } },
+    [ACTION_CANCEL] = { { "Cancel", "とりけし" }, { "Go back, hold to dash", "とりけし/ダッシュ" } },
+    [ACTION_MENU] = { { "Menu", "メニュー" }, { "Open the menu", "メニューをひらく" } },
+    [ACTION_PARTY] = { { "Party", "パーティ" }, { "Switch party", "パーティきりかえ" } },
+    [ACTION_PREVIOUS] = { { "Back", "まえ" }, { "Page back, hold to flee", "まえのページ/にげる" } },
+    [ACTION_NEXT] = { { "Next", "つぎ" }, { "Next page, hold to flee", "つぎのページ/にげる" } },
+    [ACTION_MAP] = { { "Map", "ちず" }, { "Small map, finish", "ちず/かんりょう" } },
+    [ACTION_PAUSE] = { { "Pause", "ポーズ" }, { "This screen", "このがめん" } },
+    [ITEM_DEFAULTS] = { { "Defaults", "しょきせってい" }, { "All controls as they were", "そうさをはじめのものにします" } },
+    [ITEM_PLAYER] = { { "Player", "プレイヤー" }, { "Whose controls these are", "だれのそうさか" } },
+    [ITEM_RESUME] = { { "Resume", "つづける" }, { "Back to the game", "ゲームにもどります" } },
+    [ITEM_SAVE] = { { "Quick Save", "クイックセーブ" }, { "Save right here", "このばでセーブします" } },
+    [ITEM_LOAD] = { { "Quick Load", "クイックロード" }, { "Go on from the quick save", "クイックセーブからつづけます" } },
+    [ITEM_WINDOW] = { { "Screen", "がめん" }, { "Screen", "がめん" } },
+    [ITEM_LANGUAGE] = { { "Language", "ことば" }, { "Language", "ことば" } },
+    [ITEM_TITLE] = { { "To Title", "タイトルへ" }, { "Unsaved progress is lost", "セーブしていないデータがきえます" } },
+    [ITEM_QUIT] = { { "Quit Game", "ゲームをやめる" }, { "Unsaved progress is lost", "セーブしていないデータがきえます" } }
 };
-static const Words item_names[ITEMS] = {
-    [ITEM_RESUME] = { "Resume", "つづける" },
-    [ITEM_DEFAULTS] = { "Default Controls", "しょきせってい" },
-    [ITEM_SAVE] = { "Quick Save", "クイックセーブ" },
-    [ITEM_LOAD] = { "Quick Load", "クイックロード" },
-    [ITEM_WINDOW] = { "Full Screen", "ぜんがめん" },
-    [ITEM_LANGUAGE] = { "English", "English" },
-    [ITEM_TITLE] = { "Quit to Title", "タイトルにもどる" },
-    [ITEM_QUIT] = { "Quit Game", "ゲームをやめる" },
-    [ITEM_PLAYER_1] = { "Player 1", "プレイヤー1" },
-    [ITEM_PLAYER_2] = { "Player 2", "プレイヤー2" }
-};
-static const Words text_heading = { "Pause", "ポーズ" };
-static const Words text_windowed = { "Windowed", "ウィンドウ" };
-static const Words text_japanese = { "にほんご", "にほんご" };
-static const Words text_press = { "Press a key/button", "キーかボタンをおしてください" };
-static const Words text_press_button = { "Press a button", "ボタンをおしてください" };
-static const Words text_not_saved = { "Lose unsaved data?", "セーブしていないデータがきえます" };
 static const Words words[] = {
     [SAYS_NO_QUICK_SAVE] = { "No quick save yet", "クイックセーブがありません" },
-    [SAYS_OTHER_VERSION] = { "Wrong version", "べつのバージョンのセーブです" },
+    [SAYS_OTHER_VERSION] = { "Saved by another version", "べつのバージョンのセーブです" },
     [SAYS_NOT_WRITTEN] = { "Could not save", "セーブできませんでした" },
     [SAYS_NOT_LOADED] = { "Could not load", "ロードできませんでした" }
 };
+static const Words text_press = { "Press a key or button", "キーかボタンをおしてください" };
+static const Words text_press_button = { "Press a button", "ボタンをおしてください" };
 static const Words text_really = { "Really?", "ほんとうに?" };
+static const Words text_once_more = { "Choose it again to quit", "もういちどえらぶとやめます" };
+
+/* What a setting stands at, for the line at the foot; NULL: it is no setting. */
+static const char *setting_stands(PauseItem item)
+{
+    switch (item) {
+    case ITEM_WINDOW:
+        return settings_full_screen() ? VER("Full Screen", "ぜんがめん") : VER("Windowed", "ウィンドウ");
+    case ITEM_LANGUAGE:
+        return VER("English", "にほんご");
+    default:
+        return NULL;
+    }
+}
 
 /* ---- where everything is ---- */
 
-/* In tiles, and all of it a little higher: from the screen's top to its foot. */
-enum { HIGHER = 8 };
-static const MenuBox players_box = { 1, 1, 19, 1 }, heading_box = { 22, 1, 7, 1 };
-static const MenuBox rows_box = { 1, 4, 28, 15 }, buttons_box = { 1, 21, 28, 6 };
+/* The list, the controls and the line at the foot. In tiles, but for how far down they are, which is in dots. */
+enum { UPPER_DOWN = 4, FOOT_DOWN = 188 };
+static const MenuBox list_box = { 1, 0, 11, 21 }, rows_box = { 14, 0, 15, 21 }, foot_box = { 1, 0, 28, 2 };
 
-/* In dots. Texts begin a letter from the edge, and the hand hangs over the edge, as in the game's own menus. */
-typedef struct Place { int x, y, wide; } Place;
+/* In dots. The hand hangs over the window's edge, as in the game's own menus. */
 enum {
-    COLUMN = LETTER_DOTS, TEXT_X = 3 * COLUMN,
-    PLAYERS_Y = 16 - HIGHER, PLAYER_2_X = 13 * COLUMN, HEADING_X = 24 * COLUMN,
-    ROWS_Y = 41 - HIGHER, ROWS_DOWN = 10, KEYS_X = 20 * COLUMN, ROW_WIDE = 27 * COLUMN,
-    BUTTONS_Y = 177 - HIGHER, BUTTONS_DOWN = 10, DEFAULTS_X = 12 * COLUMN,
-    SECOND_X = 16 * COLUMN, QUIT_X = 19 * COLUMN,
-    PLAYER_WIDE = 8 * COLUMN, HAND_WIDE = 2 * COLUMN
+    HAND_WIDE = 2 * LETTER_DOTS, FIRST_Y = UPPER_DOWN + 12,
+    LIST_X = 24, LIST_DOWN = 15, LIST_WIDE = 10 * LETTER_DOTS,
+    GROUP_APART = 15,                   /* more between the game's items, the settings and the two that leave */
+    ROWS_X = 120, ROW_DOWN = 11, KEY_X = 184, KEY_LETTERS = 7, ROW_WIDE = KEY_X + KEY_LETTERS * LETTER_DOTS - ROWS_X,
+    ACTIONS_Y = FIRST_Y + 15, DEFAULTS_Y = FIRST_Y + 150,       /* a little apart from the player and the defaults */
+    FOOT_X = 24, FOOT_Y = FOOT_DOWN + 12
 };
-enum { LINE_PLAYERS, LINE_ROWS, LINE_BUTTONS = LINE_ROWS + ACTIONS };
 
-/* Without the controls: the heading, and below it the choices one below the other, each as high as a finger needs, and
-   the whole in the middle of the screen. */
-static const MenuBox short_heading_box = { 5, 6, 20, 1 };
-enum { SHORT_ROWS = 3, SHORT_DOWN = SHORT_ROWS * LETTER_DOTS, SHORT_BOX_Y = 9, SHORT_X = 7 * COLUMN };
-enum { SHORT_HIGHER = 16 };
-enum { SHORT_HEADING_Y = 7 * COLUMN - SHORT_HIGHER, SHORT_WIDE = 19 * COLUMN };
-enum { SHORT_FIRST_Y = (SHORT_BOX_Y + 2) * COLUMN - SHORT_HIGHER };       /* in the middle of its three rows */
+/* Without the controls: one list in the middle, each item three tiles high, as a finger needs. */
+enum {
+    SHORT_ROWS = 3, SHORT_DOWN = SHORT_ROWS * LETTER_DOTS, SHORT_BOX_X = 5, SHORT_COLUMNS = 20, SHORT_X = 72,
+    SHORT_WIDE = 17 * LETTER_DOTS, SHORT_MIDDLE = (UPPER_DOWN + FOOT_DOWN) / 2
+};
 
 static bool any_controls(void)
 {
@@ -105,13 +110,13 @@ bool panel_offers(PausePage page, PauseItem item)
     if (item == ITEM_YES || item == ITEM_NO) {
         return page == PAGE_SAVE || page == PAGE_LOAD;
     }
-    if (page != PAGE_CONTROLS) {
+    if (page != PAGE_CONTROLS || item == ITEM_NONE) {
         return false;
     }
-    if (item == ITEM_PLAYER_1 || item == ITEM_PLAYER_2) {
-        return controls_can_change(item - ITEM_PLAYER_1);
+    if (item == ITEM_PLAYER) {
+        return controls_can_change(0) && controls_can_change(1);
     }
-    if ((unsigned)item < ACTIONS || item == ITEM_DEFAULTS) {
+    if (item <= ITEM_DEFAULTS) {
         return any_controls();
     }
     if (item == ITEM_WINDOW || item == ITEM_QUIT) {
@@ -120,10 +125,10 @@ bool panel_offers(PausePage page, PauseItem item)
     return item != ITEM_TITLE || !cutscene_title_shows;
 }
 
-/* How many of the first page's choices come before one: its line, where there are no controls. */
-static unsigned short_line_of(PauseItem item)
+/* How many of the first page's list come before an item. */
+static int line_of(unsigned item)
 {
-    unsigned line = 0;
+    int line = 0;
 
     for (unsigned before = ITEM_RESUME; before < item; before++) {
         line += panel_offers(PAGE_CONTROLS, (PauseItem)before);
@@ -131,106 +136,88 @@ static unsigned short_line_of(PauseItem item)
     return line;
 }
 
-static unsigned short_line(unsigned line, PauseItem items[PANEL_LINE_ITEMS])
+/* The short list's window, and how far down it is. */
+static MenuBox short_box(int *down)
 {
-    for (unsigned item = ITEM_RESUME; item <= ITEM_QUIT; item++) {
-        if (panel_offers(PAGE_CONTROLS, (PauseItem)item) && short_line_of((PauseItem)item) == line) {
-            items[0] = (PauseItem)item;
-            return 1;
-        }
-    }
-    return 0;
+    int rows = line_of(ITEM_QUIT + 1) * SHORT_ROWS;
+
+    *down = SHORT_MIDDLE - (rows + 2) * LETTER_DOTS / 2;
+    return (MenuBox){ SHORT_BOX_X, 0, SHORT_COLUMNS, (u8)rows };
 }
 
-/* The page that asks has its two answers, one below the other. */
-static unsigned answers_line(PausePage page, unsigned line, PauseItem items[PANEL_LINE_ITEMS])
-{
-    PauseItem item = line == 0 ? ITEM_YES : line == 1 ? ITEM_NO : ITEM_NONE;
-
-    if (item == ITEM_NONE || !panel_offers(page, item)) {
-        return 0;
-    }
-    items[0] = item;
-    return 1;
-}
-
-unsigned panel_line(PausePage page, unsigned line, PauseItem items[PANEL_LINE_ITEMS])
-{
-    static const PauseItem pairs[][PANEL_LINE_ITEMS] = {
-        { ITEM_RESUME, ITEM_DEFAULTS }, { ITEM_SAVE, ITEM_LOAD }, { ITEM_WINDOW, ITEM_NONE },
-        { ITEM_LANGUAGE, ITEM_NONE }, { ITEM_TITLE, ITEM_QUIT }
-    };
-    unsigned count = 0;
-
-    _Static_assert(LINE_BUTTONS + COUNT(pairs) == PANEL_LINES, "every line has its items");
-    if (page != PAGE_CONTROLS) {
-        return answers_line(page, line, items);
-    }
-    if (!any_controls()) {
-        return short_line(line, items);
-    }
-    if (line == LINE_PLAYERS) {
-        for (unsigned player = 0; player < PLAYERS; player++) {
-            if (controls_can_change(player)) {
-                items[count++] = (PauseItem)(ITEM_PLAYER_1 + player);
-            }
-        }
-        return count;
-    }
-    if (line < LINE_BUTTONS) {
-        items[0] = (PauseItem)(line - LINE_ROWS);
-        return 1;
-    }
-    for (unsigned i = 0; i < PANEL_LINE_ITEMS; i++) {
-        PauseItem item = pairs[line - LINE_BUTTONS][i];
-
-        if (item != ITEM_NONE && panel_offers(page, item)) {
-            items[count++] = item;
-        }
-    }
-    return count;
-}
+/* An item's first letter, and what is touched for it: so far to the right, and from so far above so far down. */
+typedef struct Place { int x, y, wide, above, high; } Place;
 
 static Place item_place(PauseItem item)
 {
-    if (item >= ITEM_RESUME && item <= ITEM_QUIT && !any_controls()) {
-        return (Place){ SHORT_X, SHORT_FIRST_Y + (int)short_line_of(item) * SHORT_DOWN, SHORT_WIDE };
-    }
-    switch (item) {
-    case ITEM_PLAYER_1:
-        return (Place){ TEXT_X, PLAYERS_Y, PLAYER_WIDE };
-    case ITEM_PLAYER_2:
-        return (Place){ PLAYER_2_X, PLAYERS_Y, PLAYER_WIDE };
-    case ITEM_RESUME:
-        return (Place){ TEXT_X, BUTTONS_Y, 7 * COLUMN };
-    case ITEM_DEFAULTS:
-        return (Place){ DEFAULTS_X, BUTTONS_Y, 16 * COLUMN };
-    case ITEM_SAVE:
-        return (Place){ TEXT_X, BUTTONS_Y + BUTTONS_DOWN, 10 * COLUMN };
-    case ITEM_LOAD:
-        return (Place){ QUIT_X, BUTTONS_Y + BUTTONS_DOWN, 10 * COLUMN };
-    case ITEM_WINDOW:
-        return (Place){ TEXT_X, BUTTONS_Y + 2 * BUTTONS_DOWN, ROW_WIDE };
-    case ITEM_LANGUAGE:
-        return (Place){ TEXT_X, BUTTONS_Y + 3 * BUTTONS_DOWN, ROW_WIDE };
-    case ITEM_TITLE:
-        return (Place){ TEXT_X, BUTTONS_Y + 4 * BUTTONS_DOWN, 13 * COLUMN };
-    case ITEM_QUIT:
+    enum { ABOVE = 2 };
+    int groups = (item >= ITEM_WINDOW) + (item >= ITEM_TITLE), down;
+
+    if (item == ITEM_YES || item == ITEM_NO) {
         return (Place){
-            panel_offers(PAGE_CONTROLS, ITEM_TITLE) ? QUIT_X : TEXT_X, BUTTONS_Y + 4 * BUTTONS_DOWN, 9 * COLUMN
+            SAVED_ANSWERS_X, item == ITEM_YES ? SAVED_YES_Y : SAVED_NO_Y, 3 * LETTER_DOTS, LETTER_DOTS / 2,
+            SAVED_NO_Y - SAVED_YES_Y
         };
-    case ITEM_YES:
-        return (Place){ SAVED_ANSWERS_X, SAVED_YES_Y, 3 * COLUMN };
-    case ITEM_NO:
-        return (Place){ SAVED_ANSWERS_X, SAVED_NO_Y, 3 * COLUMN };
-    default:
-        return (Place){ TEXT_X, ROWS_Y + (int)item * ROWS_DOWN, ROW_WIDE };
     }
+    if (item <= ITEM_PLAYER) {
+        int y = item == ITEM_PLAYER ? FIRST_Y : item == ITEM_DEFAULTS ? DEFAULTS_Y : ACTIONS_Y + (int)item * ROW_DOWN;
+
+        return (Place){ ROWS_X, y, ROW_WIDE, ABOVE, ROW_DOWN };
+    }
+    if (!any_controls()) {
+        (void)short_box(&down);
+        return (Place){
+            SHORT_X, down + 2 * LETTER_DOTS + line_of(item) * SHORT_DOWN, SHORT_WIDE, LETTER_DOTS, SHORT_DOWN
+        };
+    }
+    return (Place){ LIST_X, FIRST_Y + line_of(item) * LIST_DOWN + groups * GROUP_APART, LIST_WIDE, ABOVE, LIST_DOWN };
 }
 
-int panel_left(PauseItem item)
+/* ---- going from one to the next ---- */
+
+typedef struct Range { unsigned first, end; } Range;
+static const Range rows_range = { 0, ITEM_PLAYER + 1 }, list_range = { ITEM_RESUME, ITEM_QUIT + 1 };
+static const Range answers_range = { ITEM_YES, ITEM_NO + 1 };
+
+static Range range_of(PauseItem item)
 {
-    return item_place(item).x;
+    return item <= ITEM_PLAYER ? rows_range : item <= ITEM_QUIT ? list_range : answers_range;
+}
+
+static PauseItem next_in_list(PausePage page, PauseItem from, bool up)
+{
+    Range range = range_of(from);
+    unsigned count = range.end - range.first, item = from;
+
+    do {
+        item = range.first + (item - range.first + (up ? count - 1 : 1)) % count;
+    } while (item != from && !panel_offers(page, (PauseItem)item));
+    return (PauseItem)item;
+}
+
+static PauseItem nearest_beside(PausePage page, PauseItem from)
+{
+    Range range = from <= ITEM_PLAYER ? list_range : rows_range;
+    PauseItem nearest = from;
+    int line = item_place(from).y, least = SCREEN_LINES;
+
+    for (unsigned item = range.first; item < range.end; item++) {
+        int away = panel_offers(page, (PauseItem)item) ? abs(item_place((PauseItem)item).y - line) : SCREEN_LINES;
+
+        if (away < least) {
+            least = away;
+            nearest = (PauseItem)item;
+        }
+    }
+    return nearest;
+}
+
+PauseItem panel_next(PausePage page, PauseItem from, u8 way)
+{
+    if (!panel_offers(page, from)) {
+        return from;
+    }
+    return way & (PAUSE_UP | PAUSE_DOWN) ? next_in_list(page, from, way & PAUSE_UP) : nearest_beside(page, from);
 }
 
 /* Where the game's screen is in the window, and how large its dots are there, as in the picture (view.h): the 256 by
@@ -259,8 +246,6 @@ static Screen find_screen(void)
 PauseItem panel_item_at(PausePage page, float x, float y)
 {
     Screen screen = find_screen();
-    bool is_short = page == PAGE_CONTROLS && !any_controls();
-    int above = is_short ? LETTER_DOTS : 1, row_high = is_short ? SHORT_DOWN : ROWS_DOWN;
     int across, down;
 
     if (screen.dot_wide <= 0 || screen.dot_high <= 0) {
@@ -269,10 +254,14 @@ PauseItem panel_item_at(PausePage page, float x, float y)
     across = (int)floorf((x - screen.left) / screen.dot_wide);
     down = (int)floorf((y - screen.top) / screen.dot_high);
     for (unsigned item = 0; item < ITEMS; item++) {
-        Place place = item_place((PauseItem)item);
+        Place place;
 
-        if (panel_offers(page, (PauseItem)item) && across >= place.x - HAND_WIDE && across < place.x + place.wide
-            && down >= place.y - above && down < place.y - above + row_high) {
+        if (!panel_offers(page, (PauseItem)item)) {
+            continue;
+        }
+        place = item_place((PauseItem)item);
+        if (across >= place.x - HAND_WIDE && across < place.x + place.wide && down >= place.y - place.above
+            && down < place.y - place.above + place.high) {
             return (PauseItem)item;
         }
     }
@@ -281,43 +270,109 @@ PauseItem panel_item_at(PausePage page, float x, float y)
 
 /* ---- drawing ---- */
 
-/* What a row says: the job the game's own button layout gives the action's button. */
-static const char *action_name(unsigned action)
+enum { KEY_TEXT = 32 };
+
+/* The words for a row: of the job that the game's own button layout gives the action's button. */
+static const ItemWords *action_words(unsigned action)
 {
     Buttons works_as = MenuPadsWork(action_button(action));
 
     for (unsigned other = 0; other < ACTIONS; other++) {
         if (action_button(other) == works_as) {
-            return in_words(&action_names[other]);
+            return &item_words[other];
         }
     }
-    return in_words(&action_names[action]);
+    return &item_words[action];
 }
 
-/* A key whose name the game has no letters for goes by its number. */
+/* The whole name of the key or the button. A key whose name the game has no letters for goes by its number. */
+static void key_name(unsigned player, unsigned action, char text[KEY_TEXT])
+{
+    controls_name(player, (Action)action, text, KEY_TEXT);
+    if (!art_has_letters(text)) {
+        snprintf(text, KEY_TEXT, "Key %u", (unsigned)bindings[player].keys[action]);
+    }
+}
+
+/* A name for the row; false: it is the whole one. In one that is too long the words that every button has are left out,
+   "A" for "A Button" and "Up" for "D-pad Up", and "Left" and "Right" before another word are a letter. What is still
+   too long ends with a dot. */
+static bool shorten(char text[KEY_TEXT])
+{
+    static const struct { const char *begins, *as; } shorter[] = {
+        { "Button ", "No. " }, { "D-pad ", "" }, { "D-Pad ", "" }, { "DPad ", "" }, { "Direction Pad ", "" },
+        { "Directional Pad ", "" }, { "Left ", "L " }, { "Right ", "R " }
+    };
+    static const char last_word[] = " Button";
+    size_t letters = strlen(text), last = sizeof last_word - 1;
+
+    if (letters <= KEY_LETTERS) {
+        return false;
+    }
+    if (strcmp(text + letters - last, last_word) == 0) {
+        text[letters - last] = '\0';
+    }
+    for (unsigned n = 0; n < COUNT(shorter) && strlen(text) > KEY_LETTERS; n++) {
+        size_t begins = strlen(shorter[n].begins);
+
+        if (strncmp(text, shorter[n].begins, begins) == 0) {
+            char whole[KEY_TEXT];
+
+            memcpy(whole, text, sizeof whole);
+            snprintf(text, KEY_TEXT, "%s%s", shorter[n].as, whole + begins);
+        }
+    }
+    if (strlen(text) > KEY_LETTERS) {
+        text[KEY_LETTERS - 1] = '.';
+        text[KEY_LETTERS] = '\0';
+    }
+    return true;
+}
+
 static void draw_row(ArtScreen *screen, unsigned action, const PauseShows *shows)
 {
     Place place = item_place((PauseItem)action);
-    char key[24];
+    char key[KEY_TEXT];
 
-    controls_name(shows->player, (Action)action, key, sizeof key);
-    if (!art_has_letters(key)) {
-        snprintf(key, sizeof key, "Key %u", (unsigned)bindings[shows->player].keys[action]);
-    }
+    key_name(shows->player, action, key);
+    (void)shorten(key);
     if (shows->asks_for_key && (unsigned)shows->chosen == action) {
         snprintf(key, sizeof key, "...");
     }
-    art_text(screen, place.x, place.y, action_name(action), LETTERS_1_BLUE);
-    art_text(screen, KEYS_X, place.y, key, LETTERS_WHITE);
+    art_text(screen, place.x, place.y, in_words(&action_words(action)->label), LETTERS_1_BLUE);
+    art_text(screen, KEY_X, place.y, key, LETTERS_WHITE);
 }
 
-/* Of two things to choose from the one in force is white and the other grey, as everywhere in Config. */
-static void draw_choice(ArtScreen *screen, int x, int y, const char *text, bool in_force)
+/* The controls: whose they are, what each action is done with, and the way back to the usual ones. */
+static void draw_controls(ArtScreen *screen, const PauseShows *shows)
 {
-    art_text(screen, x, y, text, in_force ? LETTERS_WHITE : LETTERS_1_GREY);
+    const char number[] = { (char)('1' + shows->player), '\0' };
+
+    art_window(screen, &rows_box, UPPER_DOWN);
+    art_text(screen, ROWS_X, FIRST_Y, in_words(&item_words[ITEM_PLAYER].label), LETTERS_1_BLUE);
+    art_text(screen, KEY_X, FIRST_Y, number, LETTERS_WHITE);
+    for (unsigned action = 0; action < ACTIONS; action++) {
+        draw_row(screen, action, shows);
+    }
+    art_text(screen, ROWS_X, DEFAULTS_Y, in_words(&item_words[ITEM_DEFAULTS].label), LETTERS_WHITE);
 }
 
-/* What the upper window has to say just now; NULL: nothing. */
+static void draw_list(ArtScreen *screen, const PauseShows *shows)
+{
+    for (unsigned item = ITEM_RESUME; item <= ITEM_QUIT; item++) {
+        Place place;
+
+        if (!panel_offers(PAGE_CONTROLS, (PauseItem)item)) {
+            continue;
+        }
+        place = item_place((PauseItem)item);
+        art_text(screen, place.x, place.y,
+                 in_words((PauseItem)item == shows->asks_again ? &text_really : &item_words[item].label),
+                 item == ITEM_LOAD && !quick_save_can_load() ? LETTERS_1_GREY : LETTERS_WHITE);
+    }
+}
+
+/* What the line at the foot has to say before anything else; NULL: nothing. */
 static const char *what_it_says(const PauseShows *shows)
 {
     if (shows->asks_for_key) {
@@ -326,102 +381,77 @@ static const char *what_it_says(const PauseShows *shows)
     if (shows->says != SAYS_NOTHING) {
         return in_words(&words[shows->says]);
     }
-    return shows->asks_again != ITEM_NONE ? in_words(&text_not_saved) : NULL;
+    return shows->asks_again != ITEM_NONE ? in_words(&text_once_more) : NULL;
 }
 
-/* The upper window: whose controls these are, or what is asked. */
-static void draw_players(ArtScreen *screen, const PauseShows *shows)
+static int letters_in(const char *text)
 {
-    const char *says = what_it_says(shows);
+    int letters = 0;
 
+    for (; *text != '\0'; text++) {
+        letters += ((u8)*text & 0xC0) != 0x80;          /* but for the further bytes of one in UTF-8 */
+    }
+    return letters;
+}
+
+/* What the chosen item does; of a setting its name, and how it stands; and of a key that the row has no room for the
+   whole name. */
+static void draw_foot(ArtScreen *screen, const PauseShows *shows)
+{
+    enum { APART = 2 };
+    const char *says = what_it_says(shows), *name, *stands = NULL;
+    char key[KEY_TEXT], in_row[KEY_TEXT];
+
+    art_window(screen, &foot_box, FOOT_DOWN);
     if (says != NULL) {
-        art_text(screen, TEXT_X, PLAYERS_Y, says, LETTERS_WHITE);
+        art_text(screen, FOOT_X, FOOT_Y, says, LETTERS_WHITE);
         return;
     }
-    for (unsigned player = 0; player < PLAYERS; player++) {
-        PauseItem item = (PauseItem)(ITEM_PLAYER_1 + player);
+    if ((unsigned)shows->chosen < ACTIONS) {
+        const ItemWords *of = action_words(shows->chosen);
 
-        if (panel_offers(PAGE_CONTROLS, item)) {
-            draw_choice(screen, item_place(item).x, PLAYERS_Y, in_words(&item_names[item]), shows->player == player);
-        }
+        key_name(shows->player, shows->chosen, key);
+        memcpy(in_row, key, sizeof in_row);
+        stands = shorten(in_row) ? key : NULL;
+        name = in_words(stands != NULL ? &of->label : &of->says);
+    } else {
+        name = in_words(&item_words[shows->chosen].says);
+        stands = setting_stands(shows->chosen);
+    }
+    art_text(screen, FOOT_X, FOOT_Y, name, stands != NULL ? LETTERS_1_BLUE : LETTERS_WHITE);
+    if (stands != NULL) {
+        art_text(screen, FOOT_X + (letters_in(name) + APART) * LETTER_DOTS, FOOT_Y, stands, LETTERS_WHITE);
     }
 }
 
-/* Each language's name in its own letters. */
-static void draw_languages(ArtScreen *screen, Place place)
+static void draw_first_page(ArtScreen *screen, const PauseShows *shows)
 {
-    bool japanese = language_show(false);
+    if (any_controls()) {
+        art_window(screen, &list_box, UPPER_DOWN);
+        draw_controls(screen, shows);
+    } else {
+        int down;
+        MenuBox box = short_box(&down);
 
-    draw_choice(screen, place.x, place.y, in_words(&item_names[ITEM_LANGUAGE]), !japanese);
-    (void)language_show(true);
-    draw_choice(screen, SECOND_X, place.y, in_words(&text_japanese), japanese);
-    (void)language_show(japanese);
-}
-
-static void draw_buttons(ArtScreen *screen, const PauseShows *shows)
-{
-    for (unsigned item = ITEM_RESUME; item <= ITEM_QUIT; item++) {
-        const char *name = in_words(&item_names[item]);
-        Place place = item_place((PauseItem)item);
-
-        if (!panel_offers(PAGE_CONTROLS, (PauseItem)item)) {
-            continue;
-        }
-        if (item == ITEM_LOAD) {
-            draw_choice(screen, place.x, place.y, name, quick_save_can_load());
-        } else if (item == ITEM_WINDOW) {
-            draw_choice(screen, place.x, place.y, name, settings_full_screen());
-            draw_choice(screen, SECOND_X, place.y, in_words(&text_windowed), !settings_full_screen());
-        } else if (item == ITEM_LANGUAGE) {
-            draw_languages(screen, place);
-        } else {
-            art_text(screen, place.x, place.y,
-                     (PauseItem)item == shows->asks_again ? in_words(&text_really) : name, LETTERS_WHITE);
-        }
+        art_window(screen, &box, down);
     }
-}
-
-static void draw_short(ArtScreen *screen, const PauseShows *shows)
-{
-    const char *says = what_it_says(shows);
-    MenuBox box = { short_heading_box.x, SHORT_BOX_Y, short_heading_box.width, 0 };
-
-    box.height = (u8)(short_line_of(ITEM_QUIT + 1) * SHORT_ROWS);
-    art_window(screen, &short_heading_box, -SHORT_HIGHER);
-    art_window(screen, &box, -SHORT_HIGHER);
-    art_text(screen, SHORT_X, SHORT_HEADING_Y, says != NULL ? says : in_words(&text_heading),
-             says != NULL ? LETTERS_WHITE : LETTERS_1_BLUE);
-    draw_buttons(screen, shows);
+    draw_list(screen, shows);
+    draw_foot(screen, shows);
 }
 
 static void draw_screen(ArtScreen *screen, const PauseShows *shows)
 {
-    Place chosen = item_place(shows->chosen);
-
     art_clear(screen);
-    if (shows->page != PAGE_CONTROLS) {
+    if (shows->page == PAGE_CONTROLS) {
+        draw_first_page(screen, shows);
+    } else {
         saved_draw(screen, quick_save_game(), shows->page);
-        if (panel_offers(shows->page, shows->chosen)) {
-            art_hand(screen, chosen.x, chosen.y);
-        }
-        return;
     }
-    if (!any_controls()) {
-        draw_short(screen, shows);
-        art_hand(screen, chosen.x, chosen.y);
-        return;
+    if (panel_offers(shows->page, shows->chosen)) {
+        Place place = item_place(shows->chosen);
+
+        art_hand(screen, place.x, place.y);
     }
-    art_window(screen, &players_box, -HIGHER);
-    art_window(screen, &heading_box, -HIGHER);
-    art_window(screen, &rows_box, -HIGHER);
-    art_window(screen, &buttons_box, -HIGHER);
-    art_text(screen, HEADING_X, PLAYERS_Y, in_words(&text_heading), LETTERS_1_BLUE);
-    draw_players(screen, shows);
-    for (unsigned action = 0; action < ACTIONS; action++) {
-        draw_row(screen, action, shows);
-    }
-    draw_buttons(screen, shows);
-    art_hand(screen, chosen.x, chosen.y);
 }
 
 /* ---- over the picture ---- */

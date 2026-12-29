@@ -8,7 +8,7 @@ the game's own form of its data (game.dat) in windows of 32 bytes, keeps those w
 anything, and looks for each at every place in every file of each PATH: folders are gone through, and zips (an .apk, an
 .ipa) are looked into. A window of plain text is counted and does not fail.
 
-It also fails on a file named game.dat, and on the name of the home folder of whoever builds it.
+It also fails on a file named as the game's data or its movies are (game.dat, opening.str, ending.str), and on the name of the home folder of whoever builds it.
 """
 import hashlib
 import io
@@ -93,7 +93,7 @@ def main():
     for path in paths:
         for name, body in files(path):
             count += 1
-            if re.split('[/!]', name)[-1] == 'game.dat':
+            if re.split('[/!]', name)[-1] in ('game.dat', 'opening.str', 'ending.str'):
                 print('%s: the game\'s data itself' % name)
                 bad += 1
             digest = hashlib.md5(body).digest()

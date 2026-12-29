@@ -1,6 +1,4 @@
 /* pause.c: the pause screen: when it opens and closes, moving about on it, and what choosing does (pause.h). */
-#include <stdlib.h>
-
 #include "input/controls.h"
 #include "input/touch.h"
 #include "pause/pause.h"
@@ -78,54 +76,6 @@ static u8 moves_of(u8 held, u8 pressed)
     return 0;
 }
 
-static void find_chosen(unsigned *line, unsigned *place)
-{
-    PauseItem items[PANEL_LINE_ITEMS];
-
-    for (*line = 0; *line < PANEL_LINES; (*line)++) {
-        unsigned count = panel_line(shows.page, *line, items);
-
-        for (*place = 0; *place < count; (*place)++) {
-            if (items[*place] == shows.chosen) {
-                return;
-            }
-        }
-    }
-    *line = 0;
-    *place = 0;
-}
-
-static void move_across(int by)
-{
-    PauseItem items[PANEL_LINE_ITEMS];
-    unsigned line, place, count;
-
-    find_chosen(&line, &place);
-    count = panel_line(shows.page, line, items);
-    shows.chosen = items[(place + count + (unsigned)by) % count];
-}
-
-/* To the next line that has anything, and there to what is nearest. */
-static void move_down(int by)
-{
-    PauseItem items[PANEL_LINE_ITEMS], nearest;
-    unsigned line, place, count;
-    int left = panel_left(shows.chosen);
-
-    find_chosen(&line, &place);
-    do {
-        line = (line + PANEL_LINES + (unsigned)by) % PANEL_LINES;
-        count = panel_line(shows.page, line, items);
-    } while (count == 0);
-    nearest = items[0];
-    for (unsigned i = 1; i < count; i++) {
-        if (abs(panel_left(items[i]) - left) < abs(panel_left(nearest) - left)) {
-            nearest = items[i];
-        }
-    }
-    shows.chosen = nearest;
-}
-
 static void move(u8 moves)
 {
     if (moves == 0) {
@@ -133,13 +83,7 @@ static void move(u8 moves)
     }
     shows.asks_again = ITEM_NONE;
     shows.says = SAYS_NOTHING;
-    if (moves & PAUSE_UP) {
-        move_down(-1);
-    } else if (moves & PAUSE_DOWN) {
-        move_down(1);
-    } else {
-        move_across(moves & PAUSE_LEFT ? -1 : 1);
-    }
+    shows.chosen = panel_next(shows.page, shows.chosen, moves);
 }
 
 /* ---- choosing ---- */
@@ -258,9 +202,8 @@ static void choose(PauseItem item)
             nshvc_quit();
         }
         break;
-    case ITEM_PLAYER_1:
-    case ITEM_PLAYER_2:
-        shows.player = item - ITEM_PLAYER_1;
+    case ITEM_PLAYER:
+        shows.player = PLAYERS - 1 - shows.player;
         break;
     default:
         shows.asks_for_key = true;
