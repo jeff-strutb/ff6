@@ -25,7 +25,7 @@
 #        VERSION    default: the commit's builder/VERSION
 #        CLEAN=1    compile everything again, not only what changed since the last run
 #        JOBS       compilers at once (default 4; they run at low priority)
-#        NSHVC      the engine's checkout (default nativeshvc, beside this repository), 6.30 or later
+#        NSHVC      the engine's checkout (default nativeshvc, beside this repository), 6.38 or later
 #        ROMS       the folder of both ROMs, and of the Game Boy Advance version's two, which have the bonus content
 #                   (default references)
 #        TOOLCHAINS the folder with linux/sysroot (the Steam Runtime 3's) and linux/sysroot-arm64 (Ubuntu 22.04's C

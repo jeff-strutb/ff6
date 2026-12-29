@@ -26,7 +26,7 @@ static void set_up_flight_picture(void)
     picture.math_subtract = game.map == WORLD_SEA_FLOOR;
     picture.math_half = false;
     picture.math_layers = SHOW_1 | SHOW_2;
-    WorldGroundFromLine(SCREEN_LINES - world_view.ground.lines);
+    WorldGroundFromLine(world_ground_first_line());
 }
 
 /* A frame at a time until the screen is dark. */

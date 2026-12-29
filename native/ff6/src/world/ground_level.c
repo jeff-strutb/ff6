@@ -5,6 +5,11 @@
 static WorldGroundLine matrix_rows[LINES_LAST - LINES_FIRST + 1];
 WorldGroundLine *const world_matrix = &matrix_rows[-LINES_FIRST];
 
+int world_ground_first_line(void)
+{
+    return SCREEN_LINES - world_view.ground.lines - world_view.ground.lines_over;
+}
+
 /* The first line of the ground, and what the scale of the first is worked out from. A ground that fills the screen, or
    more lines than that, goes on over it to the picture's top. One of no lines at all has nothing to work out. */
 GroundRun ground_run_start(const WorldGroundView *view)
@@ -16,23 +21,27 @@ GroundRun ground_run_start(const WorldGroundView *view)
     }
     run.step = (view->distance_last - view->distance_first) / view->lines;
     run.first = SCREEN_LINES - view->lines;
+    run.own_first = run.first < 0 ? 0 : run.first;
     if (run.first <= 0) {
         run.distance += (LINES_FIRST - run.first) * run.step;
         run.first = LINES_FIRST;
+    } else {
+        run.distance -= view->lines_over * run.step;
+        run.first -= view->lines_over;
     }
     return run;
 }
 
 /* The scale of the run's present line, 8.8; then it goes on to the next. A line at no distance has the scale 0xFFFF,
-   which the turned layer takes for a very small one, below 0. Over the screen the ground comes to no horizon: from
-   LEAST on its lines are all as far away. */
+   which the turned layer takes for a very small one, below 0. Over the lines that the original had the ground comes to
+   no horizon: from LEAST on its lines are all as far away. */
 u16 ground_run_scale(GroundRun *run)
 {
     enum { LEAST = 0x0800 };
     s32 distance = run->distance;
     s32 whole;
 
-    if (run->first < 0 && distance < LEAST) {
+    if (run->first < run->own_first && distance < LEAST) {
         distance = LEAST;
     }
     whole = distance >> 8;

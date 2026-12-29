@@ -3,7 +3,7 @@
 
 #include "world/world_flight.h"
 
-enum { LARGE_FIRST = WORLD_SPRITE_PICTURES, HAZE = WORLD_HAZE_ROWS * WORLD_HAZE_COLUMNS };
+enum { LARGE_FIRST = WORLD_SPRITE_PICTURES };
 
 Sprite world_sprites[SPRITES];
 WorldPicture world_pictures[WORLD_PICTURES];
@@ -40,7 +40,7 @@ void WorldSpritesInit(void)
 void WorldSpritesHide(void)
 {
     hide(0, SPRITES);
-    world_side_haze_count = 0;
+    world_haze.pieces = NULL;
 }
 
 /*
@@ -69,8 +69,7 @@ void WorldSpriteSizesFlight(void)
  */
 void WorldSpriteRowsHide(void)
 {
-    hide(WORLD_SPRITE_HAZE, HAZE);
-    world_side_haze_count = 0;
+    world_haze.pieces = NULL;
 }
 
 void world_shadow_hide(void)

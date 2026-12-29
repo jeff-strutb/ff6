@@ -16,7 +16,7 @@ static void show_leader(void)
 static void show_sprites(void)
 {
     memcpy(picture.sprites, world_sprites, sizeof picture.sprites);
-    world_side_haze_show();
+    picture.haze = world_haze;          /* what was made for this frame, together with its sprites */
 }
 
 /* The turned layer with the dot (x, y) of the map at the place of the screen where the view's centre lies, and turned

@@ -15,6 +15,7 @@ STATE_LINK(picture.mode7.tiles);
 STATE_LINK(picture.mode7.map);
 STATE_LINK(picture.sprite_tiles);
 STATE_LINK(picture.side_sprites);
+STATE_LINK(picture.haze.pieces);
 STATE_LINK(picture.side_picture);
 
 /* ---- tiles ---- */
@@ -167,6 +168,7 @@ static void map_send(TileMap *map)
 
 s32 *line_values[LINE_FIELDS];
 bool line_on[LINE_FIELDS];
+s16 smooth_first, smooth_end;
 s32 *beside_values[LINE_FIELDS];
 bool beside_on[LINE_FIELDS];
 bool tall_on[LINE_FIELDS];
@@ -283,8 +285,17 @@ s32 *picture_lines_beside(nshvc_line_field field)
     return beside_values[field] + MARGIN_ROWS_MOST;
 }
 
+void picture_shade_smooth(int first, int end)
+{
+    smooth_first = (s16)first;
+    smooth_end = (s16)end;
+}
+
 void picture_lines_off(nshvc_line_field field)
 {
+    if (field == NSHVC_LINE_FIXED) {
+        picture_shade_smooth(0, 0);
+    }
     line_on[field] = false;
     beside_on[field] = false;
     tall_on[field] = false;
@@ -292,6 +303,7 @@ void picture_lines_off(nshvc_line_field field)
 
 void picture_lines_off_all(void)
 {
+    picture_shade_smooth(0, 0);
     memset(line_on, 0, sizeof line_on);
     memset(beside_on, 0, sizeof beside_on);
     memset(tall_on, 0, sizeof tall_on);

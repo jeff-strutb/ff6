@@ -91,8 +91,7 @@ extern Sprite world_sprites[SPRITES];   /* $7E:6B30: worked out in one frame; th
                                            of the same frame */
 
 /* The haze along the horizon goes on at the sides of a wide picture. */
-extern u32 world_side_haze_count;       /* 0 when the haze is not shown */
-void world_side_haze_show(void);        /* in the frame's work, with the other sprites */
+extern Haze world_haze;                 /* of the next frame */
 
 /* What chooses and moves the pictures in each frame. */
 typedef enum WorldPictureRoutine {
@@ -176,8 +175,7 @@ enum {
     WORLD_SPRITE_SHADOW = 2,            /* 2: the airship's shadow */
     WORLD_SPRITE_SMALL_MAP = 4,         /* 4 rows of 4 */
     WORLD_SPRITE_PICTURES = 20,         /* the parts of the pictures, up to the haze, or to the end in the scenes */
-    WORLD_SPRITE_HAZE = 52,             /* 5 rows of 15 along the horizon */
-    WORLD_HAZE_ROWS = 5, WORLD_HAZE_COLUMNS = 15
+    WORLD_SPRITE_HAZE = 52              /* from here on the original had the haze: parts of pictures in the scenes */
 };
 
 void WorldSpritesInit(void);

@@ -271,6 +271,7 @@ void battle_letters_clear(u16 first, u16 count);
  * from there is column (n & 31) + (n & $400 ? 32 : 0), row WINDOW_ROWS + (n >> 5 & 31).
  */
 enum { PICTURE_ROWS = 0, WINDOW_ROWS = 32, REEL_COLUMNS = 32, NEXT_GROUND_COLUMN = 32, NEXT_GROUND_ROW = 13 };
+enum { GROUND_PALETTES = 0xF8 };         /* of layer 2, a bit each: 3 to 7, a next background's too; not the windows' */
 extern TileMap battle_map_1, battle_map_2, battle_map_3;
 void battle_map_put(TileMap *map, u8 column, u8 row, u8 width, u8 height, const Cell *cells);   /* cells row by row */
 void battle_map_fill(TileMap *map, u8 column, u8 row, u8 width, u8 height, Cell cell);

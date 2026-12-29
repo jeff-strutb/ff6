@@ -23,12 +23,16 @@ static void leave_script(u32 script, bool is_worlds)
     map_change.script_is_worlds = is_worlds;
 }
 
-/* The ground takes half the lean more than its level lines, whichever way it goes. */
+/* The ground takes half the lean more than its level lines, whichever way it goes. In a wide picture the horizon goes
+   on rising past the side of the screen, and there is ground for that, but no more than OVER_MOST lines. */
 static void set_ground_lines(void)
 {
+    enum { OVER_MOST = 10 };
     int lean = world_view.lean < 0 ? -world_view.lean : world_view.lean;
+    int over = view.margin > 0 ? (lean * (view.margin + 8) + SCREEN_WIDTH - 1) / SCREEN_WIDTH : 0;
 
     world_view.ground.lines = (u16)(world_view.ground_lines_level + lean / 2);
+    world_view.ground.lines_over = (u16)(over < OVER_MOST ? over : OVER_MOST);
 }
 
 static void lights_go_up(void)
@@ -85,7 +89,7 @@ static void show_sky(void)
     picture.math_layers = SHOW_1 | SHOW_2;
     WorldSkyLeanColumns();
     WorldSkyLeanLines();
-    WorldGroundFromLine(SCREEN_LINES - world_view.ground.lines);
+    WorldGroundFromLine(world_ground_first_line());
 }
 
 /* Ground, sprites and small map for the next frame. */

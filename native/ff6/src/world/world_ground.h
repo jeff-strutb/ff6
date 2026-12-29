@@ -214,10 +214,12 @@ void WorldLoadWalking(void);
 /* The lines of a tilted ground, one after the other from its first to LINES_LAST: the scale of each. */
 typedef struct GroundRun {
     int first;                          /* row of the picture */
+    int own_first;                      /* the first that the original had: those before it are never too near 0 */
     u16 scale;                          /* what a line's distance divides */
     s32 distance;                       /* of the present line, in 256ths */
     s32 step;                           /* from one line to the next */
 } GroundRun;
+int world_ground_first_line(void);      /* where the ground begins in this view; below 0 it is all over the screen */
 GroundRun ground_run_start(const WorldGroundView *view);
 u16 ground_run_scale(GroundRun *run);
 void ground_level(const WorldGroundView *view, WorldGroundLine *lines);

@@ -22,6 +22,11 @@ SCRIPT_END = 0xFE
 SIZE_MASKS = 0xC0177A
 FIRST_OBJECT_FLAG = 0x300
 
+# Two mountain maps whose records give layer 2's sky 64 tiles a side. The picture has 32, as the other maps with it say,
+# so its rows would be seen in the wrong places.
+SKY_TOO_LARGE = 71, 108
+SIDE_32 = 1                             # in a record: 16, 32, 64 or 128 tiles
+
 LONG_EXIT, CHEST, OBJECT = 'BBBBH3Bx', 'BBHBB', 'IHBB19Bx'      # the records' forms
 
 
@@ -271,12 +276,18 @@ def overlays(rom, pack):
     pack.raw('overlay_move_pieces', b''.join(rom.bytes(pieces + offset, 6) for offset in offsets), 6)
 
 
+def property_record(rom, number, masks):
+    record = bytearray(rom.bytes(PROPERTIES + number * PROPERTY_BYTES, PROPERTY_BYTES))
+    if number in SKY_TOO_LARGE:
+        record[23] = record[23] & 0xF0 | SIDE_32 << 2 | SIDE_32
+    return properties(record, masks)
+
+
 def build(rom, pack):
     pack.blocks('map_layouts', unpacked(rom, 0xD9D1B0, rom.u24(0xD9CD90, LAYOUTS)))
     masks = rom.u8(SIZE_MASKS, 4)
     pack.raw('map_property_records',
-             b''.join(properties(rom.bytes(PROPERTIES + n * PROPERTY_BYTES, PROPERTY_BYTES), masks)
-                      for n in range(MAPS)), 48)
+             b''.join(property_record(rom, n, masks) for n in range(MAPS)), 48)
     pack.blocks('map_titles', titles(rom))
     pack.numbers('map_entrance_scripts', 'u32', entrance_scripts(rom))
     pack.raw('layer_movements', movements(rom), 12)

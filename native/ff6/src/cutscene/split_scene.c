@@ -4,7 +4,7 @@
 #include "system/game.h"
 
 TileSet split_tiles = TILES(16, SPLIT_TILES);
-TileMap split_map = MAP(SKY_COLUMNS, TALL_ROWS);       /* empty beside the picture and over it */
+TileMap split_map = SCENE_MAP(SKY_COLUMNS, TALL_ROWS, ALL_PALETTES);       /* empty beside the picture and over it */
 TileSet split_sprite_tiles = TILES(16, 512);
 
 /* rows of colours */

@@ -8,8 +8,8 @@ enum { SKY_TILES = 256, SPRITE_TILES = 512, SKY_PAGE = 32 };
 TileSet world_ground_tiles = TILES(256, 256);
 TileMap world_ground_map = MAP(GROUND_CELLS, GROUND_CELLS);
 TileSet world_sky_tiles = TILES(16, SKY_TILES);
-TileMap world_sky_map = MAP(2 * SKY_PAGE, SKY_PAGE);
-TileMap world_tall_sky_map = MAP(2 * SKY_PAGE, 2 * SKY_PAGE);
+TileMap world_sky_map = SCENE_MAP(2 * SKY_PAGE, SKY_PAGE, ALL_PALETTES);
+TileMap world_tall_sky_map = SCENE_MAP(2 * SKY_PAGE, 2 * SKY_PAGE, ALL_PALETTES);
 TileSet world_sprite_tiles = TILES(16, SPRITE_TILES);
 
 /*

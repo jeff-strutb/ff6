@@ -6,7 +6,7 @@ certified decompilation in `src/ff6` and `asm/ff6` keeps them all, because it is
 
 Not listed: balance, drawbacks that were meant, and differences between the US and the Japanese version.
 
-Listed: 437. Resolved: 437. Open: 0. A first short run of both versions has been made;
+Listed: 438. Resolved: 438. Open: 0. A first short run of both versions has been made;
 most of these fixes have not been seen in play yet.
 
 ## Battle
@@ -274,6 +274,7 @@ most of these fixes have not been seen in play yet.
 | Wrong pieces over the leader on stairs that are also a bridge | the pieces drawn over the leader on a slanting step were taken from behind the end of a list that has the four straight ways only. | such a step has the same pieces as on other stairs, which already leave out a bridge he walks on. This was chosen because the original has no word on what was meant. | src/field/overlay_sprites.c, MapPlaceOverlaySprites; `@routine C0:C8A5 MapPlaceOverlaySprites` | resolved |
 | A stray sprite at the lower edge on stairs | on stairs the fourth piece over the leader was not switched off but put below the picture, with a tile that has nothing to do with it. On a step down its first line touched the last one of the screen. | it is not shown. | src/field/overlay_sprites.c, put_stair_overlays; `@routine C0:C8A5 MapPlaceOverlaySprites` | resolved |
 | Stray dots in the dark on map 411 | the list of tiles that stand still beside the moving ones ends before those of the last set, and the pictures were found through whatever followed. Map 411 shows one of them, as a few single dots on black. | these tiles are empty. | tools/convert/field_map.py, moving_tiles; src/field/tile_animation.c, MapAnimationLoad; `@routine C0:8EDC MapTileAnimationLoad` | resolved |
+| The mountain sky of maps 71 and 108 is in strips | their records give layer 2's picture 64 tiles a side. It has 32, as the twelve other maps with it say, so every second strip of the sky would come from the wrong place. It is never seen in play: from the maps' ways in the party cannot walk to a place where the sky shows, and no scene was found that is set there. | the picture has its 32 tiles. | tools/convert/field_map.py, SKY_TOO_LARGE | resolved |
 | Rows past a map's end hold what was loaded before | fourteen layers are higher than their layouts, and the rows past the end were filled with leftovers. None of them can be on the screen. | these rows are empty. | src/field/map_layout_load.c, MapLoadLayouts; `@routine C0:2980 MapSpreadLayout` | resolved |
 | Changed tiles past a layer's last row land in the next layer | a block of tiles that is too high went on into the next layer. No script of the game has such a block. | what is past the last row is left out. | src/field/map_redraw.c, MapPutTileBlock; `@routine C0:1EC4 MapPutTileBlock` | resolved |
 | The leader's sprite comes in at the wrong edge | When the leader's halves are moved to the places that put him against a bridge, the ninth bit of his place across stays behind. A half that sticks out at the left edge is drawn at the right one. | His halves get those places from the start, with the whole place across. | field/object_sprites.c, SpriteBuildPerson and take_person_places (@routine C0:5938) | resolved |

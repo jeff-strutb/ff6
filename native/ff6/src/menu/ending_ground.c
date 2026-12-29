@@ -11,7 +11,7 @@ enum { BACKDROP_TILES = 209, BACKDROP_SIDE = 32, BACKDROP_ROWS = 16 };
 static TileSet ending_ground_tiles = TILES(256, ENDING_GROUND_TILES);
 TileMap ending_ground_map = MAP(ENDING_GROUND_SIDE, ENDING_GROUND_SIDE);
 static TileSet ending_backdrop_tiles = TILES(16, BACKDROP_TILES);
-static TileMap ending_backdrop_map = MAP(BACKDROP_SIDE, BACKDROP_SIDE);
+static TileMap ending_backdrop_map = SCENE_MAP(BACKDROP_SIDE, BACKDROP_SIDE, ALL_PALETTES);
 
 void ending_ground_picture(void)
 {

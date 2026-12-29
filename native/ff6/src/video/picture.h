@@ -68,8 +68,12 @@ typedef struct TileMap {
     Cell *cells;                        /* row by row */
     nshvc_map handle;
     u16 changed_from, changed_to;       /* rows to send; none when equal */
+    u8 scenery;                         /* a bit for each palette, 1 << n, that scenery has here: its gradients, as in
+                                           a sky, are drawn smooth. Windows and letters have others, and keep theirs */
 } TileMap;
+enum { ALL_PALETTES = 0xFF };
 #define MAP(width_, height_) { .width = (width_), .height = (height_) }
+#define SCENE_MAP(width_, height_, palettes) { .width = (width_), .height = (height_), .scenery = (palettes) }
 
 Cell *map_at(TileMap *map, u32 x, u32 y);       /* x and y go round at the map's size; then map_changed */
 void map_changed(TileMap *map, u32 y, u32 rows);
@@ -87,6 +91,25 @@ typedef struct Sprite {
     bool large;                         /* picture.sprite_large dots square, else sprite_small */
     bool shown;
 } Sprite;
+
+/* A haze over ground far away, along a horizon that may lean. The original made it of large sprites side by side,
+   HAZE_ROWS of them one above the other, all lines of whose art are of one colour. The rows of OVER_SKY hide the sky,
+   those below are added to the ground, and between the two there is an edge: the horizon. Here it is drawn as one
+   smooth gradient, worked out from that art and the colours as they are, which has the plain rows of the sky too that
+   layer 2 shows above it. It comes behind all sprites. */
+enum { HAZE_ROWS = 5, HAZE_ROWS_OVER_SKY = 2, HAZE_LOWEST = 31, HAZE_LOWEST_OVER = 36 };
+typedef struct HazePiece { u8 tile, palette; } HazePiece;       /* in picture.sprite_tiles */
+typedef struct Haze {
+    const HazePiece *pieces;            /* HAZE_ROWS of them; NULL: no haze */
+    s16 line;                           /* where the first line of the art is seen, at the higher side of the screen */
+    s16 lean;                           /* how many lines the horizon goes up over the screen's width, below 0 down.
+                                           Where it would be more than HAZE_LOWEST lines below `line`, and so uncover
+                                           the ground's edge, it goes level */
+    s16 over;                           /* it goes so many lines above `line` past the screen's side, and then level.
+                                           With these it may be HAZE_LOWEST_OVER lines from its highest place to its
+                                           lowest */
+    s16 sky_row;                        /* the row of layer 2's picture that is seen at the first line's place */
+} Haze;
 
 enum { SPRITES = 128 };
 
@@ -163,6 +186,7 @@ typedef struct Picture {
     const Sprite *side_sprites;         /* more of them for the sides of a wide picture, behind those: an array of
                                            whoever shows them */
     u32 side_sprite_count;
+    Haze haze;
 
     nshvc_window window[2];             /* first and last column inside; left past right: empty. In a wide picture a
                                            window over all of it goes from PICTURE_LEFT to PICTURE_RIGHT */
@@ -223,6 +247,12 @@ void picture_lines_off(nshvc_line_field field);
 enum { MARGIN_ROWS_MOST = 2048, LINES_FIRST = -MARGIN_ROWS_MOST, LINES_LAST = SCREEN_LINES - 1 + MARGIN_ROWS_MOST };
 s32 *picture_lines_tall(nshvc_line_field field);
 void picture_lines_off_all(void);
+
+/* A shade that changes by whole steps down the lines (NSHVC_LINE_FIXED), as a haze over ground far away, is seen as a
+   smooth one from line `first` up to `end`: the steps stay as they are in the field's lines, and the drawing goes from
+   each to the next at the window's own resolution. An edge that is meant is where such a stretch begins or ends. It
+   lasts until the field's lines are off. */
+void picture_shade_smooth(int first, int end);
 
 /* In a picture with `wide`, or with a pattern at its sides, a line can be one thing in the middle and another at its
    sides, as where a window of text lies over a map. The middle goes from MIDDLE_LEFT to MIDDLE_RIGHT, which is what the

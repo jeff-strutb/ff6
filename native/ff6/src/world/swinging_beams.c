@@ -45,6 +45,7 @@ static void build_glow(void)
     for (int line = 0; line < HORIZON; line++) {
         light[line] = 0;
     }
+    picture_shade_smooth(HORIZON, SCREEN_LINES);
 }
 
 /* The top of a beam at the present place in its swing, 31 dots to either side at most. */

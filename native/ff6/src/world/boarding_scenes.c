@@ -10,7 +10,7 @@ static void draw_view(u16 horizon)
 {
     if (horizon < SCREEN_LINES) {
         picture.mode = 2;
-        WorldGroundFromLine(SCREEN_LINES - world_view.ground.lines);
+        WorldGroundFromLine(world_ground_first_line());
     } else {
         WorldGroundFromLine(0);
     }

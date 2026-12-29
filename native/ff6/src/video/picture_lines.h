@@ -17,6 +17,12 @@ extern s32 *beside_values[LINE_FIELDS];
 extern bool beside_on[LINE_FIELDS];     /* only of a field whose line_on is set */
 extern bool tall_on[LINE_FIELDS];       /* the rows above and below the screen have values of their own; the same */
 
+/* the lines from the first up to the end whose shade is drawn smooth; none when equal */
+extern s16 smooth_first, smooth_end;
+
 s32 line_present_value(nshvc_line_field field);         /* the picture's own, that lines stand in place of */
+
+/* What a field is on every line of the picture as it is drawn, in the screen's middle and beside it: LINES_KEPT of each */
+void picture_lines_seen(nshvc_line_field field, s32 *middle, s32 *sides);
 
 #endif

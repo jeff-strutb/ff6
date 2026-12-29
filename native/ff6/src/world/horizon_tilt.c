@@ -2,15 +2,7 @@
 #include "world/world_flight.h"
 #include "world/world_ground.h"
 
-#include <string.h>
-
-/* The haze's columns are counted from the first on the screen; there are more before it and after the last. */
-enum { HAZE_LEFT = 8, HAZE_APART = 16 };
-#define COLUMNS_BEFORE(margin) (((margin) + HAZE_LEFT + HAZE_APART - 1) / HAZE_APART)
-
-static Sprite side_haze[2 * COLUMNS_BEFORE(MARGIN_MOST) * WORLD_HAZE_ROWS];
-u32 world_side_haze_count;
-static Sprite side_haze_shown[COUNT(side_haze)];
+Haze world_haze;
 
 enum { SLOPE_PLACES = 32 };             /* across the screen */
 
@@ -55,79 +47,24 @@ void WorldSkyLeanLines(void)
     }
 }
 
-/* What a piece of the haze lies on. */
-typedef enum { PIECE_LEVEL, PIECE_RISES, PIECE_FALLS } PieceKind;
-
-static int columns_before(void)
-{
-    return COLUMNS_BEFORE(view.margin);
-}
-
-/* As many at each side. */
-static void make_side_haze(void)
-{
-    world_side_haze_count = 2u * (u32)columns_before() * WORLD_HAZE_ROWS;
-}
-
-static Sprite *haze(unsigned row, int column)
-{
-    int beside = column < 0 ? column + columns_before() : column - WORLD_HAZE_COLUMNS + columns_before();
-
-    if (column >= 0 && column < WORLD_HAZE_COLUMNS) {
-        return &world_sprites[WORLD_SPRITE_HAZE + (int)row * WORLD_HAZE_COLUMNS + column];
-    }
-    return &side_haze[beside * WORLD_HAZE_ROWS + (int)row];
-}
-
-/* What was made for the next frame is shown together with the sprites of the screen, and not before them. */
-void world_side_haze_show(void)
-{
-    memcpy(side_haze_shown, side_haze, world_side_haze_count * sizeof *side_haze);
-    picture.side_sprites = side_haze_shown;
-    picture.side_sprite_count = world_side_haze_count;
-}
-
-/* A sprite of the screen keeps the size its place was given: scenes use some of them for pictures.
-
-   The five sprites of a column, 16 dots apart from line `y` down. Rows go round from below the screen to above it. The
-   two upper rows have a palette and a priority of their own. */
-static void place_column(int column, u8 y, PieceKind kind)
-{
-    enum { UPPER_ROWS = 2, UPPER_COLOURS = 3, LOWER_COLOURS = 4 };
-    static const u8 level_tiles[WORLD_HAZE_ROWS] = { 0x00, 0x04, 0x08, 0x0C, 0x20 };
-
-    for (unsigned row = 0; row < WORLD_HAZE_ROWS; row++) {
-        Sprite *sprite = haze(row, column);
-        bool on_screen = column >= 0 && column < WORLD_HAZE_COLUMNS;
-
-        *sprite = (Sprite){
-            .x = (s16)(HAZE_LEFT + column * HAZE_APART), .y = world_sprite_row((u8)(y + row * HAZE_APART)),
-            .tile = (u16)(level_tiles[row] + kind), .palette = row < UPPER_ROWS ? UPPER_COLOURS : LOWER_COLOURS,
-            .priority = row < UPPER_ROWS ? 1 : 0, .large = !on_screen || sprite->large,
-            .shown = true
-        };
-    }
-}
-
 /*
  * @routine EE:3888 WorldHorizonLeanSprites
- * WHAT IT DOES: Sets the heights and the tiles of the haze along the horizon, so that it follows it when it leans.
- * HOW: The slope is followed two places for each sprite. A change of its height at the first of them takes the sloping
- * tile. Going up, when the lean is above 0, a sprite stands where the line is before that change; going down, after it.
+ * WHAT IT DOES: Sets the height and the slope of the haze along the horizon, so that it follows it when it leans.
+ * HOW: The original placed 75 sprites along the slope, with tiles that go up or down by a line in their middle, and
+ * the haze went up by such steps. Here it is drawn along the slope itself.
  */
 void WorldHorizonLeanSprites(void)
 {
-    enum { TOP_FROM_FOOT = 192 };
-    int lean = world_view.lean;
-    int top = TOP_FROM_FOOT - world_view.ground.lines;
+    enum { LINE_FROM_FOOT = 193, SKY_ROW = 94, UPPER_COLOURS = 3, LOWER_COLOURS = 4 };
+    static const HazePiece pieces[HAZE_ROWS] = {
+        { 0x00, UPPER_COLOURS }, { 0x04, UPPER_COLOURS },
+        { 0x08, LOWER_COLOURS }, { 0x0C, LOWER_COLOURS }, { 0x20, LOWER_COLOURS }
+    };
 
-    make_side_haze();
-    for (int column = -columns_before(); column < WORLD_HAZE_COLUMNS + columns_before(); column++) {
-        int before = slope_down(lean, column * 2), after = slope_down(lean, column * 2 + 1);
-
-        place_column(column, (u8)(lean > 0 ? top + lean - before : top + after),
-                     before == after ? PIECE_LEVEL : lean > 0 ? PIECE_RISES : PIECE_FALLS);
-    }
+    world_haze = (Haze){
+        .pieces = pieces, .line = (s16)(LINE_FROM_FOOT - world_view.ground.lines), .lean = world_view.lean,
+        .over = (s16)world_view.ground.lines_over, .sky_row = SKY_ROW
+    };
 }
 
 /* The lean and the scroll down that the sky was given last. */

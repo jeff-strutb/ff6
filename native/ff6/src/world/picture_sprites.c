@@ -42,7 +42,7 @@ static void draw_list(unsigned count, unsigned end)
  * @routine EE:427C WorldPicturesDrawMap
  * WHAT IT DOES: Turns the first eight pictures of the list into sprites while the map is up: the party, what it rides
  * and what stands by.
- * HOW: The haze keeps its sprites.
+ * HOW: The haze is drawn behind them, and the sprites that the original kept for it are not used.
  */
 void WorldPicturesDrawMap(void)
 {
@@ -53,10 +53,10 @@ void WorldPicturesDrawMap(void)
  * @routine EE:4302 WorldPicturesDrawCut
  * WHAT IT DOES: Turns all ten pictures of the list into sprites, for walking and for scenes in which a picture may
  * leave the screen at the sides.
- * HOW: The haze's sprites are used too.
+ * HOW: There is no haze then, and the sprites that the original kept for it are used too.
  */
 void WorldPicturesDrawCut(void)
 {
     draw_list(WORLD_PICTURES, SPRITES);
-    world_side_haze_count = 0;
+    world_haze.pieces = NULL;
 }

@@ -41,7 +41,7 @@ void WorldPaletteDim(u8 strength)
  * WHAT IT DOES: Has a blue shade added to the picture that is strongest on the first line and fades downwards to
  * nothing.
  * HOW: Blue starts at 18 and loses an eighth a line, red and green start at 9 and lose a sixteenth, so that 144 lines
- * are coloured.
+ * are coloured. It is drawn smooth from step to step.
  */
 void WorldShadeTableBuild(void)
 {
@@ -58,4 +58,5 @@ void WorldShadeTableBuild(void)
             shade[line] = 0;
         }
     }
+    picture_shade_smooth(0, SCREEN_LINES);
 }

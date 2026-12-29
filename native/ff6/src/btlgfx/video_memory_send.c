@@ -8,7 +8,7 @@ static TileSet battle_letters = TILES(4, BATTLE_LETTERS);       /* layer 3 */
 TileSet battle_sprite_tiles = TILES(16, 4 * SPRITES_OWN_TILES);
 
 TileMap battle_map_1 = MAP(64, 64);
-TileMap battle_map_2 = MAP(64, 64);
+TileMap battle_map_2 = SCENE_MAP(64, 64, GROUND_PALETTES);
 TileMap battle_map_3 = MAP(64, 64);
 
 TileSet battle_plane_tiles = TILES(256, 256);

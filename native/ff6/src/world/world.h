@@ -48,6 +48,8 @@ typedef struct WorldGroundView {
     u16 lines;                          /* of the screen that the ground takes, from the bottom */
     u16 scale;                          /* what is divided by a line's distance to give its scale */
     u16 distance_first, distance_last;  /* of the first and the last line of ground, in 256ths */
+    u16 lines_over;                     /* more of them above the first, which a leaning horizon reaches past the
+                                           screen's side in a wide picture */
 } WorldGroundView;
 
 /* The matrix of each row of the picture for ground that is not turned, `lines` pointing at that of line 0 and having

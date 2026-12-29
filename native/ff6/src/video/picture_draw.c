@@ -9,6 +9,7 @@
 
 #include "video/picture.h"
 #include "video/picture_lines.h"
+#include "video/shades.h"
 
 /* ---- maps made for the drawing ---- */
 
@@ -160,6 +161,9 @@ static void draw_layers(void)
                 to.offset_per_tile = columns_send(from, i);
                 to.offset_per_tile_own = 2;     /* the screen's first column too */
             }
+            if (i != LAYER_2 || !ground_at_sides()) {
+                layer_shades_draw(i, &to);
+            }
         } else if (picture.mode7.tiles != NULL && i == LAYER_1) {   /* the plane, on the lines that show it */
             to.enabled_main = picture.main & 1;
             to.enabled_sub = picture.sub & 1;
@@ -198,10 +202,11 @@ static void draw_sprites(void)
     static nshvc_sprite *list;
     static u32 room;
     u32 beside = picture.wide ? picture.side_sprite_count : 0;
+    u32 most = SPRITES + beside + haze_sprites_most();
     u32 count = 0;
 
-    if (list == NULL || room < SPRITES + beside) {
-        room = SPRITES + beside;
+    if (list == NULL || room < most) {
+        room = most;
         list = realloc(list, room * sizeof *list);
         if (list == NULL) {
             abort();
@@ -220,6 +225,7 @@ static void draw_sprites(void)
         for (unsigned i = 0; i < beside; i++) {
             list[count++] = sprite_send(&picture.side_sprites[i], tiles);
         }
+        count += haze_draw(&list[count]);
     }
     nshvc_sprites_set(list, count, 0);
 }
@@ -244,6 +250,27 @@ static void draw_windows_and_math(void)
     }
     nshvc_windows_set(&windows);
     nshvc_blend_set(&blend);
+}
+
+/* What a field of the screen's own lines has on one of them. */
+static s32 screen_line_value(nshvc_line_field field, int line)
+{
+    return line_on[field] ? line_values[field][MARGIN_ROWS_MOST + line] : line_present_value(field);
+}
+
+/* The sprites are on the other screen to be added to the ground. Above it they would be added to the sky, which only
+   shows where one has a part of a pixel: along the edge of the haze, as a bright line. */
+static void draw_sky_alone(void)
+{
+    static s32 rows[LINES_KEPT];
+    u32 count = SCREEN_LINES + 2u * (u32)view.margin_rows;
+
+    for (u32 row = 0; row < count; row++) {
+        bool ground = screen_line_value(NSHVC_LINE_MODE, (int)row - picture_rows_above()) == 7;
+
+        rows[row] = ground && ((picture.sub >> LAYER_SPRITES) & 1);
+    }
+    nshvc_lines(0, count, NSHVC_LINE_SPRITES_SUB, rows);
 }
 
 /* What the engine has to be told more than the value: it counts a window's columns from the picture's edge, and the
@@ -328,32 +355,90 @@ static void lower_lines(nshvc_line_field field, const s32 **middle, const s32 **
     *sides = to_sides;
 }
 
-static void draw_lines(nshvc_line_field field)
+/* A field's lines as they are drawn; false if the sides are as the middle. */
+static bool lines_drawn(nshvc_line_field field, const s32 **middle, const s32 **sides)
 {
     static s32 rooms[2][LINES_KEPT];
     bool other_sides = beside_on[field] && (picture.wide || ground_at_sides());
-    const s32 *middle = line_values[field] + MARGIN_ROWS_MOST;
-    const s32 *sides = other_sides ? beside_values[field] + MARGIN_ROWS_MOST : NULL;
 
+    *middle = line_values[field] + MARGIN_ROWS_MOST;
+    *sides = other_sides ? beside_values[field] + MARGIN_ROWS_MOST : *middle;
     if (!tall_on[field] && view.margin_rows != 0) {
-        middle = lines_gone_on(middle, rooms[0]);
-        sides = other_sides ? lines_gone_on(sides, rooms[1]) : NULL;
+        *middle = lines_gone_on(*middle, rooms[0]);
+        *sides = other_sides ? lines_gone_on(*sides, rooms[1]) : *middle;
     }
-    if (!other_sides) {
-        draw_rows(field, middle);
-        return;
+    if (other_sides && picture.lowered_by > 0) {
+        lower_lines(field, middle, sides);
     }
-    if (picture.lowered_by > 0) {
-        lower_lines(field, &middle, &sides);
-    }
-    draw_rows(field, sides);
-    draw_middle(field, middle, sides);
+    return other_sides;
 }
 
-/* What a field of the screen's own lines has on one of them. */
-static s32 screen_line_value(nshvc_line_field field, int line)
+static void draw_lines(nshvc_line_field field)
 {
-    return line_on[field] ? line_values[field][MARGIN_ROWS_MOST + line] : line_present_value(field);
+    const s32 *middle, *sides;
+    bool other_sides = lines_drawn(field, &middle, &sides);
+
+    draw_rows(field, sides);
+    if (other_sides) {
+        draw_middle(field, middle, sides);
+    }
+}
+
+void picture_lines_seen(nshvc_line_field field, s32 *middle, s32 *sides)
+{
+    const s32 *from, *from_sides;
+
+    if (!line_on[field]) {
+        s32 value = line_present_value(field);
+
+        for (int row = 0; row < LINES_KEPT; row++) {
+            middle[row] = sides[row] = value;
+        }
+        return;
+    }
+    lines_drawn(field, &from, &from_sides);
+    for (int line = -picture_rows_above(); line < SCREEN_LINES + picture_rows_below(); line++) {
+        middle[MARGIN_ROWS_MOST + line] = from[line];
+        sides[MARGIN_ROWS_MOST + line] = from_sides[line];
+    }
+}
+
+/* ---- a shade drawn smooth ---- */
+
+/* Where the smooth lines go to the screen's edge, the rows past it go on as that line is, unless they have shades of
+   their own. */
+static void draw_smooth_shade(void)
+{
+    enum { FINE = 32 };                 /* the engine's fractions of a step */
+    static u32 rows[LINES_KEPT];
+    u32 *shade = rows + MARGIN_ROWS_MOST + smooth_first;
+    int from = smooth_first, to = smooth_end;
+    const s32 *lines = line_values[NSHVC_LINE_FIXED] + MARGIN_ROWS_MOST + smooth_first;
+    int count = smooth_end - smooth_first;
+
+    memset(shade, 0, (size_t)count * sizeof *shade);
+    for (unsigned part = 0; part < SHADE_PARTS; part++) {
+        u8 steps[SCREEN_LINES];
+        float smooth[SCREEN_LINES];
+
+        for (int line = 0; line < count; line++) {
+            steps[line] = lines[line] >> 5 * part & SHADE_PART;
+        }
+        shade_between(steps, count, 1, false, smooth);
+        for (int line = 0; line < count; line++) {
+            shade[line] |= (u32)(smooth[line] * FINE + 0.5f) << 10 * part;
+        }
+    }
+    if (!tall_on[NSHVC_LINE_FIXED]) {
+        while (from <= 0 && from > -picture_rows_above()) {
+            from--;
+            rows[MARGIN_ROWS_MOST + from] = shade[0];
+        }
+        while (to >= SCREEN_LINES && to < SCREEN_LINES + picture_rows_below()) {
+            rows[MARGIN_ROWS_MOST + to++] = shade[count - 1];
+        }
+    }
+    nshvc_fixed_fade((u32)(from + picture_rows_above()), (u32)(to - from), &rows[MARGIN_ROWS_MOST + from]);
 }
 
 /* What a field is where the pattern is shown: layer 2, in the rows under its own map, and window 1, which the menus
@@ -438,5 +523,11 @@ void picture_draw(void)
         if (line_on[field]) {
             draw_lines((nshvc_line_field)field);
         }
+    }
+    if (picture.haze.pieces != NULL) {
+        draw_sky_alone();
+    }
+    if (line_on[NSHVC_LINE_FIXED] && smooth_first < smooth_end) {
+        draw_smooth_shade();
     }
 }

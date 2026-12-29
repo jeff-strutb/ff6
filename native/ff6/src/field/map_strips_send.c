@@ -3,10 +3,13 @@
 
 #include "field/field_map.h"
 
+/* The last palette is the window's. */
+#define PAGE SCENE_MAP(PAGE_COLUMNS, PAGE_MAP_ROWS, ALL_PALETTES & ~(1 << 7))
+
 TileMap map_layer_maps[MAP_LAYERS][MAP_PAGES] = {
-    { MAP(PAGE_COLUMNS, PAGE_MAP_ROWS), MAP(PAGE_COLUMNS, PAGE_MAP_ROWS) },
-    { MAP(PAGE_COLUMNS, PAGE_MAP_ROWS), MAP(PAGE_COLUMNS, PAGE_MAP_ROWS) },
-    { MAP(PAGE_COLUMNS, PAGE_MAP_ROWS), MAP(PAGE_COLUMNS, PAGE_MAP_ROWS) }
+    { PAGE, PAGE },
+    { PAGE, PAGE },
+    { PAGE, PAGE }
 };
 
 /* Puts a built row of tiles, two lines of cells, into one of a layer's pages. `row` is its row on the map; a layer

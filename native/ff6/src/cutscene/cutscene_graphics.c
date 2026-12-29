@@ -5,15 +5,15 @@
 
 /* A map is larger than its art for what a wide or a tall picture shows round the screen (scenes.h). */
 TileSet title_scene_tiles = TILES(16, TITLE_TILES + TITLE_SIDE_TILES);
-TileMap title_scene_map = MAP(TITLE_COLUMNS, TALL_ROWS);
+TileMap title_scene_map = SCENE_MAP(TITLE_COLUMNS, TALL_ROWS, ALL_PALETTES);
 TileSet title_far_tiles = TILES(16, TITLE_FAR_TILES);
-TileMap title_far_map = MAP(64, TALL_ROWS);
+TileMap title_far_map = SCENE_MAP(64, TALL_ROWS, ALL_PALETTES);
 TileSet title_near_tiles = TILES(4, TITLE_NEAR_TILES);
-TileMap title_near_map = MAP(64, TALL_ROWS);
+TileMap title_near_map = SCENE_MAP(64, TALL_ROWS, ALL_PALETTES);
 TileSet title_sprite_tiles = TILES(16, 512);
 
 TileSet march_sky_tiles = TILES(16, MARCH_SKY_TILES + MARCH_SIDE_TILES);
-TileMap march_sky_map = MAP(SKY_COLUMNS, TALL_ROWS);
+TileMap march_sky_map = SCENE_MAP(SKY_COLUMNS, TALL_ROWS, ALL_PALETTES);
 TileSet march_sprite_tiles = TILES(16, 512);
 TileSet credits_tiles = TILES(4, CREDITS_TILES);
 TileMap credits_map = MAP(SKY_COLUMNS, TALL_ROWS);

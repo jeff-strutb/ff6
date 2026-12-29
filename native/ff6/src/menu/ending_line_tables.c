@@ -44,7 +44,8 @@ void EndingHazeLayersTable(void)
 
 /*
  * @routine C3:D38C EndingHazeTable
- * WHAT IT DOES: Makes a haze that is thickest at the horizon and thins out towards the front, a step at a time.
+ * WHAT IT DOES: Makes a haze that is thickest at the horizon and thins out towards the front. It is drawn smooth, not
+ * in the steps it is kept in.
  */
 void EndingHazeTable(void)
 {
@@ -65,4 +66,5 @@ void EndingHazeTable(void)
     while (line < SCREEN_LINES) {
         haze[line++] = 0;
     }
+    picture_shade_smooth(GROUND_SPLIT_LINE, SCREEN_LINES);
 }

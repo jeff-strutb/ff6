@@ -242,7 +242,7 @@ PlayStation version there its two movies.
 
 ### Building it from source
 
-The build expects nativeshvc's checkout, 6.30 or later, beside this one
+The build expects nativeshvc's checkout, 6.38 or later, beside this one
 (`../nativeshvc`) and both ROMs in `references/` ([below](#reference-roms-you-supply-not-tracked-in-git)):
 
 ```bash

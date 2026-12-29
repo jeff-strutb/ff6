@@ -91,7 +91,8 @@ static void CutsceneMarchSlantTables(void)
  * @routine F0:5B5D CutsceneMarchTransfers
  * WHAT IT DOES: Sets the march's layers and what changes from line to line: sky and credits above, the ground below.
  * HOW: The lines of the sky are in mode 1, the credits in front and added to the sky. Those of the ground are in mode
- * 7, and each loses a shade of its own: a haze that is thickest at the horizon.
+ * 7, and each loses a shade of its own: a haze that is thickest at the horizon. The original's few steps of it lay
+ * over the snow as bands; it is drawn as one smooth haze.
  */
 static void CutsceneMarchTransfers(void)
 {
@@ -114,6 +115,7 @@ static void CutsceneMarchTransfers(void)
         blended[line] = sky ? SHOW_3 : SHOW_1;
         fixed[line] = march_shades[line];
     }
+    picture_shade_smooth(SKY_LINES, SCREEN_LINES);
 }
 
 /*
