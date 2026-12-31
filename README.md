@@ -134,6 +134,9 @@ last is 21:9:
   from that very frame. Each save is shown with its party, time and money before
   it is loaded or written over.
 - **A pause screen** that stops the game anywhere, made of the game's own windows.
+- **A guide** on the pause screen: the story's next step, the chests and monsters
+  of the place you are in, and where friends, espers and dragons are. It gives a
+  hint first, and the answer when you ask.
 - **Battles that show what happens as it happens.** Hit points change when the
   blow is seen, and a beaten enemy falls before the next strike goes to another.
 - **Saving after the ending,** to go on from the airship before the last tower.

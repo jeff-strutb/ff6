@@ -4,6 +4,7 @@
 #include "input/touch.h"
 #include "movie/movie.h"
 #include "pause/pause.h"
+#include "pause/pause_guide.h"
 #include "pause/pause_panel.h"
 #include "sound/sound.h"
 #include "system/quick_save.h"
@@ -141,10 +142,15 @@ static void ask_to_load(void)
     }
 }
 
-/* From the quick save's page back to where the screen was. */
+/* From a page back to where the screen was. */
 static void leave_page(void)
 {
-    go_to(PAGE_CONTROLS, shows.page == PAGE_SAVE ? ITEM_SAVE : shows.page == PAGE_LOAD ? ITEM_LOAD : ITEM_RESUME);
+    static const PauseItem from[] = {
+        [PAGE_CONTROLS] = ITEM_RESUME, [PAGE_GUIDE] = ITEM_GUIDE, [PAGE_SAVE] = ITEM_SAVE, [PAGE_LOAD] = ITEM_LOAD,
+        [PAGE_SAVED] = ITEM_RESUME
+    };
+
+    go_to(PAGE_CONTROLS, from[shows.page]);
 }
 
 /* It is loaded while the sound still stands, which then goes on with the one that was loaded. */
@@ -180,6 +186,10 @@ static void choose(PauseItem item)
         break;
     case ITEM_LOAD:
         ask_to_load();
+        break;
+    case ITEM_GUIDE:
+        guide_open();
+        go_to(PAGE_GUIDE, ITEM_NONE);
         break;
     case ITEM_YES:
         answer_yes();
@@ -241,6 +251,24 @@ static void wait_for_key(bool clicked)
     }
 }
 
+/* The guide's page: `clicked` at a place in the window, or what the players press. */
+static void run_guide(bool clicked, float x, float y, u8 moves, u8 pressed)
+{
+    int across, down;
+
+    if (clicked) {
+        if (panel_dot_at(x, y, &across, &down) && !guide_touch(across, down)) {
+            leave_page();
+        }
+    } else if (pressed & PAUSE_BACK) {
+        leave_page();
+    } else if (moves != 0) {
+        guide_move(moves);
+    } else if (pressed & PAUSE_CHOOSE) {
+        guide_choose();
+    }
+}
+
 /* ---- each update ---- */
 
 static void run_screen(const nshvc_input *input)
@@ -263,6 +291,10 @@ static void run_screen(const nshvc_input *input)
         if (clicked || (pressed & (PAUSE_CHOOSE | PAUSE_BACK))) {
             leave_page();
         }
+        return;
+    }
+    if (shows.page == PAGE_GUIDE) {
+        run_guide(clicked, x, y, moves_of(held, pressed), pressed);
         return;
     }
     if (clicked) {

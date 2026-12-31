@@ -228,9 +228,14 @@ static u8 letter_of(u32 sign)
 static u8 find_letter(u32 sign, u8 *mark)
 {
     enum { MARK_VOICED = 0x51, MARK_HALF_VOICED = 0x52, KANA = 0x3040 };
+    enum { VU = 0x30F4, VU_PLAIN = 0x30A6 };        /* the one voiced kana that lies elsewhere */
     u8 letter = letter_of(sign);
 
     *mark = NO_LETTER;
+    if (JP && sign == VU) {
+        *mark = MARK_VOICED;
+        return letter_of(VU_PLAIN);
+    }
     if (JP && letter == NO_LETTER && sign > KANA) {
         letter = letter_of(sign - 1);
         *mark = MARK_VOICED;
@@ -301,6 +306,63 @@ void art_letters(ArtScreen *screen, int x, int y, const u8 *letters, bool tall, 
             put_tile(screen, x, y - TILE, &menu_letter_tiles[mark], colours, NULL);
         }
     }
+}
+
+/* The sign of a plain letter; END_OF_TEXT: it is a picture, or a blank. */
+static u32 sign_of(u8 letter)
+{
+    const LetterRow *rows = VER(rows_english, rows_japanese);
+    size_t count = VER(COUNT(rows_english), COUNT(rows_japanese));
+
+    for (size_t i = 0; i < count; i++) {
+        const char *row = rows[i].signs;
+        u32 sign = letter >= rows[i].first ? next_sign(&row) : END_OF_TEXT;
+
+        for (unsigned at = rows[i].first; sign != END_OF_TEXT; at++, sign = next_sign(&row)) {
+            if (at == letter) {
+                return sign;
+            }
+        }
+    }
+    return END_OF_TEXT;
+}
+
+/* A sign in UTF-8; gives back its bytes. */
+static unsigned put_sign_bytes(char bytes[3], u32 sign)
+{
+    if (sign < 0x80) {
+        bytes[0] = (char)sign;
+        return 1;
+    }
+    bytes[0] = (char)(0xE0 | sign >> 12);
+    bytes[1] = (char)(0x80 | (sign >> 6 & 0x3F));
+    bytes[2] = (char)(0x80 | (sign & 0x3F));
+    return 3;
+}
+
+void art_name(char *text, size_t room, const u8 *name, unsigned letters)
+{
+    enum { MARK_VOICED = 0x51, SIGN_BYTES = 3, U = 0x30A6, VU = 0x30F4, BLANK_TOO = 0xFE };
+    size_t at = 0, end = 0;
+
+    for (unsigned n = 0; n < letters && at + SIGN_BYTES < room; n++) {
+        u8 mark = NO_LETTER, letter = JP ? plain_letter(name[n], &mark) : name[n];
+        u32 sign = sign_of(letter);
+
+        if (letter == LETTER_EMPTY || letter == BLANK_TOO) {
+            text[at++] = ' ';
+            continue;
+        }
+        if (sign == END_OF_TEXT) {
+            continue;
+        }
+        if (mark != NO_LETTER) {
+            sign = sign == U ? VU : sign + (mark == MARK_VOICED ? 1 : 2);
+        }
+        at += put_sign_bytes(&text[at], sign);
+        end = at;
+    }
+    text[end] = '\0';
 }
 
 bool art_has_letters(const char *text)

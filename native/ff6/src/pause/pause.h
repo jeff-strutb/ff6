@@ -1,9 +1,10 @@
 /*
  * pause.h: the pause screen. Escape, or either player's pause control, stops the game wherever it is: the updates of
- * the game do not run, the sound holds, and the picture stays as it was under the screen. On it is a list: back to the
- * game, the quick save and loading it, the settings, the title, and the end of the program. Beside it the players
- * choose the key and the controller button of everything they can do, and a line at the foot says what the chosen item
- * is, or how it stands. The quick save is shown, before it is written over or loaded, as the menu shows a saved game.
+ * the game do not run, the sound holds, and the picture stays as it was under the screen. On it is a list: back to
+ * the game, the quick save and loading it, the guide, the settings, the title, and the end of the program. Beside it
+ * the players choose the key and the controller button of everything they can do, and a line at the foot says what
+ * the chosen item is, or how it stands. The quick save is shown, before it is written over or loaded, as the menu
+ * shows a saved game.
  */
 #ifndef FF6_PAUSE_H
 #define FF6_PAUSE_H

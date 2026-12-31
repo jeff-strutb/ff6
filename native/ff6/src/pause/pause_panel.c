@@ -14,20 +14,15 @@
 #include "input/pads.h"
 #include "movie/movie.h"
 #include "pause/pause_art.h"
+#include "pause/pause_guide.h"
 #include "pause/pause_panel.h"
 #include "pause/pause_saved.h"
+#include "pause/pause_words.h"
 #include "system/language.h"
 #include "system/quick_save.h"
 #include "system/settings.h"
 
 /* ---- the texts ---- */
-
-typedef struct Words { const char *english, *japanese; } Words;
-
-static const char *in_words(const Words *of)
-{
-    return VER(of->english, of->japanese);
-}
 
 /* What stands in a list, and what the line at the foot says about it: what it does, or for a setting its name. */
 typedef struct ItemWords { Words label, says; } ItemWords;
@@ -51,6 +46,7 @@ static const ItemWords item_words[ITEMS] = {
     [ITEM_RESUME] = { { "Resume", "つづける" }, { "Back to the game", "ゲームにもどります" } },
     [ITEM_SAVE] = { { "Quick Save", "クイックセーブ" }, { "Save right here", "このばでセーブします" } },
     [ITEM_LOAD] = { { "Quick Load", "クイックロード" }, { "Go on from the quick save", "クイックセーブからつづけます" } },
+    [ITEM_GUIDE] = { { "Guide", "ガイド" }, { "Hints, and what is here", "ヒントと このばのこと" } },
     [ITEM_WINDOW] = { { "Screen", "がめん" }, { "Screen", "がめん" } },
     [ITEM_LANGUAGE] = { { "Language", "ことば" }, { "Language", "ことば" } },
     [ITEM_FILTER] = { { "Filter", "フィルター" }, { "Filter", "フィルター" } },
@@ -115,7 +111,8 @@ enum {
 /* Without the controls: one list in the middle, each item three tiles high, as a finger needs, or a little less where
    there are many. */
 enum {
-    SHORT_DOWN = 3 * LETTER_DOTS, SHORT_DOWN_MANY = 20, SHORT_MANY = 8, SHORT_BOX_X = 5, SHORT_COLUMNS = 20, SHORT_X = 72,
+    SHORT_DOWN = 3 * LETTER_DOTS, SHORT_DOWN_MANY = 20, SHORT_MANY = 8, SHORT_ROOM = 21 * LETTER_DOTS,
+    SHORT_BOX_X = 5, SHORT_COLUMNS = 20, SHORT_X = 72,
     SHORT_WIDE = 17 * LETTER_DOTS, SHORT_MIDDLE = (UPPER_DOWN + FOOT_DOWN) / 2
 };
 
@@ -147,7 +144,7 @@ bool panel_offers(PausePage page, PauseItem item)
     if (item == ITEM_FILES) {
         return own_files_can_be_added();
     }
-    return item != ITEM_TITLE || !cutscene_title_shows;
+    return (item != ITEM_TITLE && item != ITEM_GUIDE) || !cutscene_title_shows;
 }
 
 /* How many of the first page's list come before an item. */
@@ -170,7 +167,12 @@ static int group_apart(void)
 
 static int short_down(void)
 {
-    return line_of(ITEM_QUIT + 1) < SHORT_MANY ? SHORT_DOWN : SHORT_DOWN_MANY;
+    int lines = line_of(ITEM_QUIT + 1);
+
+    if (lines < SHORT_MANY) {
+        return SHORT_DOWN;
+    }
+    return SHORT_ROOM / lines < SHORT_DOWN_MANY ? SHORT_ROOM / lines : SHORT_DOWN_MANY;
 }
 
 /* The short list's window, and how far down it is. */
@@ -280,16 +282,25 @@ static Screen find_screen(void)
     return screen;
 }
 
-PauseItem panel_item_at(PausePage page, float x, float y)
+bool panel_dot_at(float x, float y, int *across, int *down)
 {
     Screen screen = find_screen();
-    int across, down;
 
     if (screen.dot_wide <= 0 || screen.dot_high <= 0) {
+        return false;
+    }
+    *across = (int)floorf((x - screen.left) / screen.dot_wide);
+    *down = (int)floorf((y - screen.top) / screen.dot_high);
+    return true;
+}
+
+PauseItem panel_item_at(PausePage page, float x, float y)
+{
+    int across, down;
+
+    if (!panel_dot_at(x, y, &across, &down)) {
         return ITEM_NONE;
     }
-    across = (int)floorf((x - screen.left) / screen.dot_wide);
-    down = (int)floorf((y - screen.top) / screen.dot_high);
     for (unsigned item = 0; item < ITEMS; item++) {
         Place place;
 
@@ -421,16 +432,6 @@ static const char *what_it_says(const PauseShows *shows)
     return shows->asks_again != ITEM_NONE ? in_words(&text_once_more) : NULL;
 }
 
-static int letters_in(const char *text)
-{
-    int letters = 0;
-
-    for (; *text != '\0'; text++) {
-        letters += ((u8)*text & 0xC0) != 0x80;          /* but for the further bytes of one in UTF-8 */
-    }
-    return letters;
-}
-
 /* What the chosen item does; of a setting its name, and how it stands; and of a key that the row has no room for the
    whole name. */
 static void draw_foot(ArtScreen *screen, const PauseShows *shows)
@@ -481,6 +482,8 @@ static void draw_screen(ArtScreen *screen, const PauseShows *shows)
     art_clear(screen);
     if (shows->page == PAGE_CONTROLS) {
         draw_first_page(screen, shows);
+    } else if (shows->page == PAGE_GUIDE) {
+        guide_draw(screen);
     } else {
         saved_draw(screen, quick_save_game(), shows->page);
     }
