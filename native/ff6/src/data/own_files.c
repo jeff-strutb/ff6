@@ -36,6 +36,42 @@ bool own_files_ask(void)
 {
     return setup_want_files();
 }
+
+/* What su_each_file calls: found is where own_music_each has its own. */
+static int hand_on(void *found, const char *path, const char *name)
+{
+    MusicFound *const *hand_to = found;
+
+    (void)name;
+    (*hand_to)(path);
+    return 1;                           /* go on to the next */
+}
+
+bool own_music_has_place(void)
+{
+    return setup_folder()[0] != '\0';
+}
+
+void own_music_each(MusicFound *found)
+{
+    char folder[SU_PATH];
+
+    if (own_music_has_place()) {
+        su_join(folder, sizeof folder, setup_folder(), "music");
+        su_each_file(folder, "", hand_on, &found);
+    }
+}
+
+OwnFile *own_music_open(const char *path, u64 *bytes)
+{
+    *bytes = su_file_size(path);
+    return (OwnFile *)su_fopen(path, "rb");
+}
+
+bool own_music_seek(OwnFile *file, u64 to)
+{
+    return su_seek((FILE *)file, to) != 0;
+}
 #else
 #include <stdlib.h>
 
@@ -76,6 +112,30 @@ bool own_files_can_be_added(void)
 
 bool own_files_ask(void)
 {
+    return false;
+}
+
+bool own_music_has_place(void)
+{
+    return false;
+}
+
+void own_music_each(MusicFound *found)
+{
+    (void)found;
+}
+
+OwnFile *own_music_open(const char *path, u64 *bytes)
+{
+    (void)path;
+    *bytes = 0;
+    return NULL;
+}
+
+bool own_music_seek(OwnFile *file, u64 to)
+{
+    (void)file;
+    (void)to;
     return false;
 }
 #endif

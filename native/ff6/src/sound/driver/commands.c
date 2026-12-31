@@ -40,7 +40,7 @@ void StopSounds(bool of_song, bool of_effects)
 }
 
 /* The volumes of all voices are to be worked out again. */
-static void change_all_volumes(void)
+void change_all_volumes(void)
 {
     for (unsigned v = 0; v < SYNTH_VOICES; v++) {
         voices[v].volume_changed = true;
@@ -117,6 +117,7 @@ static void go_on(void)
  */
 static void PauseSounds(bool on)
 {
+    mix.held = on;
     if (on) {
         pause_sounds();
     } else {
@@ -164,6 +165,7 @@ static void ArmSongJump(void)
     for (unsigned v = 0; v < SONG_TRACKS; v++) {
         song.tracks[v].jump_armed = song.tracks[v].use != TRACK_STOPPED;
     }
+    RecordingNextPart();
 }
 
 /*
@@ -227,6 +229,7 @@ void RunMessage(const SoundMessage *message)
         break;
     case MESSAGE_TAKE_UP:
         sound_state_take_up();
+        RecordingTakeUp();
         break;
     }
 }

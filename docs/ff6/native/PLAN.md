@@ -159,7 +159,7 @@ it comes from the cartridge. No game data is committed.
     such a table is there twice, `x_english` and `x_japanese`.
 11. Warnings clean at `-Wall -Wextra`. C11. Four spaces, braces on every body, lines up to 120 columns. No em or en dashes.
 12. No console format at run time: no bit planes, packed map words, packed samples, unpackers, port or register values. The movies
-    alone are read as their disc has them (`src/movie/`, section 11).
+    are read as their disc has them (`src/movie/`, section 11), and the player's own recordings as they are (section 12).
 13. No stub, no "later", no silent default. A routine that is missing is an error at link, never a stand-in.
 
 ## 6. What is not converted
@@ -235,9 +235,9 @@ it. It has three windows, laid out as Chrono Trigger's pause screen is (`pause_p
 
 | Window | What is in it |
 | --- | --- |
-| Left | in three groups: Resume, Quick Save, Quick Load; Screen, Language, Filter, and with the movies there Cinematics (section 11); To Title (not on the title), Quit Game |
+| Left | in three groups: Resume, Quick Save, Quick Load; Screen, Language, Filter, Music where there can be a folder for it (section 12), and with the movies there Cinematics (section 11); To Title (not on the title), Quit Game |
 | Right | Player, whose controls are shown, 1 or 2; the twelve actions, each with its key, or with its button on the controller that was used last; Defaults, the usual controls of that player |
-| Foot | what the item under the hand does. Of a setting how it stands: Full Screen or Windowed, English or にほんご (section 9), Off, Cathode or Cathode (Beam Scan), and for Cinematics Off, Original or Restored. Of a key that its row has no room for, the whole name |
+| Foot | what the item under the hand does. Of a setting how it stands: Full Screen or Windowed, English or にほんご (section 9), Off, Cathode or Cathode (Beam Scan), Original or Recorded music, and for Cinematics Off, Original or Restored. Of a key that its row has no room for, the whole name |
 
 An item is one line and at most ten letters. Choosing a setting goes on to its next value. Up and down go round a window, left and
 right go over to the other. The two that quit ask to be chosen twice. Without controls to change, on a phone or a tablet, the left
@@ -510,3 +510,37 @@ download takes them from the disc as well (`setup/convert/movies.c`), when the p
   width. Only the ending's last page, a line of text alone, stands lower in the frame, and for it the rows shown begin 40 further down.
 - **Time.** The frame that shows goes by the game's updates, four to a frame, and the sound follows them. Only which movie shows
   and for how many updates is the game's state (`movie.c`), so the pause screen, a quick save and run-ahead need nothing of their own.
+
+## 12. Recorded music
+
+The player can have recordings in place of the songs: files of their own, in a folder `music` beside `saves` and `data`. The game
+has none, brings none, and does not make the folder. Who chooses Music on the pause screen without having any is told there how it is
+done. `README.md` says more, and so does `release/README.game.txt` in the downloads for Windows and Linux. On a phone or a tablet,
+and in a build with the data inside, there can be no such folder, and there is no Music on the pause screen. Without files the sound
+is the same as it would be without all this.
+
+- **The files** are those of the MSU-1 packs for the cartridge: `.pcm`, 16-bit stereo at 44100 Hz, with the frame that the end goes back
+  to. They may lie in folders of their own. The number at the end of a file's name, 1 to 255, is the song's; of two files for one song
+  the first by name counts.
+- **The song goes on unheard** (`sound/recording.c`), with its marks, jumps and end, since scenes go by them. Only its voices are
+  silent; effects are heard as ever. A song without a file is heard itself.
+- **The end.** A recording goes round if any track of its song does. For one that does not, a scene that waits for the song's end waits
+  for the recording's (`RecordingEndsSong`). The ending does not: its scenes go by the songs' own time.
+- **Songs whose files are numbered in another way:**
+
+| Song | What is played |
+| --- | --- |
+| 32, the Phantom Train | the song's own sounds of the train first, then file 32 once the scene has it go on |
+| 59, the last battle | files 101, 102 and 103, one for each stage |
+| 82 and then 80, the last stage | file 82 goes on through both, unless there is a file 80 |
+| 83 and then 84, the ending | file 83 goes on through both, unless there is a file 84 |
+
+- **Two threads.** The game's reads the file into a ring of a second and a half, the audio thread plays from it and never touches a
+  file. The audio thread asks for a stream, which is a file from some frame on, by a number. It plays only while the ring has the
+  stream of that number.
+- **A song that is put aside,** by a battle or in a quick save, has its place in the recording with it (`Recording` in the driver's
+  `Song`), and goes on from there. Nothing else of it is in the game's state.
+- **The player's choice.** Music on the pause screen has Recorded and Original, kept in `music.sav`. It is Recorded until something else
+  is chosen, which without files is the original all the same. Chosen while there are no files, it looks for them again.
+  Whichever is not heard keeps time, so that a change goes on as far into the song. It may not be the same bar, for a recording has
+  a tempo of its own.

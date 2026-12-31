@@ -16,6 +16,7 @@
 #include "pause/pause_art.h"
 #include "pause/pause_panel.h"
 #include "pause/pause_saved.h"
+#include "sound/recording.h"
 #include "system/language.h"
 #include "system/quick_save.h"
 #include "system/settings.h"
@@ -54,6 +55,7 @@ static const ItemWords item_words[ITEMS] = {
     [ITEM_WINDOW] = { { "Screen", "がめん" }, { "Screen", "がめん" } },
     [ITEM_LANGUAGE] = { { "Language", "ことば" }, { "Language", "ことば" } },
     [ITEM_FILTER] = { { "Filter", "フィルター" }, { "Filter", "フィルター" } },
+    [ITEM_MUSIC] = { { "Music", "おんがく" }, { "Music", "おんがく" } },
     [ITEM_MOVIES] = { { "Cinematics", "ムービー" }, { "Cinematics", "ムービー" } },
     [ITEM_FILES] = { { "Add Files", "ついか" }, { "Movies, or bonus content", "ムービーなどをくわえます" } },
     [ITEM_TITLE] = { { "To Title", "タイトルへ" }, { "Unsaved progress is lost", "セーブしていないデータがきえます" } },
@@ -64,12 +66,22 @@ static const Words words[] = {
     [SAYS_OTHER_VERSION] = { "Saved by another version", "べつのバージョンのセーブです" },
     [SAYS_NOT_WRITTEN] = { "Could not save", "セーブできませんでした" },
     [SAYS_NOT_LOADED] = { "Could not load", "ロードできませんでした" },
+    [SAYS_NO_MUSIC] = { "No music yet", "まだおんがくがありません" },
     [SAYS_NEXT_START] = { "Asked at the next start", "つぎにはじめるときにききます" }
 };
 static const Words text_press = { "Press a key or button", "キーかボタンをおしてください" };
 static const Words text_press_button = { "Press a button", "ボタンをおしてください" };
 static const Words text_really = { "Really?", "ほんとうに?" };
 static const Words text_once_more = { "Choose it again to quit", "もういちどえらぶとやめます" };
+/* Beam Scan was chosen and cannot be had here. */
+static const Words text_too_slow[] = { { "120hz+ Display Required", "120hz+のディスプレイがひつようです" } };
+/* Music was chosen and there is none. */
+static const Words text_no_music[] = {
+    { "Make a folder named music", "savesのとなりに musicという" },
+    { "beside saves, put an MSU-1", "フォルダをつくり MSU-1の" },
+    { "music pack in it, and", "おんがくをいれて もういちど" },
+    { "choose Music here again.", "おんがくをえらんでください" }
+};
 
 /* What a setting stands at, for the line at the foot; NULL: it is no setting. */
 static const char *setting_stands(PauseItem item, bool too_slow)
@@ -83,6 +95,8 @@ static const char *setting_stands(PauseItem item, bool too_slow)
         return settings_filter() == FILTER_OFF ? VER("Off", "オフ") :
                settings_filter() == FILTER_CATHODE && !too_slow ? VER("Cathode", "カソード") :
                VER("Cathode (Beam Scan)", "カソード/ビーム");
+    case ITEM_MUSIC:
+        return recording_any() && recording_chosen() ? VER("Recorded", "ろくおん") : VER("Original", "オリジナル");
     case ITEM_MOVIES:
         switch (movie_quality()) {
         case MOVIE_OFF:
@@ -142,6 +156,9 @@ bool panel_offers(PausePage page, PauseItem item)
     }
     if (item == ITEM_WINDOW || item == ITEM_QUIT) {
         return settings_has_window();
+    }
+    if (item == ITEM_MUSIC) {
+        return own_music_has_place();
     }
     if (item == ITEM_MOVIES) {
         return movie_quality_offered();
@@ -463,16 +480,25 @@ static void draw_foot(ArtScreen *screen, const PauseShows *shows)
     }
 }
 
-/* Over the rest, in the middle: Beam Scan was chosen and cannot be had here. */
-static void draw_too_slow(ArtScreen *screen)
+/* Over the rest, in the middle: a window with some lines of text. */
+static void draw_message(ArtScreen *screen, const Words *lines, unsigned count)
 {
-    enum { HEIGHT = 2, FRAME = 2, ASIDE = 2, TEXT_DOWN = 12, DOWN = (SCREEN_LINES - (HEIGHT + FRAME) * LETTER_DOTS) / 2 };
-    const char *says = VER("120hz+ Display Required", "120hz+のディスプレイがひつようです");
-    int letters = letters_in(says), width = letters + ASIDE + letters % 2;
-    MenuBox box = { (u8)((SCREEN_WIDTH / LETTER_DOTS - width - FRAME) / 2), 0, (u8)width, HEIGHT };
+    enum { LINE = 2, FRAME = 2, ASIDE = 2, TEXT_DOWN = 12 };
+    int letters = 0, height = (int)count * LINE, down = (SCREEN_LINES - (height + FRAME) * LETTER_DOTS) / 2, width;
+    MenuBox box;
 
-    art_window(screen, &box, DOWN);
-    art_text(screen, (SCREEN_WIDTH - letters * LETTER_DOTS) / 2, DOWN + TEXT_DOWN, says, LETTERS_WHITE);
+    for (unsigned line = 0; line < count; line++) {
+        int of_line = letters_in(in_words(&lines[line]));
+
+        letters = of_line > letters ? of_line : letters;
+    }
+    width = letters + ASIDE + letters % 2;
+    box = (MenuBox){ (u8)((SCREEN_WIDTH / LETTER_DOTS - width - FRAME) / 2), 0, (u8)width, (u8)height };
+    art_window(screen, &box, down);
+    for (unsigned line = 0; line < count; line++) {
+        art_text(screen, (SCREEN_WIDTH - letters * LETTER_DOTS) / 2, down + TEXT_DOWN + (int)line * LINE * LETTER_DOTS,
+                 in_words(&lines[line]), LETTERS_WHITE);
+    }
 }
 
 static void draw_first_page(ArtScreen *screen, const PauseShows *shows)
@@ -504,7 +530,10 @@ static void draw_screen(ArtScreen *screen, const PauseShows *shows)
         art_hand(screen, place.x, place.y);
     }
     if (shows->too_slow > 0) {
-        draw_too_slow(screen);
+        draw_message(screen, text_too_slow, sizeof text_too_slow / sizeof *text_too_slow);
+    }
+    if (shows->says == SAYS_NO_MUSIC) {
+        draw_message(screen, text_no_music, sizeof text_no_music / sizeof *text_no_music);
     }
 }
 

@@ -181,7 +181,8 @@ static void WriteVoiceVolume(const Track *track)
 {
     enum { RIGHT = 0xFF };
     int pan = AddPan(track);
-    int volume = mix.muted >> track->voice & 1 ? 0 : volume_of(track);
+    bool silent = (mix.muted >> track->voice & 1) != 0 || (!track->of_effects && RecordingSounds());
+    int volume = silent ? 0 : volume_of(track);
 
     synth_volume(track->voice, (float)(volume * (RIGHT - pan) >> 8) / 128.0f, (float)(volume * pan >> 8) / 128.0f);
 }

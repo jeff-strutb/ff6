@@ -14,6 +14,7 @@
 
 #include "data/sound_tables.h"
 #include "sound/message.h"
+#include "sound/recording.h"
 #include "sound/synth.h"
 #include "system/types.h"
 
@@ -114,6 +115,7 @@ typedef struct Song {
     u8 noise_rate;
     u8 mark;                    /* a count that the game waits for */
     Fade echo_volume, echo_feedback, echo_filter[ECHO_TAPS];    /* 128 is all of the sound */
+    Recording recording;        /* what is heard in its place, if there is a file */
 } Song;
 extern Song song;
 
@@ -138,6 +140,7 @@ typedef struct Mix {
     Fade tempo_scale, pitch_scale;
     bool fading_out;            /* the song's volume was last sent to silence */
     bool mono;
+    bool held;                  /* paused: the recording waits */
     u8 muted;                   /* a bit for each silent voice */
     bool fast;
 } Mix;
@@ -163,6 +166,7 @@ void DriverStart(void);
 void RunMessage(const SoundMessage *message);
 void StopSounds(bool of_song, bool of_effects);
 bool SoundsPaused(void);
+void change_all_volumes(void);
 
 /* songs.c */
 void StartSong(u8 number, bool second_part, u8 volume);

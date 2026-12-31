@@ -16,4 +16,13 @@ void own_file_close(OwnFile *file);
 bool own_files_can_be_added(void);
 bool own_files_ask(void);
 
+/* Recorded music (sound/recording.h) is the player's to put into a folder "music" beside the folder of the saved
+ * games, in folders of its own or not. The game never makes that folder. The pause screen says how it is done. */
+typedef void MusicFound(const char *path);
+/* Whether there can be such a folder: not on a phone, nor in a build with its data inside. */
+bool own_music_has_place(void);
+void own_music_each(MusicFound *found); /* every file there; none without the folder */
+OwnFile *own_music_open(const char *path, u64 *bytes);  /* and its size; NULL: it is not there */
+bool own_music_seek(OwnFile *file, u64 to);             /* to a byte of the file; false if that cannot be done */
+
 #endif
