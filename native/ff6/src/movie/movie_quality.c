@@ -2,6 +2,11 @@
  * movie_quality.c: whether the movies play, and whether they are drawn anew. The net asks much of a GPU, so before the
  * first movie shows it is tried whether this device keeps up with it. That is done at each start of the game, until
  * something is chosen in the pause screen: only a choice is kept, in a file of its own beside the settings.
+ *
+ * A GPU's driver can end the whole program there, and would again at every start, before the pause screen can be
+ * reached. So a mark lies beside the saves from before the net is made until the window has shown what it drew. One that
+ * a start finds is from a run that ended in between: the movies are then as on the disc, and the net rests until it is
+ * chosen in the pause screen.
  */
 #include "movie/movie.h"
 #include "nshvc/nshvc.h"
@@ -12,10 +17,14 @@ enum { FIRST = 260, LAST = FIRST + 6, SEEN_BEYOND = 2 };
 enum { READ_FOR = FIRST + 2 };
 /* Of the 67 ms that a frame shows. The rest is for the game and whatever else goes on. */
 static const double most_ms = 50.0;
-static const char preference[] = "cinematic.sav";
+static const char preference[] = "cinematic.sav", mark[] = "cinematic_try.sav";
 
 static MovieQuality quality = MOVIE_ORIGINAL;
 static bool is_found;                   /* chosen, or tried */
+/* The mark goes with so many pictures. The renderer makes what it needs for the first only once that is handed over, and
+   has a few in work. A movie that is skipped at once still shows more while it fades. */
+enum { PICTURES_MARKED = 8 };
+static unsigned marked_for;             /* pictures still to show; 0: this run has no mark */
 
 MovieQuality movie_quality(void)
 {
@@ -33,6 +42,33 @@ bool movie_quality_offered(void)
     return any;
 }
 
+/* The mark is there before this returns: a read waits until all that was written before it is. */
+static void mark_set(void)
+{
+    u8 set = 1;
+
+    marked_for = PICTURES_MARKED;
+    nshvc_save_write(mark, &set, sizeof set);
+    nshvc_save_read(mark, &set, sizeof set);
+}
+
+static void mark_clear(void)
+{
+    if (marked_for != 0) {
+        marked_for = 0;
+        nshvc_save_delete(mark);
+    }
+}
+
+void movie_quality_shown(void)
+{
+    if (marked_for == 1) {
+        mark_clear();
+    } else if (marked_for != 0) {
+        marked_for--;
+    }
+}
+
 void movie_quality_start(void)
 {
     u8 saved;
@@ -40,6 +76,10 @@ void movie_quality_start(void)
     if (nshvc_save_read(preference, &saved, sizeof saved) == sizeof saved && saved < MOVIE_QUALITIES) {
         quality = (MovieQuality)saved;
         is_found = quality != MOVIE_RESTORED;
+    }
+    if (!is_found && nshvc_save_read(mark, &saved, sizeof saved) >= 0) {
+        quality = MOVIE_ORIGINAL;
+        is_found = true;
     }
 }
 
@@ -86,18 +126,28 @@ void movie_quality_find(void)
     }
     is_found = true;
     if (quality == MOVIE_RESTORED) {    /* the player's choice holds, however long a frame takes */
-        quality = movie_net_open() ? MOVIE_RESTORED : MOVIE_ORIGINAL;
+        mark_set();
+        if (!movie_net_open()) {
+            quality = MOVIE_ORIGINAL;
+            mark_clear();
+        }
         return;
     }
     /* Without a window nobody looks, and a file that is not whole says nothing about the device. */
     if (nshvc_display_info().width <= 0 || !movie_is_there(MOVIE_OPENING)) {
         return;
     }
-    if (sample_is_whole() && movie_net_open()) {
-        if (keeps_up()) {
-            quality = MOVIE_RESTORED;
-        } else {
-            movie_net_close();
+    if (sample_is_whole()) {
+        mark_set();
+        if (movie_net_open()) {
+            if (keeps_up()) {
+                quality = MOVIE_RESTORED;
+            } else {
+                movie_net_close();
+            }
+        }
+        if (quality != MOVIE_RESTORED) {
+            mark_clear();
         }
     }
     movie_stream_close();
@@ -108,6 +158,9 @@ void movie_quality_next(void)
     u8 saved;
 
     movie_quality_find();
+    if (quality == MOVIE_ORIGINAL) {
+        mark_set();
+    }
     if (quality == MOVIE_ORIGINAL && movie_net_open()) {
         quality = MOVIE_RESTORED;
     } else if (quality == MOVIE_OFF) {
@@ -115,6 +168,9 @@ void movie_quality_next(void)
     } else {                            /* a GPU that has not the net has no picture restored */
         movie_net_close();
         quality = MOVIE_OFF;
+    }
+    if (quality != MOVIE_RESTORED || !movie_shows()) {      /* else it is about to be shown */
+        mark_clear();
     }
     saved = (u8)quality;
     nshvc_save_write(preference, &saved, sizeof saved);
