@@ -100,6 +100,7 @@ typedef enum MovieQuality { MOVIE_ORIGINAL, MOVIE_OFF, MOVIE_RESTORED, MOVIE_QUA
 bool movie_quality_offered(void);       /* there are movies to choose for */
 void movie_quality_start(void);         /* at the start of the program: what was chosen */
 void movie_quality_find(void);          /* before the first picture: where nothing was, what this device can do */
+void movie_quality_shown(void);         /* with each restored picture that is given to the window */
 MovieQuality movie_quality(void);
 void movie_quality_next(void);
 

@@ -468,7 +468,10 @@ download takes them from the disc as well (`setup/convert/movies.c`), when the p
   movie, whether the device keeps up with the net, on seven of the opening's frames: a frame may take 50 ms of the 67 it shows, and
   two may be late. If it does, the movies are Restored, else Original. Only a choice is kept, in `cinematic.sav`
   (`movie_quality.c`), and then nothing is tried. A device whose GPU cannot run the net at all has no Restored to choose. A frame that
-  the GPU fails to draw is shown as the disc has it, but smoothed.
+  the GPU fails to draw is shown as the disc has it, but smoothed. A driver may also end the whole program. So `cinematic_try.sav`
+  lies beside the saves from before the net is made until eight of its pictures were shown, and a start that finds it shows the
+  movies as Original and tries nothing until Restored is chosen in the pause screen. The same follows when the game is closed in
+  that moment.
 - **What the net sees** (after the native Chrono Trigger's, whose movies are packed alike). Seven layers of 96
   numbers a dot get 48 for each: its brightness as it was unpacked, the same smoothed, and its colour; the same of the two frames before
   and the two after, each laid over this one along its motion (`movie_motion.c`, to a quarter of a dot); the picture drawn last,

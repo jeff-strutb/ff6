@@ -206,6 +206,8 @@ void movie_draw(void)
     place.y1 = place.y0 + (float)high;
     if (list.id == 0) {
         list = nshvc_draw_list_create();
+    }
+    if (restored && along_edges.shader.id == 0) {
         along_edges.shader = nshvc_shader_load("movie");
         shown = along_edges;
         shown.inputs[SHARPER] = sharper;
@@ -222,4 +224,7 @@ void movie_draw(void)
     nshvc_draw_list_clear(list, (u32)width, (u32)height);
     nshvc_draw_image(list, image, &place, restored ? &shown : NULL);
     nshvc_picture_lists(&list, 1, (u32)movie_shown.faded * 255 / FADE_UPDATES << 24);      /* black over it */
+    if (restored) {
+        movie_quality_shown();
+    }
 }
