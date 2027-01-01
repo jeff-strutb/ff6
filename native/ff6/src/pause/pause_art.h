@@ -30,6 +30,9 @@ void art_text(ArtScreen *screen, int x, int y, const char *text, u8 colour);
 /* A text of the game's own letters, up to a 0. `tall`: one that in Japanese has a second row for its marks, which
    stands above the line. */
 void art_letters(ArtScreen *screen, int x, int y, const u8 *letters, bool tall, u8 colour);
+/* A name of the game's tables, of so many letters, as a text for art_text: without the blanks at its end and without
+   the little pictures among the letters. `room`: bytes, of which a letter takes up to three, and one more the end. */
+void art_name(char *text, size_t room, const u8 *name, unsigned letters);
 bool art_has_letters(const char *text);                 /* whether the language's letters can write it */
 void art_hand(ArtScreen *screen, int x, int y);         /* pointing at a text whose upper left dot this is */
 void art_portrait(ArtScreen *screen, int x, int y, u8 portrait);        /* 40 dots square; by menu_portrait_of */

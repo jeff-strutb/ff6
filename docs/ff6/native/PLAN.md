@@ -235,7 +235,7 @@ it. It has three windows, laid out as Chrono Trigger's pause screen is (`pause_p
 
 | Window | What is in it |
 | --- | --- |
-| Left | in three groups: Resume, Quick Save, Quick Load; Screen, Language, Filter, and with the movies there Cinematics (section 11); To Title (not on the title), Quit Game |
+| Left | in three groups: Resume, Quick Save, Quick Load, Guide (not on the title); Screen, Language, Filter, and with the movies there Cinematics (section 11); To Title (not on the title), Quit Game |
 | Right | Player, whose controls are shown, 1 or 2; the twelve actions, each with its key, or with its button on the controller that was used last; Defaults, the usual controls of that player |
 | Foot | what the item under the hand does. Of a setting how it stands: Full Screen or Windowed, English or にほんご (section 9), Off, Cathode or Cathode (Beam Scan), and for Cinematics Off, Original or Restored. Of a key that its row has no room for, the whole name |
 
@@ -250,6 +250,23 @@ display at 120 Hz or more. On any other, choosing it brings up "120hz+ Display R
 and a half seconds, or a press, the filter is Cathode again. The next press goes on to Off. Once chosen, it reads Cathode on a slower display and is back when the window is. On the pause screen the arrows, Return and Escape, and a controller's d-pad, stick, bottom and right buttons always
 work, whatever the controls are; so does the mouse. A key belongs to one action of one player: given to another, the two change
 places. The battle's own pause on Start is gone.
+
+Guide opens a page of its own (`pause_guide.c`), made of the same windows. It has sections, and left and right go from one to the
+next; up and down go through the entries of a section. An entry shows a hint first; choosing it shows the answer, then the rest of a long
+one, then the hint again. An answer once shown stays shown until it is hidden: `guide.sav`
+keeps that beside the saved games, one file for all of them. A touch or a click does the same, and Back leaves.
+
+| Section | What is in it |
+| --- | --- |
+| Next | the next step of the story, by its flags; the three ways after the river side by side |
+| Here | the chests of this map, how many are open and what the others hold; the monsters met here by chance, with level, HP, elements, and what they carry. On the world map the monsters of that part of it |
+| Friends | who can be hired or found, and who is with the party |
+| Espers | where each is, from Ramuh on, and which the party has; the World of Ruin's only there, the bonus content's when it is installed |
+| Dragons | in the World of Ruin: how many of the eight are left, and where each is |
+| Tips | what is easily missed, as long as it matters |
+
+What it says of chests, monsters, items and names is read from the game's own tables (`guide_facts.c`), so it is right for whatever data is
+installed; the rest are texts of its own (`guide_texts.c`). It only reads the game's state, and has none of its own in a quick save.
 
 There is one quick save (`src/system/quick_save.c`), kept in `quick.sav` beside the saved games. It is made and loaded anywhere: in a
 battle, a menu, a dialogue, the middle of a scene, on the title. The game goes on from the very frame, and the song from the

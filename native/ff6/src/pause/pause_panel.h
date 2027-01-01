@@ -15,6 +15,7 @@ typedef enum PauseItem {
     ITEM_PLAYER,                        /* whose controls are shown */
     ITEM_RESUME,
     ITEM_SAVE, ITEM_LOAD,               /* the quick save (system/quick_save.h) */
+    ITEM_GUIDE,                         /* the guide to the game (pause_guide.h); not on the title */
     ITEM_WINDOW,                        /* full screen, or a window */
     ITEM_LANGUAGE,                      /* English or Japanese */
     ITEM_FILTER,                        /* the picture as on a cathode ray tube, or off */
@@ -26,9 +27,11 @@ typedef enum PauseItem {
 } PauseItem;
 
 /* The pages. The first has the controls where there are any to change (controls_can_change), and is one short list
-   without them. The others show the quick save as the game's menu shows a saved game that it asks about. */
+   without them. The guide has a choice and places of its own (pause_guide.h). The others show the quick save as the
+   game's menu shows a saved game that it asks about. */
 typedef enum PausePage {
     PAGE_CONTROLS,
+    PAGE_GUIDE,
     PAGE_SAVE,                          /* asks whether it may be written over */
     PAGE_LOAD,                          /* asks whether it is to be loaded */
     PAGE_SAVED                          /* it was just made */
@@ -58,6 +61,9 @@ bool panel_offers(PausePage page, PauseItem item);
    over to the other list, to what is nearest there. */
 PauseItem panel_next(PausePage page, PauseItem from, u8 way);
 PauseItem panel_item_at(PausePage page, float x, float y);      /* at a place in the window; ITEM_NONE */
+/* Which of the screen's 256 by 224 dots is at a place in the window; false: the window has no size. It may lie beside
+   the screen. */
+bool panel_dot_at(float x, float y, int *across, int *down);
 
 void panel_show(const PauseShows *shows);
 void panel_hide(void);
