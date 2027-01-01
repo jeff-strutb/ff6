@@ -5,6 +5,7 @@
 #include "movie/movie.h"
 #include "pause/pause.h"
 #include "pause/pause_panel.h"
+#include "sound/recording.h"
 #include "sound/sound.h"
 #include "system/quick_save.h"
 #include "system/settings.h"
@@ -197,6 +198,10 @@ static void choose(PauseItem item)
     case ITEM_LANGUAGE:
         settings_switch_language();
         break;
+    case ITEM_MUSIC:
+        recording_switch();
+        shows.says = recording_any() ? SAYS_NOTHING : SAYS_NO_MUSIC;
+        break;
     case ITEM_MOVIES:
         movie_quality_next();
         break;
@@ -262,6 +267,12 @@ static void run_screen(const nshvc_input *input)
     }
     if (shows.too_slow > 0) {
         shows.too_slow = clicked || (pressed & (PAUSE_CHOOSE | PAUSE_BACK)) ? 0 : shows.too_slow - 1;
+        return;
+    }
+    if (shows.says == SAYS_NO_MUSIC) {
+        if (clicked || (pressed & (PAUSE_CHOOSE | PAUSE_BACK))) {
+            shows.says = SAYS_NOTHING;
+        }
         return;
     }
     if (shows.page == PAGE_SAVED) {

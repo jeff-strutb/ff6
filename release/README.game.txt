@@ -30,6 +30,15 @@ Keys, and a controller's buttons (the pause screen changes them all):
 The pause screen changes the language too, English or Japanese, while you
 play, and Add Files adds the movies or the bonus content later.
 
+You can have recorded music in place of the original. The game brings none.
+Make a folder named "music" beside "saves", and unpack a music pack for the
+cartridge's MSU-1 version into it. The game plays it in place of the songs,
+and Music on the pause screen changes between the two. If you add the pack
+while the game is running, choose Music to load it.
+
+Only the pack's .pcm files count, by the number at the end of their names:
+ff3-36.pcm is song 36, the battle. A song without a file stays the original.
+
 The pause screen also has one quick save, which can be made anywhere in the
 game. Only the version of the game that made it can load it, so save in the
 game itself before you change to a newer one.

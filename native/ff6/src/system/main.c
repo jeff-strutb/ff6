@@ -6,6 +6,7 @@
 #include "movie/movie.h"
 #include "nshvc/nshvc.h"
 #include "pause/pause.h"
+#include "sound/recording.h"
 #include "sound/sound.h"
 #include "sound/sound_state.h"
 #include "system/flow.h"
@@ -53,6 +54,7 @@ static void init(void)
     movie_quality_start();
     language_start();
     sound_state_start();
+    recording_start();
     quick_save_start();
     picture_reset();
 }
@@ -94,6 +96,7 @@ static void update(const nshvc_input *input)
 
     controls_read(input);
     settings_update();
+    recording_update();
     if (!pause_update(input)) {
         turned = false;
         pads_read();
@@ -151,7 +154,7 @@ int main(int argc, char **argv)
         .run_ahead = STATE_RUNS_AHEAD ? FRAMES_LATE_MOST : 0,
         .ahead = run_ahead,
         .music = { .hz = SOUND_TICK_HZ, .tick = sound_tick, .queue_bytes = SOUND_QUEUE_BYTES,
-                   .mix = mix }
+                   .mix = mix, .mix_fine = recording_mix }
     };
 #ifdef FF6_SETUP
     int status;

@@ -166,6 +166,11 @@ last is 21:9:
   [that version's disc](#reference-roms-you-supply-not-tracked-in-git): the opening
   before the title and the ending after THE END. They are drawn larger and cleaner
   as they play, under a faint grain as of film.
+- **Recorded music,** when you supply it: make a folder named `music` beside
+  `saves` ([where that is](#the-downloads)) and unpack a music pack for the
+  cartridge's MSU-1 version into it. It is played in place of the songs, and Music
+  on the pause screen changes between the two. If you add the pack while the
+  game is running, choose Music to load it. Not on a phone or a tablet.
 
 **Platforms**
 

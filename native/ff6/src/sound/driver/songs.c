@@ -38,6 +38,7 @@ static void RestoreSong(void)
 
     ForgetSavedSong();
     song = saved_song;
+    RecordingTakeUp();
     for (unsigned v = 0; v < SONG_TRACKS; v++) {
         Track *track = &song.tracks[v];
 
@@ -116,6 +117,7 @@ static void begin_song(u8 number, bool second_part)
     song.clock = CLOCK_ABOUT_TO_TICK;
     song.volume = SOUND_FULL;
     song.mark = 0;
+    RecordingBegin(number);
     for (unsigned v = 0; v < SONG_TRACKS; v++) {
         Track *track = &song.tracks[v];
 
@@ -163,6 +165,7 @@ void StartSong(u8 number, bool second_part, u8 volume)
     fade_set(&mix.song_volume, volume);
     mix.fading_out = false;
     mix.fast = false;
+    mix.held = false;
 
     song_number = number;
     song_loaded = number;

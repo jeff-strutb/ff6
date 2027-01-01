@@ -73,6 +73,9 @@ static void answer_game(void)
             answer.jumps_armed |= (u8)(1u << v);
         }
     }
+    if (RecordingEndsSong()) {              /* a scene waits until no voice is left */
+        answer.voices = RecordingIsOver() ? 0 : 0xFF;
+    }
     atomic_store(&sound_answer, answer);
 }
 
@@ -204,6 +207,7 @@ static void TickTracks(void)
  */
 static void MainLoop(void)
 {
+    RecordingStep();
     play_step();
     answer_game();
     if (!SoundsPaused()) {
